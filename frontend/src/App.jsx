@@ -3,7 +3,6 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LeagueProvider } from './context/LeagueContext';
 import { TopNavbar } from './components/TopNavbar';
 import { SiteShell } from './components/site/SiteShell';
-import { Loader } from './components/Loader';
 import { useLocation } from 'react-router-dom';
 import { Login } from './pages/Login';
 import { ResetPassword } from './pages/ResetPassword';
@@ -33,13 +32,14 @@ import { LEGACY_REDIRECTS, LegacyRedirect } from './routes/legacyRedirects';
 import { notePath } from './lib/siteVisit';
 import { SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
+import { PageSkeleton } from './components/ui/states';
 
 // A smart wrapper to protect routes that require login
 function ProtectedRoute({ children }) {
   const { user, profile, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) return <div className="min-h-screen bg-black flex justify-center items-center"><Loader /></div>;
+  if (loading) return <PageSkeleton label="Loading your account" />;
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
   
   if (!profile?.nickname) return <Onboarding />;
@@ -71,7 +71,7 @@ function VisitMemory() {
 
 function AuthenticatedRoute({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen bg-black" />;
+  if (loading) return <PageSkeleton label="Loading your account" />;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }

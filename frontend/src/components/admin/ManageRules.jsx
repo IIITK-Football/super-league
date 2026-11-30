@@ -4,6 +4,7 @@ import { fetchApi } from '../../hooks/useApi';
 import { RulesBlocks } from '../rules/RulesBlocks';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import { BLOCK_TYPES, blockLabel, blockProblem, cleanBlock, newBlock, sameBlocks, visibleBlocks } from './rulesDraft';
+import { Skeleton } from '../ui/states';
 
 const typeName = (type) => BLOCK_TYPES.find((t) => t.value === type)?.label || type;
 const when = (value) => new Date(value).toLocaleString();
@@ -148,7 +149,7 @@ export default function ManageRules({ season }) {
 
   const view = (version) => run(async () => setViewing((await fetchApi(`${base}/versions/${version}`)).data), '');
 
-  if (loading) return <p className="text-fg-secondary">Loading rules...</p>;
+  if (loading) return <Skeleton shape="card" count={2} label="Loading rules" />;
   if (loadFailed) return <div role="alert" className="space-y-2 text-sm text-danger"><p>{error}</p><button type="button" onClick={start} className={ghostButton}>Try again</button></div>;
 
   return <section aria-label={`Rules of ${season.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">

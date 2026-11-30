@@ -108,7 +108,7 @@ export default function MatchTimeline() {
     navigate(source === 'teams' ? '/teams' : '/matches');
   };
 
-  if (loading) return <Skeleton shape="card" label="Loading the match" />;
+  if (loading) return <Skeleton shape="scoreline" label="Loading the match" />;
   if (error) return <ErrorState problem={error} />;
   if (!matchData) return null;
 

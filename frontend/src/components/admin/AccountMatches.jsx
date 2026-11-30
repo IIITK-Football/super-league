@@ -3,6 +3,7 @@ import { Link2, Loader2, RefreshCw, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { ghostButton, primaryButton } from './adminStyles';
 import { linkErrorMessage } from './PlayerAccountLink';
+import { Skeleton } from '../ui/states';
 
 // Account matching, for a dictator: legacy players without an account are matched to verified accounts by exact email
 // (never by name). The preview is live (account_link_matches); "Link all ready matches" sends exactly the ready pairs
@@ -59,7 +60,7 @@ export default function AccountMatches({ onChanged }) {
     <summary className="cursor-pointer text-sm display tracking-wider text-fg-muted">Account matching</summary>
     <div className="mt-3 space-y-3">
       <p className="text-xs text-fg-secondary">Players from before accounts were required are matched to verified accounts by their exact email, never by name. Anything not ready stays unlinked for you to resolve.</p>
-      {state.status === 'loading' && <p className="text-sm text-fg-secondary"><Loader2 size={13} className="inline animate-spin" /> Loading matches...</p>}
+      {state.status === 'loading' && <Skeleton shape="row" count={3} label="Loading matches" />}
       {state.status === 'error' && <p role="alert" className="text-sm text-danger">The matches could not be loaded ({state.error}). <button type="button" onClick={load} className="underline">Try again</button></p>}
       {state.status === 'ready' && !state.rows.length && <p className="text-sm text-fg-secondary">No players are waiting for an account.</p>}
       {state.status === 'ready' && state.rows.length > 0 && <>

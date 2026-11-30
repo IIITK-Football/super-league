@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
+import { PageSkeleton } from '../components/ui/states';
 
 export function SectionGate({ section, children }) {
   const { seasonScope, setDivision, setSeasonSlug } = useLeague();
@@ -22,7 +23,7 @@ export function SectionGate({ section, children }) {
     return <p role="status" className="p-6">Season not found.</p>;
   }
   if (!seasonScope.ready || (division && (division !== seasonScope.division || (explicitDivision && season !== seasonScope.requestedSeasonSlug)))) {
-    return <p role="status" className="p-6">Loading seasons…</p>;
+    return <PageSkeleton label="Loading seasons" />;
   }
   if (seasonScope.error) return <p role="alert" className="p-6">The season could not be loaded.</p>;
   const available = seasonScope.sections.find((item) => item.key === section)?.enabled;

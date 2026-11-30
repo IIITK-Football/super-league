@@ -30,8 +30,9 @@ export default function ManualLink({ onChanged }) {
     picker.reloadPlayers();
     onChanged?.();
   };
+  const loads = { Division: 'divisions', Season: 'seasons', Team: 'entries', Player: 'players' };
   const select = (label, value, onChange, options, placeholder) => <label className={labelClass}>{label}
-    <select aria-label={`Link ${label.toLowerCase()}`} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+    <select aria-busy={picker.loading === loads[label]} aria-label={`Link ${label.toLowerCase()}`} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
       <option value="">{placeholder}</option>{options}
     </select>
   </label>;
@@ -47,13 +48,13 @@ export default function ManualLink({ onChanged }) {
           canPick={(a) => !a.linked_player_id} />}
       {account && <div className="grid gap-3 md:grid-cols-4">
         {select('Division', choice.divisionId, picker.chooseDivision, picker.divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>),
-          picker.loading === 'divisions' ? 'Loading divisions...' : 'Choose a division')}
+          picker.loading === 'divisions' ? '' : 'Choose a division')}
         {select('Season', choice.seasonId, picker.chooseSeason, picker.seasons.map((s) => <option key={s.id} value={s.id}>{s.name}{s.is_current ? ' (current)' : ''}</option>),
-          picker.loading === 'seasons' ? 'Loading seasons...' : !choice.divisionId ? 'Choose a division first' : 'Choose a season')}
+          picker.loading === 'seasons' ? '' : !choice.divisionId ? 'Choose a division first' : 'Choose a season')}
         {select('Team', choice.entryId, picker.chooseEntry, picker.entries.map((e) => <option key={e.id} value={e.id}>{e.name}</option>),
-          picker.loading === 'entries' ? 'Loading teams...' : !choice.seasonId ? 'Choose a season first' : picker.entries.length ? 'Choose a team' : 'No teams in this season')}
+          picker.loading === 'entries' ? '' : !choice.seasonId ? 'Choose a season first' : picker.entries.length ? 'Choose a team' : 'No teams in this season')}
         {select('Player', choice.playerId, picker.choosePlayer, eligible.map((p) => <option key={p.id} value={p.id}>{p.jersey_number ?? '–'} · {p.first_name} {p.last_name}</option>),
-          picker.loading === 'players' ? 'Loading players...' : !choice.entryId ? 'Choose a team first' : eligible.length ? `Choose a player without an account (${eligible.length})` : 'Every player on this team has an account')}
+          picker.loading === 'players' ? '' : !choice.entryId ? 'Choose a team first' : eligible.length ? `Choose a player without an account (${eligible.length})` : 'Every player on this team has an account')}
       </div>}
       {picker.error && <p role="alert" className="text-xs text-danger">{picker.error}</p>}
       {account && <button type="button" onClick={link} disabled={!chosen || busy} className={primaryButton}>

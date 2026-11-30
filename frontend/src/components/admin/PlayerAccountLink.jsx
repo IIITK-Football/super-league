@@ -3,6 +3,7 @@ import { Link2Off, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import AccountPicker from './AccountPicker';
 import { ghostButton, labelClass } from './adminStyles';
+import { Skeleton } from '../ui/states';
 
 // The account of one player identity, for a dictator (Teams & Rosters). A linked player's email is their account's
 // verified Auth email, shown read-only; an unlinked player has none. The dictator finds a verified account by its email
@@ -47,7 +48,7 @@ export default function PlayerAccountLink({ player, status, statusError, onChang
   return <div role="group" aria-label="Player account" className="space-y-2 rounded-input border border-rule p-3">
     <p className={labelClass}>Account and email</p>
     {statusError ? <p role="alert" className="text-xs text-danger">The link status could not be loaded ({statusError}).</p>
-      : !status ? <p className="text-xs text-fg-secondary"><Loader2 size={12} className="inline animate-spin" /> Loading the account link...</p>
+      : !status ? <Skeleton shape="field" count={1} label="Loading the account link" />
         : status.linked
           ? <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-fg">Linked to <span className="font-bold">{status.email}</span> <span className="text-xs text-fg-secondary">(the player&apos;s email; read-only)</span></span>

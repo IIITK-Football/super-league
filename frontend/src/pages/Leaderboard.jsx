@@ -22,7 +22,7 @@ export function Leaderboard() {
 
   const request = tab === 'players' ? leaders : standings;
   let body;
-  if (request.loading) body = <Skeleton shape="row" count={8} label="Loading statistics" />;
+  if (request.loading) body = <Skeleton shape="boards" label="Loading statistics" />;
   else if (request.failure) body = <ErrorState thing="the statistics" onRetry={request.refetch} />;
   else if (tab === 'players') {
     body = <PlayerBoards titleAs="h2" leaders={leaders.data?.data} seasonId={seasonId} clubs={clubs} limit={10} clubHref={(id) => `/teams?${query}&team=${id}`} />;

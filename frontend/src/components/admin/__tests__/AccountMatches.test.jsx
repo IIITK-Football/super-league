@@ -49,7 +49,7 @@ describe('account matching', () => {
     let resolve;
     rpc.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
     render(<AccountMatches />);
-    expect(screen.getByText(/Loading matches/)).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading matches' })).toBeTruthy();
     await act(async () => resolve({ data: rows, error: null }));
     const counts = screen.getByRole('list', { name: 'Match counts' }).textContent;
     expect(counts).toMatch(/Ready to link: 2.*Duplicate: 2.*Conflict: 1.*Waiting for verification: 1.*No account yet: 1/);

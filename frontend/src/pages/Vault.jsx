@@ -14,7 +14,7 @@ export function Vault() {
   const stories = data?.data || [];
 
   let body;
-  if (loading) body = <Skeleton shape="card" label="Loading the news" />;
+  if (loading) body = <Skeleton shape="news" label="Loading the news" />;
   else if (failure) body = <ErrorState thing="the news" onRetry={refetch} />;
   else if (!stories.length) body = <EmptyState body="No articles found in this category." />;
   else {

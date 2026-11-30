@@ -3,6 +3,7 @@ import { Activity, Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
 import { primaryClass } from '../ui/controls';
+import { Skeleton } from '../ui/states';
 
 // Scorers. A scorer holds the scorer grant and an assignment scoped to one season (every match of it) or one match, with
 // an optional expiry. The dictator assigns and revokes here through the dictator-only database functions
@@ -126,7 +127,7 @@ export default function ManageScorers() {
     {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
     <section aria-label="Assignments" className="space-y-3">
-      {state.status === 'loading' && <p className="flex items-center gap-2 text-fg-secondary"><Loader2 size={14} className="animate-spin" /> Loading assignments...</p>}
+      {state.status === 'loading' && <Skeleton shape="row" count={2} label="Loading assignments" />}
       {state.status === 'error' && <p role="alert" className="text-sm text-danger">Assignments could not be loaded ({state.error}). <button type="button" onClick={load} className="underline">Try again</button></p>}
       {state.status === 'ready' && !state.rows.length && <p className="text-fg-secondary">No scorers are assigned yet.</p>}
       {state.status === 'ready' && state.rows.length > 0 && <ul aria-label="Scorer assignments" className="divide-y divide-rule overflow-hidden rounded-card border border-rule">
@@ -157,7 +158,7 @@ export default function ManageScorers() {
         </label>
         <p aria-live="polite" className="text-xs text-fg-secondary md:col-span-2">
           {search.status === 'idle' && query.trim() && 'Type at least two letters.'}
-          {search.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Searching...</span>}
+          {search.status === 'loading' && <Skeleton shape="field" count={1} label="Searching accounts" />}
           {search.status === 'ready' && (options.length ? `${options.length} account${options.length === 1 ? '' : 's'} found` : 'No account matches.')}
           {search.status === 'error' && <span role="alert" className="text-danger">Search failed ({search.error}). <button type="button" onClick={search.retry} className="underline">Try again</button></span>}
         </p>

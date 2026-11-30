@@ -74,7 +74,7 @@ describe('AdminDashboard by role', () => {
   it('shows a waiting state until the grants are known, never the forbidden page first', () => {
     state.roles = null;
     render(<AdminDashboard />);
-    expect(screen.getByText(/verifying clearance/i)).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Verifying clearance' })).toBeTruthy();
     expect(screen.queryByText(/403 forbidden/i)).toBeNull();
   });
 

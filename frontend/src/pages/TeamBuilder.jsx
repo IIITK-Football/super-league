@@ -9,6 +9,7 @@ import { API_BASE_URL } from '../lib/api';
 import { rosterPlayerRpcArgs } from '../lib/rosterPlayerUpdate';
 import './TeamBuilder.css';
 import './TeamBranding.css';
+import { PageSkeleton } from '../components/ui/states';
 
 const API_URL = API_BASE_URL;
 const positions = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'CF', 'ST'];
@@ -461,19 +462,19 @@ export function TeamBuilder() {
         }
     };
 
-    if (loading) return <div className="min-h-screen bg-surface-page" />;
+    if (loading) return <WorkspaceShell title="Team builder"><PageSkeleton label="Loading your team" /></WorkspaceShell>;
 
     const dictatorPicker = isDictator && <div className="team-builder-grid" aria-label="Choose a team">
         <label>Division<select aria-label="Division" value={divisionId} onChange={(event) => chooseDivision(event.target.value)}>
             <option value="">{divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
             {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select></label>
-        <label>Season<select aria-label="Season" value={seasonId} disabled={!divisionId || picking.seasons} onChange={(event) => chooseSeason(event.target.value)}>
-            <option value="">{picking.seasons ? 'Loading seasons...' : divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season'}</option>
+        <label>Season<select aria-busy={picking.seasons} aria-label="Season" value={seasonId} disabled={!divisionId || picking.seasons} onChange={(event) => chooseSeason(event.target.value)}>
+            <option value="">{picking.seasons ? '' : divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season'}</option>
             {seasons.map((x) => <option key={x.id} value={x.id}>{x.name}{x.is_current ? ' (current)' : ''}</option>)}
         </select></label>
-        <label>Team<select aria-label="Team" value={teamId} disabled={!seasonId || picking.teams} onChange={(event) => chooseTeam(event.target.value)}>
-            <option value="">{picking.teams ? 'Loading teams...' : seasonId && !teams.length ? 'No teams in this season' : 'Choose a team'}</option>
+        <label>Team<select aria-busy={picking.teams} aria-label="Team" value={teamId} disabled={!seasonId || picking.teams} onChange={(event) => chooseTeam(event.target.value)}>
+            <option value="">{picking.teams ? '' : seasonId && !teams.length ? 'No teams in this season' : 'Choose a team'}</option>
             {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select></label>
     </div>;
@@ -597,11 +598,9 @@ export function TeamBuilder() {
 
     if (!players.length) return <WorkspaceShell title="Team builder"><div className="team-builder">
         {dictatorPicker}{captainPicker}
-        <div className="team-builder-empty"><Shield size={32} /><p>{teamLabel(registration)}</p>{rosterLoading
-            ? <><h1>Loading<br /><em>roster.</em></h1><span>Loading the roster...</span></>
-            : error
+        {rosterLoading ? <PageSkeleton label="Loading the roster" /> : <div className="team-builder-empty"><Shield size={32} /><p>{teamLabel(registration)}</p>{error
             ? <><h1>Roster<br /><em>unavailable.</em></h1><span role="alert" className="team-builder-error">The roster could not be loaded: {error}</span></>
-            : <><h1>Roster<br /><em>pending.</em></h1><span>{isDictator ? 'No players on this roster yet. Add them in Teams & Rosters.' : 'Your dictator is forming the player roster.'}</span></>}</div>
+            : <><h1>Roster<br /><em>pending.</em></h1><span>{isDictator ? 'No players on this roster yet. Add them in Teams & Rosters.' : 'Your dictator is forming the player roster.'}</span></>}</div>}
         {registration.registrationId && !readOnly && <button type="button" className="team-builder-identity-edit-btn" onClick={() => { setBrandingModalOpen(true); setBrandingError(''); setBrandingSuccess(''); setTeamLogoFile(null); }}><Shield size={14} /> Edit team details</button>}
         {brandingModal}
     </div></WorkspaceShell>;

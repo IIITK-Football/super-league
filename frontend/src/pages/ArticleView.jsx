@@ -41,7 +41,7 @@ export function ArticleView() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  if (loading) return <Skeleton shape="card" label="Loading the article" />;
+  if (loading) return <Skeleton shape="article" label="Loading the article" />;
 
   if (!article) {
     return <EmptyState body="Article not found." action={<Button href="/vault">Back to Newsletter</Button>} />;

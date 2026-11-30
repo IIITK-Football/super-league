@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { DivisionSwitch } from './DivisionSwitch';
 import { useAuth } from '../../context/AuthContext';
 import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
+import { Skeleton } from '../ui/states';
 
 export default function LiveController() {
   const { hasRole } = useAuth();
@@ -447,7 +448,7 @@ export default function LiveController() {
 
           <div className="bg-surface-card p-6 rounded-card border border-rule mt-8 space-y-4 ">
              <h4 className="display tracking-normal text-sm text-fg-secondary mb-2">Match events ({events.length})</h4>
-             {eventsState.status === 'loading' && events.length === 0 && <p className="text-xs text-fg-secondary">Loading events...</p>}
+             {eventsState.status === 'loading' && events.length === 0 && <Skeleton shape="row" count={3} label="Loading events" />}
              {eventsState.status === 'error' && <p role="alert" className="text-sm text-danger">Events could not be loaded ({eventsState.error}). <button type="button" onClick={fetchMatchEvents} className="underline">Try again</button></p>}
              <div className="space-y-3">
                {events.length > 0 ? events.map(ev => (

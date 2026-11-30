@@ -11,7 +11,7 @@ export function Rules() {
   const rules = data?.success ? data.data.rules : null;
 
   let content;
-  if (loading || !seasonScope.ready) content = <Skeleton shape="card" label="Loading the rules" />;
+  if (loading || !seasonScope.ready) content = <Skeleton shape="article" label="Loading the rules" />;
   else if (!data?.success) content = <ErrorState problem={data?.message || 'The rules could not be loaded.'} onRetry={refetch} />;
   else if (!rules) content = <EmptyState body="Rules have not been published for this season yet." />;
   else content = <RulesBlocks blocks={rules.blocks} />;

@@ -49,7 +49,7 @@ export function StatsCentre({ division, season, seasons, setSeasonSlug, on, labe
           </>}</Loaded>
         )}
         {shownTab === 'stats' && (
-          <Loaded request={leaders} thing="the leaderboard" shape="row">{(data) => (
+          <Loaded request={leaders} thing="the leaderboard" shape="boards">{(data) => (
             <PlayerBoards leaders={data} seasonId={season?.id} clubs={clubs} clubHref={(id) => `${href('teams')}&team=${id}`} more={{ href: href('stats') }} />
           )}</Loaded>
         )}

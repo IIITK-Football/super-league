@@ -72,7 +72,7 @@ describe('summaries', () => {
 describe('AuditHistory', () => {
   it('shows loading, then the newest changes with actor, action, table and summary', async () => {
     render(<AuditHistory />);
-    expect(screen.getByText(/loading the audit history/i)).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading the audit history' })).toBeTruthy();
     const list = await screen.findByRole('list', { name: 'Audit entries' });
     const items = within(list).getAllByRole('listitem').filter((li) => li.parentElement === list);
     expect(items).toHaveLength(3);

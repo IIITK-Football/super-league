@@ -12,6 +12,7 @@ import AccountMatches from './AccountMatches';
 import ManualLink from './ManualLink';
 import AccountPicker from './AccountPicker';
 import { fieldClass } from '../ui/controls';
+import { Skeleton } from '../ui/states';
 
 // Dictator flow for season teams and rosters: division -> season -> team entry, then that team's players.
 // A player is one reusable identity (the FUT card: name, portrait, rating, attributes); a roster place puts the
@@ -452,20 +453,20 @@ export default function ManageRosters() {
 
     <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-3">
       <label className={labelClass}>Division
-        <select aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} disabled={loading.divisions} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{loading.divisions ? 'Loading divisions...' : divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
+        <select aria-busy={loading.divisions} aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} disabled={loading.divisions} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+          <option value="">{loading.divisions ? '' : divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
           {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </label>
       <label className={labelClass}>Season
-        <select aria-label="Season" value={seasonId} onChange={(e) => chooseSeason(e.target.value)} disabled={!divisionId || loading.seasons} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{loading.seasons ? 'Loading seasons...' : !divisionId ? 'Choose a division first' : seasons.length ? 'Choose a season' : 'This division has no seasons'}</option>
+        <select aria-busy={loading.seasons} aria-label="Season" value={seasonId} onChange={(e) => chooseSeason(e.target.value)} disabled={!divisionId || loading.seasons} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+          <option value="">{loading.seasons ? '' : !divisionId ? 'Choose a division first' : seasons.length ? 'Choose a season' : 'This division has no seasons'}</option>
           {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}{s.is_current ? ' (current)' : ''}</option>)}
         </select>
       </label>
       <label className={labelClass}>Team
-        <select aria-label="Team" value={entryId} onChange={(e) => chooseEntry(e.target.value)} disabled={!seasonId || loading.entries} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{loading.entries ? 'Loading teams...' : !seasonId ? 'Choose a season first' : entries.length ? 'Choose a team' : 'No teams in this season yet'}</option>
+        <select aria-busy={loading.entries} aria-label="Team" value={entryId} onChange={(e) => chooseEntry(e.target.value)} disabled={!seasonId || loading.entries} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+          <option value="">{loading.entries ? '' : !seasonId ? 'Choose a season first' : entries.length ? 'Choose a team' : 'No teams in this season yet'}</option>
           {entries.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
       </label>
@@ -491,7 +492,7 @@ export default function ManageRosters() {
 
     {entryId && <section aria-label={`Roster of ${entry?.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
       <h3 className="display m-0 text-card-title">Roster of {entry?.name} · {season?.name}</h3>
-      {loading.roster ? <p className="text-fg-secondary">Loading players...</p> : !roster.length
+      {loading.roster ? <Skeleton shape="row" count={3} label="Loading players" /> : !roster.length
         ? <p className="text-fg-secondary">No players on this roster yet. Add an existing player or create one below.</p>
         : <label className={labelClass}>Player
           <select aria-label="Player" value={selectedPlace} onChange={(e) => choosePlace(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
@@ -537,7 +538,7 @@ export default function ManageRosters() {
         </label>
         <p aria-live="polite" className="text-xs text-fg-secondary">
           {playerSearch.status === 'idle' && search.trim() && 'Type at least two letters of the name.'}
-          {playerSearch.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Searching players...</span>}
+          {playerSearch.status === 'loading' && <Skeleton shape="field" count={1} label="Searching players" />}
           {playerSearch.status === 'ready' && (playerSearch.results.length
             ? `${playerSearch.results.length} player${playerSearch.results.length === 1 ? '' : 's'} found${playerSearch.results.length === 20 ? ' (the first 20; add more of the name to narrow)' : ''}`
             : `No player matches “${search.trim()}”. Create them below.`)}

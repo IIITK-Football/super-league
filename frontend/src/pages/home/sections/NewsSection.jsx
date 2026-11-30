@@ -10,7 +10,7 @@ export function NewsSection({ label, href, stories }) {
   return (
     <Block>
       <SectionHead title={label} action={<Button variant="primary" href={href} arrow>View all news</Button>} />
-      <Loaded request={news} thing="the news" shape="card">{(data) => <NewsSlider stories={data} />}</Loaded>
+      <Loaded request={news} thing="the news" shape="news">{(data) => <NewsSlider stories={data} />}</Loaded>
     </Block>
   );
 }

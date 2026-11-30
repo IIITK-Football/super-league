@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
 import { ghostButton, labelClass } from './adminStyles';
 import { fieldClass } from '../ui/controls';
+import { Skeleton } from '../ui/states';
 
 // Finds a verified account by its Auth email (at least two characters; unverified accounts are never offered) for a
 // dictator, through verified_accounts_for_linking. Each result says whether the account already has a player, or
@@ -24,7 +25,7 @@ export default function AccountPicker({ label = 'Verified account', idPrefix = '
     </label>
     <p aria-live="polite" className="text-xs text-fg-secondary">
       {accounts.status === 'idle' && query.trim() && 'Type at least two characters of the email.'}
-      {accounts.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Searching accounts...</span>}
+      {accounts.status === 'loading' && <Skeleton shape="field" count={1} label="Searching accounts" />}
       {accounts.status === 'ready' && !accounts.results.length && `No verified account matches “${query.trim()}”. The person must sign up and confirm their email first.`}
     </p>
     {accounts.status === 'error' && <p role="alert" className="text-xs text-danger">

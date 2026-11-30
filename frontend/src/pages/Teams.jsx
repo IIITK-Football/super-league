@@ -27,7 +27,7 @@ export function Teams() {
   }
 
   let body;
-  if (teamsRequest.loading) body = <Skeleton shape="card" label="Loading clubs" />;
+  if (teamsRequest.loading) body = <Skeleton shape="clubs" label="Loading clubs" />;
   else if (teamsRequest.failure) body = <ErrorState thing="the clubs" onRetry={teamsRequest.refetch} />;
   else if (!teams.length) body = <EmptyState body="No teams found." />;
   else {

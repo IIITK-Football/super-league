@@ -13,6 +13,7 @@ import ManageDivisions from '../components/admin/ManageDivisions';
 import ManageRosters from '../components/admin/ManageRosters';
 import AuditHistory from '../components/admin/AuditHistory';
 import ManageHome from '../components/admin/ManageHome';
+import { PageSkeleton } from '../components/ui/states';
 // `homeLink` is left out where there is no router around the dashboard.
 export function AdminDashboard({ homeLink = false }) {
   const { user, hasRole, roles, signOut } = useAuth();
@@ -22,7 +23,7 @@ export function AdminDashboard({ homeLink = false }) {
   // workspace); nobody else gets in. Row level security and the API enforce the same rules.
   const isDictator = hasRole('dictator');
   const isScorer = hasRole('scorer');
-  if (!roles) return <div className="min-h-screen bg-surface-page flex items-center justify-center text-fg-secondary font-bold uppercase tracking-normal">Verifying Clearance...</div>;
+  if (!roles) return <div className="sl-root min-h-screen bg-surface-page"><PageSkeleton label="Verifying clearance" /></div>;
 
   // The Ultimate Kick-Out: No user OR neither a dictator nor a scorer!
   if (!user || (!isDictator && !isScorer)) return (

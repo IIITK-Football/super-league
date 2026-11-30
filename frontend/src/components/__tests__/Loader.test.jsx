@@ -5,10 +5,12 @@ import { Loader } from '../Loader';
 
 afterEach(cleanup);
 
-it('shows a spinner with its text, and the spinner alone when the text is empty', () => {
+it('draws empty boxes with a spoken name and no visible words or spinner', () => {
   const view = render(<Loader text="Loading rules" />);
-  expect(screen.getByText('Loading rules')).toBeTruthy();
-  expect(view.container.querySelector('svg.animate-spin')).toBeTruthy();
+  expect(screen.getByRole('status', { name: 'Loading rules' })).toBeTruthy();
+  expect(view.container.textContent).toBe('');
+  expect(view.container.querySelector('svg')).toBeNull();
   view.rerender(<Loader text="" fullScreen />);
-  expect(view.container.querySelector('span')).toBeNull();
+  expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+  expect(view.container.textContent).toBe('');
 });

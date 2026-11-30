@@ -3,6 +3,7 @@ import { Loader2, Search, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
 import { fieldClass } from '../ui/controls';
+import { Skeleton } from '../ui/states';
 
 // Roles are independent grants: no role implies another and a normal user holds none. A captain or scorer grant only
 // acts together with an assignment (a team entry, or a season or match), which the dictator makes under Teams & Rosters
@@ -77,7 +78,7 @@ export default function ManageRoles({ currentUserId }) { // eslint-disable-line 
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
     {message && <p role="status" className="text-sm text-fg">{message}</p>}
     <p aria-live="polite" className="text-xs text-fg-secondary">
-      {search.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Searching accounts...</span>}
+      {search.status === 'loading' && <Skeleton shape="field" count={1} label="Searching accounts" />}
       {summary}
     </p>
     {search.status === 'error' && <div role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">

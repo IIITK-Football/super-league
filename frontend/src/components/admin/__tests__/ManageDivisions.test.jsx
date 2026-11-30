@@ -128,7 +128,7 @@ describe('ManageDivisions states', () => {
     let release;
     db.delay = new Promise((r) => { release = r; });
     render(<ManageDivisions />);
-    expect(screen.getByText(/loading divisions/i)).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading divisions' })).toBeTruthy();
     release();
     expect(await screen.findByText(/no divisions yet/i)).toBeTruthy();
   });

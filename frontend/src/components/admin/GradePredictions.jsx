@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../../lib/api';
 import { Calculator, Loader2, CheckCircle2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { DivisionSwitch } from './DivisionSwitch';
+import { Skeleton } from '../ui/states';
 
 export default function GradePredictions() {
   const [division, setDivision] = useState('super-league');
@@ -143,7 +144,7 @@ export default function GradePredictions() {
         </div>
 
         {fetchLoading ? (
-           <div className="flex justify-center py-10"><Loader2 className="animate-spin text-fg-secondary" /></div>
+           <Skeleton shape="card" count={3} label="Loading matches" />
         ) : matches.length === 0 ? (
           <div className="text-center py-12 border border-rule rounded-card bg-surface-card">
             <span className="text-fg-secondary font-bold uppercase tracking-normal text-sm">No completed matches found.</span>

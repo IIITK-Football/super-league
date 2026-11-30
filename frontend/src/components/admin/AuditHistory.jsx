@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { History, Loader2, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { Skeleton } from '../ui/states';
 
 // Dictator view of the append-only audit history: who changed what, when, in which table, with a safe summary of
 // the change. Reads go straight to the Data API; row level security returns rows to dictators only, so anyone else
@@ -137,8 +138,8 @@ export default function AuditHistory() {
         </select>
       </label>
       <label className={labelClass}>Changed by
-        <select aria-label="Changed by" value={actor} onChange={(e) => setActor(e.target.value)} disabled={actorsState !== 'ready'} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{actorsState === 'loading' ? 'Loading people...' : 'Anyone'}</option>
+        <select aria-busy={actorsState === 'loading'} aria-label="Changed by" value={actor} onChange={(e) => setActor(e.target.value)} disabled={actorsState !== 'ready'} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+          <option value="">{actorsState === 'loading' ? '' : 'Anyone'}</option>
           {actors.map((a) => <option key={a.actor_id} value={a.actor_id}>{a.label}</option>)}
         </select>
         {actorsState === 'error' && <span role="status" className="mt-1 block normal-case tracking-normal text-accent">The people list could not be loaded, so the history cannot be filtered by person. <button type="button" onClick={loadActors} className="underline">Try again</button></span>}
@@ -147,7 +148,7 @@ export default function AuditHistory() {
 
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
 
-    {loading && !entries.length ? <p className="text-fg-secondary">Loading the audit history...</p> : !entries.length && !error
+    {loading && !entries.length ? <Skeleton shape="row" count={5} label="Loading the audit history" /> : !entries.length && !error
       ? <p className="text-fg-secondary">No changes recorded{table || actor ? ' for this filter' : ''} yet.</p>
       : <ol aria-label="Audit entries" className="space-y-2">{entries.map((e) => <li key={e.id} className="rounded-card border border-rule bg-surface-card p-3 text-sm">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

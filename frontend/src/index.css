@@ -35,6 +35,11 @@
   }
 }
 
+/* A select waiting for its choices is an empty box that breathes like the other loading shapes. */
+@media (prefers-reduced-motion: no-preference) {
+  select[aria-busy='true'] { animation: pulse 1.6s ease-in-out infinite; }
+}
+
 @layer base {
   body {
     @apply bg-surface-page text-fg min-h-screen antialiased;

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { cameFromAnotherPage } from '../../lib/siteVisit';
 import { LeagueProvider } from '../../context/LeagueContext';
 import { DivisionHome } from './DivisionHome';
+import { PageSkeleton } from '../../components/ui/states';
 import { FOOTAGE } from './footage';
 import { useHomeSettings } from './useHomeSettings';
 
@@ -13,7 +14,10 @@ export function ConfiguredHome() {
   const settings = useHomeSettings();
   const [startDocked] = useState(cameFromAnotherPage);
   // A black stage until the settings say which video and division open, so neither changes after it is shown.
-  if (settings === undefined) return <div role="status" aria-label="Loading the home page" className="min-h-screen bg-black" />;
+  // Opening on the footage waits on black, which the video then fades up from; a docked arrival shows the page's boxes.
+  if (settings === undefined) {
+    return startDocked ? <PageSkeleton label="Loading the home page" delay={0} /> : <div role="status" aria-label="Loading the home page" className="min-h-screen bg-black" />;
+  }
   const footage = settings?.video ? { ...FOOTAGE, ...settings.video } : FOOTAGE;
   return (
     <LeagueProvider transient initialDivision={params.get('division') ?? settings?.currentDivision ?? undefined}>
