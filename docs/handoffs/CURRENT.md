@@ -12,7 +12,9 @@ handoff steps.
 
 ## Exact next step
 
-SL-060 (home page) is in progress: `/` now shows the `/design` home with a placeholder clip; its remaining work is listed in the item. The owner is pleased with that design: no major revisions. SL-090 is closed: "Its all enough we will not waste more time on sl090". Do not reopen design polish unasked.
+SL-060 (home page) is built and verified locally; see its Progress section. It waits for the owner: upload the real video to R2 following Dictator → Home Page, walk it through on staging, confirm the departures from D-07/D-11, and attest C1. The next buildable item is SL-098 (tablet navigation and loading), then SL-071. The owner is pleased with the `/design` look: no major revisions. Check frontend work in Safari's engine too.
+
+The local database was rebuilt from migrations and seed on 2026-11-30 (backup: `~/sl-local-backups/local-before-home-settings-20261130.dump`).
 
 ## What SL-090 left behind
 
@@ -30,7 +32,7 @@ SL-060 (home page) is in progress: `/` now shows the `/design` home with a place
 ## Carry into later items
 
 - **SL-050 (scorer).** The `/design` scorer is appearance only and gets own goals and cards wrong. An unfinished rewrite built to `POST /admin/matches/live` is in `git stash` on the owner's machine ("design: scorer rebuilt to the live match API", one failing test: the label "Scorer" matches two elements). Rules: one-tap goal with scorer and assist added later; an own goal is recorded on the player's own team and counts for the other; assists only on goals and never the scorer; a card needs a player; minute 0 to 150, added time 0 to 30; the event version on corrections and a reason on removal; clock, half time and penalties.
-- **SL-060 (home video).** The clip (`/api/media/wsl1`) and start times `[0, 2, 4]` are fixed in `pages/design/DivisionExample.jsx`; the stitched file, its times and a current-division setting are not built (D-07).
+- **SL-060 (home video).** Built; the placeholder clip is in `pages/home/footage.js` until a video is published.
 - **SL-098 (tablet navigation).** Cause found: `frontend/src/pages/KnockoutBracket.css` hides every `nav` on landscape screens up to 950px wide, including the new division bar.
 - A new type size must also be added to `frontend/src/utils/cn.js`. `useApi` reports `failure`, not `error`.
 

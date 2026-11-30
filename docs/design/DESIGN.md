@@ -96,8 +96,8 @@ picture zoom.
 
 **The video.** One stitched HLS video stored sideways, muted and looping, opening at the next of its configured start
 times on each visit. It plays through hls.js wherever the browser supports it (current Safari included); only an older
-iPhone plays the HLS itself. It pauses out of view or in a hidden tab. Until the home video item adds the dictator's
-settings, one existing clip and fixed start times stand in.
+iPhone plays the HLS itself. It pauses out of view or in a hidden tab. Dictators publish the video and its start times under Home Page;
+until then one existing clip stands in.
 
 **The opening.** The footage fills the whole screen, including behind the browser's bars and a notch, with nothing on
 it. Scrolling brings the header down and, on phones, turns the footage upright. Once the scroll rests there it docks,

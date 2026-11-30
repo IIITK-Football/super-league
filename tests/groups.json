@@ -223,6 +223,11 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
+        "backend/app/api/home/settings/**",
+        "backend/app/api/admin/home/**",
+        "backend/lib/standings.ts",
+        "backend/lib/homeVideo.ts",
+        "backend/supabase/migrations/*home*",
         "backend/tests/divisions/**",
         "backend/supabase/migrations/*division*",
         "backend/supabase/migrations/*current_season*",
@@ -274,6 +279,11 @@
         }
       ],
       "covers": [
+        "backend/app/api/home/settings/**",
+        "backend/app/api/admin/home/**",
+        "backend/lib/standings.ts",
+        "backend/lib/homeVideo.ts",
+        "backend/supabase/migrations/*home*",
         "backend/supabase/migrations/*division*",
         "backend/supabase/migrations/*current_season*",
         "frontend/src/components/admin/ManageDivisions.jsx",

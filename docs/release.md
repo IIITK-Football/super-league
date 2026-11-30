@@ -223,6 +223,7 @@ Prepared 2026-11-27 from `develop`; `main` is at `af61b3f`. Nothing here has run
 | `20261206000000_division_season_lifecycle` | New divisions and seasons start hidden, current-season rules, section labels, the lifecycle functions and `section_flags` | Forward-only; additive for existing rows |
 | `20261207000000_season_rules_versions` | Rules drafts and immutable versions; turns the rules the site shows today into version 1 and fails on any mismatch | Forward-only; older code ignores the tables |
 | `20261207000001_retire_rules_md` | Drops `seasons.rules_md` after checking every text has a version | Add the column again and fill it from version 1 |
+| `20261208000000_home_settings` | The home page settings and carousel order, written by dictators and audited | Forward-only and additive; until it is applied the home page shows its built-in video and the latest news |
 
 ### Public pages are unavailable between the deploy and the migrations
 - The **new** Worker reads `section_flags`, so season pages fail until `20261206000000` is applied.
