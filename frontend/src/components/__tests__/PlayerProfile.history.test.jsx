@@ -9,9 +9,6 @@ vi.mock('../../context/LeagueContext', () => ({
   useLeague: () => ({ setView: vi.fn(), division: 'wsl', seasonScope: { season: { id: 's-2027' } } }),
 }));
 
-// The loading animation (Lottie) needs a canvas, which jsdom does not have.
-vi.mock('../Loader', () => ({ Loader: ({ text }) => <p>{text}</p> }));
-
 import PlayerProfile, { SeasonHistory } from '../PlayerProfile';
 
 const player = {
@@ -25,15 +22,13 @@ const player = {
 };
 
 beforeEach(() => {
-  sessionStorage.clear();
-  sessionStorage.setItem('selectedPlayer', JSON.stringify({ id: 'p1' }));
   globalThis.fetch = vi.fn(async () => ({ json: async () => ({ success: true, data: player }) }));
 });
 afterEach(cleanup);
 
 describe('player season history', () => {
   it('asks for the season being browsed', async () => {
-    render(<PlayerProfile />);
+    render(<PlayerProfile playerId="p1" />);
     await screen.findByRole('region', { name: 'Season history' });
     expect(globalThis.fetch.mock.calls[0][0]).toMatch(/\/players\/p1\?season_id=s-2027$/);
   });

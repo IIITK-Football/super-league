@@ -19,12 +19,16 @@ const FULL = [
   ['PLD', 'Played', (s) => s.matchesPlayed], ['W', 'Won', (s) => s.won], ['D', 'Drawn', (s) => s.drawn],
   ['L', 'Lost', (s) => s.lost], ['GD', 'Goal difference', (s) => (s.goalDifference > 0 ? `+${s.goalDifference}` : s.goalDifference)],
 ];
+const GOALS = [
+  ['GF', 'Goals for', (s) => s.goalsFor, 'hidden sm:table-cell'], ['GA', 'Goals against', (s) => s.goalsAgainst, 'hidden sm:table-cell'],
+];
 const cell = 'px-1.5 py-0 text-center sm:px-3';
 
 // rows: the standings endpoint's rows. `cut` is the last qualifying rank; `mine` is the viewer's club id.
-export function LeagueTable({ rows, cut = 4, mine, compact = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
+export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
   if (!rows?.length) return <EmptyState body={empty} />;
-  const columns = compact ? [] : FULL;
+  // `goals` adds goals for and against (the standings page), from tablet width.
+  const columns = compact ? [] : goals ? [...FULL.slice(0, 4), ...GOALS, FULL[4]] : FULL;
   const withForm = !compact && rows.some((row) => row.form?.length);
   return (
     <div className={cn('font-body overflow-x-auto rounded-card bg-surface-card laptop:p-5', className)}>
@@ -34,7 +38,7 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, href, empty 
           <tr className="h-[42px] border-b border-rule bg-surface-card-2 text-label font-bold uppercase text-fg-secondary">
             <th scope="col" className={cell}>#</th>
             <th scope="col" className="px-1.5 text-left">Club</th>
-            {columns.map(([short, long]) => <th key={short} scope="col" className={cell}><abbr title={long} className="no-underline">{short}</abbr></th>)}
+            {columns.map(([short, long, , extra]) => <th key={short} scope="col" className={cn(cell, extra)}><abbr title={long} className="no-underline">{short}</abbr></th>)}
             <th scope="col" className={cell}><abbr title="Points" className="no-underline">PTS</abbr></th>
             {withForm && <th scope="col" className={cn(cell, 'hidden sm:table-cell')}>Form</th>}
           </tr>
@@ -54,7 +58,7 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, href, empty 
                     {row.shortName ? <><span className="sm:hidden" aria-hidden="true">{row.shortName}</span><span className="sr-only sm:not-sr-only">{row.teamName}</span></> : row.teamName}
                   </Link>
                 </td>
-                {columns.map(([short, , read]) => <td key={short} className={cell}>{read(row.stats)}</td>)}
+                {columns.map(([short, , read, extra]) => <td key={short} className={cn(cell, extra)}>{read(row.stats)}</td>)}
                 <td className={cn(cell, 'font-bold')}>{row.stats.points}</td>
                 {withForm && <td className={cn(cell, 'hidden sm:table-cell')}><Form results={row.form ?? []} /></td>}
               </tr>

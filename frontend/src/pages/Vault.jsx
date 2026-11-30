@@ -1,74 +1,34 @@
-import React, { useState } from 'react'; 
-import { useLeague } from '../context/LeagueContext';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
+import { EmptyState, ErrorState, PillTabs, Skeleton } from '../components/ui';
+import { PageHead } from '../components/site/PageHead';
 import { NewsArticle } from '../components/NewsArticle';
-import { Loader2 } from 'lucide-react';
-import { Loader } from '../components/Loader';
-import { Link } from 'react-router-dom'; // 1. IMPORT LINK HERE!
+
+const CATEGORIES = ['Latest News', 'Official Editorial', 'Match Reports', 'Satire', 'Features']
+  .map((name) => ({ key: name, label: name }));
 
 export function Vault() {
-  const { division } = useLeague();
-  const [selectedCategory, setSelectedCategory] = useState('Latest News');
-  
-  // 2. Extract 'error' here so the if(error) block works!
-  const { data: newsResp, loading, error } = useApi(`/news?category=${selectedCategory}`);
-  
-  // 3. Keep the naming consistent!
-  const newsList = newsResp?.data || [];  
+  const [category, setCategory] = useState('Latest News');
+  const { data, loading, failure, refetch } = useApi(`/news?category=${category}`);
+  const stories = data?.data || [];
 
-  if (loading) {
-    return <Loader text="Fetching Latest Stories..." />;
-  }
-  
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] text-red-500/80 space-y-4">
-        <span className="font-black tracking-[0.3em] uppercase text-sm">Publishing Server Offline</span>
-      </div>
+  let body;
+  if (loading) body = <Skeleton shape="card" label="Loading the news" />;
+  else if (failure) body = <ErrorState thing="the news" onRetry={refetch} />;
+  else if (!stories.length) body = <EmptyState body="No articles found in this category." />;
+  else {
+    body = (
+      <ul className="m-0 grid list-none gap-x-4 gap-y-8 p-0 sm:grid-cols-2 laptop:grid-cols-3">
+        {stories.map((story) => <li key={story.id}><Link to={`/article/${story.id}`} className="block h-full no-underline"><NewsArticle article={story} /></Link></li>)}
+      </ul>
     );
   }
-
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between px-2 gap-4">
-        <div>
-          <h2 className="text-3xl sm:text-4xl font-black tracking-tighter uppercase">Onion Newsletter</h2>
-          <p className="text-zinc-400 mt-1 font-medium">Satire, reports, and exclusive stories.</p>
-        </div>
-        
-        <div className="flex gap-2">
-          {/* THE DROPDOWN */}
-          <select 
-            value={selectedCategory} 
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="bg-black border border-white/10 text-white text-sm rounded-lg focus:ring-[#E8C881] focus:border-[#E8C881] block p-2.5 outline-none cursor-pointer"
-          >
-            <option value="Latest News">Latest News</option>
-            <option value="Official Editorial">Official Editorial</option>
-            <option value="Match Reports">Match Reports</option>
-            <option value="Satire">Satire</option>
-            <option value="Features">Features</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {/* 4. WRAP THE COMPONENT IN A LINK! */}
-        {newsList.map(article => (
-          <Link 
-            key={article.id} 
-            to={`/article/${article.id}`} 
-            className="block hover:scale-[1.02] transition-transform duration-300"
-          >
-            <NewsArticle article={article} />
-          </Link>
-        ))}
-        
-        {/* Fallback if the category is empty */}
-        {newsList.length === 0 && (
-           <p className="text-zinc-500 italic mt-4">No articles found in this category.</p>
-        )}
-      </div>
-    </div>
+    <>
+      <PageHead title="Onion Newsletter" />
+      <PillTabs tabs={CATEGORIES} value={category} onChange={setCategory} label="News category" idPrefix="news" className="mb-5" />
+      <div role="tabpanel" id={`news-panel-${category}`} aria-labelledby={`news-tab-${category}`}>{body}</div>
+    </>
   );
 }

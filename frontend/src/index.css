@@ -27,7 +27,8 @@
 
 @layer base {
   body {
-    @apply bg-gradient-to-b from-black to-zinc-950 text-white min-h-screen antialiased;
+    @apply bg-surface-page text-fg min-h-screen antialiased;
+    font-family: var(--font-body);
   }
 }
 

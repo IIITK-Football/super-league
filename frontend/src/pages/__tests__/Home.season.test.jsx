@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = { seasons: [], seasonsError: null };
 
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../../lib/supabase', () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: null } }) },
@@ -17,6 +18,7 @@ vi.mock('../../lib/supabase', () => ({
         eq: () => b,
         is: () => b,
         order: () => b,
+        in: () => b,
         maybeSingle: async () => ({ data: table === 'divisions' ? { id: 'd-wsl', slug: 'wsl', name: 'WSL' } : null, error: null }),
         then: (resolve) => resolve(table === 'seasons'
           ? { data: state.seasonsError ? null : state.seasons, error: state.seasonsError }
@@ -36,7 +38,7 @@ const fetchMock = vi.fn(async () => ({
 
 import { LeagueProvider } from '../../context/LeagueContext';
 import { DivisionHomeRoute } from '../DivisionHomeRoute';
-import { Home } from '../Home';
+import { DivisionPage } from '../DivisionPage';
 
 const season = (slug, current = false) => ({ id: `s-${slug}`, slug, name: slug, is_current: current, starts_on: `${slug}-08-01`, ends_on: null, format: 'knockout' });
 
@@ -50,8 +52,8 @@ function renderAt(path) {
     <LeagueProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/:division" element={<DivisionHomeRoute><Home /><Where /></DivisionHomeRoute>} />
-          <Route path="/:division/:season" element={<DivisionHomeRoute><Home /><Where /></DivisionHomeRoute>} />
+          <Route path="/:division" element={<DivisionHomeRoute><DivisionPage /><Where /></DivisionHomeRoute>} />
+          <Route path="/:division/:season" element={<DivisionHomeRoute><DivisionPage /><Where /></DivisionHomeRoute>} />
         </Routes>
       </MemoryRouter>
     </LeagueProvider>,

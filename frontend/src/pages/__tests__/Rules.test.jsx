@@ -4,11 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Rules } from '../Rules';
 
 const state = vi.hoisted(() => ({ api: null }));
+vi.mock('../../components/site/PageHead', () => ({ PageHead: ({ title }) => <h1>{title}</h1> }));
 vi.mock('../../context/LeagueContext', () => ({
   useLeague: () => ({ seasonScope: { ready: true, divisionRecord: { name: 'Inter' }, season: { name: 'Winter' } } }),
 }));
 vi.mock('../../hooks/useApi', () => ({ useApi: () => state.api }));
-vi.mock('../../components/Loader', () => ({ Loader: () => <p>Loading</p> }));
 afterEach(cleanup);
 
 const answer = (rules) => ({ loading: false, refetch: vi.fn(), data: { success: true, data: { rules } } });
@@ -41,7 +41,7 @@ it('says when nothing is published', () => {
 it('shows loading and failure states', () => {
   state.api = { loading: true, data: null };
   const view = render(<Rules />);
-  expect(screen.getByText('Loading')).toBeTruthy();
+  expect(screen.getByRole('status', { name: 'Loading the rules' })).toBeTruthy();
   state.api = { loading: false, data: null, refetch: vi.fn() };
   view.rerender(<Rules />);
   expect(screen.getByRole('alert').textContent).toContain('The rules could not be loaded.');

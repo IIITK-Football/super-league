@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useLeague } from '../context/LeagueContext';
-import { ArrowLeft, Loader2, Clock, Shield } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { Loader } from './Loader';
+import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton } from './ui';
 
 export default function MatchTimeline() {
   const navigate = useNavigate();
@@ -108,142 +107,66 @@ export default function MatchTimeline() {
     navigate(source === 'teams' ? '/teams' : '/matches');
   };
 
-  if (loading) {
-    return <Loader text="Loading Match Data..." fullScreen />;
-  }
-
-  if (error) return <div className="min-h-screen bg-[#0F0E13] p-8 text-center text-red-300" role="alert">{error}</div>;
+  if (loading) return <Skeleton shape="card" label="Loading the match" />;
+  if (error) return <ErrorState problem={error} />;
   if (!matchData) return null;
 
+  const awarded = matchData.result_kind && matchData.result_kind !== 'played';
+  const live = matchData.status === 'live';
+  const side = (name, end) => (
+    <div className={`grid min-w-0 gap-2 ${end ? 'justify-items-start text-left' : 'justify-items-end text-right'}`}>
+      <Crest name={name} size={56} />
+      <h2 className="display m-0 break-words text-base leading-tight sm:text-2xl">{name}</h2>
+    </div>
+  );
+
   return (
-    <div className="w-full bg-[#0F0E13] min-h-screen text-white p-4 md:p-8 font-sans pb-20 animate-in fade-in duration-300">
-      
-      <button onClick={handleBack} className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-8 group font-bold tracking-widest text-xs uppercase">
-        <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-        Back
-      </button>
+    <div>
+      <Button onClick={handleBack} className="mb-5"><ArrowLeft aria-hidden="true" className="size-4" />Back</Button>
+      <h1 className="sr-only">{matchData.home?.name} against {matchData.away?.name}</h1>
 
-      <div className="max-w-2xl mx-auto">
-        
-        {/* MATCH SCOREBOARD HEADER - ALIGNMENT FIXED */}
-        <div className="bg-[#1A1820] rounded-3xl p-6 sm:p-12 flex flex-col items-center border border-white/5 mb-8 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#E8C881] to-transparent opacity-50" />
-          
-          <div className="text-xs font-black text-zinc-500 uppercase tracking-widest mb-6 sm:mb-8 flex items-center gap-2">
-            <Clock size={14} /> 
-            {matchData.status === 'live' ? `LIVE • ${matchData.minute}'` : matchData.status}
-            {matchData.result_kind && matchData.result_kind !== 'played' && (
-              <span className="ml-2 rounded bg-amber-500/20 px-2 py-0.5 text-amber-300" title={matchData.result_reason || ''}>{matchData.result_kind} awarded</span>
-            )}
-          </div>
-
-          <div className="flex items-center justify-center w-full gap-3 sm:gap-6">
-            
-            {/* Home Team (Flex-1 ensures it takes exact half space without crushing score) */}
-            <div className="flex-1 flex justify-end">
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-black uppercase tracking-tighter text-right leading-none break-words">
-                {matchData.home?.name}
-              </h2>
-            </div>
-            
-            {/* Fixed Score Box */}
-            <div className="px-5 sm:px-8 py-3 sm:py-4 bg-black/80 rounded-2xl border border-white/10 text-3xl sm:text-5xl md:text-6xl font-black tabular-nums text-transparent bg-clip-text bg-gradient-to-b from-white to-zinc-500 shrink-0">
-              {matchData.home_score} - {matchData.away_score}
-            </div>
-
-            {/* Away Team */}
-            <div className="flex-1 flex justify-start">
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-black uppercase tracking-tighter text-left leading-none text-zinc-400 break-words">
-                {matchData.away?.name}
-              </h2>
-            </div>
-
-          </div>
+      <section aria-label="Score" className="grid gap-4 rounded-card bg-surface-card p-4 sm:p-6">
+        <p className="m-0 flex flex-wrap items-center justify-center gap-2 text-label font-bold uppercase text-fg-secondary">
+          {live && <LiveDot />}{live ? `Live ${matchData.minute ?? ''}\u2032` : matchData.status === 'scheduled' ? 'Not started' : 'Full time'}
+          {matchData.date && <span>· {new Date(matchData.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>}
+          {awarded && <span className="text-accent" title={matchData.result_reason || ''}>· {matchData.result_kind} awarded</span>}
+        </p>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
+          {side(matchData.home?.name)}
+          {matchData.status === 'scheduled'
+            ? <span className="display text-xl text-fg-secondary">vs</span>
+            : <span className="display-italic text-stat text-accent">{matchData.home_score} - {matchData.away_score}</span>}
+          {side(matchData.away?.name, true)}
         </div>
+      </section>
 
-        {/* CARD-BASED EVENT FEED */}
-        <div className="space-y-6 mt-12">
-          {goals.length === 0 ? (
-             <div className="bg-[#1A1820] rounded-2xl p-8 border border-white/5 text-center text-zinc-600 font-bold uppercase tracking-widest text-sm">
-               {matchData.result_kind && matchData.result_kind !== 'played' ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'}
-             </div>
-          ) : (
-            <div className="flex flex-col gap-8">
-              {goals.map((goal, idx) => {
-                const isHome = goal.team_id === matchData.home_team_id;
-                const teamName = isHome ? matchData.home?.name : matchData.away?.name;
-
-                if (goal.isCard) {
-                  return (
-                    <div key={goal.id || idx} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#1A1820] p-4" data-testid="timeline-card">
-                      <span className={`h-6 w-4 rounded-sm ${goal.kind === 'red' ? 'bg-red-500' : 'bg-yellow-400'}`} aria-hidden="true" />
-                      <div className="flex-1">
-                        <p className="font-black uppercase tracking-tight">{goal.kind === 'red' ? 'Red card' : 'Yellow card'} · {goal.playerName}</p>
-                        <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">{teamName} • {goal.minute ?? '?'}'</p>
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={goal.id || idx} className="rounded-xl overflow-hidden border border-white/10 shadow-2xl animate-fade-up">
-                    
-                    {/* Top Banner - Football & Goal Header */}
-                    <div className="bg-zinc-800 text-white text-center py-4 flex flex-col items-center gap-1.5">
-                      <span className="text-2xl drop-shadow-md">⚽</span>
-                      <h4 className="text-lg sm:text-xl font-black uppercase tracking-widest text-zinc-100">
-                        {goal.is_own_goal ? "OWN GOAL!!!" : "GOOOAAALLL!!!"}
-                      </h4>
-                      <span className="text-sm font-black text-zinc-400">{goal.minute ?? '?'}'</span>
-                    </div>
-
-                    {/* Middle Strip - Running Match Score */}
-                    <div className="bg-zinc-700/80 text-white text-center py-2.5 text-xs sm:text-sm font-bold uppercase tracking-widest flex justify-center gap-4 items-center border-b border-white/5">
-                      <span className="text-right w-1/3 truncate text-zinc-300">{matchData.home?.name}</span>
-                      <span className="font-black tabular-nums tracking-wider bg-black/40 px-3 py-1 rounded">
-                        {goal.runningHome} - {goal.runningAway}
-                      </span>
-                      <span className="text-left w-1/3 truncate text-zinc-300">{matchData.away?.name}</span>
-                    </div>
-
-                    {/* Bottom Details - Player Info */}
-                    <div className="bg-[#1A1820] p-5 sm:p-6 flex items-center justify-between">
-                      <div className="flex flex-col gap-1.5">
-                        
-                        <div className="flex items-center gap-2">
-                          <h5 className="text-xl sm:text-2xl font-black uppercase text-white tracking-tight">
-                            {goal.playerName}
-                          </h5>
-                          {goal.is_own_goal && (
-                            <span className="text-[10px] bg-red-500/20 text-red-500 border border-red-500/20 px-1.5 py-0.5 rounded font-black uppercase tracking-widest">
-                              OG
-                            </span>
-                          )}
-                        </div>
-                        
-                        <p className="text-xs sm:text-sm font-bold text-zinc-400 uppercase tracking-widest">
-                          {teamName} • {goal.playerPosition} #{goal.playerNumber}
-                        </p>
-                        
-                        {goal.assistName && (
-                          <p className="text-xs sm:text-sm font-bold text-zinc-500 uppercase tracking-widest mt-1">
-                            Asst: <span className="text-zinc-300">{goal.assistName} #{goal.assistNumber}</span>
-                          </p>
-                        )}
-
-                      </div>
-                      
-                      <Shield className="w-10 h-10 text-zinc-800 shrink-0 hidden sm:block" />
-                    </div>
-
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-      </div>
+      {goals.length === 0 ? (
+        <EmptyState className="mt-4" body={awarded ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'} />
+      ) : (
+        <ol aria-label="Match events" className="mt-4 mb-0 grid list-none rounded-card bg-surface-card p-2">
+          {goals.map((goal, idx) => {
+            const isHome = goal.team_id === matchData.home_team_id;
+            const teamName = isHome ? matchData.home?.name : matchData.away?.name;
+            const card = goal.isCard;
+            const what = card ? (goal.kind === 'red' ? 'Red card' : 'Yellow card') : goal.is_own_goal ? 'Own goal' : 'Goal';
+            return (
+              <li key={goal.id || idx} data-testid={card ? 'timeline-card' : 'timeline-goal'}
+                className="grid grid-cols-[44px_1fr_auto] items-center gap-3 border-b border-row-line px-2 py-3 last:border-0 motion-safe:animate-fade-up">
+                <span className="display-italic text-xl text-fg-secondary">{`${goal.minute ?? '?'}'`}</span>
+                <div className="min-w-0">
+                  <p className="m-0 text-label font-bold uppercase text-fg-secondary">
+                    {card && <span aria-hidden="true" className={`mr-2 inline-block h-4 w-3 rounded-[2px] align-text-bottom ${goal.kind === 'red' ? 'bg-danger' : 'bg-card-yellow'}`} />}
+                    {what} · {teamName}
+                  </p>
+                  <p className="display m-0 break-words text-name">{goal.playerName}{!card && goal.playerNumber !== '-' ? ` #${goal.playerNumber}` : ''}</p>
+                  {goal.assistName && <p className="m-0 text-cell text-fg-muted">Assist: {goal.assistName}</p>}
+                </div>
+                {!card && <span className="display-italic text-xl text-accent">{goal.runningHome} - {goal.runningAway}</span>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }

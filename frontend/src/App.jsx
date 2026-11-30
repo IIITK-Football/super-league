@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LeagueProvider } from './context/LeagueContext';
 import { TopNavbar } from './components/TopNavbar';
+import { SiteShell } from './components/site/SiteShell';
 import { Loader } from './components/Loader';
 import { useLocation } from 'react-router-dom';
 import { Login } from './pages/Login';
@@ -9,7 +10,7 @@ import { ResetPassword } from './pages/ResetPassword';
 import { GlobalAuthRedirect } from './components/GlobalAuthRedirect';
 
 // Pages
-import { Home } from './pages/Home';
+import { DivisionPage } from './pages/DivisionPage';
 import { Standings } from './pages/Standings';
 import { Teams } from './pages/Teams';
 import { Fantasy } from './pages/Fantasy';
@@ -44,22 +45,22 @@ function ProtectedRoute({ children }) {
   
   if (!profile?.nickname || !profile?.wc_team_flair) return <Onboarding />;
 
-  const isWc = location.pathname === '/wc';
-
-  return (
-    <div className={`min-h-screen pt-24 pb-12 px-4 sm:px-6 mx-auto ${isWc ? 'max-w-full' : 'max-w-7xl'}`}>
-      <TopNavbar />
-      <main className="animate-in fade-in duration-500">{children}</main>
-    </div>
-  );
+  return location.pathname === '/wc'
+    ? <ArchiveFrame wide>{children}</ArchiveFrame>
+    : <SiteShell>{children}</SiteShell>;
 }
 
-// A wrapper for public routes (so they still get the Navbar)
-function PublicRoute({ children }) {
+// A wrapper for public routes (the site header and footer)
+function PublicRoute({ children, width }) {
+  return <SiteShell width={width}>{children}</SiteShell>;
+}
+
+// The finished World Cup archive keeps its own look and navigation.
+function ArchiveFrame({ children, wide = false }) {
   return (
-    <div className="min-h-screen pt-24 pb-12 px-4 sm:px-6 mx-auto max-w-7xl">
+    <div className={`min-h-screen pt-24 pb-12 px-4 sm:px-6 mx-auto ${wide ? 'max-w-full' : 'max-w-7xl'}`}>
       <TopNavbar />
-      <main className="animate-in fade-in duration-500">{children}</main>
+      <main>{children}</main>
     </div>
   );
 }
@@ -75,7 +76,7 @@ function WcRoute() {
 }
 
 function LeagueDashboardRoute() {
-  return <PublicRoute><DivisionHomeRoute><Home /></DivisionHomeRoute></PublicRoute>;
+  return <DivisionHomeRoute><DivisionPage /></DivisionHomeRoute>;
 }
 
 function AuthenticatedRoute({ children }) {
@@ -114,14 +115,14 @@ function App() {
             
             {/* Navigation Sections */}
             <Route path="/matches" element={<PublicRoute><SectionGate section="fixtures"><Matches /></SectionGate></PublicRoute>} />
-            <Route path="/matches/:id" element={<PublicRoute><MatchTimeline /></PublicRoute>} />
+            <Route path="/matches/:id" element={<PublicRoute width="narrow"><MatchTimeline /></PublicRoute>} />
             <Route path="/vault" element={<PublicRoute><SectionGate section="news"><Vault /></SectionGate></PublicRoute>} />
-            <Route path="/rules" element={<PublicRoute><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
+            <Route path="/rules" element={<PublicRoute width="narrow"><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
             
             {/* Note the :id syntax! This catches /article/12345 */}
-            <Route path="/article/:id" element={<PublicRoute><SectionGate section="news"><ArticleView /></SectionGate></PublicRoute>} />
+            <Route path="/article/:id" element={<PublicRoute width="narrow"><SectionGate section="news"><ArticleView /></SectionGate></PublicRoute>} />
 
-            <Route path="/wc" element={<PublicRoute><WcRoute /></PublicRoute>} />
+            <Route path="/wc" element={<ArchiveFrame><WcRoute /></ArchiveFrame>} />
             
             {/* Protected Routes (Require Login/Profile) */}
             <Route path="/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
