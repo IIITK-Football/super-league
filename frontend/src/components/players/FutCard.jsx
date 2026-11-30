@@ -29,7 +29,7 @@ const cardTextColor = (rating) => {
 };
 
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-export default function FutCard({ player, position, portrait, details = false }) {
+export default function FutCard({ player, position, portrait, details = false, size }) {
   if (!player) return null;
   const attributes = canonicalAttributes(player.attributes);
   const rating = player.overall_rating === '' || player.overall_rating == null ? null : Number(player.overall_rating);
@@ -42,7 +42,10 @@ export default function FutCard({ player, position, portrait, details = false })
 
   return (
     <figure aria-label={`FUT card: ${fullName}`} className="m-0 grid justify-items-center gap-2">
-      <div className="relative w-max drop-shadow-2xl">
+      {/* `size` is the shown width in pixels; the card keeps its own 260 by 380 layout and is scaled as a whole. */}
+      <div style={size ? { width: size, height: (size * 380) / 260 } : undefined}>
+      <div className={`relative w-max ${size && size < 60 ? '' : 'drop-shadow-2xl'}`}
+        style={size ? { transform: `scale(${size / 260})`, transformOrigin: 'top left' } : undefined}>
         <div className="relative z-10 h-[380px] w-[260px] select-none overflow-hidden bg-center bg-no-repeat"
           style={{ backgroundImage: cardBackground(rating), backgroundSize: '100% 100%' }}>
           <div className={`absolute left-[16%] top-[22%] z-10 flex flex-col items-start ${text}`}>
@@ -70,6 +73,7 @@ export default function FutCard({ player, position, portrait, details = false })
         </div>
         {style && <img src={style.imageUrl} alt={style.name}
           className="absolute left-[26px] top-[48%] z-20 h-8 w-8 -translate-x-1/2 -translate-y-1/2 object-contain" {...noDrag} />}
+      </div>
       </div>
       {details && <figcaption className="max-w-[260px] text-center text-xs text-zinc-400">
         <span>Preferred foot: {attributes.bio?.preferredFoot || 'not set'}</span><br />

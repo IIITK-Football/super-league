@@ -41,4 +41,12 @@ describe('FutCard', () => {
     rerender(<FutCard player={player} portrait={{ url: 'blob:new', status: 'failed' }} />);
     expect(card('Ada').textContent).toMatch(/did not save/);
   });
+
+  it('scales the whole card to the asked width', () => {
+    render(<FutCard size={130} player={{ first_name: 'Ada', attributes: {} }} />);
+    const frame = card('Ada').querySelector('div[style*="width"]');
+    expect(frame.style.width).toBe('130px');
+    expect(frame.style.height).toBe('190px');
+    expect(frame.firstElementChild.style.transform).toBe('scale(0.5)');
+  });
 });
