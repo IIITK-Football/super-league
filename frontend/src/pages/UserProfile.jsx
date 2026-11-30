@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useApi } from '../hooks/useApi';
@@ -18,6 +18,7 @@ const Figure = ({ label, value }) => ( // eslint-disable-line react/prop-types
 // Your account: who you are in the game, your nickname and clubs, your password and your player card.
 // The World Cup champion pick belongs to the archive at /wc.
 export function UserProfile() {
+  const location = useLocation();
   const { user, profile, setProfile, signOut } = useAuth();
   const navigate = useNavigate();
   const { data: board, loading: boardLoading } = useApi('/predictions/leaderboard');
@@ -127,7 +128,7 @@ export function UserProfile() {
           </button>
         </div>
       </div>
-      <div className={panel}><MyPlayerCard /></div>
+      <div className={panel}><MyPlayerCard reveal={location.hash === '#player-card' ? location.key : null} /></div>
     </div>
   );
 }

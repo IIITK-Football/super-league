@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Save } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
@@ -24,7 +25,9 @@ async function uploadOwnPortrait(file) {
   return result.imageUrl;
 }
 
-export default function MyPlayerCard() {
+// `reveal` changes each time the reader asks for their card: the section then scrolls into view once it has loaded.
+export default function MyPlayerCard({ reveal }) {
+  const top = useRef(null);
   const [state, setState] = useState({ status: 'loading', player: null, error: '' });
   const [foot, setFoot] = useState('');
   const [portrait, setPortrait] = useState(null); // { file, url, status: 'local' | 'uploading' | 'failed' }
@@ -41,16 +44,18 @@ export default function MyPlayerCard() {
     setFoot(footOf(data)); setPortrait(null); setRemovePortrait(false);
   }, []);
   useEffect(() => { load(); }, [load]);
+  const loaded = state.status !== 'loading';
+  useEffect(() => { if (reveal && loaded) top.current?.scrollIntoView?.({ block: 'start' }); }, [reveal, loaded]);
 
-  if (state.status === 'loading') return <section aria-label="Your player card" aria-busy="true" className="space-y-3">
+  if (state.status === 'loading') return <section ref={top} aria-label="Your player card" aria-busy="true" className="scroll-mt-20 space-y-3">
     <h2 className="display m-0 text-card-title">Your player card</h2>
     <div className="h-[260px] w-[200px] motion-safe:animate-pulse rounded-card bg-surface-card" />
   </section>;
-  if (state.status === 'error') return <section aria-label="Your player card" className="space-y-3">
+  if (state.status === 'error') return <section ref={top} aria-label="Your player card" className="scroll-mt-20 space-y-3">
     <h2 className="display m-0 text-card-title">Your player card</h2>
     <p role="alert" className="text-sm text-danger">{state.error} <button type="button" onClick={load} className="underline">Try again</button></p>
   </section>;
-  if (state.status === 'unlinked') return <section aria-label="Your player card" className="space-y-2">
+  if (state.status === 'unlinked') return <section ref={top} aria-label="Your player card" className="scroll-mt-20 space-y-2">
     <h2 className="display m-0 text-card-title">Your player card</h2>
     <p className="text-sm text-fg-secondary">No player is linked to your account. If you play in a division, ask a dictator to link your player to this account.</p>
   </section>;
@@ -90,7 +95,7 @@ export default function MyPlayerCard() {
     await load();
   };
 
-  return <section aria-label="Your player card" className="grid gap-4">
+  return <section ref={top} aria-label="Your player card" className="grid scroll-mt-20 gap-4">
     <h2 className="display m-0 text-card-title">Your player card</h2>
     <p className="text-xs text-fg-secondary">You can change your portrait and preferred foot. Your name, rating, stats and play style are set by your captain or a dictator.</p>
     {player.email && <p className="text-sm text-fg-muted">Email: <span className="font-bold text-fg">{player.email}</span> <span className="text-xs text-fg-secondary">(your sign-in email; it cannot be changed here)</span></p>}

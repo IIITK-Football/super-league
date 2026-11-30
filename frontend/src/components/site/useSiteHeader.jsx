@@ -8,6 +8,9 @@ import FutCard from '../players/FutCard';
 import { Button, RegionBar, Sheet, sectionLinks, sheetLink } from '../ui';
 import { workspaceLinks } from './siteLinks';
 
+// The signed-in account's own card, on their profile.
+const PLAYER_CARD = '/profile#player-card';
+
 function useMyPlayer(user) {
   const [player, setPlayer] = useState(null);
   useEffect(() => {
@@ -57,9 +60,14 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
       <Sheet id="sl-sheet-account" label="Account" open={sheet === 'account'} onClose={() => setSheet(null)}>
         {user ? (
           <div className="grid justify-items-start gap-4">
-            {mine && <FutCard player={mine} size={150} />}
+            {mine && (
+              <Link to={PLAYER_CARD} onClick={() => setSheet(null)} aria-label="Open your player card" className="block transition-[scale] duration-600 ease-out-expo motion-safe:hover:scale-[1.04]">
+                <FutCard player={mine} size={150} />
+              </Link>
+            )}
             <p className="display-italic m-0 text-h1">{profile?.nickname}</p>
             <nav aria-label="Account" className="grid">
+              {item(PLAYER_CARD, 'Player card')}
               {fantasy && item(fantasy.href, fantasy.label)}
               {item('/profile', 'Profile')}
               {work.map((l) => item(l.href, l.label))}

@@ -32,6 +32,16 @@ it('lists in the menu the workspaces the account\'s roles open, and no others', 
   expect(workspaces(menu())).toEqual(['Scorer workspace']);
 });
 
+it('offers a signed-in account its player card, and a visitor none', () => {
+  Object.assign(auth, { user: { id: 'u' }, roles: [] });
+  menu();
+  expect(within(screen.getByTestId('sl-sheet-account')).getByRole('link', { name: 'Player card' }).getAttribute('href')).toBe('/profile#player-card');
+  cleanup();
+  auth.user = null;
+  menu();
+  expect(screen.queryByRole('link', { name: 'Player card' })).toBeNull();
+});
+
 it('lists none for a normal user or a visitor', () => {
   Object.assign(auth, { user: { id: 'u' }, roles: [] });
   expect(workspaces(menu())).toEqual([]);
