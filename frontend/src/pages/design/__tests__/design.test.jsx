@@ -6,7 +6,7 @@ import { DesignFoundations } from '../DesignFoundations';
 import { fairPlay, shapeMatches, teamIndex } from '../divisionData';
 import { applyScorerAction, initialScorer, scoreOf } from '../scorerState';
 
-const api = vi.hoisted(() => ({ answers: {} }));
+const api = vi.hoisted(() => ({ answers: {}, loading: false }));
 vi.mock('../../../hooks/useApi', () => ({
   useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: api.answers[path.split('?')[0]] } }),
 }));
@@ -18,7 +18,8 @@ vi.mock('../../../context/LeagueContext', () => {
     ready: true, division: 'one', divisionRecord: { name: 'Division one' }, season: { id: 's', slug: '2026', name: 'Season 2026' }, seasons: [],
     sections: [section('news', 'Stories'), section('standings', 'The table'), section('fixtures', 'Games'), section('stats', 'Leaders'), section('fantasy', 'Fantasy', false), section('video', 'Video', false)],
   };
-  return { useLeague: () => ({ seasonScope, setDivision: () => {}, setSeasonSlug: () => {} }) };
+  const waiting = { ready: false, division: 'two', divisionRecord: null, season: null, seasons: [], sections: [] };
+  return { useLeague: () => ({ seasonScope: api.loading ? waiting : seasonScope, setDivision: () => {}, setSeasonSlug: () => {} }) };
 });
 vi.mock('../../../lib/supabase', () => {
   const query = { select: () => query, eq: () => query, is: () => query, in: () => Promise.resolve({ data: [], error: null }) };
@@ -74,6 +75,16 @@ describe('review page', () => {
     view.unmount();
     expect(viewport.content).toBe('width=device-width');
     viewport.remove();
+  });
+
+  it('keeps the same opening while another division loads', () => {
+    const view = open('?view=division');
+    const video = screen.getByLabelText('League match footage');
+    api.loading = true;
+    view.rerender(<MemoryRouter initialEntries={['/design?view=division']}><DesignFoundations /></MemoryRouter>);
+    expect(screen.getByRole('status', { name: 'Loading the division' })).toBeTruthy();
+    expect(screen.getByLabelText('League match footage')).toBe(video);
+    api.loading = false;
   });
 
   it('previews a chosen width in a frame of that width', () => {

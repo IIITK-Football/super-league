@@ -125,8 +125,8 @@ export function DivisionExample() {
   const table = standings.data?.data?.standings ?? [];
   const played = table.filter((r) => r.stats.matchesPlayed > 0);
 
-  if (!seasonScope.ready) return <Block><Skeleton shape="table" label="Loading the division" /></Block>;
-  if (seasonScope.error || !divisionRecord) return <Block><ErrorState thing="the division" /></Block>;
+  // The opening stays mounted while a division loads, so switching divisions never replays it.
+  const missing = seasonScope.ready && (seasonScope.error || !divisionRecord);
 
   const tabs = [
     { key: 'standings', label: labelOf('standings') ?? 'Table', hidden: !on('standings') },
@@ -145,6 +145,8 @@ export function DivisionExample() {
   return (
     <div className="bg-surface-page">
       <Showcase footage={FOOTAGE} header={header} band={band}>
+        {!seasonScope.ready && <Block><Skeleton shape="table" label="Loading the division" /></Block>}
+        {missing && <Block><ErrorState thing="the division" /></Block>}
         {on('news') && (
           <Block>
             <SectionHead title={labelOf('news')} action={<Button variant="primary" href={href('news')} arrow>View all news</Button>} />
@@ -204,7 +206,7 @@ export function DivisionExample() {
             )}</Loaded>
           </Block>
         )}
-        <Footer divisionName={divisionRecord.name} links={links}
+        <Footer divisionName={divisionRecord?.name} links={links}
           teams={[...clubs.byId.values()].map((t) => ({ ...t, href: href('teams') }))} />
       </Showcase>
 
