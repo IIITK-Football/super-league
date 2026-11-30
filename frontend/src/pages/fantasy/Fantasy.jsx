@@ -23,7 +23,8 @@ function useHistory(seasonScope) {
   return { ...state, reload };
 }
 
-// The division's prediction game for the current season: who you are, what to predict, how you did, and the standings.
+// The division's prediction game: who you are, what to predict, how you did, and the standings. Predictions are made
+// in the current season; the season picker opens earlier seasons as archives (owner, 2026-11-30).
 export function Fantasy() {
   const { seasonScope } = useLeague();
   const { user } = useAuth();
@@ -36,6 +37,7 @@ export function Fantasy() {
   const clubs = teamIndex(teams.data?.data, []);
   const overall = board.data?.data?.overall ?? [];
   const at = overall.findIndex((entry) => entry.user_id === user?.id);
+  const archive = seasonScope.season?.is_current === false;
   const label = seasonScope.sections?.find((s) => s.key === 'fantasy')?.label ?? 'Fantasy';
   const rows = overall.slice(0, 20).map((entry) => {
     const club = clubs.byName.get(entry.flair);
@@ -58,9 +60,11 @@ export function Fantasy() {
             : board.failure ? <ErrorState thing="the leaderboard" onRetry={board.refetch} />
               : <Leaderboard title="Leaderboard" titleAs="h2" statLabel="points" empty="No predictions graded yet." rows={rows} />}
         </div>
-        <div className="min-w-0 sm:col-span-2 laptop:col-span-1 laptop:col-start-1">
-          <Predictor key={seasonScope.division} request={schedule} clubs={clubs} players={players.data?.data ?? []} onSaved={history.reload} />
-        </div>
+        {!archive && (
+          <div className="min-w-0 sm:col-span-2 laptop:col-span-1 laptop:col-start-1">
+            <Predictor key={seasonScope.division} request={schedule} clubs={clubs} players={players.data?.data ?? []} onSaved={history.reload} />
+          </div>
+        )}
         <div className="min-w-0 sm:col-span-2 laptop:col-span-1 laptop:col-start-1">
           <History history={history} />
         </div>

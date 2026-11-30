@@ -6,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Fantasy } from '../Fantasy';
 import { hasStarted } from '../PredictionForm';
 
-const state = vi.hoisted(() => ({ api: {}, calls: [], writes: [], predicted: false, history: [], fail: null }));
+const state = vi.hoisted(() => ({ api: {}, calls: [], writes: [], predicted: false, history: [], fail: null, season: undefined }));
 const setProfile = vi.fn();
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { nickname: 'Ace' }, setProfile }) }));
 vi.mock('../../../context/LeagueContext', () => ({
   scopeQuery: () => 'division=one',
-  useLeague: () => ({ seasonScope: { ready: true, division: 'one', divisionRecord: { id: 'd', name: 'Division one' }, sections: [{ key: 'fantasy', label: 'Predictions' }] } }),
+  useLeague: () => ({ seasonScope: { ready: true, division: 'one', divisionRecord: { id: 'd', name: 'Division one' }, season: state.season, sections: [{ key: 'fantasy', label: 'Predictions' }] } }),
 }));
 vi.mock('../../../hooks/useApi', () => ({
   useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: state.api[path.split('?')[0]] } }),
@@ -38,7 +38,7 @@ vi.mock('../../../lib/supabase', () => ({
 
 const later = '2099-01-01T12:00:00Z';
 beforeEach(() => {
-  Object.assign(state, { calls: [], writes: [], predicted: false, history: [], fail: null });
+  Object.assign(state, { calls: [], writes: [], predicted: false, history: [], fail: null, season: undefined });
   setProfile.mockReset();
   state.api = {
     '/schedule': [{ id: 'm', date: later, status: 'scheduled', home_team: 'Reds', away_team: 'Blues', home_team_id: 'h', away_team_id: 'a' }],
@@ -52,6 +52,17 @@ const open = () => render(<MemoryRouter><Fantasy /></MemoryRouter>);
 const posts = () => state.calls.filter(([, method]) => method === 'POST');
 
 describe('fantasy', () => {
+  it('opens an earlier season as an archive: leaderboard and your predictions, nothing to predict', async () => {
+    state.season = { id: 's0', slug: '2025', is_current: false };
+    open();
+    expect(screen.queryByRole('region', { name: 'Predict' })).toBeNull();
+    expect(screen.getByText(/Ace \(you\)/, { selector: 'b' })).toBeTruthy();
+    cleanup();
+    state.season = { id: 's1', slug: '2026', is_current: true };
+    open();
+    expect(screen.getByRole('region', { name: 'Predict' })).toBeTruthy();
+  });
+
   it('shows who you are, your rank, and marks your row on the leaderboard', async () => {
     open();
     expect(screen.getByRole('heading', { level: 1, name: 'Predictions' })).toBeTruthy();

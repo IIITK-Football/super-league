@@ -14,7 +14,7 @@ handoff steps.
 
 The redesign is built and pushed, including goal and champion celebrations. Wait for the owner's review and fixes; the rules they set are in `docs/design/DESIGN.md`.
 
-Open before items can close: the owner's attestations; a signed-in check on staging (its bot check refuses automated sign-in); a real iPhone and tablet; the real home video as `home-v2`; the owner's call on the fantasy season picker (against SL-043's current-season rule).
+Open before items can close: the owner's attestations; a signed-in check on staging (its bot check refuses automated sign-in); a real iPhone and tablet; the real home video as `home-v2`. Fantasy keeps its season picker: earlier seasons are read-only archives (owner, 2026-11-30).
 
 Test accounts: `node scripts/test-accounts.mjs local|staging` writes passwords to `~/sl-test-accounts/`. Both were run on 2026-11-30; run local again after a database reset.
 
