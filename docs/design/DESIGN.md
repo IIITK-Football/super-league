@@ -146,6 +146,11 @@ video has no audio track: the command removes it and saving a version with sound
 **The header** slides away while scrolling down once the live bar has left the screen, and returns on any upward scroll.
 It always shows at the top of the page and while it holds keyboard focus. The live bar scrolls with the page.
 
+**Celebrations.** A goal arriving on a live match takes the screen for about three seconds (a tap ends it), once per
+goal: never for goals already there, never again for a correction. A decided season or final shows its champions on
+the standings page; the trophy and gold move only the first time. A finished match names its winner. All of it stays
+still with reduced motion. A live match view rereads every 15 seconds.
+
 With reduced motion, transitions stop.
 
 ## Accessibility

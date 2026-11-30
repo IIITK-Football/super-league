@@ -5,6 +5,7 @@ import { useLeague } from '../context/LeagueContext';
 import { useApi } from '../hooks/useApi';
 import { Crest, ErrorState, LeagueTable, Skeleton } from '../components/ui';
 import { PageHead } from '../components/site/PageHead';
+import { Champion } from '../components/celebrate/Champion';
 import { DEFAULT_STANDINGS_CONFIG, STANDINGS_CONFIG } from '../data/standingsConfig';
 import { scopeQuery } from '../context/LeagueContext';
 
@@ -38,14 +39,28 @@ function MatchCard({ title, team1, team2, note1, note2, onClick }) {
     );
 }
 
+// The competition's winner, once the final (the seventh bracket match in both formats) has been played.
+function FinalWinner({ match, logos }) {
+    if (match?.status !== 'completed') return null;
+    const side = winnerOf(
+        match.home_penalties == null ? match.home_score : `${match.home_score} (${match.home_penalties})`,
+        match.away_penalties == null ? match.away_score : `${match.away_score} (${match.away_penalties})`,
+    );
+    if (side === null) return null;
+    const team = [match.home, match.away][side];
+    const name = Array.isArray(team) ? team[0]?.name : team?.name;
+    return name ? <Champion key={match.id} id={match.id} name={name} logoUrl={logos.get(name)} /> : null;
+}
+
 // Rounds side by side, each centred on the one before it and joined by a rule; on phones one round under another.
-function Bracket({ title, subtitle, columns, rounds }) {
+function Bracket({ title, subtitle, columns, rounds, final }) {
     const teams = useApi('/teams');
     const logos = new Map((Array.isArray(teams.data?.data) ? teams.data.data : []).map((t) => [t.name, t.logo_url]));
     return (
         <Logos.Provider value={logos}>
             <PageHead title={title} season />
             {subtitle && subtitle !== title && <p className="mt-0 mb-5 text-base text-fg-muted">{subtitle}</p>}
+            <FinalWinner match={final} logos={logos} />
             <ol className={`m-0 grid list-none items-stretch gap-6 p-0 ${columns}`}>
                 {rounds.map(([name, ties], at) => (
                     <li key={name} className="grid min-w-0 grid-rows-[auto_1fr]">
@@ -110,7 +125,7 @@ export function WomensBracket({ matches = [], title, buttonText }) {
     const losers = getMatchData(6, "Loser of Semi 1", "Loser of Semi 2", "3rd", "");
 
     return (
-        <Bracket title={title} subtitle={buttonText} columns="sm:grid-cols-2 laptop:grid-cols-4" rounds={[
+        <Bracket title={title} subtitle={buttonText} final={matches[6]} columns="sm:grid-cols-2 laptop:grid-cols-4" rounds={[
             ['Qualifiers', <><MatchCard title="Qualifier 1" {...q1} onClick={() => openMatch(0)} /><MatchCard title="Qualifier 2" {...q2} onClick={() => openMatch(1)} /></>],
             ['Eliminator', <MatchCard key="e" title="Eliminator 1" {...e1} onClick={() => openMatch(2)} />],
             ['Semifinals', <><MatchCard title="Semifinal 1" {...s1} onClick={() => openMatch(3)} /><MatchCard title="Semifinal 2" {...s2} onClick={() => openMatch(4)} /></>],
@@ -166,7 +181,7 @@ export function FreshersBracket({ matches = [], title, buttonText }) {
     const final = getMatchData(6, "Winner of Semi 1", "Winner of Semi 2", "Champ", "Runner Up");
 
     return (
-        <Bracket title={title} subtitle={buttonText} columns="sm:grid-cols-3" rounds={[
+        <Bracket title={title} subtitle={buttonText} final={matches[6]} columns="sm:grid-cols-3" rounds={[
             ['Quarter Finals', <><MatchCard title="QF 1" {...qf1} onClick={() => openMatch(0)} /><MatchCard title="QF 2" {...qf2} onClick={() => openMatch(1)} /><MatchCard title="QF 3" {...qf3} onClick={() => openMatch(2)} /></>],
             ['Semifinals', <><MatchCard title="Semifinal 1" {...sf1} onClick={() => openMatch(3)} /><MatchCard title="Semifinal 2" {...sf2} onClick={() => openMatch(4)} /></>],
             ['Finals', <><MatchCard title="3rd Place Playoff" {...playoff} onClick={() => openMatch(5)} /><MatchCard title="Final" {...final} onClick={() => openMatch(6)} /></>],
@@ -199,6 +214,8 @@ export function Standings() {
     }
 
     const standings = apiResponse?.data?.standings || [];
+    // The league's winner is known once its season is completed.
+    const leader = seasonScope.season?.status === 'completed' ? standings[0] : null;
     let body;
     if (loading) body = <Skeleton shape="table" label="Loading the table" />;
     else if (failure) body = <ErrorState thing="the table" onRetry={refetch} />;
@@ -208,6 +225,7 @@ export function Standings() {
         <>
             <PageHead title={config.title} season />
             <p className="mt-0 mb-5 text-base text-fg-muted">League leader wins the championship. Top 2 clubs qualify for next edition.</p>
+            {leader && !loading && !failure && <Champion key={seasonScope.season.id} id={seasonScope.season.id} name={leader.teamName} logoUrl={leader.logoUrl} />}
             {body}
         </>
     );

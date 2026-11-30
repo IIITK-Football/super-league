@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton } from './ui';
 import { Timeline } from './match/Timeline';
+import { GoalBurst } from './celebrate/GoalBurst';
+
+// A live match is read again this often, so new events and corrections appear without a reload.
+export const LIVE_REFRESH_MS = 15000;
 
 export default function MatchTimeline() {
   const navigate = useNavigate();
@@ -12,9 +16,10 @@ export default function MatchTimeline() {
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const refresh = useRef(null);
 
   useEffect(() => {
-    const fetchTimeline = async () => {
+    const fetchTimeline = async ({ quiet = false } = {}) => {
       const raw = sessionStorage.getItem('selectedMatch');
       // Default to returning to teams if something goes wrong
       if (!raw && !id) { navigate('/matches', { replace: true }); return; }
@@ -23,7 +28,7 @@ export default function MatchTimeline() {
       try {
         const { data: match, error: matchError } = await supabase
           .from('matches')
-          .select('id, season_id, status, date, home_score, away_score, minute, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(section_flags, division:divisions!inner(id))')
+          .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(section_flags, division:divisions!inner(id))')
           .eq('id', matchId)
           .eq('season.visibility', 'public').is('season.archived_at', null)
           .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
@@ -93,14 +98,23 @@ export default function MatchTimeline() {
         setGoals(goalsWithScore);
       } catch (err) {
         console.error("Timeline Error:", err);
-        setError('The match could not be loaded. Please try again.');
+        // A refresh that fails keeps what is on screen; the next one tries again.
+        if (!quiet) setError('The match could not be loaded. Please try again.');
       } finally {
         setLoading(false);
       }
     };
 
     fetchTimeline();
+    refresh.current = () => fetchTimeline({ quiet: true });
   }, [id, navigate]);
+
+  const watching = matchData?.status === 'live';
+  useEffect(() => {
+    if (!watching) return undefined;
+    const timer = setInterval(() => { if (!document.hidden) refresh.current?.(); }, LIVE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [watching]);
 
   // SMART BACK BUTTON: Reads where the user came from, defaults to 'matches'
   const handleBack = () => {
@@ -114,10 +128,15 @@ export default function MatchTimeline() {
 
   const awarded = matchData.result_kind && matchData.result_kind !== 'played';
   const live = matchData.status === 'live';
+  // The result in words once a match is over: the higher score, then penalties.
+  const by = (matchData.home_score ?? 0) - (matchData.away_score ?? 0) || (matchData.home_penalties ?? 0) - (matchData.away_penalties ?? 0);
+  const over = matchData.status === 'completed';
+  const winner = !over || by === 0 ? null : by > 0 ? matchData.home_team_id : matchData.away_team_id;
+  const onPenalties = over && matchData.home_penalties != null && matchData.away_penalties != null;
   const side = (team) => (
     <Link to={`/teams?team=${team.id}`} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline">
       <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={72} /></span>
-      <h2 className="display m-0 break-words text-base leading-tight sm:text-2xl">{team.name}</h2>
+      <h2 className={`display m-0 break-words text-base leading-tight sm:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
     </Link>
   );
   const home = { id: matchData.home_team_id, name: matchData.home?.name, logo: matchData.home?.logo_url };
@@ -141,7 +160,14 @@ export default function MatchTimeline() {
             : <span className="display-italic text-stat text-accent laptop:text-h1-lg">{matchData.home_score} - {matchData.away_score}</span>}
           {side(away)}
         </div>
+        {over && (
+          <p className="m-0 text-center text-base font-bold uppercase text-fg motion-safe:animate-fade-in">
+            {winner ? `${winner === home.id ? home.name : away.name} win` : 'Draw'}
+            {onPenalties && <span className="text-fg-secondary"> · {matchData.home_penalties} - {matchData.away_penalties} on penalties</span>}
+          </p>
+        )}
       </section>
+      <GoalBurst key={matchData.id} events={goals} home={home} away={away} live={live} />
 
       {goals.length === 0 ? (
         <EmptyState body={awarded ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'} />
