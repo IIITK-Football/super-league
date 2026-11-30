@@ -32,12 +32,13 @@ describe('the colour set', () => {
     }
   });
 
-  it('has one green accent and one red', () => {
+  it('has one warm gold accent, apart from the yellow card, and one red', () => {
     for (const name of ['accent', 'accent-hover']) {
       const [r, g, b] = channels(resolve(name));
-      expect(g, name).toBeGreaterThan(r);
+      expect(r, name).toBeGreaterThan(g);
       expect(g, name).toBeGreaterThan(b);
     }
+    expect(resolve('accent')).not.toBe(resolve('card-yellow'));
     expect(resolve('live')).toBe(resolve('danger'));
   });
 

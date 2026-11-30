@@ -1,4 +1,4 @@
-/* Super League design tokens. Black ground, neutral greys with no tint, white text, one electric green accent. Red means
+/* Super League design tokens. Black ground, neutral greys with no tint, white text, one warm gold accent. No design colour comes from a crest or a photo. Red means
    live, an error or removing. Components use these names only. Additive: Tailwind's breakpoints and --font-sans are
    unchanged, so pages that do not use these look the same. */
 @theme static {
@@ -16,8 +16,8 @@
   --color-fg-muted: #cccccc;
   --color-fg-on-chrome: #0b0b0b;
   --color-fg-on-accent: #0b0b0b;
-  --color-accent: #a8ff1f;
-  --color-accent-hover: #c0ff5c;
+  --color-accent: #f0b94a;
+  --color-accent-hover: #f6cb75;
   --color-outline: #2c2c2c;
   --color-rule: #3d3d3d;
   --color-row-line: #141414;
@@ -83,12 +83,6 @@
   font-style: italic;
   text-transform: uppercase;
   letter-spacing: 0;
-}
-
-/* A club has only a logo and a colour. Set --club on the element; put a contrast gradient over text. */
-@utility club-backdrop {
-  background: radial-gradient(85% 130% at var(--light-x, 24%) var(--light-y, 30%),
-    color-mix(in srgb, var(--club) 80%, #fff) 0%, var(--club) 38%, color-mix(in srgb, var(--club) 42%, #000) 100%);
 }
 
 /* Every row that is a link: a quiet lift and a 1px accent rule. */

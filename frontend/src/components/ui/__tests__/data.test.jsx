@@ -87,10 +87,11 @@ describe('Leaderboard and Spotlight', () => {
     expect(screen.getByText('No goals recorded yet.')).toBeTruthy();
   });
 
-  it('puts the leader on a player card and the rest in rows from rank 2', () => {
+  it('puts the leader on a neutral panel with a player card and the rest in rows from rank 2', () => {
     const player = { first_name: 'Ada', attributes: {} };
     const view = show(<Spotlight title="Goals" statLabel="goals" rows={[{ ...entries[0], player, color: '#a00' }, entries[1]]} />);
-    expect(screen.getByRole('link', { name: 'Rank 1, Ada, Reds, 6 goals' }).style.getPropertyValue('--club')).toBe('#a00');
+    const lead = screen.getByRole('link', { name: 'Rank 1, Ada, Reds, 6 goals' });
+    expect(lead.getAttribute('style')).toBeNull(); // the club's colour does not colour the card
     expect(view.container.querySelector('figure')).toBeTruthy();
     expect(screen.getByText('Rank 2, Bo, 4 goals')).toBeTruthy();
     view.rerender(<MemoryRouter><Spotlight title="Goals" statLabel="goals" rows={[entries[0]]} /></MemoryRouter>);

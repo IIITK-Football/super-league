@@ -154,7 +154,7 @@ export function DivisionExample() {
             <div role="tabpanel" id={`division-panel-${shownTab}`} aria-labelledby={`division-tab-${shownTab}`} className="grid gap-4">
               {shownTab === 'standings' && <Loaded request={standings} thing="the table" shape="table">{() => <>
                 <LeagueTable rows={table} href={() => href('teams')} />
-                {table.length > 4 && <p className="m-0 text-center text-note text-fg-secondary">The green line marks the top 4.</p>}
+                {table.length > 4 && <p className="m-0 text-center text-note text-fg-secondary">The gold line marks the top 4.</p>}
                 <MoreLink to={href('standings')}>Full table</MoreLink>
               </>}</Loaded>}
               {shownTab === 'fixtures' && (
