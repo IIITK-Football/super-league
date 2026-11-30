@@ -12,12 +12,23 @@ const GESTURES = ['touchend', 'pointerup', 'click', 'keydown'];
 // Data saver and reduced motion: the poster and a play button, never autoplay.
 const quiet = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.navigator.connection?.saveData);
 
+// How long a wanted video may stay still before the play button is offered anyway: some browsers neither start nor
+// refuse.
+const WAIT_MS = 1500;
+
 // The showcase footage: an HLS video, muted and looping, started at this visit's timestamp. It pauses while out of
-// view or in a hidden tab. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
+// view or in a hidden tab. Until it has really played, the video element is invisible (so is anything the browser
+// draws on it, such as Safari's own start button) and the poster shows. `ref` is the box the showcase moves. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
 // reader's first tap, click or key. `onReady` fires once there is a picture to show (the first frame, or the poster).
 export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, controls, className }, ref) {
   const video = useRef(null);
-  useImperativeHandle(ref, () => video.current);
+  const box = useRef(null);
+  useImperativeHandle(ref, () => box.current);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
   const [wanted, setWanted] = useState(() => !quiet());
   const [playing, setPlaying] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -71,7 +82,7 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     const seen = window.IntersectionObserver
       ? new window.IntersectionObserver(([entry]) => { inView.current = entry.isIntersecting; sync(); })
       : null;
-    seen?.observe(el.parentElement);
+    seen?.observe(box.current.parentElement);
     document.addEventListener('visibilitychange', sync);
     return () => {
       seen?.disconnect();
@@ -96,11 +107,15 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
 
   return (
     <>
-      <video ref={video} className={cn('showcase-video', className)} aria-label={footage.alt} poster={footage.poster} autoPlay={wanted} muted playsInline loop preload="auto"
-        onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setStarted(true); setRefused(false); }} onPause={() => setPlaying(false)} />
-      {/* Not started yet and it will not by itself (Safari in Low Power Mode, reduced motion, data saver): one large
-          glass button in the middle. Safari's own small one is hidden (tokens.css). */}
-      {!started && (refused || !wanted) && (
+      <div ref={box} data-testid="showcase-footage" className={className}>
+        {footage.poster && !started && <img src={footage.poster} alt="" onLoad={() => ready.current?.()} className="absolute inset-0 size-full object-cover" />}
+        <video ref={video} className={cn('showcase-video absolute inset-0 size-full object-cover', !started && 'opacity-0')}
+          aria-label={footage.alt} muted playsInline loop preload="auto"
+          onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setStarted(true); setRefused(false); }} onPause={() => setPlaying(false)} />
+      </div>
+      {/* Not started yet, and it will not by itself (Safari in Low Power Mode, reduced motion, data saver) or has not
+          after a moment: one large glass button in the middle. */}
+      {!started && (refused || !wanted || waited) && (
         <button type="button" onClick={play} aria-label="Play video"
           className="glass absolute left-1/2 top-1/2 z-(--z-content) grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition-transform duration-100 hover:scale-105 active:scale-95">
           <Play aria-hidden="true" className="ml-1.5 size-11 fill-current" strokeWidth={1.5} />

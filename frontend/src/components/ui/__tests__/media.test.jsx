@@ -122,7 +122,7 @@ describe('Showcase', () => {
     motion(true);
     render(<Showcase footage={{ ...footage, sideways: true }} />);
     // A quarter turn; the browser rounds the angle it keeps.
-    expect(screen.getByLabelText('Kick-off').style.transform).toMatch(/rotate\(-1\.5708\d*rad\)/);
+    expect(screen.getByTestId('showcase-footage').style.transform).toMatch(/rotate\(-1\.5708\d*rad\)/);
   });
 
   it('opens on the footage alone, with the header and live bar wholly out of view and no rounding to pixels', () => {
@@ -153,7 +153,9 @@ describe('Showcase', () => {
     expect(player.loaded).toEqual(['/clip.m3u8']);
     expect(player.configs[0].startPosition).toBe(0);
     expect(screen.getByLabelText('Kick-off').muted).toBe(true);
-    expect(screen.getByLabelText('Kick-off').autoplay).toBe(true);
+    expect(screen.getByLabelText('Kick-off').className).toContain('opacity-0'); // hidden until it really plays
+    fireEvent.playing(screen.getByLabelText('Kick-off'));
+    expect(screen.getByLabelText('Kick-off').className).not.toContain('opacity-0');
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
   });
@@ -187,6 +189,20 @@ describe('Showcase', () => {
     const playingAt = asked();
     fireEvent.touchEnd(window);
     expect(asked()).toBe(playingAt);
+  });
+
+  it('shows the poster, and offers the button if the video neither starts nor is refused', () => {
+    vi.useFakeTimers();
+    motion(false);
+    const view = render(<Showcase footage={{ ...footage, poster: '/p.avif' }} />);
+    expect(view.container.querySelector('img').getAttribute('src')).toBe('/p.avif');
+    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
+    act(() => vi.advanceTimersByTime(1500));
+    expect(screen.getByRole('button', { name: 'Play video' }).className).toContain('glass');
+    fireEvent.playing(screen.getByLabelText('Kick-off'));
+    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
+    expect(view.container.querySelector('img')).toBeNull();
+    vi.useRealTimers();
   });
 
   it('waits for the reader with reduced motion', () => {
