@@ -42,10 +42,10 @@ describe('the colour set', () => {
     expect(resolve('live')).toBe(resolve('danger'));
   });
 
-  it('hovers with a faint neutral lift and no accent rule', () => {
+  it('hovers with a faint neutral lift and a gold line below', () => {
     const utility = tokens.slice(tokens.indexOf('@utility row-hover'), tokens.indexOf('@utility sl-root'));
     expect(utility).toContain('background-color: var(--color-surface-row-hover)');
-    expect(utility).not.toContain('--color-accent');
+    expect(utility).toContain('box-shadow: inset 0 -1px var(--color-accent)');
     expect(luminance(resolve('surface-row-hover'))).toBeGreaterThan(luminance(resolve('surface-card')));
   });
 
