@@ -5,8 +5,8 @@ Product facts: [PRODUCT.md](PRODUCT.md). The values themselves are in `frontend/
 records the rules.
 
 **Status (2026-11-30):** one look, awaiting the owner's review of the division page. The owner rejected generated
-palette, font and shape variants ("the designs reek of AI") and asked for the mockup's restraint: black, few colours,
-and a green with the energy of the mockup's accent. Existing pages are unchanged; each adopts the system in its own
+palette, font and shape variants ("the designs reek of AI") and asked for the mockup's restraint: black
+and few colours. A volt green was rejected; the owner chose a warm gold. Existing pages are unchanged; each adopts the system in its own
 item.
 
 ## Direction
@@ -21,11 +21,13 @@ Super League's own, not measurements of another organisation's site.
 | Near-black `#0b0b0b`, black sheets, darker footer | grounds |
 | Neutral greys with no tint | cards, rules, secondary text, the light header |
 | White | text and table figures |
-| Electric green `#a8ff1f` | selected tab and division, primary button, key numbers, qualifying line, focus |
+| Warm gold `#f0b94a` (hover `#f6cb75`) | selected tab and division, primary button, key numbers, qualifying line, focus |
 | Red `#ff4f45` | live dot, errors, removing |
 | Card yellow | the yellow card glyph only |
 
-No other colour. A division's `primary_color` and club colours and logos are league data, shown as stored.
+No other colour. **No design colour comes from a crest or a photo:** layout and hierarchy must read with plain
+initials circles, and a leader card looks the same whatever the club. Crests only identify a club. A division's
+`primary_color` still colours its own header tab, as stored.
 Colour never carries meaning alone: form shows W, D or L (a win is bold), goal difference is signed, live says
 "Live".
 
@@ -35,7 +37,7 @@ Colour never carries meaning alone: form shows W, D or L (a win is bold), goal d
 - Display type (`display`, `display-italic`) is Archivo, wide and heavy: italic for titles and numbers, upright for
   tabs and buttons. Text is Archivo at normal width. Numbers are tabular.
 - One primary action per area.
-- Clubs have a logo and a colour only: `club-backdrop` with a contrast gradient over text. No invented artwork.
+- Clubs have a logo and a colour only, used to identify them. No invented artwork.
 - Labels, sections and order come from the season's configuration.
 - A new type size must be added to `utils/cn.js` as well, or merging classes drops it.
 - No page gets its own visual language without a reason recorded here.
@@ -83,7 +85,7 @@ on phones, turns the footage upright; once docked it stays docked. Elsewhere onl
 
 - Contrast is tested in `design/__tests__/tokens.test.js`: text at 4.5:1, the live dot at 3:1. Colour-vision
   deficiencies have not been simulated yet.
-- Focus is a 2px green outline (dark on the light header).
+- Focus is a 2px gold outline (dark on the light header).
 - Tabs: arrows, Home and End. News: left and right arrows. Sheets: focus moves in and stays, Escape closes and
   returns focus. Focusing the hidden showcase header docks it.
 

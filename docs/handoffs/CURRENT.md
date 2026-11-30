@@ -12,16 +12,16 @@ handoff steps.
 
 ## SL-090: where it is
 
-- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`) and one token set (`frontend/src/design/tokens.css`): near-black, neutral greys, electric green, red; Archivo. Existing pages are not restyled.
-- The owner rejected generated palette, font and shape variants ("The designs reek of AI"). The direction is the mockup (`~/repos/super-league-mockup-workshop/`): its structure and restraint, black, few colours, own values. Do not offer more self-invented variants.
-- Verified on 2026-11-30: frontend tests (356 passed, 20 local-only skipped), eslint on the changed folders, the site build, the Impeccable detector, and side-by-side screenshots with the mockup at 390 and 1440 on local data.
+- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`) and one token set (`frontend/src/design/tokens.css`): near-black, neutral greys, white, warm gold (`#f0b94a`), red; Archivo. Existing pages are not restyled.
+- The owner rejected generated palette, font and shape variants ("The designs reek of AI"). The direction is the mockup (`~/repos/super-league-mockup-workshop/`): its structure and restraint, black, few colours, own values. A volt green was rejected too; the owner asked for a warm gold chosen with Impeccable, and for no reliance on crests or photos. Do not offer self-invented variants or bold accents.
+- Verified on 2026-11-30: frontend tests (356 passed, 20 local-only skipped), eslint on the changed folders, the site build, the Impeccable detector, and screenshots of the division, parts and scorer pages at 390 and 1440 on local data.
 - Not matched: news images and crests are local seed placeholders (the mockup substitutes footage frames); the season picker hides when a division has one season.
-- Not done: the owner's review, scorer and parts pages checked in the new colours, R10 walkthrough, keyboard and reduced-motion pass, colour-vision simulation, Impeccable finish review (no subagents).
+- Not done: the owner's review, R10 walkthrough, keyboard and reduced-motion pass, colour-vision simulation, Impeccable finish review (no subagents).
 
 ## Exact next step
 
-1. The owner reviews the division page on `/design`. Do not push this change until they approve it.
-2. Then the scorer and parts pages, the push, the R10 walkthrough, `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
+1. The owner reviews `/design`. Do not push the local commits after `1eb7654` until they approve.
+2. Then the push, the R10 walkthrough, `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
 
 ## Owner actions
 
