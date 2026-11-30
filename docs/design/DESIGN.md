@@ -50,7 +50,10 @@ Owner, 2026-11-30:
 - Matches are listed one way everywhere: the match-day stepper over result cards (`MatchDays`).
 - An open player is one compact surface (`PlayerStage`): the card beside the name and numbers, never stacked tall.
   Lists show a plain row (number, name, position, goals, assists) until it is opened; only the open one has a card.
-- Workspaces share `WorkspaceShell`: the light bar, pills for sections, one column.
+- Pills wrap onto the next line; they never scroll sideways. A long set of sections is not pills at all.
+- A signed-in account finds the workspaces its roles open in the menu on every page, and in the account sheet.
+- Workspaces share `WorkspaceShell`: the light bar and one column. Several sections are grouped rows: a rail on
+  laptops, a menu button in the bar (opening the same list) on phones. A menu is a hamburger, not a dropdown arrow.
 - Every player shown in a list opens in place the same way: squad rows, the rows of every goals and assists
   board and named players in a match timeline. The leader starts open, one is open at a time, and nothing opens as a second box. Apply this to any new
   player list without being asked.

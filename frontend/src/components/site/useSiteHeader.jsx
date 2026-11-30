@@ -30,6 +30,7 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const [sheet, setSheet] = useState(null);
   useEffect(() => { setSheet(null); }, [pathname]);
 
+  const work = user ? workspaceLinks(roles) : [];
   const { division, season, sections } = seasonScope;
   const links = sectionLinks(sections, { division, season: season?.slug });
   const fantasy = links.find((l) => l.key === 'fantasy');
@@ -46,6 +47,12 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
           {links.map((l) => item(l.href, l.label))}
           {item('/wc', 'World Cup')}
         </nav>
+        {work.length > 0 && (
+          <nav aria-label="Your workspaces" className="grid border-t border-rule pt-4">
+            <p className="m-0 text-label font-bold uppercase text-fg-secondary">Your workspaces</p>
+            {work.map((l) => item(l.href, l.label))}
+          </nav>
+        )}
       </Sheet>
       <Sheet id="sl-sheet-account" label="Account" open={sheet === 'account'} onClose={() => setSheet(null)}>
         {user ? (
@@ -55,7 +62,7 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
             <nav aria-label="Account" className="grid">
               {fantasy && item(fantasy.href, fantasy.label)}
               {item('/profile', 'Profile')}
-              {workspaceLinks(roles).map((l) => item(l.href, l.label))}
+              {work.map((l) => item(l.href, l.label))}
             </nav>
           </div>
         ) : (

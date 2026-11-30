@@ -34,21 +34,20 @@ export function AdminDashboard({ homeLink = false }) {
   );
 
   const tabs = isDictator ? [
-    { id: 'live', label: 'Live Matches' },
-    { id: 'schedule', label: 'Schedule' },
-    { id: 'captains', label: 'Captains' },
-    { id: 'scorers', label: 'Scorers' },
-    { id: 'roles', label: 'Access Control' },
-    { id: 'grading', label: 'Grade Fantasy' },
-    { id: 'news', label: 'Newsletter' },
-    { id: 'home', label: 'Home Page' },
-    { id: 'divisions', label: 'Divisions & Seasons' },
-    { id: 'rosters', label: 'Teams & Rosters' },
-    { id: 'audit', label: 'Audit History' },
+    { id: 'live', label: 'Live Matches', group: 'Match day' },
+    { id: 'schedule', label: 'Schedule', group: 'Match day' },
+    { id: 'grading', label: 'Grade Fantasy', group: 'Match day' },
+    { id: 'divisions', label: 'Divisions & Seasons', group: 'Competition' },
+    { id: 'rosters', label: 'Teams & Rosters', group: 'Competition' },
+    { id: 'captains', label: 'Captains', group: 'People' },
+    { id: 'scorers', label: 'Scorers', group: 'People' },
+    { id: 'roles', label: 'Access Control', group: 'People' },
+    { id: 'news', label: 'Newsletter', group: 'Site' },
+    { id: 'home', label: 'Home Page', group: 'Site' },
+    { id: 'audit', label: 'Audit History', group: 'Site' },
   ] : [
     { id: 'live', label: 'Live Matches' },
   ];
-
 
   return (
     <WorkspaceShell title={isDictator ? 'Dictator dashboard' : 'Scorer workspace'} nav={tabs} value={activeTab} onChange={setActiveTab} onSignOut={signOut}

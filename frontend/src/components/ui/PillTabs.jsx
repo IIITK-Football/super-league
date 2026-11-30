@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { cn } from '../../utils/cn';
 
+// Pills that do not fit wrap onto the next line; they never scroll sideways.
 // Tabs: [{ key, label, hidden }]. A section the season does not enable is passed hidden. Panels use the id
 // `${idPrefix}-panel-${key}` and are labelled by `${idPrefix}-tab-${key}`.
 export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', className }) {
@@ -18,8 +19,7 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', clas
     list.current.querySelector(`[data-key="${next.key}"]`)?.focus();
   };
   return (
-    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown}
-      className={cn('font-body flex flex-wrap gap-x-3 gap-y-3 sm:flex-nowrap sm:overflow-x-auto sm:p-1', className)}>
+    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('font-body flex flex-wrap gap-3', className)}>
       {shown.map((tab) => {
         const on = tab.key === selected;
         return (

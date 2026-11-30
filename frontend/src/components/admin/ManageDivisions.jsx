@@ -325,7 +325,7 @@ export default function ManageDivisions() {
 
     {selectedDivision && <section aria-label={`Seasons of ${selectedDivision.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
       <h3 className="display m-0 text-card-title">Seasons of {selectedDivision.name}</h3>
-      <form onSubmit={createSeason} aria-label="New season" className="grid gap-3 lg:grid-cols-[1fr_1fr_150px_150px_140px_160px_auto] lg:items-end">
+      <form onSubmit={createSeason} aria-label="New season" className="grid gap-3 sm:grid-cols-2 sm:items-end xl:grid-cols-4">
         <label className={labelClass}>Season name<input value={newSeason.name} onChange={(e) => setNewSeason({ ...newSeason, name: e.target.value })} placeholder="2026–27" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
         <label className={labelClass}>Season slug<input value={newSeason.slug} onChange={(e) => setNewSeason({ ...newSeason, slug: e.target.value.trim().toLowerCase() })} placeholder="2026-27" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
         <label className={labelClass}>Starts<input type="date" value={newSeason.starts_on} onChange={(e) => setNewSeason({ ...newSeason, starts_on: e.target.value })} className={`${inputClass} mt-1`} /></label>
@@ -336,7 +336,7 @@ export default function ManageDivisions() {
 
       {seasonsLoading && !seasons.length ? <Skeleton shape="row" count={3} label="Loading seasons" /> : !seasons.length
         ? <p className="text-fg-secondary">No seasons yet. Add the first season of {selectedDivision.name} above.</p>
-        : <ul aria-label="Seasons" className="space-y-2">{seasons.map((s, index) => <li key={s.id} className={`grid grid-cols-[minmax(0,1fr)] gap-2 rounded-card border p-3 lg:grid-cols-[1fr_160px_160px_150px_170px] lg:items-center ${selectedSeason?.id === s.id ? 'border-accent' : 'border-rule bg-surface-card'}`}>
+        : <ul aria-label="Seasons" className="space-y-2">{seasons.map((s, index) => <li key={s.id} className={`grid grid-cols-[minmax(0,1fr)] gap-2 rounded-card border p-3 xl:grid-cols-[1fr_160px_160px_150px_170px] xl:items-center ${selectedSeason?.id === s.id ? 'border-accent' : 'border-rule bg-surface-card'}`}>
           <div className="space-y-1">
             <input aria-label={`Name of season ${s.slug}`} value={s.name} onChange={(e) => changeSeason(s.id, 'name', e.target.value)} className={`${inputClass} font-bold`} />
             <div className="flex flex-wrap gap-2">{s.is_current && badge('Current', 'lime')} {stateBadge(s)}</div>
@@ -345,7 +345,7 @@ export default function ManageDivisions() {
           <input aria-label={`End of season ${s.slug}`} type="date" value={s.ends_on || ''} onChange={(e) => changeSeason(s.id, 'ends_on', e.target.value)} className={inputClass} />
           <select aria-label={`Status of season ${s.slug}`} value={s.status} onChange={(e) => changeSeason(s.id, 'status', e.target.value)} className={inputClass}>{SEASON_STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}</select>
           <select aria-label={`Format of season ${s.slug}`} value={s.format} onChange={(e) => changeSeason(s.id, 'format', e.target.value)} className={inputClass}>{SEASON_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select>
-          <div className="flex flex-wrap gap-2 lg:col-span-full">
+          <div className="flex flex-wrap gap-2 xl:col-span-full">
             <button type="button" onClick={() => saveSeason(s)} disabled={!!busy} className={ghostButton}><Save size={13} /> Save</button>
             <button type="button" onClick={() => chooseSeason(s)} disabled={!!busy} className={ghostButton}><Layers size={13} /> Sections</button>
             <button type="button" onClick={() => setRulesSeasonId(rulesSeasonId === s.id ? null : s.id)} disabled={!!busy} className={ghostButton}><ScrollText size={13} /> Rules</button>
@@ -360,7 +360,7 @@ export default function ManageDivisions() {
       <h3 className="display m-0 text-card-title">Sections of {selectedDivision?.name} {selectedSeason.name}</h3>
       {sectionsLoading && !sections.length ? <Skeleton shape="row" count={3} label="Loading sections" /> : !sections.length
         ? <p className="text-fg-secondary">No section types are defined.</p>
-        : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 lg:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] lg:items-center">
+        : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 xl:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] xl:items-center">
           <div><label className={labelClass}>{sec.label} label<input value={sec.customLabel} placeholder={sec.label} maxLength={40} onChange={(e) => changeSection(sec.key, 'customLabel', e.target.value)} className={inputClass} /></label><p className="text-note text-fg-secondary">{sec.description}{!sec.saved && ' · default, not saved yet'}</p></div>
           <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`} /> Enabled</label>
           <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`} /> In navigation</label>
