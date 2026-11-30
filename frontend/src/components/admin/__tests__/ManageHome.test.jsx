@@ -80,6 +80,15 @@ describe('home settings screen', () => {
     expect(screen.getByLabelText('Video to show').value).toBe('1');
   });
 
+  it('saves no start times with the placeholder clip', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText('Video to show'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText(/Start times/), { target: { value: '0:10' } });
+    fireEvent.change(screen.getByLabelText('Video to show'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save home page' }));
+    await waitFor(() => expect(api.saved).toMatchObject({ video_version: null, video_starts: [] }));
+  });
+
   it('explains a refusal and offers a retry after a failed load', async () => {
     api.fail = Object.assign(new Error('no'), { status: 403 });
     open();

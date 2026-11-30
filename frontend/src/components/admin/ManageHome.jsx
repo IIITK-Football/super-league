@@ -7,7 +7,7 @@ import { Button, EmptyState, ErrorState, Field, Skeleton } from '../ui';
 import { encodeCommand, formatStart, parseStarts } from './homeSettings';
 
 const Panel = ({ title, children }) => (
-  <section aria-label={title} className="grid gap-4 rounded-card bg-surface-card p-4">
+  <section aria-label={title} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-card bg-surface-card p-4">
     <h3 className="display m-0 text-card-title">{title}</h3>
     {children}
   </section>
@@ -20,12 +20,12 @@ function UploadSteps({ upload }) {
   const command = encodeCommand(upload.nextFolder);
   const copy = () => navigator.clipboard?.writeText(command).then(() => setCopied(true), () => setCopied(false));
   return (
-    <ol aria-label="Upload a new video" className="m-0 grid gap-3 pl-5 text-cell">
+    <ol aria-label="Upload a new video" className="m-0 grid list-decimal grid-cols-[minmax(0,1fr)] gap-3 pl-5 text-cell">
       <li>Name the stitched video <code>showcase.mp4</code>, stored sideways. In its folder, run this to make the <code>{upload.nextFolder}</code> folder:
         <pre className="m-0 mt-2 overflow-x-auto rounded-input bg-surface-input p-3 text-note">{command}</pre>
         <Button className="mt-2" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</Button>
       </li>
-      <li>Open the <b>{upload.bucket}</b> bucket and upload the whole <code>{upload.nextFolder}</code> folder, keeping its name.
+      <li className="break-words">Open the <b>{upload.bucket}</b> bucket and upload the whole <code>{upload.nextFolder}</code> folder, keeping its name.
         <a href={upload.bucketUrl} target="_blank" rel="noreferrer" className="ml-2 inline-flex min-h-target items-center gap-1 text-accent">Open the bucket in Cloudflare<ExternalLink aria-hidden="true" className="size-4" /></a>
         <p className="m-0 text-fg-secondary">It must contain: {upload.files.map((file) => `${upload.nextFolder}/${file}`).join(', ')} and the rest of the chunks.</p>
       </li>
@@ -79,7 +79,7 @@ export default function ManageHome() {
     try {
       await fetchApi('/admin/home', { method: 'PUT', body: JSON.stringify({
         current_division_id: form.division || null, video_version: form.version ? Number(form.version) : null,
-        video_starts: times.values, news_ids: form.news,
+        video_starts: form.version ? times.values : [], news_ids: form.news,
       }) });
       await load();
       setStatus({ busy: false, error: '', message: 'Saved. The home page shows these settings now.' });
@@ -89,7 +89,7 @@ export default function ManageHome() {
   };
 
   return (
-    <form onSubmit={save} className="sl-root mx-auto grid w-full max-w-3xl gap-4 p-4">
+    <form onSubmit={save} className="sl-root mx-auto grid w-full min-w-0 max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 p-4">
       <h2 className="display-italic m-0 text-h1">Home page</h2>
       <Panel title="Current division">
         <Field label="The home page opens on" value={form.division} onChange={(e) => set({ division: e.target.value })}
