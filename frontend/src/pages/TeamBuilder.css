@@ -53,7 +53,7 @@
 .team-builder-success { border: 1px solid var(--color-accent); color: var(--color-fg); }
 
 /* The team's own details: its card beside the squad, the first-visit form and the dialog. */
-.team-builder-identity-badge { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; max-width: 440px; margin-top: 8px; border-left: 3px solid; border-radius: 8px; background: var(--color-surface-card); padding: 12px 16px; }
+.team-builder-identity-badge { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; max-width: 440px; margin-top: 8px; border: 1px solid; border-radius: 8px; background: var(--color-surface-card); padding: 12px 16px; }
 .team-builder-identity-badge img { width: 48px; height: 48px; object-fit: contain; }
 .team-builder-identity-badge > svg { color: var(--color-fg-secondary); }
 .team-builder-identity-info { display: grid; gap: 2px; min-width: 0; }

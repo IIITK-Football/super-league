@@ -6,15 +6,17 @@ handoff steps.
 
 ## Status
 
-- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. SL-060, 091, 092, 095 and 098 are in progress.
+- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. SL-060, 091, 092, 095 and 098 are in progress; SL-097 is built but cannot be started until SL-095 is done.
 - Phases 0 to 4 are complete. In Phase 5, **SL-090 (design foundations) is done**; the owner moved it from Phase 9 on 2026-11-30. The rest of Phase 5 is now the redesign of existing pages; SL-045 moved to Phase 6.
 - `main` is at `af61b3f` and was not touched. Nothing was done in production.
 
 ## Exact next step
 
-The owner asked for the whole redesign to be finished without interruption and will review afterwards. All pages are redesigned and pushed: one home, one match list, season pickers on every season page, compact squad with players that open in place, brackets, match view, news, sign-in and profile, and the dictator, captain and editor workspaces in one frame with shared controls. Wait for the owner's fixes. The rules they set are in `docs/design/DESIGN.md` under Rules.
+The redesign is built and pushed, including goal and champion celebrations. Wait for the owner's review and fixes; the rules they set are in `docs/design/DESIGN.md`.
 
-Still open before items can close: R10 walkthroughs per item and the owner's attestations; goal and trophy celebrations (SL-097); admin forms are consistent but their dense layouts were only lightly rearranged; the real home video; the owner's call on the fantasy season picker (against SL-043's current-season rule).
+Open before items can close: the owner's attestations; a signed-in check on staging (its bot check refuses automated sign-in); a real iPhone and tablet; the real home video as `home-v2`; the owner's call on the fantasy season picker (against SL-043's current-season rule).
+
+Test accounts: `node scripts/test-accounts.mjs local|staging` writes passwords to `~/sl-test-accounts/`. Both were run on 2026-11-30; run local again after a database reset.
 
 The local database was rebuilt from migrations and seed on 2026-11-30 (backup: `~/sl-local-backups/local-before-home-settings-20261130.dump`).
 

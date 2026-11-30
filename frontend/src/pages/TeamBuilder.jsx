@@ -612,7 +612,7 @@ export function TeamBuilder() {
                 <h1>Set your<br /><em>lineup.</em></h1>
                 <span>Set positions, ratings, and images for {teamLabel(registration)}.</span>
 
-                <div className="team-builder-identity-badge" style={{ borderLeftColor: registration.team?.team_color || 'var(--color-accent)' }}>
+                <div className="team-builder-identity-badge" style={{ borderColor: registration.team?.team_color || 'var(--color-accent)' }}>
                     {registration.team?.logo_url ? (
                         <img src={registration.team.logo_url} alt={`${teamLabel(registration)} logo`} />
                     ) : (
