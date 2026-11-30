@@ -10,8 +10,8 @@ export function Footer({ teams = [], divisionName, links = [], className }) {
       <ul className="m-0 flex max-w-[420px] list-none flex-wrap justify-center gap-1 p-0 laptop:max-w-none">
         {teams.map((team) => (
           <li key={team.id}>
-            <Link to={team.href || '#'} aria-label={team.name} className="grid size-[52px] place-items-center rounded-card transition-transform duration-600 ease-out-expo hover:bg-surface-row-hover motion-safe:hover:scale-105">
-              <Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={36} />
+            <Link to={team.href || '#'} aria-label={team.name} className="group grid size-[52px] place-items-center rounded-card hover:bg-surface-row-hover">
+              <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={36} /></span>
             </Link>
           </li>
         ))}

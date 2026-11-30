@@ -100,25 +100,26 @@ export function StatsCentre({ division, season, seasons, setSeasonSlug, on, labe
           <Loaded request={schedule.failure ? schedule : standings} thing="fixtures" shape="card">{() => (days.length ? <>
             <DayStepper days={days} value={dayAt} onChange={(at) => setDay({ season: season?.id, at })} />
             {days[dayAt]?.matches.map((m) => <ResultCard key={m.id} match={m} href={`/matches/${m.id}`} />)}
+            <MoreLink to={href('fixtures')}>All fixtures</MoreLink>
           </> : <EmptyState body="No fixtures this season." />)}</Loaded>
         )}
         {shownTab === 'stats' && (
           <Loaded request={leaders} thing="the leaderboard" shape="row">{() => (
             <div className="grid gap-4 laptop:grid-cols-2">
-              <Spotlight title="Goals" statLabel="goals" rows={playerRows(scorers, 'goalsScored', topScorerCard)} empty="No goals recorded yet." />
-              <Spotlight title="Assists" statLabel="assists" rows={playerRows(assisters, 'assists', topAssistCard)} empty="No assists recorded yet." />
+              <Spotlight title="Goals" more={{ href: href('stats') }} statLabel="goals" rows={playerRows(scorers, 'goalsScored', topScorerCard)} empty="No goals recorded yet." />
+              <Spotlight title="Assists" more={{ href: href('stats') }} statLabel="assists" rows={playerRows(assisters, 'assists', topAssistCard)} empty="No assists recorded yet." />
             </div>
           )}</Loaded>
         )}
         {shownTab === 'teams' && (
           <Loaded request={standings} thing="the leaderboard" shape="row">{() => (
             <div className="grid gap-4 sm:grid-cols-2 laptop:grid-cols-3">
-              <Leaderboard title="Goals scored" statLabel="goals" empty="No goals recorded yet."
+              <Leaderboard title="Goals scored" more={{ href: href('stats') }} statLabel="goals" empty="No goals recorded yet."
                 rows={[...played].sort((a, b) => b.stats.goalsFor - a.stats.goalsFor).slice(0, 5).map((r) => clubRow(clubOf(r.teamId), r.stats.goalsFor, `${r.stats.matchesPlayed} played`))} />
-              <Leaderboard title="Fewest conceded" statLabel="conceded" empty="No completed matches yet."
+              <Leaderboard title="Fewest conceded" more={{ href: href('stats') }} statLabel="conceded" empty="No completed matches yet."
                 rows={[...played].sort((a, b) => a.stats.goalsAgainst - b.stats.goalsAgainst).slice(0, 5).map((r) => clubRow(clubOf(r.teamId), r.stats.goalsAgainst, `${r.stats.matchesPlayed} played`))} />
               {cards.error ? <ErrorState thing="the cards" onRetry={cards.refetch} /> : (
-                <Leaderboard title="Fair play" statLabel="penalty points" empty="No completed matches yet." className="sm:col-span-2 laptop:col-span-1"
+                <Leaderboard title="Fair play" more={{ href: href('stats') }} statLabel="penalty points" empty="No completed matches yet." className="sm:col-span-2 laptop:col-span-1"
                   rows={fairPlay(played.map((r) => r.teamId), cards.rows).slice(0, 5).map((f) => clubRow(clubOf(f.teamId), f.points, `${f.yellow} yellow · ${f.red} red`))} />
               )}
             </div>

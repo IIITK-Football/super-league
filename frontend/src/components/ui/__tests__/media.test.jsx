@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +7,7 @@ import { NewsSlider } from '../NewsSlider';
 import { Showcase } from '../Showcase';
 import { canLock, coverScale, settled, springStep } from '../showcaseMotion';
 import { nextHeader } from '../headerScroll';
-import { nextStart } from '../showcaseStart';
+import { rememberVisit, visitStart } from '../showcaseStart';
 
 const player = vi.hoisted(() => ({ loaded: [], configs: [] }));
 vi.mock('hls.js', () => ({
@@ -195,9 +196,22 @@ describe('Showcase', () => {
 
 describe('showcase start times', () => {
   it('takes the configured times in turn, and starts at the beginning without any', () => {
-    const turns = [1, 2, 3, 4].map(() => nextStart([0, 12, 30]));
+    const turns = [1, 2, 3, 4].map(() => { const visit = visitStart([0, 12, 30]); rememberVisit(visit.next); return visit.start; });
     expect(turns).toEqual([0, 12, 30, 0]);
-    expect(nextStart([])).toBe(0);
-    expect(nextStart([20], { getItem: () => { throw new Error('blocked'); } })).toBe(20);
+    expect(visitStart([]).start).toBe(0);
+    const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+    expect(visitStart([20], blocked).start).toBe(20);
+    expect(() => rememberVisit(1, blocked)).not.toThrow();
+  });
+
+  it('uses one turn per visit although React renders the page twice in development', () => {
+    const footage = { src: '/video/master.m3u8', alt: 'Footage', timestamps: [0, 12, 30] };
+    const counts = [1, 2, 3].map(() => {
+      render(<StrictMode><Showcase footage={footage} header={<div />}>content</Showcase></StrictMode>);
+      cleanup();
+      return window.localStorage.getItem('sl-showcase-start');
+    });
+    expect(counts).toEqual(['1', '2', '3']);
+    expect([...new Set(player.configs.map((c) => c.startPosition))]).toEqual([0, 12, 30]);
   });
 });

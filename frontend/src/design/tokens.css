@@ -90,7 +90,7 @@
 
 /* Every row that is a link: the faint lift with a 1px gold line below. The ground never takes a colour. */
 @utility row-hover {
-  transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear;
+  transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear, border-color var(--duration-hover) linear;
   &:is(:hover, .is-hover) { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-accent); }
 }
 

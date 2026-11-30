@@ -20,7 +20,7 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, empty = 'Noth
         className="group relative block overflow-hidden border-b border-row-line text-fg no-underline hover:bg-surface-row-hover hover:shadow-[inset_0_-1px_var(--color-accent)]">
         {!lead.href && <span className="sr-only">{label}</span>}
         <span aria-hidden="true" className="grid grid-cols-[auto_1fr_auto] items-center gap-3 p-3">
-          <span className="block transition-transform duration-600 ease-out-expo motion-safe:group-hover:-translate-y-1">
+          <span className="block transition-[translate,scale] duration-600 ease-out-expo motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.04]">
             {lead.player ? <FutCard player={lead.player} size={104} />
               : lead.player === undefined ? <Skeleton shape="fut" delay={0} className="w-[104px] [&>span]:h-[152px] [&>span]:w-[104px]" />
                 : <span className="block w-[104px]">{lead.crest}</span>}

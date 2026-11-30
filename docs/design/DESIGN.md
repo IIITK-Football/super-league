@@ -36,6 +36,11 @@ Colour never carries meaning alone: form shows W, D or L (a win is bold), goal d
 
 ## Rules
 
+- A table row draws its rules and its gold hover line as borders: Safari does not paint a shadow on a row.
+- Check hover, rules and motion in Safari's engine as well as Chrome's.
+- Every home tab and section ends in a link to its page. Pictures zoom on hover: news slide and thumbnail, the
+  spotlight player card and footer crests.
+
 - Components use the token names only, never a hex value.
 - Display type (`display`, `display-italic`) is Archivo, wide and heavy: italic for titles and numbers, upright for
   tabs and buttons. Text is Archivo at normal width. Numbers are tabular.

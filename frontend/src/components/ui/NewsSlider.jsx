@@ -40,7 +40,7 @@ export function NewsSlider({ stories, articleHref = (story) => `/article/${story
               <Link key={story.id} to={articleHref(story)} aria-hidden={i === index ? undefined : true} tabIndex={i === index ? 0 : -1} draggable="false"
                 onClick={(event) => { if (dragged.current) event.preventDefault(); }}
                 className="relative block h-full w-full shrink-0 text-fg no-underline">
-                {story.image_url && <img src={story.image_url} alt="" draggable="false" className="size-full object-cover transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-105" />}
+                {story.image_url && <img src={story.image_url} alt="" draggable="false" className="size-full object-cover transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.06]" />}
                 <span className="absolute inset-x-0 bottom-0 grid justify-items-start gap-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pt-12">
                   {story.category && <span className="rounded-card bg-accent px-2 py-0.5 text-note font-extrabold uppercase text-fg-on-accent">{story.category}</span>}
                   <span className="display-italic line-clamp-2 text-balance text-xl leading-tight laptop:text-3xl">{story.title}</span>
@@ -64,7 +64,7 @@ export function NewsSlider({ stories, articleHref = (story) => `/article/${story
           <li key={story.id}>
             <button type="button" aria-current={i === index ? 'true' : undefined} onClick={() => go(i)} className="group/item row-hover flex w-full items-start gap-3 rounded-card p-1 text-left">
               <span className={cn('block aspect-video w-[112px] shrink-0 overflow-hidden rounded-card bg-surface-card', i === index && 'ring-2 ring-accent')}>
-                {story.image_url && <img src={story.image_url} alt="" className="size-full object-cover" />}
+                {story.image_url && <img src={story.image_url} alt="" className="size-full object-cover transition-[scale] duration-600 ease-out-expo motion-safe:group-hover/item:scale-[1.06]" />}
               </span>
               <span className="min-w-0">
                 {story.category && <span className="block text-note uppercase text-fg-secondary group-hover/item:text-fg-muted">{story.category}</span>}

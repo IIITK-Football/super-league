@@ -2,7 +2,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { Pause, Play } from 'lucide-react';
-import { nextStart } from './showcaseStart';
+import { rememberVisit, visitStart } from './showcaseStart';
 
 // What Safari accepts as permission to play: a tap, a click or a key. Scrolling and hovering do not count, and no
 // page can change that.
@@ -21,7 +21,8 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
   const [playing, setPlaying] = useState(false);
   const [refused, setRefused] = useState(false);
   const inView = useRef(true);
-  const [start] = useState(() => nextStart(footage.timestamps));
+  const [{ start, next }] = useState(() => visitStart(footage.timestamps));
+  useEffect(() => rememberVisit(next), [next]);
   const ready = useRef(onReady);
   useEffect(() => { ready.current = onReady; }, [onReady]);
 
