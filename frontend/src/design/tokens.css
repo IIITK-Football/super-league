@@ -1,0 +1,191 @@
+/* Super League design tokens. Two tiers: a palette (--color-sl-*) and purpose-named aliases. Components use the
+   aliases only. The identity options are complete sets (colour, display type, shape); one is the default until the
+   owner chooses, and the others apply when <html data-identity="b|c"> is set (the /design review page).
+   Additive: Tailwind's breakpoints and --font-sans are unchanged, so pages that do not use these look the same. */
+@theme {
+  /* Option A */
+  --color-sl-ink: #0a0f1f;
+  --color-sl-sheet: #05070f;
+  --color-sl-card: #151d33;
+  --color-sl-card-2: #1a2440;
+  --color-sl-section: #0f1628;
+  --color-sl-input: #222d4a;
+  --color-sl-line: #28355a;
+  --color-sl-rule: #36436a;
+  --color-sl-hover: #1f2a47;
+  --color-sl-chrome: #e9edf7;
+  --color-sl-chrome-hover: #d7deef;
+  --color-sl-accent: #5fe0ff;
+  --color-sl-accent-hover: #93ebff;
+  --color-sl-white: #ffffff;
+  --color-sl-grey: #9aa6c4;
+  --color-sl-grey-light: #c3cbe0;
+  --color-sl-live: #ff6257;
+  --color-sl-division: #b5372f;
+  --color-sl-row: rgb(95 224 255 / 0.12);
+
+  --color-surface-page: var(--color-sl-ink);
+  --color-surface-sheet: var(--color-sl-sheet);
+  --color-surface-card: var(--color-sl-card);
+  --color-surface-card-2: var(--color-sl-card-2);
+  --color-surface-section: var(--color-sl-section);
+  --color-surface-input: var(--color-sl-input);
+  --color-surface-hover: var(--color-sl-hover);
+  --color-surface-chrome: var(--color-sl-chrome);
+  --color-surface-chrome-hover: var(--color-sl-chrome-hover);
+  --color-surface-row-hover: var(--color-sl-row);
+  --color-fg: var(--color-sl-white);
+  --color-fg-secondary: var(--color-sl-grey);
+  --color-fg-muted: var(--color-sl-grey-light);
+  --color-fg-on-chrome: var(--color-sl-ink);
+  --color-fg-on-accent: var(--color-sl-ink);
+  --color-accent: var(--color-sl-accent);
+  --color-accent-hover: var(--color-sl-accent-hover);
+  --color-outline: var(--color-sl-line);
+  --color-rule: var(--color-sl-rule);
+  --color-row-line: var(--color-sl-section);
+  --color-cut-line: var(--color-sl-accent);
+  --color-division: var(--color-sl-division);
+  --color-live: var(--color-sl-live);
+
+  --font-display: "Anybody", "Arial Narrow", sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --display-stretch: 112%;
+  --display-weight: 800;
+  --display-slant: italic;
+
+  --text-h1: 1.75rem;
+  --text-h1-lg: 2.75rem;
+  --text-stat: 3rem;
+  --text-score: 1.5rem;
+  --text-card-title: 1.15rem;
+  --text-name: 1rem;
+  --text-cell: 0.9375rem;
+  --text-pill: 0.8125rem;
+  --text-label: 0.8125rem;
+  --text-note: 0.75rem;
+
+  --radius-card: 10px;
+  --radius-pill: 8px;
+  --radius-tray: 12px;
+  --radius-input: 8px;
+
+  --spacing-gutter: 16px;
+  --spacing-gutter-md: 24px;
+  --spacing-gutter-lg: 40px;
+  --spacing-target: 44px;
+  --spacing-chrome: 52px;
+  --spacing-nowbar: 80px;
+
+  --breakpoint-laptop: 60rem;
+  --breakpoint-content: 90rem;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-hover: 100ms;
+  --duration-zoom: 600ms;
+  --duration-fade: 700ms;
+
+  --z-content: 2;
+  --z-nowbar: 3;
+  --z-sheet: 19;
+  --z-chrome: 20;
+}
+
+:root[data-identity="b"] {
+  --color-sl-ink: #0d1210;
+  --color-sl-sheet: #060908;
+  --color-sl-card: #19211e;
+  --color-sl-card-2: #1e2824;
+  --color-sl-section: #131a17;
+  --color-sl-input: #28352f;
+  --color-sl-line: #2c3a34;
+  --color-sl-rule: #3d4d46;
+  --color-sl-hover: #232e29;
+  --color-sl-chrome: #edf2ee;
+  --color-sl-chrome-hover: #dce6df;
+  --color-sl-accent: #45ee90;
+  --color-sl-accent-hover: #7bf4b0;
+  --color-sl-grey: #9aada3;
+  --color-sl-grey-light: #c4d2cb;
+  --color-sl-live: #ff6257;
+  --color-sl-division: #b5372f;
+  --color-sl-row: rgb(69 238 144 / 0.12);
+  --font-display: "Anek Latin", sans-serif;
+  --font-body: "Anek Latin", system-ui, sans-serif;
+  --display-stretch: 125%;
+  --display-weight: 750;
+  --display-slant: normal;
+  --radius-card: 18px;
+  --radius-pill: 100px;
+  --radius-tray: 22px;
+  --radius-input: 12px;
+}
+
+:root[data-identity="c"] {
+  --color-sl-ink: #121010;
+  --color-sl-sheet: #080707;
+  --color-sl-card: #211d1c;
+  --color-sl-card-2: #282322;
+  --color-sl-section: #191615;
+  --color-sl-input: #35302e;
+  --color-sl-line: #3a3432;
+  --color-sl-rule: #4c4441;
+  --color-sl-hover: #2f2927;
+  --color-sl-chrome: #f3efed;
+  --color-sl-chrome-hover: #e6dfdc;
+  --color-sl-accent: #ff8a3d;
+  --color-sl-accent-hover: #ffa86d;
+  --color-sl-grey: #ada29e;
+  --color-sl-grey-light: #d3cbc8;
+  --color-sl-live: #ff5c7a;
+  --color-sl-division: #3a54c4;
+  --color-sl-row: rgb(255 138 61 / 0.13);
+  --font-display: "Mona Sans", sans-serif;
+  --font-body: "Mona Sans", system-ui, sans-serif;
+  --display-stretch: 122%;
+  --display-weight: 850;
+  --display-slant: italic;
+  --radius-card: 2px;
+  --radius-pill: 2px;
+  --radius-tray: 2px;
+  --radius-input: 2px;
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+@utility display-italic {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  font-style: var(--display-slant);
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+/* A club has only a logo and a colour. Set --club on the element; put a contrast gradient over text. */
+@utility club-backdrop {
+  background: radial-gradient(85% 130% at var(--light-x, 24%) var(--light-y, 30%),
+    color-mix(in srgb, var(--club) 80%, #fff) 0%, var(--club) 38%, color-mix(in srgb, var(--club) 42%, #000) 100%);
+}
+
+/* Every row that is a link: the accent tint and a 1px accent rule. */
+@utility row-hover {
+  transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear;
+  &:is(:hover, .is-hover) { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-cut-line); }
+}
+
+/* The root of every design-system surface: face, selection, caret and numerals come from the system. */
+@utility sl-root {
+  font-family: var(--font-body);
+  color: var(--color-fg);
+  caret-color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  & ::selection { background: var(--color-accent); color: var(--color-fg-on-accent); }
+  & :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}
