@@ -34,8 +34,9 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     const fail = () => ready.current?.();
     el.addEventListener('loadedmetadata', begin);
     if (Hls.isSupported()) {
-      // Assume a good connection at first (as the current home page does), so the opening is not soft; hls.js adapts.
-      hls = new Hls({ startPosition: start, abrEwmaDefaultEstimate: 10_000_000 });
+      // Open on the sharpest quality: assume the fast campus Wi-Fi at first, and step down only if the measured speed
+      // says so.
+      hls = new Hls({ startPosition: start, abrEwmaDefaultEstimate: 60_000_000 });
       hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) { hls.destroy(); hls = null; fail(); } });
       hls.loadSource(footage.src);
       hls.attachMedia(el);
