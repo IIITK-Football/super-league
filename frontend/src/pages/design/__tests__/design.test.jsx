@@ -20,13 +20,14 @@ vi.mock('../../../context/LeagueContext', () => {
     sections: [section('news', 'Stories'), section('standings', 'The table'), section('fixtures', 'Games'), section('stats', 'Leaders'), section('fantasy', 'Fantasy', false), section('video', 'Video', false)],
   };
   const waiting = { ready: false, division: 'two', divisionRecord: null, season: null, seasons: [], sections: [] };
-  return { useLeague: () => ({ seasonScope: api.loading ? waiting : seasonScope, setDivision: () => {}, setSeasonSlug: () => {} }) };
+  return { useLeague: () => ({ seasonScope: api.loading ? waiting : seasonScope, setDivision: () => {}, setSeasonSlug: () => {} }), LeagueProvider: ({ children }) => children };
 });
 vi.mock('../../../lib/supabase', () => {
   const query = { select: () => query, eq: () => query, is: () => query, in: () => Promise.resolve({ data: [], error: null }) };
   return { supabase: { from: () => query, rpc: () => Promise.resolve({ data: null }) } };
 });
 
+vi.mock('../../home/useHomeSettings', () => ({ useHomeSettings: () => null }));
 vi.mock('hls.js', () => ({ default: class { static isSupported = () => false; } }));
 
 const stats = { matchesPlayed: 1, won: 1, drawn: 0, lost: 0, goalsFor: 2, goalsAgainst: 0, goalDifference: 2, points: 3 };

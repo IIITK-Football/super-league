@@ -42,8 +42,11 @@ const orderSeasons = (list) => [...list].sort((a, b) =>
   || String(b.starts_on ?? '').localeCompare(String(a.starts_on ?? ''))
   || String(b.slug).localeCompare(String(a.slug)));
 
-export function LeagueProvider({ children }) {
-  const [division, setDivisionInternal] = useState(getInitialDivision);
+// A `transient` provider holds a choice for one page only (the home page): it opens on `initialDivision`, ignores the
+// seasons chosen elsewhere and never changes the visitor's site-wide selection.
+// eslint-disable-next-line react/prop-types -- this codebase does not use prop-types
+export function LeagueProvider({ children, transient = false, initialDivision }) {
+  const [division, setDivisionInternal] = useState(() => (initialDivision && SLUG.test(initialDivision) ? initialDivision : getInitialDivision()));
   const divisionRef = useRef(division);
 
   // Persist immediately when the division changes, so a route-triggered full page reload cannot reset it.
@@ -52,13 +55,14 @@ export function LeagueProvider({ children }) {
     const resolved = typeof nextDivision === 'function' ? nextDivision(divisionRef.current) : nextDivision;
     if (!resolved || !SLUG.test(resolved)) return;
     divisionRef.current = resolved;
-    writeStorage(DIVISION_STORAGE_KEY, resolved);
+    if (!transient) writeStorage(DIVISION_STORAGE_KEY, resolved);
     setDivisionInternal(resolved);
-  }, []);
+  }, [transient]);
 
   // Seasons of the selected division that the viewer may see (row level security hides hidden/archived ones).
   const [seasonState, setSeasonState] = useState({ division: null, divisionRecord: null, seasons: [], sectionTypes: [], loading: true, error: '' });
-  const [seasonChoice, setSeasonChoice] = useState(() => ({ [division]: readStorage(`${SEASON_STORAGE_PREFIX}${division}`) }));
+  const storedSeason = useCallback((slug) => (transient ? null : readStorage(`${SEASON_STORAGE_PREFIX}${slug}`)), [transient]);
+  const [seasonChoice, setSeasonChoice] = useState(() => ({ [division]: storedSeason(division) }));
 
   useEffect(() => {
     let cancelled = false;
@@ -89,13 +93,13 @@ export function LeagueProvider({ children }) {
   const setSeasonSlug = useCallback((slug, forDivision) => {
     const target = forDivision || divisionRef.current;
     const value = slug && SLUG.test(slug) ? slug : null;
-    writeStorage(`${SEASON_STORAGE_PREFIX}${target}`, value);
+    if (!transient) writeStorage(`${SEASON_STORAGE_PREFIX}${target}`, value);
     setSeasonChoice((c) => ({ ...c, [target]: value }));
-  }, []);
+  }, [transient]);
 
   const ready = seasonState.division === division && !seasonState.loading;
   const seasons = ready ? seasonState.seasons : [];
-  const requestedSeasonSlug = seasonChoice[division] ?? readStorage(`${SEASON_STORAGE_PREFIX}${division}`) ?? null;
+  const requestedSeasonSlug = seasonChoice[division] ?? storedSeason(division) ?? null;
   const currentSeason = seasons.find((s) => s.is_current) || null;
   const chosen = requestedSeasonSlug ? seasons.find((s) => s.slug === requestedSeasonSlug) : null;
   const season = requestedSeasonSlug ? chosen || null : currentSeason;

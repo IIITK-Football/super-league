@@ -1,6 +1,7 @@
 import { publicClient } from '@/lib/supabase/clients';
 import { scopeFromUrl } from '@/lib/scope';
 import { handleError } from '@/lib/errorHandler';
+import { leagueTable } from '@/lib/standings';
 
 export async function GET(request: Request) {
     const supabase = publicClient();
@@ -30,6 +31,8 @@ export async function GET(request: Request) {
             // Fantasy leaders: points from graded predictions on this season's matches
             supabase.rpc('season_fantasy_leaderboard', { p_season: seasonId, p_limit: 5 }),
         ]);
+        // A failed read is an error, never a table of zeros.
+        for (const result of [entriesRes, matchesRes]) if (result.error) throw result.error;
         const news = newsRes.data;
         const scorers = scorersRes.data;
         const assists = assistsRes.data;
@@ -39,18 +42,6 @@ export async function GET(request: Request) {
         const allMatches = matchesRes.data;
         const ranked = rankedRes.data;
 
-        // Initialize the scoreboard map
-        const scoreboard: Record<string, any> = {};
-        teams?.forEach(team => {
-            scoreboard[team.id] = {
-                teamId: team.id,
-                teamName: team.name,
-                logoUrl: team.logo_url,
-                stats: { points: 0, goalDifference: 0, goalsFor: 0 },
-                form: [] // We will store 'W', 'D', 'L' here
-            };
-        });
-
         // FIX: Intelligently pick the Hero Match!
         // Priority 1: Find ANY Live Match. Priority 2: Fallback to the next Scheduled Match.
         const liveMatch = allMatches?.find((m: any) => m.status === 'live');
@@ -59,46 +50,10 @@ export async function GET(request: Request) {
 
         let liveMatchData: any = null;
 
-    // 4. PROCESS MATCHES (Calculate Form, Standings)
-    allMatches?.forEach((match: any) => {
-      // Calculate Stats & Form for COMPLETED matches
-      if (match.status === 'completed'||match.status==='forfeited') {
-        const home = scoreboard[match.home_team_id];
-        const away = scoreboard[match.away_team_id];
-
-                if (!home || !away) return;
-
-                const homeScore = match.home_score || 0;
-                const awayScore = match.away_score || 0;
-
-                home.stats.goalsFor += homeScore;
-                away.stats.goalsFor += awayScore;
-
-                if (homeScore > awayScore) {
-                    home.stats.points += 3; home.form.push('W');
-                    away.form.push('L');
-                } else if (awayScore > homeScore) {
-                    away.stats.points += 3; away.form.push('W');
-                    home.form.push('L');
-                } else {
-                    home.stats.points += 1; home.form.push('D');
-                    away.stats.points += 1; away.form.push('D');
-                }
-
-                home.stats.goalDifference += (homeScore - awayScore);
-                away.stats.goalDifference += (awayScore - homeScore);
-            }
-        });
-
-        // Sort Standings (Top 4)
-        const standingsArray = Object.values(scoreboard).sort((a, b) => {
-            if (b.stats.points !== a.stats.points) return b.stats.points - a.stats.points;
-            if (b.stats.goalDifference !== a.stats.goalDifference) return b.stats.goalDifference - a.stats.goalDifference;
-            return b.stats.goalsFor - a.stats.goalsFor;
-        });
-
-        standingsArray.forEach((team, index) => { team.rank = index + 1; });
-        const top4 = standingsArray.slice(0, 4);
+        // The same table as /api/standings; the home snapshot is its first four rows.
+        const table = leagueTable(teams, allMatches ?? []);
+        const scoreboard = Object.fromEntries(table.map((row) => [row.teamId, row]));
+        const top4 = table.slice(0, 4);
 
         // 5. BUILD LIVE MATCH DATA
         if (targetMatch) {

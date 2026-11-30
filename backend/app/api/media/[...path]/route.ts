@@ -1,4 +1,5 @@
 
+import { VIDEO_FOLDER } from '@/lib/homeVideo';
 import { StorageError, videoBase } from '@/lib/storage';
 
 const allowedStreams = new Set([
@@ -11,7 +12,7 @@ type RouteContext = { params: Promise<{ path: string[] }> };
 
 function getAllowedPath(path: string[]) {
   if (!path.length || path.some((part) => !/^[a-zA-Z0-9._-]+$/.test(part) || part === '.' || part === '..')) return null;
-  if (!allowedStreams.has(path[0])) return null;
+  if (!allowedStreams.has(path[0]) && !VIDEO_FOLDER.test(path[0])) return null;
   return path.join('/');
 }
 

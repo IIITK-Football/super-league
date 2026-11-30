@@ -31,8 +31,8 @@ function useMyPlayer(user) {
   return user ? player : null;
 }
 
-// `footage` is passed in so that the dictator's video settings can replace the placeholder without touching the page.
-export function DivisionHome({ footage = FOOTAGE }) {
+// The video, the carousel's `stories` and the division marked current come from the dictator's settings.
+export function DivisionHome({ footage = FOOTAGE, stories, currentDivision }) {
   const [params] = useSearchParams();
   const { user, profile } = useAuth();
   const { setDivision, setSeasonSlug, seasonScope } = useLeague();
@@ -58,7 +58,7 @@ export function DivisionHome({ footage = FOOTAGE }) {
   const missing = seasonScope.ready && (seasonScope.error || !divisionRecord);
 
   const header = (
-    <RegionBar divisions={divisions} currentSlug={division} account={user ? { player: mine } : null} open={sheet} onOpen={setSheet}
+    <RegionBar divisions={divisions.map((d) => ({ ...d, is_current: d.slug === currentDivision }))} currentSlug={division} account={user ? { player: mine } : null} open={sheet} onOpen={setSheet}
       divisionHref={(slug) => `?${new URLSearchParams({ ...Object.fromEntries(params), division: slug })}`} />
   );
   const band = on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`} loading={standings.loading} />;
@@ -68,7 +68,7 @@ export function DivisionHome({ footage = FOOTAGE }) {
       <Showcase footage={footage} header={header} band={band}>
         {!seasonScope.ready && <Block><Skeleton shape="table" label="Loading the division" /></Block>}
         {missing && <Block><ErrorState thing="the division" /></Block>}
-        {on('news') && <NewsSection label={labelOf('news')} href={href('news')} />}
+        {on('news') && <NewsSection label={labelOf('news')} href={href('news')} stories={stories} />}
         <StatsCentre division={division} season={season} seasons={seasons} setSeasonSlug={setSeasonSlug}
           on={on} labelOf={labelOf} href={href} clubs={clubs} matches={matches} standings={standings} />
         {on('fantasy') && <FantasySection label={labelOf('fantasy')} href={href('fantasy')} request={dashboard} clubs={clubs} />}

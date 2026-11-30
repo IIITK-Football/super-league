@@ -1,5 +1,5 @@
 import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
-import { DivisionHome } from './DivisionHome';
+import { ConfiguredHome } from './ConfiguredHome';
 
 // The site's home page.
 export function HomePage() {
@@ -8,7 +8,7 @@ export function HomePage() {
     <div className="sl-root min-h-screen bg-surface-page">
       <main>
         <h1 className="sr-only">Super League</h1>
-        <DivisionHome />
+        <ConfiguredHome />
       </main>
     </div>
   );

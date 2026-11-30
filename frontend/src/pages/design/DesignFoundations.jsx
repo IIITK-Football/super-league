@@ -1,14 +1,14 @@
 // /design: the public, unlinked review page for the design system.
 import { useSearchParams } from 'react-router-dom';
 import { PillTabs } from '../../components/ui';
-import { DivisionHome } from '../home/DivisionHome';
+import { ConfiguredHome } from '../home/ConfiguredHome';
 import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
 import { Gallery } from './Gallery';
 import { ScorerExample } from './ScorerExample';
 
 const VIEWS = [{ key: 'division', label: 'Division page' }, { key: 'parts', label: 'Parts' }, { key: 'scorer', label: 'Scorer' }];
 const WIDTHS = [{ key: 'full', label: 'This screen' }, { key: '390', label: 'Phone 390' }, { key: '768', label: 'Tablet 768' }, { key: '1024', label: 'Laptop 1024' }, { key: '1440', label: 'Desktop 1440' }];
-const PAGES = { parts: Gallery, division: DivisionHome, scorer: ScorerExample };
+const PAGES = { parts: Gallery, division: ConfiguredHome, scorer: ScorerExample };
 
 export function DesignFoundations() {
   const [params, setParams] = useSearchParams();

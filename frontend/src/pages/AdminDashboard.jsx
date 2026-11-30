@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Users, Shield, Calendar, Newspaper, Activity, LogOut, Menu, X ,Calculator, Layers, History} from 'lucide-react';
+import { Users, Shield, Calendar, Newspaper, Activity, LogOut, Menu, X ,Calculator, Layers, History, Home as HomeIcon } from 'lucide-react';
 import { GlassPanel } from '../components/GlassPanel';
 import LiveController from '../components/admin/LiveController';
 import ScheduleMatches from '../components/admin/ScheduleMatches';
@@ -12,6 +12,7 @@ import ManageRoles from '../components/admin/ManageRoles';
 import ManageDivisions from '../components/admin/ManageDivisions';
 import ManageRosters from '../components/admin/ManageRosters';
 import AuditHistory from '../components/admin/AuditHistory';
+import ManageHome from '../components/admin/ManageHome';
 export function AdminDashboard() {
   const { user, hasRole, roles, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState('live');
@@ -39,6 +40,7 @@ export function AdminDashboard() {
     { id: 'roles', label: 'Access Control', icon: Shield },
     { id: 'grading', label: 'Grade Fantasy', icon: Calculator, color: 'text-[#E8C881]' },
     { id: 'news', label: 'Newsletter', icon: Newspaper },
+    { id: 'home', label: 'Home Page', icon: HomeIcon },
     { id: 'divisions', label: 'Divisions & Seasons', icon: Layers },
     { id: 'rosters', label: 'Teams & Rosters', icon: Users },
     { id: 'audit', label: 'Audit History', icon: History },
@@ -135,6 +137,7 @@ export function AdminDashboard() {
           {isDictator && activeTab === 'roles' && <ManageRoles currentUserId={user.id} />}
           {isDictator && activeTab === 'grading' && <GradePredictions />}
           {isDictator && activeTab === 'news' && <ManageNews />}
+          {isDictator && activeTab === 'home' && <ManageHome />}
           {isDictator && activeTab === 'divisions' && <ManageDivisions />}
           {isDictator && activeTab === 'rosters' && <ManageRosters />}
           {isDictator && activeTab === 'audit' && <AuditHistory />}

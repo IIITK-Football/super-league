@@ -1,6 +1,6 @@
 // The Super League API as one Hono application (D-05: one modular Worker on the Pages origin, no gateway).
 // It mounts the runtime-neutral handlers from backend/app/api and applies the request rules in front of them:
-// - reads: a per-device rate limit;
+// - reads: a per-device rate limit (video files have their own, larger one);
 // - writes (POST, PUT, PATCH, DELETE): a valid Supabase session token, checked before any handler runs, then a
 //   per-account rate limit. PATCH is now included (the earlier middleware missed it).
 // Same origin only: the browser reaches this through the Pages /api function, so no CORS policy is served.
@@ -91,7 +91,10 @@ export function createApp() {
     const method = c.req.method;
     if (!MUTATIONS.has(method)) {
       const device = `public_${c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? '127.0.0.1'}_${c.req.header('user-agent') ?? 'unknown-device'}`;
-      if (!checkRateLimit(device, 60, 60_000).success) return fail(429, 'Too Many Requests');
+      // Video arrives as many small files (one every few seconds, per quality), so it has its own, larger allowance
+      // and never uses up the one for pages and data.
+      const media = c.req.path.startsWith('/api/media/');
+      if (!checkRateLimit(media ? `media_${device}` : device, media ? 600 : 60, 60_000).success) return fail(429, 'Too Many Requests');
       return next();
     }
     const userId = await sessionUserId(c.req.header('authorization'));

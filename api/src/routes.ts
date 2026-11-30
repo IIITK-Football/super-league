@@ -15,6 +15,7 @@ type Loader = () => Promise<RouteModule>;
 export const routes: [path: string, load: Loader][] = [
   // Public division data
   ['/home/dashboard', () => import('../../backend/app/api/home/dashboard/route')],
+  ['/home/settings', () => import('../../backend/app/api/home/settings/route')],
   ['/schedule', () => import('../../backend/app/api/schedule/route')],
   ['/standings', () => import('../../backend/app/api/standings/route')],
   ['/teams', () => import('../../backend/app/api/teams/route')],
@@ -41,6 +42,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/seasons/:id/rules/draft', () => import('./seasonRules').then((module) => module.rulesDraft)],
   ['/admin/seasons/:id/rules/publish', () => import('./seasonRules').then((module) => module.rulesPublish)],
   ['/admin/seasons/:id/rules/versions/:version', () => import('./seasonRules').then((module) => module.rulesVersion)],
+  ['/admin/home', () => import('../../backend/app/api/admin/home/route')],
   ['/admin/matches', () => import('../../backend/app/api/admin/matches/route')],
   ['/admin/matches/live', () => import('../../backend/app/api/admin/matches/live/route')],
   ['/admin/newsletter', () => import('../../backend/app/api/admin/newsletter/route')],
