@@ -12,6 +12,8 @@ handoff steps.
 
 ## Exact next step
 
+The owner's pending steps, with expected results, are in [the redesign handoff](2026-11-30-redesign-owner-steps.md).
+
 Take the next item in `backlog/phases.md` order. The scorer workspace is described in GitHub issue #198 for a contributor; the older issues are closed. A contributor pull request (#197, site revamp) is open: check it against `docs/design/DESIGN.md` before any of it is taken.
 
 Not verified, recorded in the walkthroughs: signed-in screens on staging (its bot check refuses automation), a real iPhone and tablet, and the real home video, which goes up as `home-v2`.
