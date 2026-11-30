@@ -1,0 +1,40 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+import { Link } from 'react-router-dom';
+import { Menu, User, X } from 'lucide-react';
+import { cn } from '../../utils/cn';
+import FutCard from '../players/FutCard';
+import { orderDivisions } from './sectionLinks';
+
+const cell = 'grid h-[52px] w-[52px] shrink-0 place-items-center border-l-2 border-fg-on-chrome bg-surface-chrome text-fg-on-chrome hover:bg-surface-chrome-hover aria-expanded:bg-surface-chrome-hover';
+
+// The only header: the divisions, then the account and menu cells. `account` is null when signed out, or
+// { player } for a signed-in viewer. `open` is the sheet shown now ('menu', 'account' or null).
+export function RegionBar({ divisions, currentSlug, account, open, onOpen, divisionHref = (slug) => `/${slug}`, className }) {
+  const toggle = (sheet) => onOpen(open === sheet ? null : sheet);
+  return (
+    <header className={cn('font-body sticky top-0 z-(--z-chrome) flex border-b-2 border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:outline-fg-on-chrome [&_:focus-visible]:-outline-offset-4', className)}>
+      <nav aria-label="Divisions" className="flex min-w-0 flex-1 overflow-x-auto">
+        {orderDivisions(divisions).map((division) => {
+          const on = division.slug === currentSlug;
+          return (
+            <Link key={division.slug} to={divisionHref(division.slug)} aria-current={on ? 'page' : undefined} aria-label={on ? undefined : division.name}
+              style={on && division.primary_color ? { '--color-division': division.primary_color } : undefined}
+              className={cn('display flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap border-r-2 border-fg-on-chrome px-3 text-base no-underline',
+                on ? 'bg-division text-fg' : 'text-fg-on-chrome hover:bg-surface-chrome-hover')}>
+              {on && division.logo_url && <img src={division.logo_url} alt="" className="size-[26px] object-contain" />}
+              {on ? division.name : (division.short_name || division.slug)}
+            </Link>
+          );
+        })}
+      </nav>
+      <button type="button" className={cell} aria-expanded={open === 'account'} aria-controls="sl-sheet-account"
+        aria-label={open === 'account' ? 'Close account' : 'Account'} onClick={() => toggle('account')}>
+        {account?.player ? <span aria-hidden="true"><FutCard player={account.player} size={28} /></span> : <User aria-hidden="true" className="size-6" />}
+      </button>
+      <button type="button" className={cell} aria-expanded={open === 'menu'} aria-controls="sl-sheet-menu"
+        aria-label={open === 'menu' ? 'Close menu' : 'Menu'} onClick={() => toggle('menu')}>
+        {open === 'menu' ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
+      </button>
+    </header>
+  );
+}
