@@ -115,7 +115,7 @@ export function auditLocal({ root = ROOT } = {}) {
   return results;
 }
 
-const GATE_RULES = ['pull_request', 'required_status_checks', 'required_linear_history', 'non_fast_forward', 'deletion'];
+const GATE_RULES = ['pull_request', 'required_status_checks', 'non_fast_forward', 'deletion'];
 
 function covers(ruleset, branch) {
   const ref = ruleset.conditions?.ref_name;
@@ -128,7 +128,6 @@ function covers(ruleset, branch) {
 const ruleLabel = {
   pull_request: 'a pull request is required',
   required_status_checks: 'the gate is a required check',
-  required_linear_history: 'history must stay linear',
   non_fast_forward: 'force pushes are refused',
   deletion: 'deleting the branch is refused',
 };

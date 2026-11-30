@@ -44,7 +44,7 @@ Before every Bash, Edit and Write call it decides deterministically: **deny** (t
 
 ## Owner setup (once)
 
-1. **The GitHub rulesets (Settings, Rules, Rulesets).** `docs/process/ruleset-gate.json` ("Workflow gate") covers **`main` only**: a pull request, the `gate` check, linear history, no force pushes or deletion, and **no bypass actors**, so it binds administrators too. The older "Global Fork Enforcement" ruleset must not stop pushes to `develop`: it should keep `deletion` and `non_fast_forward` (no force pushes, no deletion) but drop its `update` and `creation` rules, which required a bypass for every push.
+1. **The GitHub rulesets (Settings, Rules, Rulesets).** `docs/process/ruleset-gate.json` ("Workflow gate") covers **`main` only**: a pull request, the `gate` check, no force pushes or deletion, and **no bypass actors**, so it binds administrators too. The older "Global Fork Enforcement" ruleset must not stop pushes to `develop`: it should keep `deletion` and `non_fast_forward` (no force pushes, no deletion) but drop its `update` and `creation` rules, which required a bypass for every push.
 2. **Run the audit:** `pnpm work audit`. Every line must say PASS. It reads GitHub with read-only calls (needs `gh auth login` for a user who can read the repository settings).
 3. **Optional hardening.** Project settings cannot stop a person on the same machine from editing `.claude/settings.json`. A root-owned managed settings file (macOS: `/Library/Application Support/ClaudeCode/managed-settings.json`) holding the same `permissions.deny` rules cannot be weakened by project or user settings.
 

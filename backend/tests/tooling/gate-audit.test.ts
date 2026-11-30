@@ -92,8 +92,8 @@ describe('the GitHub ruleset template', () => {
   const template = JSON.parse(readFileSync(join(real, 'docs/process/ruleset-gate.json'), 'utf8'));
   const types = template.rules.map((r: { type: string }) => r.type);
 
-  it('requires a pull request, the gate check, linear history, and forbids force pushes and deletion', () => {
-    for (const t of ['pull_request', 'required_status_checks', 'required_linear_history', 'non_fast_forward', 'deletion']) expect(types, t).toContain(t);
+  it('requires a pull request, the gate check, and forbids force pushes and deletion', () => {
+    for (const t of ['pull_request', 'required_status_checks', 'non_fast_forward', 'deletion']) expect(types, t).toContain(t);
     const checks = template.rules.find((r: { type: string }) => r.type === 'required_status_checks').parameters.required_status_checks;
     expect(checks.map((c: { context: string }) => c.context)).toEqual(['gate']);
   });
