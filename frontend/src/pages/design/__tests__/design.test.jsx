@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DesignFoundations } from '../DesignFoundations';
-import { fairPlay, shapeMatches, teamIndex } from '../divisionData';
+import { fairPlay, shapeMatches, teamIndex } from '../../home/divisionData';
+import { HomePage } from '../../home/HomePage';
 import { applyScorerAction, initialScorer, scoreOf } from '../scorerState';
 
 const api = vi.hoisted(() => ({ answers: {}, loading: false }));
@@ -161,5 +162,25 @@ describe('example data', () => {
     expect(scoreOf(state)).toEqual({ home: 1, away: 1 });
     state = applyScorerAction(state, { type: 'remove', id: 1 });
     expect(scoreOf(state)).toEqual({ home: 1, away: 0 });
+  });
+});
+
+describe('home page', () => {
+  it('opens on the footage with the configured sections, stays indexable and cleans up', () => {
+    const view = render(<MemoryRouter><HomePage /></MemoryRouter>);
+    expect(screen.getByRole('heading', { level: 1, name: 'Super League' })).toBeTruthy();
+    expect(screen.getByLabelText('League match footage')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Stories' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Fantasy' })).toBeNull();
+    expect(document.head.querySelector('meta[name="theme-color"]')).toBeTruthy();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+    view.unmount();
+    expect(document.head.querySelector('meta[name="theme-color"]')).toBeNull();
+  });
+
+  it('names no media host in the home page or the shared parts', () => {
+    const sources = import.meta.glob(['../../home/*.{js,jsx}', '../../../components/ui/*.{js,jsx}'], { query: '?raw', import: 'default', eager: true });
+    expect(Object.keys(sources).length).toBeGreaterThan(10);
+    for (const [file, text] of Object.entries(sources)) expect(text, file).not.toMatch(/r2\.dev|https:\/\/pub-/);
   });
 });

@@ -6,13 +6,13 @@ handoff steps.
 
 ## Status
 
-- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. No item is in progress.
+- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. SL-060 is in progress.
 - Phases 0 to 4 are complete. In Phase 5, **SL-090 (design foundations) is done**; the owner moved it from Phase 9 on 2026-11-30. The rest of Phase 5 is now the redesign of existing pages; SL-045 moved to Phase 6.
 - `main` is at `af61b3f` and was not touched. Nothing was done in production.
 
 ## Exact next step
 
-The redesign now comes first. SL-098 (tablet navigation and loading) is next when the owner says to start. SL-090 is closed: "Its all enough we will not waste more time on sl090". Do not reopen design polish unasked.
+SL-060 (home page) is in progress: `/` now shows the `/design` home with a placeholder clip; its remaining work is listed in the item. The owner is pleased with that design: no major revisions. SL-090 is closed: "Its all enough we will not waste more time on sl090". Do not reopen design polish unasked.
 
 ## What SL-090 left behind
 

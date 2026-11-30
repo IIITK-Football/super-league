@@ -6,7 +6,9 @@ records the rules.
 
 **Status (2026-11-30):** built and awaiting the owner's sign-off. The owner rejected generated palette, font and shape
 variants ("the designs reek of AI") and a volt green, then settled the colour, header, hover and home opening below.
-Existing pages are unchanged; each adopts the system in its own item.
+The home page (`/`) is the `/design` division page itself (`pages/home/DivisionHome.jsx`); other existing pages adopt the
+system in their own items. On 2026-11-30 the owner said they are very pleased with this home page: keep its look,
+make no major revisions, and only fit it to what comes next. A new home section is a file in `pages/home/sections/`.
 
 ## Direction
 

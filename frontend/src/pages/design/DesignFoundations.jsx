@@ -1,30 +1,14 @@
 // /design: the public, unlinked review page for the design system.
-import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PillTabs } from '../../components/ui';
-import { DivisionExample } from './DivisionExample';
+import { DivisionHome } from '../home/DivisionHome';
+import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
 import { Gallery } from './Gallery';
 import { ScorerExample } from './ScorerExample';
 
 const VIEWS = [{ key: 'division', label: 'Division page' }, { key: 'parts', label: 'Parts' }, { key: 'scorer', label: 'Scorer' }];
 const WIDTHS = [{ key: 'full', label: 'This screen' }, { key: '390', label: 'Phone 390' }, { key: '768', label: 'Tablet 768' }, { key: '1024', label: 'Laptop 1024' }, { key: '1440', label: 'Desktop 1440' }];
-const PAGES = { parts: Gallery, division: DivisionExample, scorer: ScorerExample };
-
-// While this page is open: kept out of search results, drawn edge to edge on phones (under a notch and behind the
-// browser's bars), with black browser chrome.
-function usePageMeta() {
-  useEffect(() => {
-    const add = (name, content) => document.head.appendChild(Object.assign(document.createElement('meta'), { name, content }));
-    const added = [add('robots', 'noindex'), add('theme-color', '#000000')];
-    const viewport = document.querySelector('meta[name="viewport"]');
-    const before = viewport?.content;
-    if (viewport) viewport.content = `${before}, viewport-fit=cover`;
-    return () => {
-      added.forEach((meta) => meta.remove());
-      if (viewport) viewport.content = before;
-    };
-  }, []);
-}
+const PAGES = { parts: Gallery, division: DivisionHome, scorer: ScorerExample };
 
 export function DesignFoundations() {
   const [params, setParams] = useSearchParams();
@@ -33,7 +17,7 @@ export function DesignFoundations() {
   const width = pick('width', WIDTHS);
   const embed = params.get('embed') === '1';
   const set = (name, value) => setParams((p) => { const next = new URLSearchParams(p); next.set(name, value); return next; }, { replace: true });
-  usePageMeta();
+  useImmersiveMeta({ noindex: true });
 
   const Page = PAGES[view];
   const framed = new URLSearchParams({ ...Object.fromEntries(params), view, embed: '1' });

@@ -23,7 +23,7 @@ import { UserProfile } from './pages/UserProfile'; // <-- FIXED: Added this miss
 import { Matches } from './pages/Matches';
 import { Vault } from './pages/Vault';
 import { Rules } from './pages/Rules';
-import { LeagueLanding } from './pages/LeagueLanding';
+import { HomePage } from './pages/home/HomePage';
 import { TeamBuilder } from './pages/TeamBuilder';
 import { RoleWorkspace } from './pages/RoleWorkspace';
 import { DesignFoundations } from './pages/design/DesignFoundations';
@@ -102,7 +102,7 @@ function App() {
             {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
 
             {/* Public App Routes */}
-            <Route path="/" element={<LeagueLanding />} />
+            <Route path="/" element={<HomePage />} />
             <Route path="/:division" element={<LeagueDashboardRoute />} />
             <Route path="/:division/:season" element={<LeagueDashboardRoute />} />
             <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
