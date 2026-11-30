@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { GlassPanel } from '../components/GlassPanel';
-import { ArrowLeft, LogIn, Mail } from 'lucide-react';
+import { AccountScreen } from '../components/site/AccountScreen';
+import { errorClass, fieldClass, fieldLabelClass, noticeClass, primaryClass, quietClass, secondaryClass } from '../components/ui/controls';
+import { LogIn, Mail } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Link } from 'react-router-dom';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
 
 export function Login() {
@@ -83,55 +83,42 @@ export function Login() {
     setBusy(false);
   };
 
-  const inputClass = 'w-full rounded-card border border-rule bg-surface-input px-4 py-3 text-sm text-fg placeholder:text-fg-muted focus:border-rule focus:outline-none';
-
   return (
-    <div className="min-h-screen bg-surface-page text-fg flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background aesthetics */}
-            
-      <GlassPanel className="max-w-md w-full p-8 sm:p-12 text-center relative z-10 border border-rule bg-surface-card ">
-        <Link to="/" className="inline-flex items-center gap-2 text-xs text-fg-secondary hover:text-fg uppercase tracking-normal mb-8"><ArrowLeft size={14} /> Back</Link>
-        <h1 className="text-4xl sm:text-5xl display tracking-normal mb-4 text-fg">
-          Super League
-        </h1>
-        <p className="text-fg-secondary font-medium mb-8 tracking-wide uppercase text-sm">
-          Sign in with your college account
-        </p>
-        <button type="button" onClick={handleGoogle} disabled={loading || busy} className="flex w-full items-center justify-center gap-3 rounded-card border border-rule bg-surface-card py-4 text-sm display tracking-normal text-fg transition-colors hover:bg-surface-row-hover disabled:opacity-50">
+    <AccountScreen title="Sign in" intro="Use your college account.">
+        <button type="button" onClick={handleGoogle} disabled={loading || busy} className={`${secondaryClass} w-full`}>
           <LogIn size={17} /> Continue with Google
         </button>
 
-        <div className="my-6 flex items-center gap-3 text-note uppercase tracking-normal text-fg-secondary">
+        <div className="flex items-center gap-3 text-note uppercase text-fg-secondary">
           <span className="h-px flex-1 bg-rule" /> or use email and password <span className="h-px flex-1 bg-rule" />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3 text-left" noValidate>
-          <label className="block text-note font-bold uppercase tracking-normal text-fg-secondary" htmlFor="login-email">College email</label>
-          <input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" className={inputClass} required />
+        <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-2" noValidate>
+          <label className={fieldLabelClass} htmlFor="login-email">College email</label>
+          <input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" className={fieldClass} required />
           {mode !== 'reset' && (
             <>
-              <label className="block text-note font-bold uppercase tracking-normal text-fg-secondary" htmlFor="login-password">Password</label>
-              <input id="login-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} required />
+              <label className={fieldLabelClass} htmlFor="login-password">Password</label>
+              <input id="login-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} required />
             </>
           )}
           <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
-          {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-xs font-bold text-danger">{error}</p>}
-          {notice && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-xs font-bold text-fg">{notice}</p>}
-          <button type="submit" disabled={busy || loading} className="flex w-full items-center justify-center gap-2 rounded-card bg-accent py-3 text-sm display tracking-normal text-fg-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50">
+          {error && <p role="alert" className={errorClass}>{error}</p>}
+          {notice && <p role="status" className={noticeClass}>{notice}</p>}
+          <button type="submit" disabled={busy || loading} className={`${primaryClass} mt-2 w-full`}>
             <Mail size={16} /> {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
           </button>
         </form>
 
-        <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-note uppercase tracking-normal text-fg-secondary">
-          {mode !== 'signin' && <button type="button" onClick={() => switchMode('signin')} className="hover:text-fg">Sign in</button>}
-          {mode !== 'signup' && <button type="button" onClick={() => switchMode('signup')} className="hover:text-fg">Create account</button>}
-          {mode !== 'reset' && <button type="button" onClick={() => switchMode('reset')} className="hover:text-fg">Forgot password</button>}
+        <div className="flex flex-wrap gap-x-5">
+          {mode !== 'signin' && <button type="button" onClick={() => switchMode('signin')} className={quietClass}>Sign in</button>}
+          {mode !== 'signup' && <button type="button" onClick={() => switchMode('signup')} className={quietClass}>Create account</button>}
+          {mode !== 'reset' && <button type="button" onClick={() => switchMode('reset')} className={quietClass}>Forgot password</button>}
         </div>
 
-        <p className="mt-8 text-xs text-fg-secondary tracking-normal display">
+        <p className="m-0 border-t border-rule pt-4 text-note text-fg-secondary">
           Only @iiitkottayam.ac.in accounts can sign in
         </p>
-      </GlassPanel>
-    </div>
+    </AccountScreen>
   );
 }

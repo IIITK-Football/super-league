@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { GlassPanel } from '../components/GlassPanel';
-import { Send, User } from 'lucide-react';
+import { AccountScreen } from '../components/site/AccountScreen';
+import { errorClass, fieldClass, fieldLabelClass, primaryClass, quietClass } from '../components/ui/controls';
+import { Send } from 'lucide-react';
 import { API_BASE_URL } from '../lib/api';
 
 // The first visit's profile: a nickname. Only the World Cup archive (`worldCup`) also asks for a champion pick.
@@ -95,26 +96,16 @@ export function Onboarding({ worldCup = false }) {
   };
 
   return (
-    <div className="min-h-screen bg-surface-page text-fg flex items-center justify-center p-4 relative overflow-hidden">
-                  
-      <GlassPanel className="max-w-3xl w-full p-8 text-center relative z-10 bg-surface-card ">
-        <User className="w-12 h-12 text-accent mx-auto mb-6" />
-        <h1 className="text-3xl display tracking-normal mb-2 text-fg">
-          Welcome to Super League
-        </h1>
-        <p className="text-fg-secondary font-medium mb-8 text-sm">
-          You logged in with {user.email}. Complete your profile to access predictions and leaderboards.
-        </p>
-
+    <AccountScreen back={null} title="Welcome to Super League" intro={`You logged in with ${user.email}. Complete your profile to access predictions and leaderboards.`}>
         {error && (
-          <div className="bg-surface-card border border-danger text-danger p-3 rounded-input mb-6 text-sm font-bold">
+          <div role="alert" className={errorClass}>
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6 text-left">
+        <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <div>
-            <label className="block text-xs display tracking-normal text-fg-secondary mb-2 ml-1">
+            <label className={fieldLabelClass}>
               Enter Nickname
             </label>
             <input
@@ -122,7 +113,7 @@ export function Onboarding({ worldCup = false }) {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="e.g. MasterPredictor99"
-              className="w-full bg-surface-input border border-rule rounded-card px-5 py-4 text-fg font-bold placeholder:text-fg-muted outline-none focus:border-rule transition-colors"
+              className={`${fieldClass} mt-2`}
               required
               maxLength={20}
               minLength={3}
@@ -132,13 +123,13 @@ export function Onboarding({ worldCup = false }) {
           {worldCup && (
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-note display tracking-normal text-fg-secondary mb-2 ml-1">
+              <label className={fieldLabelClass}>
                 Predict Your 2026 World Champion
               </label>
               <select
                 value={wcFlair}
                 onChange={(e) => setWcFlair(e.target.value)}
-                className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 text-sm text-fg font-bold outline-none focus:border-accent transition-colors appearance-none cursor-pointer"
+                className={`${fieldClass} mt-2`}
                 required
               >
                 <option value="" disabled>Select Country...</option>
@@ -151,7 +142,7 @@ export function Onboarding({ worldCup = false }) {
           <button
             type="submit"
             disabled={saving || !nickname || (worldCup && !wcFlair)}
-            className="w-full group h-14 bg-accent text-fg-on-accent hover:bg-accent-hover rounded-card font-bold uppercase tracking-normal transition-all duration-300 flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
+            className={`${primaryClass} w-full`}
           >
             {saving ? "Saving..." : "Enter The League"}
             <Send className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -160,11 +151,10 @@ export function Onboarding({ worldCup = false }) {
 
         <button 
           onClick={() => signOut()}
-          className="mt-8 text-xs text-fg-secondary hover:text-fg uppercase tracking-normal font-bold transition-colors"
+          className={`${quietClass} justify-self-start`}
         >
           Cancel & Log Out
         </button>
-      </GlassPanel>
-    </div>
+    </AccountScreen>
   );
 }

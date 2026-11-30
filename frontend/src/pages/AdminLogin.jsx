@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Shield, Key } from 'lucide-react';
-import { GlassPanel } from '../components/GlassPanel';
+import { useState } from 'react';
+import { Key } from 'lucide-react';
+import { AccountScreen } from '../components/site/AccountScreen';
+import { errorClass, fieldClass, fieldLabelClass, primaryClass } from '../components/ui/controls';
 import { supabase } from '../lib/supabase'; // Or use your API route!
 import { COLLEGE_EMAIL_MESSAGE, isCollegeEmail } from '../lib/authRules';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
@@ -50,41 +51,33 @@ export function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-page flex items-center justify-center p-4">
-      <GlassPanel className="max-w-md w-full p-10 border border-rule bg-surface-card">
-        <div className="flex justify-center mb-6">
-          <Shield className="w-16 h-16 text-fg-secondary" />
-        </div>
-        <h1 className="text-3xl display text-center text-fg tracking-normal mb-8">
-          Command Access
-        </h1>
-        
+    <AccountScreen back={null} title="Command Access" intro="For dictators and scorers.">
         {error && (
-          <div className="bg-surface-card text-danger p-3 rounded-input mb-6 text-sm font-bold text-center border border-danger">
+          <div role="alert" className={errorClass}>
             {error}
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label htmlFor="hq-email" className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Admin Email</label>
+        <form onSubmit={handleLogin} className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <div className="grid gap-2">
+            <label htmlFor="hq-email" className={fieldLabelClass}>Admin Email</label>
             <input
               id="hq-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-surface-input border border-rule rounded-card p-4 text-fg outline-none focus:border-rule"
+              className={fieldClass}
               required
             />
           </div>
-          <div>
-            <label htmlFor="hq-passcode" className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Passcode</label>
+          <div className="grid gap-2">
+            <label htmlFor="hq-passcode" className={fieldLabelClass}>Passcode</label>
             <input
               id="hq-passcode"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-surface-input border border-rule rounded-card p-4 text-fg outline-none focus:border-rule"
+              className={fieldClass}
               required
             />
           </div>
@@ -92,12 +85,11 @@ export function AdminLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-accent text-fg-on-accent display tracking-normal py-4 rounded-card flex justify-center items-center gap-2 hover:bg-accent-hover transition-colors disabled:opacity-50"
+            className={`${primaryClass} w-full`}
           >
             {loading ? "Authenticating..." : <><Key size={18} /> Authorize</>}
           </button>
         </form>
-      </GlassPanel>
-    </div>
+    </AccountScreen>
   );
 }

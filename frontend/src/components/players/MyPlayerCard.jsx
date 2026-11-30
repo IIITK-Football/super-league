@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
 import { FEET } from '../../lib/playerCard';
 import FutCard from './FutCard';
+import { fieldClass, fieldLabelClass, primaryClass, quietClass, secondaryClass } from '../ui/controls';
 
 // "Your player card" on /profile: the player identity a dictator linked to the signed-in account (my_player). The
 // player changes only their portrait and preferred foot (update_my_player); name, rating, stats and play style are
@@ -42,15 +43,15 @@ export default function MyPlayerCard() {
   useEffect(() => { load(); }, [load]);
 
   if (state.status === 'loading') return <section aria-label="Your player card" aria-busy="true" className="space-y-3">
-    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+    <h2 className="display m-0 text-card-title">Your player card</h2>
     <div className="h-[260px] w-[200px] motion-safe:animate-pulse rounded-card bg-surface-card" />
   </section>;
   if (state.status === 'error') return <section aria-label="Your player card" className="space-y-3">
-    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+    <h2 className="display m-0 text-card-title">Your player card</h2>
     <p role="alert" className="text-sm text-danger">{state.error} <button type="button" onClick={load} className="underline">Try again</button></p>
   </section>;
   if (state.status === 'unlinked') return <section aria-label="Your player card" className="space-y-2">
-    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+    <h2 className="display m-0 text-card-title">Your player card</h2>
     <p className="text-sm text-fg-secondary">No player is linked to your account. If you play in a division, ask a dictator to link your player to this account.</p>
   </section>;
 
@@ -89,28 +90,28 @@ export default function MyPlayerCard() {
     await load();
   };
 
-  return <section aria-label="Your player card" className="space-y-4">
-    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+  return <section aria-label="Your player card" className="grid gap-4">
+    <h2 className="display m-0 text-card-title">Your player card</h2>
     <p className="text-xs text-fg-secondary">You can change your portrait and preferred foot. Your name, rating, stats and play style are set by your captain or a dictator.</p>
     {player.email && <p className="text-sm text-fg-muted">Email: <span className="font-bold text-fg">{player.email}</span> <span className="text-xs text-fg-secondary">(your sign-in email; it cannot be changed here)</span></p>}
     <div className="flex flex-wrap items-start gap-4">
       <FutCard details player={preview} portrait={portrait || undefined} />
-      <div className="space-y-3">
-        <label className="block text-note display tracking-normal text-fg-secondary">Preferred foot
+      <div className="grid content-start justify-items-start gap-3">
+        <label className={`block ${fieldLabelClass}`}>Preferred foot
           <select aria-label="Preferred foot" value={foot} onChange={(e) => { setFoot(e.target.value); setMessage(''); }}
-            className="mt-1 w-full rounded-input border border-rule bg-surface-card px-3 py-2 text-sm normal-case tracking-normal text-fg">
+            className={`${fieldClass} mt-2 normal-case`}>
             <option value="">Not set</option>{FEET.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
         </label>
-        <label className="flex cursor-pointer items-center gap-1 rounded-input border border-rule px-3 py-2 text-note display tracking-wider text-fg-muted hover:bg-surface-row-hover">
+        <label className={`${secondaryClass} cursor-pointer`}>
           <ImagePlus size={13} /> {portrait ? 'Choose another picture' : 'New portrait (500 × 500 PNG)'}
           <input type="file" accept="image/png" className="sr-only" aria-label="Portrait file" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
-        {portrait && <button type="button" onClick={() => setPortrait(null)} className="text-xs text-fg-secondary underline">Discard new picture</button>}
-        {!portrait && player.image_url && !removePortrait && <button type="button" onClick={() => setRemovePortrait(true)} className="block text-xs text-fg-secondary underline">Remove portrait</button>}
-        {removePortrait && <button type="button" onClick={() => setRemovePortrait(false)} className="block text-xs text-fg-secondary underline">Keep portrait</button>}
+        {portrait && <button type="button" onClick={() => setPortrait(null)} className={quietClass}>Discard new picture</button>}
+        {!portrait && player.image_url && !removePortrait && <button type="button" onClick={() => setRemovePortrait(true)} className={quietClass}>Remove portrait</button>}
+        {removePortrait && <button type="button" onClick={() => setRemovePortrait(false)} className={quietClass}>Keep portrait</button>}
         <button type="button" onClick={save} disabled={!changed || saving}
-          className="flex items-center gap-2 rounded-input bg-accent px-3 py-2 text-xs display text-fg-on-accent disabled:opacity-40">
+          className={primaryClass}>
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {saving ? 'Saving...' : portrait?.status === 'failed' ? 'Retry' : 'Save card'}
         </button>
       </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
+import { errorClass, fieldClass, noticeClass, quietClass, secondaryClass } from './ui/controls';
 import { useAuth } from '../context/AuthContext';
 
 // Lets a signed-in user (including one who signed in with Google) add or change a website
@@ -54,25 +55,24 @@ export function PasswordSettings() {
     setBusy(false);
   };
 
-  const inputClass = 'w-full rounded-card border border-rule bg-surface-input px-4 py-3 text-sm text-fg focus:border-rule focus:outline-none';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 text-left" noValidate>
-      <h2 className="text-sm display tracking-normal text-fg">Website password</h2>
-      <p className="text-xs text-fg-secondary">Add a password to sign in with your college email as well as Google. It stays on this same account.</p>
-      <input type="password" aria-label="New password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password" className={inputClass} required />
-      <input type="password" aria-label="Confirm new password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm new password" className={inputClass} required />
+    <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-3" noValidate>
+      <h2 className="display m-0 text-card-title">Website password</h2>
+      <p className="m-0 text-cell text-fg-muted">Add a password to sign in with your college email as well as Google. It stays on this same account.</p>
+      <input type="password" aria-label="New password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password" className={fieldClass} required />
+      <input type="password" aria-label="Confirm new password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm new password" className={fieldClass} required />
       {needsCode && (
-        <div className="space-y-2">
-          <input type="text" inputMode="numeric" aria-label="Email code" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from your email" className={inputClass} required />
-          <button type="button" onClick={handleSendNewCode} disabled={busy} className="text-note font-bold uppercase tracking-normal text-fg-secondary hover:text-fg disabled:opacity-50">
+        <div className="grid justify-items-start gap-2">
+          <input type="text" inputMode="numeric" aria-label="Email code" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from your email" className={fieldClass} required />
+          <button type="button" onClick={handleSendNewCode} disabled={busy} className={quietClass}>
             Send a new code
           </button>
         </div>
       )}
-      {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-xs font-bold text-danger">{error}</p>}
-      {notice && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-xs font-bold text-fg">{notice}</p>}
-      <button type="submit" disabled={busy || !password} className="flex items-center gap-2 rounded-card border border-rule bg-surface-card px-5 py-3 text-xs display tracking-normal text-fg hover:bg-surface-row-hover disabled:opacity-50">
+      {error && <p role="alert" className={errorClass}>{error}</p>}
+      {notice && <p role="status" className={noticeClass}>{notice}</p>}
+      <button type="submit" disabled={busy || !password} className={`${secondaryClass} justify-self-start`}>
         <KeyRound size={14} /> {busy ? 'Saving...' : 'Save password'}
       </button>
     </form>
