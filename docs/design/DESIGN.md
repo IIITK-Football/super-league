@@ -80,15 +80,18 @@ Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote
 ## Motion
 
 One authored moment: the home Showcase, shown on every division. It plays one stitched HLS video stored sideways,
-muted and looping, opening at the next of its configured start times on each visit; it pauses out of view or in a
-hidden tab, shows nothing on top during the opening, and offers pause once docked. With reduced motion or data saver
-it shows the poster and a play button.
-The opening fills the whole screen, including behind the browser's bars and a notch. When the browser refuses to
-autoplay (an iPhone in Low Power Mode), the video itself stays paused on its first frame (never a separate still), and playback starts at the reader's first tap, click or
-key (Safari accepts nothing else: scrolling and hovering cannot start it). Until the video has started, a large glass play button sits
-in the middle (also for reduced motion and data saver), and Safari's own small button is hidden. Once started, the
-control is a small corner button after docking. Glass is used for that large button only; no animated-image stand-in is used (owner, 2026-11-30). Until the home video item adds the dictator's settings, one existing clip and
-fixed times stand in. At rest the footage fills the screen; scrolling brings the header down and,
+muted and looping, opening at the next of its configured start times on each visit, and pauses out of view or in a
+hidden tab. Nothing sits on the opening while it plays. It fills the whole screen, including behind the browser's
+bars and a notch.
+
+Before it plays, the picture is the video itself, paused on this visit's first frame; there is no separate still and
+no animated-image stand-in (owner, 2026-11-30). When the browser will not autoplay (an iPhone in Low Power Mode), or
+with reduced motion or data saver, a large glass play button sits in the middle. Playback starts at the reader's tap,
+click or key; Safari accepts nothing else, so scrolling and hovering cannot start it. Safari's own small button is
+hidden. Once started, the control is a small corner button after docking. Glass is used for the large button only.
+
+Until the home video item adds the dictator's settings, one existing clip and fixed times stand in.
+At rest the footage fills the screen; scrolling brings the header down and,
 on phones, turns the footage upright; once docked it stays docked, with the same elements, so nothing jumps.
 
 The header gets out of the way: after the live bar has scrolled out of view it slides away while scrolling down and
@@ -111,5 +114,5 @@ scrolls with the page and is never pinned.
   action): the SBB Lyne design system.
 - Layout patterns: the project's mockup workshop. Its colour, type and shape values were copied from another
   organisation's site and are deliberately **not** used.
-- `frontend/public/design-footage.avif` is a frame of the league's own footage, supplied by the owner: the video's
-  poster.
+- `frontend/public/design-footage.avif` is a frame of the league's own footage, supplied by the owner, shown only if the
+  video cannot load.
