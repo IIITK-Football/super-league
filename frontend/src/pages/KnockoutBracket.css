@@ -343,7 +343,8 @@ body.knockout-mode #root > div {
     .kb-header {
       display: none !important;
     }
-    nav {
+    /* Only while the bracket is open: this stylesheet is bundled for the whole site. */
+    body:has(.kb-page) nav {
       display: none !important;
     }
     .kb-page {
