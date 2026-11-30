@@ -5,7 +5,7 @@ import { LeaderCard, LeaderRow } from './Leaderboard';
 import { rankLabel } from './rankLabel';
 import { Skeleton } from './states';
 
-// The leader on a raised neutral panel with a gold rule and their player card, then ranks 2 onwards as rows. It
+// The leader with their player card and a large gold number, then ranks 2 onwards as rows. It
 // looks the same whatever the club's colour. rows[0] also carries `player` (undefined while the card is loading, null when there is none).
 export function Spotlight({ title, titleAs, rows, statLabel, more, empty = 'Nothing recorded yet.', className }) {
   const [lead, ...rest] = rows ?? [];
@@ -17,7 +17,7 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, empty = 'Noth
   return (
     <LeaderCard title={title} titleAs={titleAs} more={more} className={className}>
       <Lead {...(lead.href ? { to: lead.href, 'aria-label': label } : {})}
-        className="group relative block overflow-hidden rounded-card bg-surface-card-2 text-fg no-underline shadow-[inset_0_-2px_var(--color-accent)] hover:bg-surface-row-hover">
+        className="group relative block overflow-hidden border-b border-row-line text-fg no-underline hover:bg-surface-row-hover">
         {!lead.href && <span className="sr-only">{label}</span>}
         <span aria-hidden="true" className="grid grid-cols-[auto_1fr_auto] items-center gap-3 p-3">
           <span className="block transition-transform duration-600 ease-out-expo motion-safe:group-hover:-translate-y-1">
