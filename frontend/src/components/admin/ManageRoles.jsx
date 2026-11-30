@@ -65,36 +65,36 @@ export default function ManageRoles({ currentUserId }) { // eslint-disable-line 
     : '';
 
   return <div className="space-y-6 p-6">
-    <div><h2 className="flex items-center gap-2 text-xl font-black uppercase tracking-tight"><ShieldCheck size={21} /> Access control</h2><p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">Find an account by name or college email, then grant or remove roles. Roles are independent; a captain or scorer also needs an assignment.</p></div>
-    <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-500">Search accounts
-      <span className="mt-1 flex items-center gap-2 rounded-lg border border-white/10 bg-black/50 px-3 focus-within:border-[#d9ff4a]/60">
-        <Search size={14} className="text-zinc-500" aria-hidden="true" />
+    <div><h2 className="flex items-center gap-2 text-xl display tracking-normal"><ShieldCheck size={21} /> Access control</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Find an account by name or college email, then grant or remove roles. Roles are independent; a captain or scorer also needs an assignment.</p></div>
+    <label className="block text-note display tracking-normal text-fg-secondary">Search accounts
+      <span className="mt-1 flex items-center gap-2 rounded-input border border-rule bg-surface-card px-3 focus-within:border-accent">
+        <Search size={14} className="text-fg-secondary" aria-hidden="true" />
         <input type="search" aria-label="Search accounts" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email"
-          className="w-full bg-transparent py-2 text-sm normal-case tracking-normal text-white outline-none" />
+          className="w-full bg-transparent py-2 text-sm normal-case tracking-normal text-fg outline-none" />
       </span>
     </label>
-    {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-    {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
-    <p aria-live="polite" className="text-xs text-zinc-500">
+    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="text-sm text-fg">{message}</p>}
+    <p aria-live="polite" className="text-xs text-fg-secondary">
       {search.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Searching accounts...</span>}
       {summary}
     </p>
-    {search.status === 'error' && <div role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">
+    {search.status === 'error' && <div role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">
       Accounts could not be loaded ({search.error}). <button type="button" onClick={search.retry} className="underline">Try again</button>
     </div>}
-    {search.status === 'ready' && !accounts.length && <p className="text-zinc-500">{query.trim() ? `No account matches “${query.trim()}”.` : 'No accounts yet.'}</p>}
-    {accounts.length > 0 && <ul aria-label="Accounts" className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">{accounts.map((account) => <li key={account.user_id} className="space-y-2 bg-black/30 p-4">
-      <p className="break-words font-bold text-white">{account.label}{account.user_id === currentUserId && <span className="ml-2 text-xs font-normal text-zinc-500">(you)</span>}</p>
+    {search.status === 'ready' && !accounts.length && <p className="text-fg-secondary">{query.trim() ? `No account matches “${query.trim()}”.` : 'No accounts yet.'}</p>}
+    {accounts.length > 0 && <ul aria-label="Accounts" className="divide-y divide-rule overflow-hidden rounded-card border border-rule">{accounts.map((account) => <li key={account.user_id} className="space-y-2 bg-surface-card p-4">
+      <p className="break-words font-bold text-fg">{account.label}{account.user_id === currentUserId && <span className="ml-2 text-xs font-normal text-fg-secondary">(you)</span>}</p>
       <fieldset disabled={savingUserId === account.user_id} className="flex flex-wrap gap-x-5 gap-y-2">
         <legend className="sr-only">Roles for {account.label}</legend>
-        {roleOptions.map((option) => <label key={option.value} className="flex items-center gap-2 text-sm text-zinc-200">
+        {roleOptions.map((option) => <label key={option.value} className="flex items-center gap-2 text-sm text-fg-muted">
           <input type="checkbox" checked={account.roles.includes(option.value)} aria-label={`${option.label} for ${account.label}`}
             onChange={(event) => toggle(account, option.value, event.target.checked)} />
           {option.label}
         </label>)}
       </fieldset>
       {roleOptions.filter((o) => o.assignment && account.roles.includes(o.value) && !assignments[o.assignment][account.user_id]).map((o) =>
-        <p key={o.value} className="text-xs text-amber-300">{o.label} role without an assignment: it cannot act until a dictator assigns {o.value === 'captain' ? 'a team' : 'a season or match'}.</p>)}
+        <p key={o.value} className="text-xs text-accent">{o.label} role without an assignment: it cannot act until a dictator assigns {o.value === 'captain' ? 'a team' : 'a season or match'}.</p>)}
     </li>)}</ul>}
   </div>;
 }

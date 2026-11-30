@@ -49,11 +49,11 @@ export function describeError(error) {
   return error.message || 'Something went wrong. Try again.';
 }
 
-const inputClass = 'w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-sm text-white outline-none focus:border-[#d9ff4a]/60';
-const labelClass = 'text-[10px] font-black uppercase tracking-widest text-zinc-500';
-const ghostButton = 'flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-zinc-300 hover:bg-white/5 disabled:opacity-40';
-const primaryButton = 'flex items-center gap-2 rounded-lg bg-[#d9ff4a] px-3 py-2 text-xs font-black uppercase text-black disabled:opacity-40';
-const badge = (text, tone = 'zinc') => <span className={`rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-widest ${tone === 'lime' ? 'border-[#d9ff4a]/40 text-[#d9ff4a]' : tone === 'red' ? 'border-red-500/30 text-red-300' : 'border-white/15 text-zinc-400'}`}>{text}</span>;
+const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-3 py-2 text-sm text-fg outline-none focus:border-accent';
+const labelClass = 'text-note display tracking-normal text-fg-secondary';
+const ghostButton = 'flex items-center gap-1 rounded-input border border-rule px-3 py-2 text-note display tracking-wider text-fg-muted hover:bg-surface-row-hover disabled:opacity-40';
+const primaryButton = 'flex items-center gap-2 rounded-input bg-accent px-3 py-2 text-xs display text-fg-on-accent disabled:opacity-40';
+const badge = (text, tone = 'zinc') => <span className={`rounded-full border px-2 py-0.5 text-note display tracking-normal ${tone === 'lime' ? 'border-accent text-accent' : tone === 'red' ? 'border-danger text-danger' : 'border-rule text-fg-secondary'}`}>{text}</span>;
 
 export default function ManageDivisions() {
   const [divisions, setDivisions] = useState([]);
@@ -294,14 +294,14 @@ export default function ManageDivisions() {
 
   return <div className="space-y-6 p-6">
     <div>
-      <h2 className="flex items-center gap-2 text-xl font-black uppercase tracking-tight"><Layers size={20} /> Divisions &amp; seasons</h2>
-      <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">Create divisions, run their seasons and choose which sections each season shows</p>
+      <h2 className="flex items-center gap-2 text-xl display tracking-normal"><Layers size={20} /> Divisions &amp; seasons</h2>
+      <p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Create divisions, run their seasons and choose which sections each season shows</p>
     </div>
 
-    {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-    {message && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
-    <form onSubmit={createDivision} aria-label="New division" className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.03] p-5 lg:grid-cols-[1.3fr_1fr_1fr_140px_120px_auto] lg:items-end">
+    <form onSubmit={createDivision} aria-label="New division" className="grid gap-3 rounded-card border border-rule bg-white/[.03] p-5 lg:grid-cols-[1.3fr_1fr_1fr_140px_120px_auto] lg:items-end">
       <label className={labelClass}>Division name<input value={newDivision.name} onChange={(e) => setNewDivision({ ...newDivision, name: e.target.value })} placeholder="Inter" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
       <label className={labelClass}>Slug<input value={newDivision.slug} onChange={(e) => setNewDivision({ ...newDivision, slug: e.target.value.trim().toLowerCase() })} placeholder="inter" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
       <label className={labelClass}>Short name<input value={newDivision.short_name} onChange={(e) => setNewDivision({ ...newDivision, short_name: e.target.value })} placeholder="Optional" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
@@ -309,24 +309,24 @@ export default function ManageDivisions() {
       <button type="submit" disabled={!!busy} className={primaryButton}>{busy === 'create-division' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Add division</button>
     </form>
 
-    {loading && !divisions.length ? <p className="text-zinc-500">Loading divisions...</p> : !divisions.length
-      ? <p className="text-zinc-500">No divisions yet. Add the first one above.</p>
-      : <ul aria-label="Divisions" className="space-y-3">{divisions.map((d, index) => <li key={d.id} className={`grid gap-3 rounded-2xl border p-4 lg:grid-cols-[1.5fr_140px_auto] lg:items-center ${selectedDivision?.id === d.id ? 'border-[#d9ff4a]/40 bg-[#d9ff4a]/[.04]' : 'border-white/10 bg-white/[.03]'}`}>
+    {loading && !divisions.length ? <p className="text-fg-secondary">Loading divisions...</p> : !divisions.length
+      ? <p className="text-fg-secondary">No divisions yet. Add the first one above.</p>
+      : <ul aria-label="Divisions" className="space-y-3">{divisions.map((d, index) => <li key={d.id} className={`grid gap-3 rounded-card border p-4 lg:grid-cols-[1.5fr_140px_auto] lg:items-center ${selectedDivision?.id === d.id ? 'border-accent bg-[#d9ff4a]/[.04]' : 'border-rule bg-white/[.03]'}`}>
         <div className="space-y-1">
           <input aria-label={`Name of ${d.slug}`} value={d.name} onChange={(e) => changeDivision(d.id, 'name', e.target.value)} className={`${inputClass} font-bold`} />
-          <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-500">/{d.slug} {stateBadge(d)}</div>
+          <div className="flex flex-wrap items-center gap-2 text-note text-fg-secondary">/{d.slug} {stateBadge(d)}</div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => saveDivision(d)} disabled={!!busy} className={ghostButton}><Save size={13} /> Save</button>
           <button type="button" onClick={() => chooseDivision(d)} disabled={!!busy} className={ghostButton}><Layers size={13} /> Seasons</button>
           {lifecycleButtons(d, patchDivision)}
           {orderButtons(d.name, index, divisions.length, (offset) => reorder('divisions', divisions, index, offset))}
-          <button type="button" onClick={() => deleteDivision(d)} disabled={!!busy} aria-label={`Delete ${d.name}`} className="rounded-lg border border-red-500/30 px-3 py-2 text-red-400 disabled:opacity-40"><Trash2 size={13} /></button>
+          <button type="button" onClick={() => deleteDivision(d)} disabled={!!busy} aria-label={`Delete ${d.name}`} className="rounded-input border border-danger px-3 py-2 text-danger disabled:opacity-40"><Trash2 size={13} /></button>
         </div>
       </li>)}</ul>}
 
-    {selectedDivision && <section aria-label={`Seasons of ${selectedDivision.name}`} className="space-y-4 rounded-2xl border border-white/10 bg-white/[.02] p-5">
-      <h3 className="text-sm font-black uppercase tracking-wider text-zinc-300">Seasons of {selectedDivision.name}</h3>
+    {selectedDivision && <section aria-label={`Seasons of ${selectedDivision.name}`} className="space-y-4 rounded-card border border-rule bg-white/[.02] p-5">
+      <h3 className="text-sm display tracking-wider text-fg-muted">Seasons of {selectedDivision.name}</h3>
       <form onSubmit={createSeason} aria-label="New season" className="grid gap-3 lg:grid-cols-[1fr_1fr_150px_150px_140px_160px_auto] lg:items-end">
         <label className={labelClass}>Season name<input value={newSeason.name} onChange={(e) => setNewSeason({ ...newSeason, name: e.target.value })} placeholder="2026–27" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
         <label className={labelClass}>Season slug<input value={newSeason.slug} onChange={(e) => setNewSeason({ ...newSeason, slug: e.target.value.trim().toLowerCase() })} placeholder="2026-27" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
@@ -336,9 +336,9 @@ export default function ManageDivisions() {
         <button type="submit" disabled={!!busy} className={primaryButton}>{busy === 'create-season' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Add season</button>
       </form>
 
-      {seasonsLoading && !seasons.length ? <p className="text-zinc-500">Loading seasons...</p> : !seasons.length
-        ? <p className="text-zinc-500">No seasons yet. Add the first season of {selectedDivision.name} above.</p>
-        : <ul aria-label="Seasons" className="space-y-2">{seasons.map((s, index) => <li key={s.id} className={`grid gap-2 rounded-xl border p-3 lg:grid-cols-[1fr_140px_140px_140px_150px_auto] lg:items-center ${selectedSeason?.id === s.id ? 'border-[#d9ff4a]/40' : 'border-white/5 bg-black/30'}`}>
+      {seasonsLoading && !seasons.length ? <p className="text-fg-secondary">Loading seasons...</p> : !seasons.length
+        ? <p className="text-fg-secondary">No seasons yet. Add the first season of {selectedDivision.name} above.</p>
+        : <ul aria-label="Seasons" className="space-y-2">{seasons.map((s, index) => <li key={s.id} className={`grid gap-2 rounded-card border p-3 lg:grid-cols-[1fr_140px_140px_140px_150px_auto] lg:items-center ${selectedSeason?.id === s.id ? 'border-accent' : 'border-rule bg-surface-card'}`}>
           <div className="space-y-1">
             <input aria-label={`Name of season ${s.slug}`} value={s.name} onChange={(e) => changeSeason(s.id, 'name', e.target.value)} className={`${inputClass} font-bold`} />
             <div className="flex flex-wrap gap-2">{s.is_current && badge('Current', 'lime')} {stateBadge(s)}</div>
@@ -358,14 +358,14 @@ export default function ManageDivisions() {
         </li>)}</ul>}
     </section>}
 
-    {selectedSeason && <section aria-label={`Sections of ${selectedSeason.name}`} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.02] p-5">
-      <h3 className="text-sm font-black uppercase tracking-wider text-zinc-300">Sections of {selectedDivision?.name} {selectedSeason.name}</h3>
-      {sectionsLoading && !sections.length ? <p className="text-zinc-500">Loading sections...</p> : !sections.length
-        ? <p className="text-zinc-500">No section types are defined.</p>
-        : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-xl border border-white/5 bg-black/30 p-3 lg:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] lg:items-center">
-          <div><label className={labelClass}>{sec.label} label<input value={sec.customLabel} placeholder={sec.label} maxLength={40} onChange={(e) => changeSection(sec.key, 'customLabel', e.target.value)} className={inputClass} /></label><p className="text-[10px] text-zinc-500">{sec.description}{!sec.saved && ' · default, not saved yet'}</p></div>
-          <label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`} /> Enabled</label>
-          <label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`} /> In navigation</label>
+    {selectedSeason && <section aria-label={`Sections of ${selectedSeason.name}`} className="space-y-3 rounded-card border border-rule bg-white/[.02] p-5">
+      <h3 className="text-sm display tracking-wider text-fg-muted">Sections of {selectedDivision?.name} {selectedSeason.name}</h3>
+      {sectionsLoading && !sections.length ? <p className="text-fg-secondary">Loading sections...</p> : !sections.length
+        ? <p className="text-fg-secondary">No section types are defined.</p>
+        : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 lg:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] lg:items-center">
+          <div><label className={labelClass}>{sec.label} label<input value={sec.customLabel} placeholder={sec.label} maxLength={40} onChange={(e) => changeSection(sec.key, 'customLabel', e.target.value)} className={inputClass} /></label><p className="text-note text-fg-secondary">{sec.description}{!sec.saved && ' · default, not saved yet'}</p></div>
+          <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`} /> Enabled</label>
+          <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`} /> In navigation</label>
           <div className="flex gap-1">{orderButtons(sec.label, index, sections.length, (offset) => setSections(move(sections, index, offset)))}</div>
           <input aria-label={`${sec.label} settings`} value={sec.settingsText} onChange={(e) => changeSection(sec.key, 'settingsText', e.target.value)} placeholder='Settings JSON, e.g. {"placement": "top"}' className={`${inputClass} font-mono text-xs`} />
         </li>)}</ul>}

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewsSlider } from '../NewsSlider';
 import { Showcase } from '../Showcase';
+import { CUE } from '../ScrollCue';
 import { canLock, coverScale, settled, springStep } from '../showcaseMotion';
 import { nextHeader } from '../headerScroll';
 import { rememberVisit, visitStart } from '../showcaseStart';
@@ -213,5 +214,49 @@ describe('showcase start times', () => {
     });
     expect(counts).toEqual(['1', '2', '3']);
     expect([...new Set(player.configs.map((c) => c.startPosition))]).toEqual([0, 12, 30]);
+  });
+});
+
+describe('scroll cue', () => {
+  const footage = { src: '/clip.m3u8', alt: 'Kick-off', timestamps: [0] };
+  const open = () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    window.scrollY = 0;
+    window.scrollTo = vi.fn();
+    render(<Showcase footage={footage} header={<p>bar</p>}>content</Showcase>);
+    act(() => { fireEvent.loadedData(screen.getByLabelText('Kick-off')); });
+  };
+  const cue = () => screen.queryByRole('button', { name: 'Scroll down to the league' });
+  const wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+  const page = () => screen.getByText('content');
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('lets the footage be watched first, then peeks the page, sinks it and comes back later', () => {
+    open();
+    wait(CUE.after - 1);
+    expect(cue()).toBeNull();
+    expect(page().style.translate).toBe('');
+    wait(1);
+    expect(cue()).toBeTruthy();
+    expect(page().style.translate).toMatch(/^0(px)? -\d+px$/);
+    wait(CUE.shown);
+    expect(cue()).toBeNull();
+    expect(page().style.translate).toBe('');
+    wait(CUE.again);
+    expect(cue()).toBeTruthy();
+    fireEvent.click(cue());
+    expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+  });
+
+  it('ends for good at the first scroll', () => {
+    open();
+    wait(CUE.after);
+    act(() => { fireEvent.wheel(window); });
+    expect(cue()).toBeNull();
+    expect(page().style.translate).toBe('');
+    wait(CUE.again * 3);
+    expect(cue()).toBeNull();
   });
 });

@@ -12,7 +12,7 @@ vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: null }) })
 
 function league(scope = {}) {
   context.league = {
-    division: 'inter', fantasySection: 'season1', setFantasySection: vi.fn(),
+    division: 'inter',
     setDivision: vi.fn(), setSeasonSlug: vi.fn(),
     seasonScope: {
       ready: true, division: 'inter', divisionRecord: { name: 'Inter' }, requestedSeasonSlug: null,

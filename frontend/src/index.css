@@ -32,10 +32,6 @@
   }
 }
 
-.glass-panel {
-  @apply bg-white/[0.03] backdrop-blur-md border border-white/10 rounded-xl hover:bg-white/[0.05] transition-colors duration-500;
-}
-
 /* Stagger Delays for Entrance Animations */
 .stagger-1 { animation-delay: 100ms; }
 .stagger-2 { animation-delay: 200ms; }

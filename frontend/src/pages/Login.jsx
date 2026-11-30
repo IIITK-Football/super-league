@@ -83,54 +83,52 @@ export function Login() {
     setBusy(false);
   };
 
-  const inputClass = 'w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-white/40 focus:outline-none';
+  const inputClass = 'w-full rounded-card border border-rule bg-surface-input px-4 py-3 text-sm text-fg placeholder:text-fg-muted focus:border-rule focus:outline-none';
 
   return (
-    <div className="min-h-screen bg-black text-white flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-surface-page text-fg flex items-center justify-center p-4 relative overflow-hidden">
       {/* Background aesthetics */}
-      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-white/5 rounded-full blur-[120px] -z-10 mix-blend-screen" />
-      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-zinc-500/10 rounded-full blur-[100px] -z-10 mix-blend-screen" />
-
-      <GlassPanel className="max-w-md w-full p-8 sm:p-12 text-center relative z-10 border border-white/10 bg-black/60 backdrop-blur-2xl">
-        <Link to="/" className="inline-flex items-center gap-2 text-xs text-zinc-500 hover:text-white uppercase tracking-widest mb-8"><ArrowLeft size={14} /> Back</Link>
-        <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter mb-4 text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-500">
+            
+      <GlassPanel className="max-w-md w-full p-8 sm:p-12 text-center relative z-10 border border-rule bg-surface-card ">
+        <Link to="/" className="inline-flex items-center gap-2 text-xs text-fg-secondary hover:text-fg uppercase tracking-normal mb-8"><ArrowLeft size={14} /> Back</Link>
+        <h1 className="text-4xl sm:text-5xl display tracking-normal mb-4 text-fg">
           Super League
         </h1>
-        <p className="text-zinc-400 font-medium mb-8 tracking-wide uppercase text-sm">
+        <p className="text-fg-secondary font-medium mb-8 tracking-wide uppercase text-sm">
           Sign in with your college account
         </p>
-        <button type="button" onClick={handleGoogle} disabled={loading || busy} className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white/5 py-4 text-sm font-black uppercase tracking-widest text-white transition-colors hover:bg-white/10 disabled:opacity-50">
+        <button type="button" onClick={handleGoogle} disabled={loading || busy} className="flex w-full items-center justify-center gap-3 rounded-card border border-rule bg-surface-card py-4 text-sm display tracking-normal text-fg transition-colors hover:bg-surface-row-hover disabled:opacity-50">
           <LogIn size={17} /> Continue with Google
         </button>
 
-        <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-widest text-zinc-600">
-          <span className="h-px flex-1 bg-white/10" /> or use email and password <span className="h-px flex-1 bg-white/10" />
+        <div className="my-6 flex items-center gap-3 text-note uppercase tracking-normal text-fg-secondary">
+          <span className="h-px flex-1 bg-rule" /> or use email and password <span className="h-px flex-1 bg-rule" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3 text-left" noValidate>
-          <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500" htmlFor="login-email">College email</label>
+          <label className="block text-note font-bold uppercase tracking-normal text-fg-secondary" htmlFor="login-email">College email</label>
           <input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" className={inputClass} required />
           {mode !== 'reset' && (
             <>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500" htmlFor="login-password">Password</label>
+              <label className="block text-note font-bold uppercase tracking-normal text-fg-secondary" htmlFor="login-password">Password</label>
               <input id="login-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} required />
             </>
           )}
           <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
-          {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs font-bold text-red-400">{error}</p>}
-          {notice && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-300">{notice}</p>}
-          <button type="submit" disabled={busy || loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-black uppercase tracking-widest text-black transition-colors hover:bg-zinc-200 disabled:opacity-50">
+          {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-xs font-bold text-danger">{error}</p>}
+          {notice && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-xs font-bold text-fg">{notice}</p>}
+          <button type="submit" disabled={busy || loading} className="flex w-full items-center justify-center gap-2 rounded-card bg-accent py-3 text-sm display tracking-normal text-fg-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50">
             <Mail size={16} /> {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
           </button>
         </form>
 
-        <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[11px] uppercase tracking-widest text-zinc-500">
-          {mode !== 'signin' && <button type="button" onClick={() => switchMode('signin')} className="hover:text-white">Sign in</button>}
-          {mode !== 'signup' && <button type="button" onClick={() => switchMode('signup')} className="hover:text-white">Create account</button>}
-          {mode !== 'reset' && <button type="button" onClick={() => switchMode('reset')} className="hover:text-white">Forgot password</button>}
+        <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-note uppercase tracking-normal text-fg-secondary">
+          {mode !== 'signin' && <button type="button" onClick={() => switchMode('signin')} className="hover:text-fg">Sign in</button>}
+          {mode !== 'signup' && <button type="button" onClick={() => switchMode('signup')} className="hover:text-fg">Create account</button>}
+          {mode !== 'reset' && <button type="button" onClick={() => switchMode('reset')} className="hover:text-fg">Forgot password</button>}
         </div>
 
-        <p className="mt-8 text-xs text-zinc-600 uppercase tracking-widest font-black">
+        <p className="mt-8 text-xs text-fg-secondary tracking-normal display">
           Only @iiitkottayam.ac.in accounts can sign in
         </p>
       </GlassPanel>

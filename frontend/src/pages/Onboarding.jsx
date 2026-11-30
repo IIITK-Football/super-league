@@ -5,7 +5,9 @@ import { GlassPanel } from '../components/GlassPanel';
 import { Send, User } from 'lucide-react';
 import { API_BASE_URL } from '../lib/api';
 
-export function Onboarding() {
+// The first visit's profile: a nickname. Only the World Cup archive (`worldCup`) also asks for a champion pick.
+// eslint-disable-next-line react/prop-types -- this codebase does not use prop-types
+export function Onboarding({ worldCup = false }) {
   const { user, profile, setProfile, signOut } = useAuth();
   const [nickname, setNickname] = useState(profile?.nickname || '');
   const [wcFlair, setWcFlair] = useState(profile?.wc_team_flair || '');
@@ -15,6 +17,7 @@ export function Onboarding() {
   const [wcTeams, setWcTeams] = useState([]);
 
   useEffect(() => {
+    if (!worldCup) return;
     const fetchAllTeams = async () => {
       
       const fallbackWcTeams = [
@@ -38,35 +41,34 @@ export function Onboarding() {
       }
     };
     fetchAllTeams();
-  }, []);
+  }, [worldCup]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!nickname.trim() || !wcFlair) return;
+    if (!nickname.trim() || (worldCup && !wcFlair)) return;
     
     setSaving(true);
     setError(null);
 
-    try {
-      const API_URL = API_BASE_URL;
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`${API_URL}/wc/flair`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-        body: JSON.stringify({ user_id: user.id, wc_team_flair: wcFlair })
-      });
-      if (!res.ok) throw new Error('Failed to update World Cup flair via API');
-    } catch (err) {
-      console.error(err);
-      setError("Failed to save World Cup profile. Are you sure you are online?");
-      setSaving(false);
-      return;
+    if (worldCup) {
+      try {
+        const API_URL = API_BASE_URL;
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await fetch(`${API_URL}/wc/flair`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+          body: JSON.stringify({ user_id: user.id, wc_team_flair: wcFlair })
+        });
+        if (!res.ok) throw new Error('Failed to update World Cup flair via API');
+      } catch (err) {
+        console.error(err);
+        setError("Failed to save World Cup profile. Are you sure you are online?");
+        setSaving(false);
+        return;
+      }
     }
 
-    const updatedProfile = {
-      nickname: nickname.trim(),
-      wc_team_flair: wcFlair
-    };
+    const updatedProfile = { nickname: nickname.trim(), ...(worldCup ? { wc_team_flair: wcFlair } : {}) };
 
     // 1. Update the user's own profile row (created at sign-up). The email is the Auth account's and is never written
     //    here. If the row is somehow missing, create it without an email.
@@ -93,30 +95,26 @@ export function Onboarding() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Sharp FIFA Theme Background Shapes */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#00c3e3]/20 rotate-45 origin-top-right blur-[80px] -z-10 mix-blend-screen" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[800px] bg-[#00c3e3]/10 -rotate-45 origin-bottom-left blur-[60px] -z-10 mix-blend-screen" />
-      <div className="absolute top-1/2 left-1/4 w-[200px] h-[200px] bg-white/5 rotate-12 blur-[40px] -z-10" />
-
-      <GlassPanel className="max-w-3xl w-full p-8 text-center relative z-10 border border-[#00c3e3]/20 bg-black/60 backdrop-blur-2xl">
-        <User className="w-12 h-12 text-[#00c3e3] mx-auto mb-6" />
-        <h1 className="text-3xl font-black uppercase tracking-tighter mb-2 text-transparent bg-clip-text bg-gradient-to-r from-white to-[#00c3e3]">
+    <div className="min-h-screen bg-surface-page text-fg flex items-center justify-center p-4 relative overflow-hidden">
+                  
+      <GlassPanel className="max-w-3xl w-full p-8 text-center relative z-10 bg-surface-card ">
+        <User className="w-12 h-12 text-accent mx-auto mb-6" />
+        <h1 className="text-3xl display tracking-normal mb-2 text-fg">
           Welcome to Super League
         </h1>
-        <p className="text-zinc-400 font-medium mb-8 text-sm">
+        <p className="text-fg-secondary font-medium mb-8 text-sm">
           You logged in with {user.email}. Complete your profile to access predictions and leaderboards.
         </p>
 
         {error && (
-          <div className="bg-red-500/20 border border-red-500/50 text-red-200 p-3 rounded-lg mb-6 text-sm font-bold">
+          <div className="bg-surface-card border border-danger text-danger p-3 rounded-input mb-6 text-sm font-bold">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6 text-left">
           <div>
-            <label className="block text-xs font-black uppercase tracking-widest text-zinc-500 mb-2 ml-1">
+            <label className="block text-xs display tracking-normal text-fg-secondary mb-2 ml-1">
               Enter Nickname
             </label>
             <input
@@ -124,34 +122,36 @@ export function Onboarding() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="e.g. MasterPredictor99"
-              className="w-full bg-black/50 border border-white/10 rounded-xl px-5 py-4 text-white font-bold placeholder-zinc-700 outline-none focus:border-white/40 transition-colors"
+              className="w-full bg-surface-input border border-rule rounded-card px-5 py-4 text-fg font-bold placeholder:text-fg-muted outline-none focus:border-rule transition-colors"
               required
               maxLength={20}
               minLength={3}
             />
           </div>
 
+          {worldCup && (
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-2 ml-1">
+              <label className="block text-note display tracking-normal text-fg-secondary mb-2 ml-1">
                 Predict Your 2026 World Champion
               </label>
               <select
                 value={wcFlair}
                 onChange={(e) => setWcFlair(e.target.value)}
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm text-white font-bold outline-none focus:border-[#00c3e3]/40 transition-colors appearance-none cursor-pointer"
+                className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 text-sm text-fg font-bold outline-none focus:border-accent transition-colors appearance-none cursor-pointer"
                 required
               >
                 <option value="" disabled>Select Country...</option>
-                {wcTeams.map((t) => <option key={t.id} value={t.name} className="bg-zinc-900">{t.name}</option>)}
+                {wcTeams.map((t) => <option key={t.id} value={t.name} className="bg-surface-card">{t.name}</option>)}
               </select>
             </div>
           </div>
+          )}
 
           <button
             type="submit"
-            disabled={saving || !nickname || !wcFlair}
-            className="w-full group h-14 bg-[#00c3e3] text-black hover:bg-[#00e5ff] rounded-xl font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
+            disabled={saving || !nickname || (worldCup && !wcFlair)}
+            className="w-full group h-14 bg-accent text-fg-on-accent hover:bg-accent-hover rounded-card font-bold uppercase tracking-normal transition-all duration-300 flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
           >
             {saving ? "Saving..." : "Enter The League"}
             <Send className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -160,7 +160,7 @@ export function Onboarding() {
 
         <button 
           onClick={() => signOut()}
-          className="mt-8 text-xs text-zinc-600 hover:text-white uppercase tracking-widest font-bold transition-colors"
+          className="mt-8 text-xs text-fg-secondary hover:text-fg uppercase tracking-normal font-bold transition-colors"
         >
           Cancel & Log Out
         </button>

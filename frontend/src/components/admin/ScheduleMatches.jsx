@@ -64,32 +64,32 @@ export default function ScheduleMatches() {
         <DivisionSwitch value={division} onChange={setDivision} />
       </div>
 
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-8 max-w-2xl mx-auto">
-        <h3 className="text-xl font-black uppercase tracking-widest text-white mb-6 flex items-center gap-3 justify-center">
-          <Calendar size={24} className="text-zinc-500" /> Fixture Generator
+      <div className="bg-surface-card border border-rule rounded-card p-8 max-w-2xl mx-auto">
+        <h3 className="text-xl display tracking-normal text-fg mb-6 flex items-center gap-3 justify-center">
+          <Calendar size={24} className="text-fg-secondary" /> Fixture Generator
         </h3>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="flex items-center gap-4">
             {/* HOME TEAM SELECT */}
             <div className="flex-1">
-              <label className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Home Team</label>
-              <select required value={form.home_team_id} onChange={e => setForm({...form, home_team_id: e.target.value})} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-white/30 appearance-none text-white">
-                <option value="" disabled className="bg-zinc-900 text-white">Select Home Team...</option>
-                {teams.map(t => <option key={t.id} value={t.id} className="bg-zinc-900 text-white">{t.name}</option>)}
+              <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Home Team</label>
+              <select required value={form.home_team_id} onChange={e => setForm({...form, home_team_id: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule appearance-none text-fg">
+                <option value="" disabled className="bg-surface-card text-fg">Select Home Team...</option>
+                {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
               </select>
             </div>
             
             <div className="pt-6">
-              <Swords className="text-zinc-600 w-8 h-8" />
+              <Swords className="text-fg-secondary w-8 h-8" />
             </div>
             
             {/* AWAY TEAM SELECT */}
             <div className="flex-1">
-              <label className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Away Team</label>
-              <select required value={form.away_team_id} onChange={e => setForm({...form, away_team_id: e.target.value})} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-white/30 appearance-none text-white">
-                <option value="" disabled className="bg-zinc-900 text-white">Select Away Team...</option>
-                {teams.map(t => <option key={t.id} value={t.id} className="bg-zinc-900 text-white">{t.name}</option>)}
+              <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Away Team</label>
+              <select required value={form.away_team_id} onChange={e => setForm({...form, away_team_id: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule appearance-none text-fg">
+                <option value="" disabled className="bg-surface-card text-fg">Select Away Team...</option>
+                {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
               </select>
             </div>
           </div>
@@ -97,19 +97,19 @@ export default function ScheduleMatches() {
           <div className="grid grid-cols-2 gap-4">
             {/* DATE INPUT (Fixed with color-scheme:dark) */}
             <div>
-              <label className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Kickoff Date & Time</label>
-              <input type="datetime-local" required value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-white/30 text-white [color-scheme:dark]" />
+              <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Kickoff Date & Time</label>
+              <input type="datetime-local" required value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule text-fg [color-scheme:dark]" />
             </div>
             
             {/* VENUE INPUT */}
             <div>
-              <label className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Venue / Pitch</label>
-              <input type="text" placeholder="e.g. Main Turf" required value={form.venue} onChange={e => setForm({...form, venue: e.target.value})} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-white/30 text-white" />
+              <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Venue / Pitch</label>
+              <input type="text" placeholder="e.g. Main Turf" required value={form.venue} onChange={e => setForm({...form, venue: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule text-fg" />
             </div>
           </div>
 
           {/* WALKOVER SETTINGS */}
-          <div className="bg-black/30 border border-white/5 rounded-xl p-4 space-y-4">
+          <div className="bg-surface-card border border-rule rounded-card p-4 space-y-4">
             <div className="flex items-center gap-3">
               <input 
                 type="checkbox" 
@@ -118,17 +118,17 @@ export default function ScheduleMatches() {
                 onChange={(e) => setForm({...form, is_walkover: e.target.checked, walkover_winner: e.target.checked ? 'home' : ''})}
                 className="w-4 h-4 accent-white"
               />
-              <label htmlFor="walkover-toggle" className="text-sm font-bold text-white uppercase tracking-widest cursor-pointer">Register as Walkover (Instant 3-0 Win)</label>
+              <label htmlFor="walkover-toggle" className="text-sm font-bold text-fg uppercase tracking-normal cursor-pointer">Register as Walkover (Instant 3-0 Win)</label>
             </div>
             
             {form.is_walkover && (
-              <div className="animate-in fade-in slide-in-from-top-2 pt-2 border-t border-white/5">
-                <label className="block text-xs font-bold text-red-400 uppercase tracking-widest mb-2">Who gets the 3-0 Win?</label>
+              <div className="animate-in fade-in slide-in-from-top-2 pt-2 border-t border-rule">
+                <label className="block text-xs font-bold text-danger uppercase tracking-normal mb-2">Who gets the 3-0 Win?</label>
                 <select 
                   required={form.is_walkover}
                   value={form.walkover_winner} 
                   onChange={e => setForm({...form, walkover_winner: e.target.value})} 
-                  className="w-full bg-red-950/30 border border-red-500/30 rounded-xl px-4 py-3 outline-none focus:border-red-500/50 appearance-none text-red-200"
+                  className="w-full bg-surface-input border border-danger rounded-card px-4 py-3 outline-none focus:border-danger appearance-none text-danger"
                 >
                   <option value="" disabled>Select the Winner...</option>
                   <option value="home">Home Team (Left)</option>
@@ -138,7 +138,7 @@ export default function ScheduleMatches() {
             )}
           </div>
 
-          <button type="submit" disabled={loading} className="w-full bg-white text-black font-black uppercase tracking-widest py-4 rounded-xl hover:bg-zinc-200 transition-colors mt-4">
+          <button type="submit" disabled={loading} className="w-full bg-accent text-fg-on-accent display tracking-normal py-4 rounded-card hover:bg-accent-hover transition-colors mt-4">
             {loading ? (form.is_walkover ? "Registering Walkover..." : "Locking in Fixture...") : (form.is_walkover ? "Register Walkover" : "Schedule Match")}
           </button>
         </form>
@@ -146,10 +146,10 @@ export default function ScheduleMatches() {
 
       {/* RENDER THE SCHEDULE MAP FOR BRACKET DIVISIONS */}
       {(division === 'wsl' || division === 'freshers') && (
-        <div className="mt-16 pt-8 border-t border-white/10">
+        <div className="mt-16 pt-8 border-t border-rule">
           <div className="text-center mb-8">
-            <h3 className="text-sm font-black text-zinc-500 uppercase tracking-widest mb-2">Live Preview</h3>
-            <p className="text-xs text-zinc-400">This is how the bracket will look to the public based on the chronologically scheduled dates.</p>
+            <h3 className="text-sm display text-fg-secondary tracking-normal mb-2">Live Preview</h3>
+            <p className="text-xs text-fg-secondary">This is how the bracket will look to the public based on the chronologically scheduled dates.</p>
           </div>
           
           <div className="opacity-90 scale-95 origin-top">

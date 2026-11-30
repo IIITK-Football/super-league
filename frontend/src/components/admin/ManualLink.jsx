@@ -36,12 +36,12 @@ export default function ManualLink({ onChanged }) {
     </select>
   </label>;
 
-  return <details className="rounded-2xl border border-white/10 bg-white/[.02] p-5">
-    <summary className="cursor-pointer text-sm font-black uppercase tracking-wider text-zinc-300">Link an account to a player</summary>
+  return <details className="rounded-card border border-rule bg-white/[.02] p-5">
+    <summary className="cursor-pointer text-sm display tracking-wider text-fg-muted">Link an account to a player</summary>
     <div className="mt-3 space-y-3">
-      <p className="text-xs text-zinc-500">1. Choose the person&apos;s verified account. 2. Find their player through the rosters. The link applies to the player in every season.</p>
+      <p className="text-xs text-fg-secondary">1. Choose the person&apos;s verified account. 2. Find their player through the rosters. The link applies to the player in every season.</p>
       {account
-        ? <p className="flex flex-wrap items-center gap-2 text-sm text-white">Account: <span className="font-bold">{account.email}</span>
+        ? <p className="flex flex-wrap items-center gap-2 text-sm text-fg">Account: <span className="font-bold">{account.email}</span>
           <button type="button" onClick={() => setAccount(null)} className={ghostButton}>Change</button></p>
         : <AccountPicker label="1. Verified account" idPrefix="Manual" onPick={(a) => { setAccount(a); setMessage(''); setError(''); }}
           canPick={(a) => !a.linked_player_id} />}
@@ -55,11 +55,11 @@ export default function ManualLink({ onChanged }) {
         {select('Player', choice.playerId, picker.choosePlayer, eligible.map((p) => <option key={p.id} value={p.id}>{p.jersey_number ?? '–'} · {p.first_name} {p.last_name}</option>),
           picker.loading === 'players' ? 'Loading players...' : !choice.entryId ? 'Choose a team first' : eligible.length ? `Choose a player without an account (${eligible.length})` : 'Every player on this team has an account')}
       </div>}
-      {picker.error && <p role="alert" className="text-xs text-red-300">{picker.error}</p>}
+      {picker.error && <p role="alert" className="text-xs text-danger">{picker.error}</p>}
       {account && <button type="button" onClick={link} disabled={!chosen || busy} className={primaryButton}>
         {busy ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />} Link {chosen ? `${chosen.first_name} ${chosen.last_name}` : 'player'}</button>}
-      {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-      {message && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+      {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+      {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
     </div>
   </details>;
 }

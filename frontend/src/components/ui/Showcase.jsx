@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { cn } from '../../utils/cn';
 import { canLock, clamp, coverScale, easeInOut, easeOut, settled, springStep } from './showcaseMotion';
 import { ShowcaseVideo } from './ShowcaseVideo';
+import { ScrollCue } from './ScrollCue';
 import { useHideOnScroll } from './useHideOnScroll';
 
 const UNDERLAP = 120; // the frame runs this far under the content, so a fast fling never opens a gap
@@ -53,6 +54,12 @@ export function Showcase({ footage, header, band, children, className }) {
     window.scrollTo({ top: to, behavior: 'instant' });
     rebase();
   }, [rebase]);
+
+  const openingHeight = useCallback(() => tall.current || window.innerHeight, []);
+  // Scrolls the opening through to where it docks.
+  const proceed = useCallback(() => {
+    window.scrollTo({ top: section.current.offsetTop + travel.current, behavior: 'smooth' });
+  }, []);
 
   // The docked layout.
   useLayoutEffect(() => {
@@ -188,6 +195,7 @@ export function Showcase({ footage, header, band, children, className }) {
         </div>
       )}
       <div ref={content} className="relative z-(--z-content) bg-surface-page">{children}</div>
+      {!docked && ready && <ScrollCue content={content} screen={openingHeight} onGo={proceed} />}
     </div>
   );
 }

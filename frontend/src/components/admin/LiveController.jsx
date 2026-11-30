@@ -234,17 +234,17 @@ export default function LiveController() {
           <button 
             key={m.id}
             onClick={() => { setSelectedMatch(m); setShowGoalForm(false); }}
-            className={`p-4 rounded-xl border transition-all ${selectedMatch?.id === m.id ? 'border-white bg-white/10' : 'border-white/10 bg-black/40 hover:bg-white/5'}`}
+            className={`p-4 rounded-card border transition-all ${selectedMatch?.id === m.id ? 'border-white bg-surface-card' : 'border-rule bg-surface-card hover:bg-surface-row-hover'}`}
           >
-            <div className="flex justify-between text-xs uppercase font-black text-zinc-500 mb-2">
+            <div className="flex justify-between text-xs display text-fg-secondary mb-2">
               <span>{m.division_name} {m.season_name}</span>
-              <span className={m.status === 'live' ? 'text-red-500 animate-pulse' : ''}>{m.status}</span>
+              <span className={m.status === 'live' ? 'text-danger motion-safe:animate-pulse' : ''}>{m.status}</span>
             </div>
             <div className="font-bold text-lg">{m.home_team_name} vs {m.away_team_name}</div>
           </button>
         )) : (
-          <div className="col-span-1 md:col-span-2 text-center py-12 border border-white/5 rounded-2xl bg-black/20">
-            <span className="text-zinc-500 font-bold uppercase tracking-widest text-sm">
+          <div className="col-span-1 md:col-span-2 text-center py-12 border border-rule rounded-card bg-surface-card">
+            <span className="text-fg-secondary font-bold uppercase tracking-normal text-sm">
               {hasRole('dictator') ? 'No active or scheduled matches found' : 'No matches assigned to you in this division'}
             </span>
           </div>
@@ -252,34 +252,34 @@ export default function LiveController() {
       </div>
 
       {selectedMatch && (
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-8 animate-in fade-in slide-in-from-bottom-4">
-          <h3 className="text-center text-sm font-black uppercase tracking-widest text-zinc-500 mb-6">Control Center</h3>
+        <div className="bg-surface-card border border-rule rounded-card p-8 animate-in fade-in slide-in-from-bottom-4">
+          <h3 className="text-center text-sm display tracking-normal text-fg-secondary mb-6">Control Center</h3>
           
           <div className="flex justify-center items-center gap-8 mb-10">
             <div className="text-center">
-              <div className="text-4xl font-black" aria-label="Home score">{selectedMatch.home_score}</div>
-              <div className="text-xs font-bold text-zinc-400 uppercase mt-2">{selectedMatch.home_team_name}</div>
+              <div className="text-4xl font-bold" aria-label="Home score">{selectedMatch.home_score}</div>
+              <div className="text-xs font-bold text-fg-secondary uppercase mt-2">{selectedMatch.home_team_name}</div>
               <div className="mt-3 flex justify-center gap-2">
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', 1)} className="rounded-lg bg-white/10 px-3 py-1 text-xs font-black hover:bg-white/20 disabled:opacity-40">+1 Home</button>
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', -1)} className="rounded-lg bg-white/10 px-3 py-1 text-xs font-black hover:bg-white/20 disabled:opacity-40" aria-label="Minus one home">−1</button>
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', 1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40">+1 Home</button>
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', -1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40" aria-label="Minus one home">−1</button>
               </div>
             </div>
-            <div className="text-2xl font-black text-zinc-700">VS</div>
+            <div className="text-2xl font-bold text-fg-secondary">VS</div>
             <div className="text-center">
-              <div className="text-4xl font-black" aria-label="Away score">{selectedMatch.away_score}</div>
-              <div className="text-xs font-bold text-zinc-400 uppercase mt-2">{selectedMatch.away_team_name}</div>
+              <div className="text-4xl font-bold" aria-label="Away score">{selectedMatch.away_score}</div>
+              <div className="text-xs font-bold text-fg-secondary uppercase mt-2">{selectedMatch.away_team_name}</div>
               <div className="mt-3 flex justify-center gap-2">
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', 1)} className="rounded-lg bg-white/10 px-3 py-1 text-xs font-black hover:bg-white/20 disabled:opacity-40">+1 Away</button>
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', -1)} className="rounded-lg bg-white/10 px-3 py-1 text-xs font-black hover:bg-white/20 disabled:opacity-40" aria-label="Minus one away">−1</button>
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', 1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40">+1 Away</button>
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', -1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40" aria-label="Minus one away">−1</button>
               </div>
             </div>
           </div>
 
-          <div className="bg-black/50 p-6 rounded-2xl border border-white/10 mb-8 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <h4 className="font-black uppercase tracking-widest text-sm text-zinc-400">Match Clock</h4>
+          <div className="bg-surface-card p-6 rounded-card border border-rule mb-8 space-y-4 ">
+            <div className="flex items-center justify-between border-b border-rule pb-4">
+              <h4 className="display tracking-normal text-sm text-fg-secondary">Match Clock</h4>
               <div className="flex items-center gap-3">
-                <span className={`text-4xl font-black tabular-nums ${timerRunning ? 'text-red-500 animate-pulse' : 'text-white'}`}>
+                <span className={`text-4xl font-bold tabular-nums ${timerRunning ? 'text-danger motion-safe:animate-pulse' : 'text-fg'}`}>
                   {displayTime || `${liveMinute}'`}
                 </span>
               </div>
@@ -292,7 +292,7 @@ export default function LiveController() {
                   syncTimeToDb(`${calibration}'`, startIso, calibration);
                   // Optimistically update local selectedMatch to prevent jump
                   setSelectedMatch(prev => ({ ...prev, timer_start_time: startIso, timer_calibration: calibration }));
-                }} className="bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl flex justify-center items-center gap-2 uppercase text-xs tracking-widest transition-colors">
+                }} className="bg-surface-card hover:bg-surface-row-hover text-fg font-bold py-3 rounded-card flex justify-center items-center gap-2 uppercase text-xs tracking-normal transition-colors">
                   ▶ Start
                 </button>
               ) : (
@@ -305,7 +305,7 @@ export default function LiveController() {
                   setCalibration(newCalib);
                   syncTimeToDb(`${newCalib}'`, null, newCalib); 
                   setSelectedMatch(prev => ({ ...prev, timer_start_time: null, timer_calibration: newCalib }));
-                }} className="bg-red-500/20 text-red-500 border border-red-500/50 hover:bg-red-500/30 font-bold py-3 rounded-xl flex justify-center items-center gap-2 uppercase text-xs tracking-widest transition-colors">
+                }} className="bg-surface-card text-danger border border-danger hover:bg-surface-row-hover font-bold py-3 rounded-card flex justify-center items-center gap-2 uppercase text-xs tracking-normal transition-colors">
                   ⏸ Pause
                 </button>
               )}
@@ -313,10 +313,10 @@ export default function LiveController() {
                   setTimerRunning(false); 
                   syncTimeToDb('HT', null, calibration); 
                   setSelectedMatch(prev => ({ ...prev, timer_start_time: null }));
-              }} className={`font-bold py-3 rounded-xl uppercase text-xs tracking-widest transition-colors border ${displayTime === 'HT' ? 'bg-yellow-500/20 text-yellow-500 border-yellow-500/50 hover:bg-yellow-500/30' : 'bg-white/10 text-white border-transparent hover:bg-white/20'}`}>
+              }} className={`font-bold py-3 rounded-card uppercase text-xs tracking-normal transition-colors border ${displayTime === 'HT' ? 'bg-surface-card text-accent border-accent hover:bg-surface-row-hover' : 'bg-surface-card text-fg border-transparent hover:bg-surface-row-hover'}`}>
                 Half Time
               </button>
-              <div className="flex border border-white/10 rounded-xl overflow-hidden bg-black/60">
+              <div className="flex border border-rule rounded-card overflow-hidden bg-surface-card">
                 <input 
                   type="number" 
                   value={calibration} 
@@ -329,94 +329,94 @@ export default function LiveController() {
                        setDisplayTime(`${val}'`);
                     }
                   }} 
-                  className="w-full bg-transparent text-white text-center font-bold outline-none" 
+                  className="w-full bg-transparent text-fg text-center font-bold outline-none" 
                   placeholder="Calib"
                 />
                 <button type="button" onClick={() => {
                   syncTimeToDb(timerRunning ? undefined : `${calibration}'`, undefined, calibration);
                   setSelectedMatch(prev => ({ ...prev, timer_calibration: calibration }));
-                }} className="bg-white/20 px-4 hover:bg-white/30 text-xs font-bold uppercase tracking-widest transition-colors">Set</button>
+                }} className="bg-surface-row-hover px-4 hover:bg-surface-row-hover text-xs font-bold uppercase tracking-normal transition-colors">Set</button>
               </div>
             </div>
           </div>
 
-          {notice.text && <p role={notice.type === 'error' ? 'alert' : 'status'} className={`mb-4 rounded-lg border p-3 text-sm ${notice.type === 'error' ? 'border-red-500/30 bg-red-500/10 text-red-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>{notice.text}</p>}
-          {unattributedCount > 0 && <p role="note" className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{unattributedCount} goal{unattributedCount === 1 ? '' : 's'} unattributed: choose Attribute on the goal to add its scorer. They count toward the score and toward no player.</p>}
-          {candidates && <div role="group" aria-label="Choose the goal to correct" className="mb-4 space-y-2 rounded-xl border border-white/10 bg-black/50 p-4">
-            <p className="text-xs font-black uppercase tracking-widest text-zinc-400">Which goal should be removed?</p>
-            {candidates.map((c) => <div key={c.id} className="flex items-center justify-between rounded-lg bg-white/5 p-3 text-sm">
+          {notice.text && <p role={notice.type === 'error' ? 'alert' : 'status'} className={`mb-4 rounded-input border p-3 text-sm ${notice.type === 'error' ? 'border-danger bg-surface-card text-danger' : 'border-accent bg-surface-card text-fg'}`}>{notice.text}</p>}
+          {unattributedCount > 0 && <p role="note" className="mb-4 rounded-input border border-accent bg-surface-card p-3 text-sm text-accent">{unattributedCount} goal{unattributedCount === 1 ? '' : 's'} unattributed: choose Attribute on the goal to add its scorer. They count toward the score and toward no player.</p>}
+          {candidates && <div role="group" aria-label="Choose the goal to correct" className="mb-4 space-y-2 rounded-card border border-rule bg-surface-card p-4">
+            <p className="text-xs display tracking-normal text-fg-secondary">Which goal should be removed?</p>
+            {candidates.map((c) => <div key={c.id} className="flex items-center justify-between rounded-input bg-surface-card p-3 text-sm">
               <span>{c.minute ?? '?'}' · {eventLabel(c)}</span>
-              <button type="button" onClick={() => voidEvent(c)} className="text-xs font-black uppercase tracking-widest text-red-400">Void this goal</button>
+              <button type="button" onClick={() => voidEvent(c)} className="text-xs display tracking-normal text-danger">Void this goal</button>
             </div>)}
-            <button type="button" onClick={() => setCandidates(null)} className="text-xs text-zinc-500 underline">Cancel</button>
+            <button type="button" onClick={() => setCandidates(null)} className="text-xs text-fg-secondary underline">Cancel</button>
           </div>}
 
-          {showCardForm && <form onSubmit={submitCard} className="bg-black/50 border border-white/10 rounded-xl p-6 mb-6 space-y-4">
-            <div className="flex justify-between items-center"><h4 className="font-black uppercase tracking-widest text-sm">Add Card</h4><button type="button" onClick={() => setShowCardForm(false)} className="text-zinc-500 hover:text-white"><X size={18}/></button></div>
+          {showCardForm && <form onSubmit={submitCard} className="bg-surface-card border border-rule rounded-card p-6 mb-6 space-y-4">
+            <div className="flex justify-between items-center"><h4 className="display tracking-normal text-sm">Add Card</h4><button type="button" onClick={() => setShowCardForm(false)} className="text-fg-secondary hover:text-fg"><X size={18}/></button></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <select aria-label="Card colour" value={cardForm.kind} onChange={e => setCardForm({ ...cardForm, kind: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 text-sm text-white"><option value="yellow" className="bg-zinc-900">Yellow card</option><option value="red" className="bg-zinc-900">Red card</option></select>
-              <input type="text" aria-label="Card minute" placeholder="Minute" value={cardForm.minute} onChange={e => setCardForm({ ...cardForm, minute: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 text-sm text-white" />
-              <select aria-label="Card team" required value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 text-sm text-white"><option value="" className="bg-zinc-900">Select team...</option><option value={selectedMatch.home_team_id} className="bg-zinc-900">{selectedMatch.home_team_name} (Home)</option><option value={selectedMatch.away_team_id} className="bg-zinc-900">{selectedMatch.away_team_name} (Away)</option></select>
-              <select aria-label="Carded player" required disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 text-sm text-white"><option value="" className="bg-zinc-900">Select player...</option>{allPlayers.filter(p => (p.team_id || p.teams?.id) === cardForm.team_id).map(p => <option key={p.id} value={p.id} className="bg-zinc-900">{p.first_name} {p.last_name}</option>)}</select>
+              <select aria-label="Card colour" value={cardForm.kind} onChange={e => setCardForm({ ...cardForm, kind: e.target.value })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg"><option value="yellow" className="bg-surface-card">Yellow card</option><option value="red" className="bg-surface-card">Red card</option></select>
+              <input type="text" aria-label="Card minute" placeholder="Minute" value={cardForm.minute} onChange={e => setCardForm({ ...cardForm, minute: e.target.value })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg" />
+              <select aria-label="Card team" required value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg"><option value="" className="bg-surface-card">Select team...</option><option value={selectedMatch.home_team_id} className="bg-surface-card">{selectedMatch.home_team_name} (Home)</option><option value={selectedMatch.away_team_id} className="bg-surface-card">{selectedMatch.away_team_name} (Away)</option></select>
+              <select aria-label="Carded player" required disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg"><option value="" className="bg-surface-card">Select player...</option>{allPlayers.filter(p => (p.team_id || p.teams?.id) === cardForm.team_id).map(p => <option key={p.id} value={p.id} className="bg-surface-card">{p.first_name} {p.last_name}</option>)}</select>
             </div>
-            <button type="submit" disabled={busyId !== ''} className="w-full bg-white text-black font-black uppercase tracking-widest py-3 rounded-lg disabled:opacity-40">{busyId !== '' ? 'Saving...' : 'Confirm Card'}</button>
+            <button type="submit" disabled={busyId !== ''} className="w-full bg-accent text-fg-on-accent display tracking-normal py-3 rounded-input disabled:opacity-40">{busyId !== '' ? 'Saving...' : 'Confirm Card'}</button>
           </form>}
 
           {showGoalForm ? (
-            <form onSubmit={submitGoal} className="bg-black/50 border border-white/10 rounded-xl p-6 mb-6 space-y-4">
+            <form onSubmit={submitGoal} className="bg-surface-card border border-rule rounded-card p-6 mb-6 space-y-4">
               <div className="flex justify-between items-center mb-4">
-                <h4 className="font-black uppercase tracking-widest text-sm">{goalForm.editId ? 'Correct Goal' : 'Register Goal'}</h4>
-                <button type="button" onClick={() => setShowGoalForm(false)} className="text-zinc-500 hover:text-white"><X size={18}/></button>
+                <h4 className="display tracking-normal text-sm">{goalForm.editId ? 'Correct Goal' : 'Register Goal'}</h4>
+                <button type="button" onClick={() => setShowGoalForm(false)} className="text-fg-secondary hover:text-fg"><X size={18}/></button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={`block text-[10px] font-bold uppercase tracking-widest mb-2 ${goalForm.is_own_goal ? 'text-red-400' : 'text-zinc-500'}`}>
+                  <label className={`block text-note font-bold uppercase tracking-normal mb-2 ${goalForm.is_own_goal ? 'text-danger' : 'text-fg-secondary'}`}>
                     {goalForm.is_own_goal ? "Select Offending Team (Own Goal)" : "Select Scoring Team"}
                   </label>
-                  <select required value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 outline-none text-sm text-white">
-                    <option value="" disabled className="bg-zinc-900 text-white">Select Team...</option>
-                    <option value={selectedMatch.home_team_id} className="bg-zinc-900 text-white">{selectedMatch.home_team_name} (Home)</option>
-                    <option value={selectedMatch.away_team_id} className="bg-zinc-900 text-white">{selectedMatch.away_team_name} (Away)</option>
+                  <select required value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg">
+                    <option value="" disabled className="bg-surface-card text-fg">Select Team...</option>
+                    <option value={selectedMatch.home_team_id} className="bg-surface-card text-fg">{selectedMatch.home_team_name} (Home)</option>
+                    <option value={selectedMatch.away_team_id} className="bg-surface-card text-fg">{selectedMatch.away_team_name} (Away)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Minute</label>
-                  <input type="text" placeholder="e.g. 45" aria-label="Minute" value={goalForm.minute} onChange={e => setGoalForm({...goalForm, minute: e.target.value})} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 outline-none text-sm text-white" />
+                  <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Minute</label>
+                  <input type="text" placeholder="e.g. 45" aria-label="Minute" value={goalForm.minute} onChange={e => setGoalForm({...goalForm, minute: e.target.value})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg" />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Goal Type</label>
-                  <select value={goalForm.is_own_goal ? 'own_goal' : 'regular'} onChange={e => { const isOwn = e.target.value === 'own_goal'; setGoalForm(prev => ({ ...prev, is_own_goal: isOwn, assist_id: isOwn ? '' : prev.assist_id })); }} className={`w-full bg-white/5 border rounded-lg p-3 outline-none text-sm font-bold ${goalForm.is_own_goal ? 'border-red-500/50 text-red-400' : 'border-white/10 text-white'}`}>
-                    <option value="regular" className="bg-zinc-900 text-white">⚽ Regular Goal</option>
-                    <option value="own_goal" className="bg-zinc-900 text-red-400">🔴 Own Goal</option>
+                  <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Goal Type</label>
+                  <select value={goalForm.is_own_goal ? 'own_goal' : 'regular'} onChange={e => { const isOwn = e.target.value === 'own_goal'; setGoalForm(prev => ({ ...prev, is_own_goal: isOwn, assist_id: isOwn ? '' : prev.assist_id })); }} className={`w-full bg-surface-card border rounded-input p-3 outline-none text-sm font-bold ${goalForm.is_own_goal ? 'border-danger text-danger' : 'border-rule text-fg'}`}>
+                    <option value="regular" className="bg-surface-card text-fg">⚽ Regular Goal</option>
+                    <option value="own_goal" className="bg-surface-card text-danger">🔴 Own Goal</option>
                   </select>
                 </div>
                 <div>
-                  <label className={`block text-[10px] font-bold uppercase tracking-widest mb-2 ${goalForm.is_own_goal ? 'text-red-400' : 'text-zinc-500'}`}>
+                  <label className={`block text-note font-bold uppercase tracking-normal mb-2 ${goalForm.is_own_goal ? 'text-danger' : 'text-fg-secondary'}`}>
                     {goalForm.is_own_goal ? "Player Who Scored Own Goal" : "Goalscorer"}
                   </label>
-                  <select aria-label="Goalscorer" disabled={!goalForm.team_id} value={goalForm.player_id} onChange={e => setGoalForm({...goalForm, player_id: e.target.value})} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 outline-none text-sm text-white disabled:opacity-50">
-                    <option value="" className="bg-zinc-900 text-white">Scorer not known yet</option>
-                    {teamPlayers.map(p => <option key={p.id} value={p.id} className="bg-zinc-900 text-white">{p.first_name} {p.last_name}</option>)}
+                  <select aria-label="Goalscorer" disabled={!goalForm.team_id} value={goalForm.player_id} onChange={e => setGoalForm({...goalForm, player_id: e.target.value})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg disabled:opacity-50">
+                    <option value="" className="bg-surface-card text-fg">Scorer not known yet</option>
+                    {teamPlayers.map(p => <option key={p.id} value={p.id} className="bg-surface-card text-fg">{p.first_name} {p.last_name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Assist (Optional)</label>
-                  <select disabled={!goalForm.team_id || goalForm.is_own_goal} value={goalForm.assist_id} onChange={e => setGoalForm({...goalForm, assist_id: e.target.value})} className="w-full bg-white/5 border border-white/10 rounded-lg p-3 outline-none text-sm text-white disabled:opacity-50">
-                    <option value="" className="bg-zinc-900 text-white">{goalForm.is_own_goal ? "No Assists on Own Goals" : "No Assist (Solo)"}</option>
-                    {teamPlayers.filter(p => p.id !== goalForm.player_id).map(p => <option key={p.id} value={p.id} className="bg-zinc-900 text-white">{p.first_name} {p.last_name}</option>)}
+                  <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Assist (Optional)</label>
+                  <select disabled={!goalForm.team_id || goalForm.is_own_goal} value={goalForm.assist_id} onChange={e => setGoalForm({...goalForm, assist_id: e.target.value})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg disabled:opacity-50">
+                    <option value="" className="bg-surface-card text-fg">{goalForm.is_own_goal ? "No Assists on Own Goals" : "No Assist (Solo)"}</option>
+                    {teamPlayers.filter(p => p.id !== goalForm.player_id).map(p => <option key={p.id} value={p.id} className="bg-surface-card text-fg">{p.first_name} {p.last_name}</option>)}
                   </select>
                 </div>
               </div>
-              <button type="submit" disabled={busyId !== ''} className="w-full bg-white text-black font-black uppercase tracking-widest py-3 rounded-lg hover:bg-zinc-200 transition-colors mt-2">
+              <button type="submit" disabled={busyId !== ''} className="w-full bg-accent text-fg-on-accent display tracking-normal py-3 rounded-input hover:bg-accent-hover transition-colors mt-2">
                 {busyId !== '' ? "Saving..." : goalForm.editId ? "Save correction" : "Confirm Goal"}
               </button>
             </form>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button onClick={() => { setCardForm({ id: crypto.randomUUID(), kind: 'yellow', team_id: '', player_id: '', minute: '' }); setShowGoalForm(false); setShowCardForm(true); }} className="flex items-center justify-center gap-3 bg-yellow-500/10 text-yellow-300 border border-yellow-500/30 py-4 rounded-xl font-black uppercase tracking-widest hover:bg-yellow-500/20 transition-colors">
+              <button onClick={() => { setCardForm({ id: crypto.randomUUID(), kind: 'yellow', team_id: '', player_id: '', minute: '' }); setShowGoalForm(false); setShowCardForm(true); }} className="flex items-center justify-center gap-3 bg-surface-card text-accent border border-accent py-4 rounded-card display tracking-normal hover:bg-surface-row-hover transition-colors">
                 Add Card
               </button>
-              <button onClick={() => openGoalForm()} className="flex items-center justify-center gap-3 bg-white text-black py-4 rounded-xl font-black uppercase tracking-widest hover:bg-zinc-200 transition-colors">
+              <button onClick={() => openGoalForm()} className="flex items-center justify-center gap-3 bg-accent text-fg-on-accent py-4 rounded-card display tracking-normal hover:bg-accent-hover transition-colors">
                 <Trophy size={18} /> Add Goal
               </button>
              <button 
@@ -437,38 +437,38 @@ export default function LiveController() {
                     handleAction('close_match', { home_penalties: hp, away_penalties: ap }); 
                   } 
                 }} 
-                className="flex items-center justify-center gap-3 bg-red-600/20 text-red-500 border border-red-500/50 py-4 rounded-xl font-black uppercase tracking-widest hover:bg-red-600/30 transition-colors"
+                className="flex items-center justify-center gap-3 bg-surface-card text-danger border border-danger py-4 rounded-card display tracking-normal hover:bg-surface-row-hover transition-colors"
               >
                 <CheckCircle2 size={18} /> Final Whistle
               </button>
                       </div>
           )}
 
-          <div className="bg-black/50 p-6 rounded-2xl border border-white/10 mt-8 space-y-4 shadow-xl">
-             <h4 className="font-black uppercase tracking-widest text-sm text-zinc-400 mb-2">Match events ({events.length})</h4>
-             {eventsState.status === 'loading' && events.length === 0 && <p className="text-xs text-zinc-500">Loading events...</p>}
-             {eventsState.status === 'error' && <p role="alert" className="text-sm text-red-300">Events could not be loaded ({eventsState.error}). <button type="button" onClick={fetchMatchEvents} className="underline">Try again</button></p>}
+          <div className="bg-surface-card p-6 rounded-card border border-rule mt-8 space-y-4 ">
+             <h4 className="display tracking-normal text-sm text-fg-secondary mb-2">Match events ({events.length})</h4>
+             {eventsState.status === 'loading' && events.length === 0 && <p className="text-xs text-fg-secondary">Loading events...</p>}
+             {eventsState.status === 'error' && <p role="alert" className="text-sm text-danger">Events could not be loaded ({eventsState.error}). <button type="button" onClick={fetchMatchEvents} className="underline">Try again</button></p>}
              <div className="space-y-3">
                {events.length > 0 ? events.map(ev => (
-                 <div key={ev.id} className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/10" data-testid="match-event">
+                 <div key={ev.id} className="flex justify-between items-center bg-surface-card p-4 rounded-card border border-rule" data-testid="match-event">
                    <div>
-                     <div className="text-sm font-bold text-white flex items-center gap-2">
-                       <span className="text-zinc-500 w-8">{ev.minute ?? '?'}'</span>
+                     <div className="text-sm font-bold text-fg flex items-center gap-2">
+                       <span className="text-fg-secondary w-8">{ev.minute ?? '?'}'</span>
                        {eventLabel(ev)}
-                       {ev.kind === 'own_goal' && <span className="text-[10px] bg-red-500/20 text-red-500 px-2 py-0.5 rounded-sm uppercase tracking-widest">Own Goal</span>}
-                       {(ev.kind === 'yellow' || ev.kind === 'red') && <span className={`text-[10px] px-2 py-0.5 rounded-sm uppercase tracking-widest ${ev.kind === 'red' ? 'bg-red-500/20 text-red-400' : 'bg-yellow-400/20 text-yellow-300'}`}>{ev.kind} card</span>}
+                       {ev.kind === 'own_goal' && <span className="text-note bg-surface-card text-danger px-2 py-0.5 rounded-sm uppercase tracking-normal">Own Goal</span>}
+                       {(ev.kind === 'yellow' || ev.kind === 'red') && <span className={`text-note px-2 py-0.5 rounded-sm uppercase tracking-normal ${ev.kind === 'red' ? 'bg-surface-card text-danger' : 'bg-surface-card text-accent'}`}>{ev.kind} card</span>}
                      </div>
-                     {ev.assist_player_id && <div className="text-[11px] text-zinc-500 mt-1 ml-10">Assist: {getPlayerName(ev.assist_player_id)}</div>}
+                     {ev.assist_player_id && <div className="text-note text-fg-secondary mt-1 ml-10">Assist: {getPlayerName(ev.assist_player_id)}</div>}
                    </div>
                    <div className="flex items-center gap-3 ml-4">
-                     {busyId === ev.id ? <span className="text-xs text-zinc-500">Saving...</span> : <>
-                       {(ev.kind === 'goal' || ev.kind === 'own_goal') && <button type="button" onClick={() => openGoalForm(ev)} className="text-xs font-black uppercase tracking-widest text-zinc-400 hover:text-white">{ev.player_id ? 'Edit' : 'Attribute'}</button>}
-                       <button type="button" onClick={() => voidEvent(ev)} className="text-zinc-600 hover:text-red-500 transition-colors" title="Void" aria-label="Void event"><Trash2 size={16} /></button>
+                     {busyId === ev.id ? <span className="text-xs text-fg-secondary">Saving...</span> : <>
+                       {(ev.kind === 'goal' || ev.kind === 'own_goal') && <button type="button" onClick={() => openGoalForm(ev)} className="text-xs display tracking-normal text-fg-secondary hover:text-fg">{ev.player_id ? 'Edit' : 'Attribute'}</button>}
+                       <button type="button" onClick={() => voidEvent(ev)} className="text-fg-secondary hover:text-danger transition-colors" title="Void" aria-label="Void event"><Trash2 size={16} /></button>
                      </>}
                    </div>
                  </div>
                )) : eventsState.status === 'ready' && (
-                 <div className="text-center py-6 text-zinc-600 text-xs font-bold uppercase tracking-widest border border-dashed border-white/10 rounded-xl">
+                 <div className="text-center py-6 text-fg-secondary text-xs font-bold uppercase tracking-normal border border-dashed border-rule rounded-card">
                    No events recorded yet.
                  </div>
                )}

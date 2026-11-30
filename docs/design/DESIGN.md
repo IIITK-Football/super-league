@@ -6,7 +6,8 @@ records the rules.
 
 **Status (2026-11-30):** built and awaiting the owner's sign-off. The owner rejected generated palette, font and shape
 variants ("the designs reek of AI") and a volt green, then settled the colour, header, hover and home opening below.
-The home page (`/`) is the `/design` division page itself (`pages/home/DivisionHome.jsx`); other existing pages adopt the
+Every page except the World Cup archive now uses these tokens: the public pages are built from the parts here, while the
+account and workspace screens take the colours, type and shapes. The home page (`/`) is the `/design` division page itself (`pages/home/DivisionHome.jsx`); other existing pages adopt the
 system in their own items. On 2026-11-30 the owner said they are very pleased with this home page: keep its look,
 make no major revisions, and only fit it to what comes next. A new home section is a file in `pages/home/sections/`.
 
@@ -98,6 +99,10 @@ picture zoom.
 times on each visit. It plays through hls.js wherever the browser supports it (current Safari included); only an older
 iPhone plays the HLS itself. It pauses out of view or in a hidden tab. Dictators publish the video and its start times under Home Page;
 until then one existing clip stands in.
+
+**The scroll cue.** After about eight seconds on the opening without a scroll, a small "Scroll" sign appears while the
+top of the page below creeps up 96px and sinks back; it returns every so often until the first scroll, which ends it.
+Never sooner: the footage is watched first (owner, 2026-11-30).
 
 **The opening.** The footage fills the whole screen, including behind the browser's bars and a notch, with nothing on
 it. Scrolling brings the header down and, on phones, turns the footage upright. Once the scroll rests there it docks,

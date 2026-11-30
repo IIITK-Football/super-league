@@ -50,41 +50,41 @@ export function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4">
-      <GlassPanel className="max-w-md w-full p-10 border border-white/10 bg-black/80">
+    <div className="min-h-screen bg-surface-page flex items-center justify-center p-4">
+      <GlassPanel className="max-w-md w-full p-10 border border-rule bg-surface-card">
         <div className="flex justify-center mb-6">
-          <Shield className="w-16 h-16 text-zinc-500" />
+          <Shield className="w-16 h-16 text-fg-secondary" />
         </div>
-        <h1 className="text-3xl font-black text-center text-white uppercase tracking-widest mb-8">
+        <h1 className="text-3xl display text-center text-fg tracking-normal mb-8">
           Command Access
         </h1>
         
         {error && (
-          <div className="bg-red-500/20 text-red-400 p-3 rounded-lg mb-6 text-sm font-bold text-center border border-red-500/30">
+          <div className="bg-surface-card text-danger p-3 rounded-input mb-6 text-sm font-bold text-center border border-danger">
             {error}
           </div>
         )}
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
-            <label htmlFor="hq-email" className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Admin Email</label>
+            <label htmlFor="hq-email" className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Admin Email</label>
             <input
               id="hq-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-white outline-none focus:border-white/30"
+              className="w-full bg-surface-input border border-rule rounded-card p-4 text-fg outline-none focus:border-rule"
               required
             />
           </div>
           <div>
-            <label htmlFor="hq-passcode" className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Passcode</label>
+            <label htmlFor="hq-passcode" className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Passcode</label>
             <input
               id="hq-passcode"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-white outline-none focus:border-white/30"
+              className="w-full bg-surface-input border border-rule rounded-card p-4 text-fg outline-none focus:border-rule"
               required
             />
           </div>
@@ -92,7 +92,7 @@ export function AdminLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-white text-black font-black uppercase tracking-widest py-4 rounded-xl flex justify-center items-center gap-2 hover:bg-zinc-200 transition-colors disabled:opacity-50"
+            className="w-full bg-accent text-fg-on-accent display tracking-normal py-4 rounded-card flex justify-center items-center gap-2 hover:bg-accent-hover transition-colors disabled:opacity-50"
           >
             {loading ? "Authenticating..." : <><Key size={18} /> Authorize</>}
           </button>

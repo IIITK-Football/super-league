@@ -14,6 +14,7 @@ import { DivisionPage } from './pages/DivisionPage';
 import { Standings } from './pages/Standings';
 import { Teams } from './pages/Teams';
 import { Fantasy } from './pages/Fantasy';
+import { WorldCup } from './pages/WorldCup';
 import { Leaderboard } from './pages/Leaderboard';
 import { ArticleView } from './pages/ArticleView';
 import { AdminLogin } from './pages/AdminLogin';
@@ -33,8 +34,6 @@ import { DivisionHomeRoute } from './pages/DivisionHomeRoute';
 import { SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
 
-import { useEffect } from 'react';
-import { useLeague } from './context/LeagueContext';
 // A smart wrapper to protect routes that require login
 function ProtectedRoute({ children }) {
   const { user, profile, loading } = useAuth();
@@ -43,11 +42,9 @@ function ProtectedRoute({ children }) {
   if (loading) return <div className="min-h-screen bg-black flex justify-center items-center"><Loader /></div>;
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
   
-  if (!profile?.nickname || !profile?.wc_team_flair) return <Onboarding />;
+  if (!profile?.nickname) return <Onboarding />;
 
-  return location.pathname === '/wc'
-    ? <ArchiveFrame wide>{children}</ArchiveFrame>
-    : <SiteShell>{children}</SiteShell>;
+  return <SiteShell>{children}</SiteShell>;
 }
 
 // A wrapper for public routes (the site header and footer)
@@ -56,23 +53,13 @@ function PublicRoute({ children, width }) {
 }
 
 // The finished World Cup archive keeps its own look and navigation.
-function ArchiveFrame({ children, wide = false }) {
+function ArchiveFrame({ children }) {
   return (
-    <div className={`min-h-screen pt-24 pb-12 px-4 sm:px-6 mx-auto ${wide ? 'max-w-full' : 'max-w-7xl'}`}>
+    <div className="min-h-screen pt-24 pb-12 px-4 sm:px-6 mx-auto max-w-7xl">
       <TopNavbar />
       <main>{children}</main>
     </div>
   );
-}
-
-function WcRoute() {
-  const { setFantasySection } = useLeague();
-  
-  useEffect(() => {
-    setFantasySection('fifa');
-  }, [setFantasySection]);
-
-  return <Fantasy />;
 }
 
 function LeagueDashboardRoute() {
@@ -122,7 +109,7 @@ function App() {
             {/* Note the :id syntax! This catches /article/12345 */}
             <Route path="/article/:id" element={<PublicRoute width="narrow"><SectionGate section="news"><ArticleView /></SectionGate></PublicRoute>} />
 
-            <Route path="/wc" element={<ArchiveFrame><WcRoute /></ArchiveFrame>} />
+            <Route path="/wc" element={<ArchiveFrame><WorldCup /></ArchiveFrame>} />
             
             {/* Protected Routes (Require Login/Profile) */}
             <Route path="/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />

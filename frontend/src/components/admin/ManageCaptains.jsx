@@ -10,8 +10,8 @@ import { useLatestSearch } from '../../hooks/useLatestSearch';
 // A team entry has one captain; one person may captain several entries. The captain shown afterwards is always
 // reloaded from the database. Every load is numbered: a late answer for an earlier choice is ignored, and choosing
 // again clears what belonged to the previous choice.
-const inputClass = 'w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-sm text-white outline-none focus:border-[#d9ff4a]/60';
-const labelClass = 'text-[10px] font-black uppercase tracking-widest text-zinc-500';
+const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-3 py-2 text-sm text-fg outline-none focus:border-accent';
+const labelClass = 'text-note display tracking-normal text-fg-secondary';
 
 export default function ManageCaptains() {
   const [divisions, setDivisions] = useState([]);
@@ -121,11 +121,11 @@ export default function ManageCaptains() {
   };
 
   return <div className="space-y-6 p-6">
-    <div><h2 className="flex items-center gap-2 text-xl font-black uppercase tracking-tight"><Users size={20} /> Captains</h2><p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">Choose a division, season and team, then assign, change or revoke its captain</p></div>
-    {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-    {message && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+    <div><h2 className="flex items-center gap-2 text-xl display tracking-normal"><Users size={20} /> Captains</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Choose a division, season and team, then assign, change or revoke its captain</p></div>
+    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
-    <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.03] p-5 md:grid-cols-3">
+    <div className="grid gap-3 rounded-card border border-rule bg-white/[.03] p-5 md:grid-cols-3">
       <label className={labelClass}>Division
         <select aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
           <option value="">{loading.divisions ? 'Loading divisions...' : divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
@@ -146,19 +146,19 @@ export default function ManageCaptains() {
       </label>
     </div>
 
-    {teamId && <section aria-label="Captain" className="space-y-4 rounded-2xl border border-white/10 bg-white/[.03] p-5">
-      {loading.registration ? <p className="flex items-center gap-2 text-zinc-500"><Loader2 size={14} className="animate-spin" /> Loading the captain...</p> : <>
-        <p className="text-sm text-zinc-300">
-          {current ? <>Captain of {team?.name} in this season: <strong className="text-white">{captainLabel}</strong></> : <>{team?.name} has no captain in this season.</>}
+    {teamId && <section aria-label="Captain" className="space-y-4 rounded-card border border-rule bg-white/[.03] p-5">
+      {loading.registration ? <p className="flex items-center gap-2 text-fg-secondary"><Loader2 size={14} className="animate-spin" /> Loading the captain...</p> : <>
+        <p className="text-sm text-fg-muted">
+          {current ? <>Captain of {team?.name} in this season: <strong className="text-fg">{captainLabel}</strong></> : <>{team?.name} has no captain in this season.</>}
         </p>
         <CaptainField picked={picked} onPick={setPicked} currentCaptainId={current?.user_id} teamName={team?.name} />
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={saveCaptain} disabled={busy !== '' || !picked.id} className="flex items-center gap-2 rounded-lg bg-[#d9ff4a] px-3 py-2 text-xs font-black uppercase text-black disabled:opacity-40">
+          <button type="button" onClick={saveCaptain} disabled={busy !== '' || !picked.id} className="flex items-center gap-2 rounded-input bg-accent px-3 py-2 text-xs display text-fg-on-accent disabled:opacity-40">
             {busy === 'save' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {current ? 'Change captain' : 'Assign captain'}
           </button>
-          {current && <button type="button" onClick={revokeCaptain} disabled={busy !== ''} className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-red-400 disabled:opacity-40"><Trash2 size={13} /> Revoke captain</button>}
+          {current && <button type="button" onClick={revokeCaptain} disabled={busy !== ''} className="flex items-center gap-1 rounded-input border border-danger px-3 py-2 text-note display tracking-wider text-danger disabled:opacity-40"><Trash2 size={13} /> Revoke captain</button>}
         </div>
-        <p className="text-xs text-zinc-600">Players for this team are managed in Teams &amp; Rosters.</p>
+        <p className="text-xs text-fg-secondary">Players for this team are managed in Teams &amp; Rosters.</p>
       </>}
     </section>}
   </div>;
@@ -181,11 +181,11 @@ function CaptainField({ picked, onPick, currentCaptainId, teamName }) {
         {options.map((a) => <option key={a.user_id} value={a.user_id}>{a.label}</option>)}
       </select>
     </label>
-    <p aria-live="polite" className="text-xs text-zinc-500 md:col-span-2">
+    <p aria-live="polite" className="text-xs text-fg-secondary md:col-span-2">
       {search.status === 'idle' && query.trim() && 'Type at least two letters.'}
       {search.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Searching...</span>}
       {search.status === 'ready' && (options.length ? `${options.length} account${options.length === 1 ? '' : 's'} found` : 'No account matches.')}
-      {search.status === 'error' && <span role="alert" className="text-red-300">Search failed ({search.error}). <button type="button" onClick={search.retry} className="underline">Try again</button></span>}
+      {search.status === 'error' && <span role="alert" className="text-danger">Search failed ({search.error}). <button type="button" onClick={search.retry} className="underline">Try again</button></span>}
     </p>
   </div>;
 }

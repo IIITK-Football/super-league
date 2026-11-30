@@ -461,7 +461,7 @@ export function TeamBuilder() {
         }
     };
 
-    if (loading) return <div className="min-h-screen bg-black" />;
+    if (loading) return <div className="min-h-screen bg-surface-page" />;
 
     const dictatorPicker = isDictator && <div className="team-builder-grid" aria-label="Choose a team">
         <label>Division<select aria-label="Division" value={divisionId} onChange={(event) => chooseDivision(event.target.value)}>
@@ -522,7 +522,7 @@ export function TeamBuilder() {
         <div className="team-builder-modal-backdrop" onClick={() => !savingBranding && setBrandingModalOpen(false)}>
             <div className="team-builder-modal-card" onClick={(e) => e.stopPropagation()}>
                 <div className="team-builder-modal-head">
-                    <h2><Shield size={18} className="text-[#d9ff4a]" /> Team details</h2>
+                    <h2><Shield size={18} className="text-accent" /> Team details</h2>
                     <button type="button" onClick={() => !savingBranding && setBrandingModalOpen(false)} aria-label="Close modal">
                         <X size={20} />
                     </button>
@@ -585,7 +585,7 @@ export function TeamBuilder() {
                         </button>
                         <button
                             type="button"
-                            className="px-4 py-2 border border-[#303536] bg-[#191c1d] hover:bg-[#252a2b] text-zinc-300 rounded text-xs font-bold uppercase tracking-wider transition-colors"
+                            className="px-4 py-2 border border-[#303536] bg-surface-card hover:bg-surface-row-hover text-fg-muted rounded text-xs font-bold uppercase tracking-wider transition-colors"
                             onClick={() => setBrandingModalOpen(false)}
                             disabled={savingBranding}
                         >
@@ -618,7 +618,7 @@ export function TeamBuilder() {
                 <h1>Set your<br /><em>lineup.</em></h1>
                 <span>Set positions, ratings, and images for {teamLabel(registration)}.</span>
 
-                <div className="team-builder-identity-badge" style={{ borderLeftColor: registration.team?.team_color || '#d9ff4a' }}>
+                <div className="team-builder-identity-badge" style={{ borderLeftColor: registration.team?.team_color || 'var(--color-accent)' }}>
                     {registration.team?.logo_url ? (
                         <img src={registration.team.logo_url} alt={`${teamLabel(registration)} logo`} />
                     ) : (
@@ -662,17 +662,17 @@ export function TeamBuilder() {
                             <label className="block">Player Image (Mandatory for Captain)</label>
                             <div className="flex items-center gap-4">
                                 {currentPlayer.imageUrl ? (
-                                    <img src={currentPlayer.imageUrl} alt={currentPlayer.fullName} className="w-16 h-16 rounded-lg object-cover border border-[#d9ff4a]" />
+                                    <img src={currentPlayer.imageUrl} alt={currentPlayer.fullName} className="w-16 h-16 rounded-input object-cover border border-accent" />
                                 ) : (
-                                    <div className="w-16 h-16 rounded-lg bg-white/5 border border-dashed border-white/20 flex items-center justify-center text-zinc-500 text-xs">No image</div>
+                                    <div className="w-16 h-16 rounded-input bg-surface-card border border-dashed border-rule flex items-center justify-center text-fg-secondary text-xs">No image</div>
                                 )}
-                                <label className="flex-1 cursor-pointer flex items-center gap-2 px-4 py-3 bg-[#191c1d] border border-[#303536] hover:border-[#d9ff4a] rounded-lg text-xs font-bold text-zinc-300 uppercase tracking-wider transition-colors">
-                                    {uploadingImage ? <Loader2 size={16} className="animate-spin text-[#d9ff4a]" /> : <ImagePlus size={16} className="text-[#d9ff4a]" />}
+                                <label className="flex-1 cursor-pointer flex items-center gap-2 px-4 py-3 bg-surface-card border border-[#303536] hover:border-accent rounded-input text-xs font-bold text-fg-muted uppercase tracking-wider transition-colors">
+                                    {uploadingImage ? <Loader2 size={16} className="animate-spin text-accent" /> : <ImagePlus size={16} className="text-accent" />}
                                     <span>{uploadingImage ? 'Uploading to Cloudflare...' : (currentPlayer.imageUrl ? 'Change Image' : 'Upload Image')}</span>
                                     <input type="file" accept="image/png" onChange={handleImageUpload} disabled={uploadingImage} hidden />
                                 </label>
                             </div>
-                            <span className="text-[10px] text-zinc-500">Must be a PNG format file with exact 500 × 500 resolution</span>
+                            <span className="text-note text-fg-secondary">Must be a PNG format file with exact 500 × 500 resolution</span>
                         </div>
                     </div>}
                     {activeTab === 'bio' && <div className="team-builder-grid"><label>Preferred foot<select value={currentPlayer.preferredFoot} onChange={(event) => updatePlayer('preferredFoot', event.target.value)}><option value="">Not set</option>{FEET.map((foot) => <option key={foot}>{foot}</option>)}</select></label><PlayStylePicker value={currentPlayer.playStyleId} onChange={(value) => updatePlayer('playStyleId', value)} /></div>}

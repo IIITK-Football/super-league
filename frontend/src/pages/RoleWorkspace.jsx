@@ -16,12 +16,12 @@ const OPENS = {
 export function RoleWorkspace({ requiredRole }) {
     const { user, roles, loading } = useAuth();
 
-    if (loading) return <div className="min-h-screen bg-black" />;
+    if (loading) return <div className="min-h-screen bg-surface-page" />;
     if (!user) return <Navigate to="/login" replace />;
-    if (!roles) return <div className="min-h-screen bg-black" />;
+    if (!roles) return <div className="min-h-screen bg-surface-page" />;
     if (!(OPENS[requiredRole] ?? []).some((r) => roles.includes(r))) return <Navigate to="/" replace />;
 
     if (requiredRole === 'dictator') return <AdminDashboard />;
-    if (requiredRole === 'editor') return <div className="min-h-screen bg-black pt-20 text-white"><ManageNews /></div>;
+    if (requiredRole === 'editor') return <div className="min-h-screen bg-surface-page pt-20 text-fg"><ManageNews /></div>;
     return <TeamBuilder />;
 }

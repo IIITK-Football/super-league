@@ -6,13 +6,13 @@ handoff steps.
 
 ## Status
 
-- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. SL-060 and SL-098 are in progress.
+- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. SL-060, 091, 092, 095 and 098 are in progress.
 - Phases 0 to 4 are complete. In Phase 5, **SL-090 (design foundations) is done**; the owner moved it from Phase 9 on 2026-11-30. The rest of Phase 5 is now the redesign of existing pages; SL-045 moved to Phase 6.
 - `main` is at `af61b3f` and was not touched. Nothing was done in production.
 
 ## Exact next step
 
-SL-060 (home page) is built and verified locally; see its Progress section. It waits for the owner: upload the real video to R2 following Dictator → Home Page, walk it through on staging, confirm the departures from D-07/D-11, and attest C1. SL-098 is in progress: the navigation bug is fixed; loading states and budgets remain (see its Progress). Then SL-071. The owner is pleased with the `/design` look: no major revisions. Check frontend work in Safari's engine too.
+The owner asked to finish the frontend redesign (2026-11-30). Public pages are rebuilt on the design system; account and workspace screens are restyled. Read the Progress sections of SL-060, 091, 092, 095, 097, 098 and 043 for what remains; each still needs an R10 walkthrough and the owner's attestation. SL-060 also waits for the real video. The owner is pleased with the `/design` look: no major revisions. Check frontend work in Safari's engine too.
 
 The local database was rebuilt from migrations and seed on 2026-11-30 (backup: `~/sl-local-backups/local-before-home-settings-20261130.dump`).
 

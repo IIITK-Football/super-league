@@ -55,16 +55,16 @@ export default function AccountMatches({ onChanged }) {
     load();
   };
 
-  return <details className="rounded-2xl border border-white/10 bg-white/[.02] p-5" open>
-    <summary className="cursor-pointer text-sm font-black uppercase tracking-wider text-zinc-300">Account matching</summary>
+  return <details className="rounded-card border border-rule bg-white/[.02] p-5" open>
+    <summary className="cursor-pointer text-sm display tracking-wider text-fg-muted">Account matching</summary>
     <div className="mt-3 space-y-3">
-      <p className="text-xs text-zinc-500">Players from before accounts were required are matched to verified accounts by their exact email, never by name. Anything not ready stays unlinked for you to resolve.</p>
-      {state.status === 'loading' && <p className="text-sm text-zinc-500"><Loader2 size={13} className="inline animate-spin" /> Loading matches...</p>}
-      {state.status === 'error' && <p role="alert" className="text-sm text-red-300">The matches could not be loaded ({state.error}). <button type="button" onClick={load} className="underline">Try again</button></p>}
-      {state.status === 'ready' && !state.rows.length && <p className="text-sm text-zinc-500">No players are waiting for an account.</p>}
+      <p className="text-xs text-fg-secondary">Players from before accounts were required are matched to verified accounts by their exact email, never by name. Anything not ready stays unlinked for you to resolve.</p>
+      {state.status === 'loading' && <p className="text-sm text-fg-secondary"><Loader2 size={13} className="inline animate-spin" /> Loading matches...</p>}
+      {state.status === 'error' && <p role="alert" className="text-sm text-danger">The matches could not be loaded ({state.error}). <button type="button" onClick={load} className="underline">Try again</button></p>}
+      {state.status === 'ready' && !state.rows.length && <p className="text-sm text-fg-secondary">No players are waiting for an account.</p>}
       {state.status === 'ready' && state.rows.length > 0 && <>
         <ul aria-label="Match counts" className="flex flex-wrap gap-2 text-xs">
-          {ORDER.map((k) => <li key={k} className="rounded-full border border-white/10 px-3 py-1 text-zinc-300">{MATCH_STATUS[k].label}: <span className="font-bold text-white">{counts[k]}</span></li>)}
+          {ORDER.map((k) => <li key={k} className="rounded-full border border-rule px-3 py-1 text-fg-muted">{MATCH_STATUS[k].label}: <span className="font-bold text-fg">{counts[k]}</span></li>)}
         </ul>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={applyAll} disabled={!ready.length || busy === 'apply'} className={primaryButton}>
@@ -73,17 +73,17 @@ export default function AccountMatches({ onChanged }) {
           <button type="button" onClick={load} className={ghostButton}><RefreshCw size={13} /> Refresh</button>
         </div>
         <table aria-label="Account matches" className="w-full text-left text-xs">
-          <thead><tr className="text-zinc-500"><th className="p-1">Player</th><th className="p-1">Email</th><th className="p-1">Result</th><th className="p-1"><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{[...state.rows].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)).map((r) => <tr key={r.player_id} className={r.status === 'ready' ? 'text-emerald-200' : 'text-zinc-300'}>
-            <td className="p-1">{r.player_name}{r.player_place && <span className="block text-zinc-500">{r.player_place}</span>}</td>
+          <thead><tr className="text-fg-secondary"><th className="p-1">Player</th><th className="p-1">Email</th><th className="p-1">Result</th><th className="p-1"><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>{[...state.rows].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)).map((r) => <tr key={r.player_id} className={r.status === 'ready' ? 'text-fg' : 'text-fg-muted'}>
+            <td className="p-1">{r.player_name}{r.player_place && <span className="block text-fg-secondary">{r.player_place}</span>}</td>
             <td className="p-1">{r.email}</td>
             <td className="p-1" title={MATCH_STATUS[r.status]?.help}>{MATCH_STATUS[r.status]?.label || r.status}</td>
             <td className="p-1">{r.status !== 'ready' && <button type="button" onClick={() => dismiss(r)} disabled={busy === `dismiss-${r.player_id}`} aria-label={`Dismiss ${r.player_name}`} className={ghostButton}><X size={12} /> Dismiss</button>}</td>
           </tr>)}</tbody>
         </table>
       </>}
-      {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-      {message && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+      {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+      {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
     </div>
   </details>;
 }

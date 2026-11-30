@@ -43,8 +43,8 @@ function BlockEditor({ block, onChange }) {
   // set(field, value), or set(null, patch) to change several fields at once.
   const set = (field, value) => onChange({ ...block, ...(field ? { [field]: value } : value) });
   const tones = block.type === 'callout' ? ['eligibility', 'info'] : block.type === 'notice' ? ['info', 'warning'] : null;
-  return <div aria-label="Block editor" role="group" className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-4">
-    <h4 className="text-xs font-black uppercase tracking-wider text-zinc-300">{typeName(block.type)}</h4>
+  return <div aria-label="Block editor" role="group" className="space-y-3 rounded-card border border-rule bg-surface-card p-4">
+    <h4 className="text-xs display tracking-wider text-fg-muted">{typeName(block.type)}</h4>
     {block.type !== 'notice' && <Field label="Title" value={block.title} onChange={(v) => set('title', v)} />}
     {tones && <label className={`block ${labelClass}`}>Tone<select value={block.tone} onChange={(e) => set('tone', e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>{tones.map((tone) => <option key={tone} value={tone}>{tone}</option>)}</select></label>}
     {['section', 'callout', 'notice'].includes(block.type) && <Field label="Text" rows={4} value={block.body} onChange={(v) => set('body', v)} />}
@@ -148,24 +148,24 @@ export default function ManageRules({ season }) {
 
   const view = (version) => run(async () => setViewing((await fetchApi(`${base}/versions/${version}`)).data), '');
 
-  if (loading) return <p className="text-zinc-500">Loading rules...</p>;
-  if (loadFailed) return <div role="alert" className="space-y-2 text-sm text-red-300"><p>{error}</p><button type="button" onClick={start} className={ghostButton}>Try again</button></div>;
+  if (loading) return <p className="text-fg-secondary">Loading rules...</p>;
+  if (loadFailed) return <div role="alert" className="space-y-2 text-sm text-danger"><p>{error}</p><button type="button" onClick={start} className={ghostButton}>Try again</button></div>;
 
-  return <section aria-label={`Rules of ${season.name}`} className="space-y-4 rounded-2xl border border-white/10 bg-white/[.02] p-5">
+  return <section aria-label={`Rules of ${season.name}`} className="space-y-4 rounded-card border border-rule bg-white/[.02] p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="text-sm font-black uppercase tracking-wider text-zinc-300">Rules of {season.name}</h3>
-      <span className="rounded-full border border-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-zinc-300">{status}</span>
+      <h3 className="text-sm display tracking-wider text-fg-muted">Rules of {season.name}</h3>
+      <span className="rounded-full border border-rule px-3 py-1 text-note display tracking-normal text-fg-muted">{status}</span>
     </div>
-    {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-    {message && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
     <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr_240px]">
       <div className="space-y-3">
-        {!blocks.length ? <p className="text-sm text-zinc-500">No blocks yet. Add the first one below.</p>
-          : <ol aria-label="Blocks" className="space-y-2">{blocks.map((b, i) => <li key={b.id} className={`space-y-2 rounded-xl border p-3 ${b.id === selected ? 'border-[#d9ff4a]/40' : 'border-white/10'} ${b.hidden ? 'opacity-60' : ''}`}>
+        {!blocks.length ? <p className="text-sm text-fg-secondary">No blocks yet. Add the first one below.</p>
+          : <ol aria-label="Blocks" className="space-y-2">{blocks.map((b, i) => <li key={b.id} className={`space-y-2 rounded-card border p-3 ${b.id === selected ? 'border-accent' : 'border-rule'} ${b.hidden ? 'opacity-60' : ''}`}>
             <button type="button" aria-current={b.id === selected} onClick={() => setSelected(b.id)} className="block w-full text-left">
               <span className={labelClass}>{i + 1}. {typeName(b.type)}{b.hidden && ' · hidden'}</span>
-              <span className="block truncate text-sm font-bold text-white">{blockLabel(b)}</span>
+              <span className="block truncate text-sm font-bold text-fg">{blockLabel(b)}</span>
             </button>
             <div className="flex flex-wrap gap-1">
               <button type="button" aria-label={`Move block ${i + 1} up`} className={ghostButton} disabled={busy || i === 0} onClick={() => move(i, -1)}>↑</button>
@@ -180,13 +180,13 @@ export default function ManageRules({ season }) {
         </div>
       </div>
 
-      {current ? <BlockEditor block={current} onChange={update} /> : <p className="text-sm text-zinc-500">Select a block to edit it.</p>}
+      {current ? <BlockEditor block={current} onChange={update} /> : <p className="text-sm text-fg-secondary">Select a block to edit it.</p>}
 
       <div className="space-y-2">
         <h4 className={labelClass}>Version history</h4>
-        {!versions.length ? <p className="text-sm text-zinc-500">Nothing published yet.</p>
-          : <ul aria-label="Versions" className="space-y-2">{versions.map((v) => <li key={v.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 p-2 text-xs text-zinc-300">
-            <span><b className="text-white">Version {v.version}</b><br />{when(v.published_at)}</span>
+        {!versions.length ? <p className="text-sm text-fg-secondary">Nothing published yet.</p>
+          : <ul aria-label="Versions" className="space-y-2">{versions.map((v) => <li key={v.id} className="flex items-center justify-between gap-2 rounded-input border border-rule p-2 text-xs text-fg-muted">
+            <span><b className="text-fg">Version {v.version}</b><br />{when(v.published_at)}</span>
             <button type="button" aria-label={`View version ${v.version}`} disabled={busy} onClick={() => view(v.version)} className={ghostButton}>View</button>
           </li>)}</ul>}
       </div>
@@ -198,14 +198,14 @@ export default function ManageRules({ season }) {
       <button type="button" onClick={publish} disabled={busy || dirty || !unpublished || !visibleBlocks(saved).length} className={ghostButton}><Send size={13} /> Publish</button>
     </div>
 
-    {preview && <section aria-label="Preview" className="space-y-4 rounded-2xl border border-dashed border-[#d9ff4a]/50 bg-black p-4">
-      <p className="text-center text-xs font-black uppercase tracking-widest text-[#d9ff4a]">Preview — not published</p>
+    {preview && <section aria-label="Preview" className="space-y-4 rounded-card border border-dashed border-accent bg-surface-page p-4">
+      <p className="text-center text-xs display tracking-normal text-accent">Preview — not published</p>
       <RulesBlocks blocks={visibleBlocks(blocks)} />
     </section>}
 
-    {viewing && <section aria-label={`Version ${viewing.version}`} className="space-y-4 rounded-2xl border border-white/15 bg-black p-4">
+    {viewing && <section aria-label={`Version ${viewing.version}`} className="space-y-4 rounded-card border border-rule bg-surface-page p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-black uppercase tracking-widest text-zinc-400">Version {viewing.version} · {when(viewing.published_at)} · read only</p>
+        <p className="text-xs display tracking-normal text-fg-secondary">Version {viewing.version} · {when(viewing.published_at)} · read only</p>
         <button type="button" onClick={() => setViewing(null)} className={ghostButton}>Close</button>
       </div>
       <RulesBlocks blocks={viewing.blocks} />

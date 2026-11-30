@@ -76,32 +76,32 @@ export default function GradePredictions() {
 
   // Reusable Match Row Component
   const MatchRow = ({ m, isGraded }) => (
-    <div className={`border rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${isGraded ? (m.needs_regrade ? 'bg-amber-500/5 border-amber-500/30' : 'bg-black/20 border-white/5 opacity-70') : 'bg-black/50 border-white/10 hover:bg-white/5'}`}>
+    <div className={`border rounded-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${isGraded ? (m.needs_regrade ? 'bg-surface-card border-accent' : 'bg-surface-card border-rule opacity-70') : 'bg-surface-card border-rule hover:bg-surface-row-hover'}`}>
       <div>
         <div className="flex items-center gap-3 mb-1">
-          <span className={`text-[10px] px-2 py-0.5 rounded uppercase font-black tracking-widest ${isGraded ? 'bg-zinc-500/20 text-zinc-400' : 'bg-green-500/20 text-green-400'}`}>
+          <span className={`text-note px-2 py-0.5 rounded display tracking-normal ${isGraded ? 'bg-surface-input text-fg-secondary' : 'bg-surface-card text-fg'}`}>
             {isGraded ? 'Graded' : 'Action Required'}
           </span>
           {isGraded && m.needs_regrade && (
-            <span className="text-[10px] px-2 py-0.5 rounded uppercase font-black tracking-widest bg-amber-500/20 text-amber-300" title="The match events changed after grading">Needs regrade</span>
+            <span className="text-note px-2 py-0.5 rounded display tracking-normal bg-surface-card text-accent" title="The match events changed after grading">Needs regrade</span>
           )}
           {/* Fixed the Invalid Date bug here! */}
-          <span className="text-xs text-zinc-500 font-mono">
+          <span className="text-xs text-fg-secondary font-mono">
             {m.date ? new Date(m.date).toLocaleDateString() : 'Date TBD'}
           </span>
         </div>
-        <h3 className="text-lg font-black text-white">
-          {m.home_team_name} <span className={isGraded ? "text-zinc-500 mx-1" : "text-[#E8C881] mx-1"}>{m.home_score} - {m.away_score}</span> {m.away_team_name}
+        <h3 className="text-lg font-bold text-fg">
+          {m.home_team_name} <span className={isGraded ? "text-fg-secondary mx-1" : "text-accent mx-1"}>{m.home_score} - {m.away_score}</span> {m.away_team_name}
         </h3>
       </div>
 
       <button 
         onClick={() => handleGrade(m.id, `${m.home_team_name} vs ${m.away_team_name}`)}
         disabled={gradingId !== null}
-        className={`flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-black uppercase tracking-widest text-xs transition-colors disabled:opacity-50 min-w-[180px] ${
+        className={`flex items-center justify-center gap-2 px-6 py-3 rounded-input display tracking-normal text-xs transition-colors disabled:opacity-50 min-w-[180px] ${
           isGraded 
-            ? 'bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10' 
-            : 'bg-[#E8C881] hover:bg-[#F9D992] text-black'
+            ? 'bg-surface-card hover:bg-surface-row-hover text-fg-muted border border-rule' 
+            : 'bg-accent hover:bg-[#F9D992] text-fg-on-accent'
         }`}
       >
         {gradingId === m.id ? (
@@ -122,17 +122,17 @@ export default function GradePredictions() {
         <DivisionSwitch value={division} onChange={setDivision} />
       </div>
 
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-6 sm:p-8">
-        <div className="flex items-center gap-3 mb-8 border-b border-white/10 pb-4">
-          <Calculator className="text-[#E8C881]" size={24} />
+      <div className="bg-surface-card border border-rule rounded-card p-6 sm:p-8">
+        <div className="flex items-center gap-3 mb-8 border-b border-rule pb-4">
+          <Calculator className="text-accent" size={24} />
           <div className="flex-1">
-            <h2 className="text-xl font-black uppercase tracking-widest text-white">Grade Fantasy Predictions</h2>
-            <p className="text-zinc-400 text-xs font-bold uppercase tracking-widest mt-1">Run point calculations for completed matches</p>
+            <h2 className="text-xl display tracking-normal text-fg">Grade Fantasy Predictions</h2>
+            <p className="text-fg-secondary text-xs font-bold uppercase tracking-normal mt-1">Run point calculations for completed matches</p>
           </div>
           <button
             onClick={handleRegradeAll}
             disabled={isRegradingAll}
-            className="flex items-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-surface-card hover:bg-surface-row-hover text-danger border border-danger rounded-input text-note display tracking-normal transition-all disabled:opacity-50"
           >
             {isRegradingAll ? (
               <><Loader2 size={14} className="animate-spin" /> Processing...</>
@@ -143,22 +143,22 @@ export default function GradePredictions() {
         </div>
 
         {fetchLoading ? (
-           <div className="flex justify-center py-10"><Loader2 className="animate-spin text-zinc-500" /></div>
+           <div className="flex justify-center py-10"><Loader2 className="animate-spin text-fg-secondary" /></div>
         ) : matches.length === 0 ? (
-          <div className="text-center py-12 border border-white/5 rounded-2xl bg-black/40">
-            <span className="text-zinc-500 font-bold uppercase tracking-widest text-sm">No completed matches found.</span>
+          <div className="text-center py-12 border border-rule rounded-card bg-surface-card">
+            <span className="text-fg-secondary font-bold uppercase tracking-normal text-sm">No completed matches found.</span>
           </div>
         ) : (
           <div className="space-y-10">
             
             {/* Section 1: Pending */}
             <div>
-              <h3 className="text-sm font-black text-white uppercase tracking-widest mb-4 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+              <h3 className="text-sm display text-fg tracking-normal mb-4 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-danger motion-safe:animate-pulse"></span>
                 Pending Grades ({pendingMatches.length})
               </h3>
               {pendingMatches.length === 0 ? (
-                <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest border border-dashed border-white/5 p-4 rounded-xl text-center">All caught up!</p>
+                <p className="text-fg-secondary text-xs font-bold uppercase tracking-normal border border-dashed border-rule p-4 rounded-card text-center">All caught up!</p>
               ) : (
                 <div className="space-y-4">
                   {pendingMatches.map(m => <MatchRow key={m.id} m={m} isGraded={false} />)}
@@ -169,8 +169,8 @@ export default function GradePredictions() {
             {/* Section 2: Already Graded */}
             {gradedMatches.length > 0 && (
               <div>
-                <h3 className="text-sm font-black text-zinc-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-green-500" />
+                <h3 className="text-sm display text-fg-secondary tracking-normal mb-4 flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-fg" />
                   Already Graded ({gradedMatches.length})
                 </h3>
                 <div className="space-y-4">

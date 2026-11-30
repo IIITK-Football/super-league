@@ -24,8 +24,8 @@
     justify-content: center;
     gap: 12px;
     border: 1px solid;
-    background: #191c1d;
-    color: #85898a;
+    background: var(--color-surface-input);
+    color: var(--color-fg-secondary);
     text-align: center;
 }
 
@@ -43,7 +43,7 @@
 
 .team-builder-brand-hint {
     margin-top: -12px;
-    color: #737879;
+    color: var(--color-fg-secondary);
     font-size: 11px;
 }
 
@@ -52,9 +52,9 @@
     align-items: center;
     gap: 12px;
     margin-top: 8px;
-    border: 1px solid #303536;
+    border: 1px solid var(--color-rule);
     border-radius: 4px;
-    background: #191c1d;
+    background: var(--color-surface-input);
     padding: 8px 12px;
     color: white;
 }
@@ -80,9 +80,9 @@
     gap: 14px;
     margin-top: 18px;
     padding: 12px 16px;
-    background: #191c1d;
-    border: 1px solid #303536;
-    border-left-width: 4px;
+    background: var(--color-surface-input);
+    border: 1px solid var(--color-rule);
+    border-width: 1px;
     border-radius: 6px;
     max-width: 440px;
 }
@@ -97,7 +97,7 @@
 }
 
 .team-builder-identity-badge svg {
-    color: #85898a;
+    color: var(--color-fg-secondary);
 }
 
 .team-builder-identity-info {
@@ -115,7 +115,7 @@
 }
 
 .team-builder-identity-info span {
-    color: #85898a;
+    color: var(--color-fg-secondary);
     font-size: 11px;
 }
 
@@ -127,7 +127,7 @@
     background: #252a2b;
     border: 1px solid #3d4345;
     border-radius: 4px;
-    color: #d9ff4a;
+    color: var(--color-accent);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: .1em;
@@ -137,9 +137,9 @@
 }
 
 .team-builder-identity-edit-btn:hover {
-    background: #d9ff4a;
-    color: #111315;
-    border-color: #d9ff4a;
+    background: var(--color-accent);
+    color: var(--color-fg-on-accent);
+    border-color: var(--color-accent);
 }
 
 .team-builder-modal-backdrop {
@@ -156,7 +156,7 @@
 
 .team-builder-modal-card {
     background: #151819;
-    border: 1px solid #303536;
+    border: 1px solid var(--color-rule);
     border-radius: 8px;
     width: 100%;
     max-width: 520px;
@@ -189,7 +189,7 @@
 .team-builder-modal-head button {
     background: transparent;
     border: 0;
-    color: #85898a;
+    color: var(--color-fg-secondary);
     cursor: pointer;
     padding: 4px;
     display: flex;

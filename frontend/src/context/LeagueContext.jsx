@@ -167,7 +167,6 @@ export function LeagueProvider({ children, transient = false, initialDivision })
 
   const [fantasyPrediction, setFantasyPrediction] = useState(null);
   const [selectedArticle, setSelectedArticle] = useState(null);
-  const [fantasySection, setFantasySection] = useState('fifa'); // 'season1' | 'fifa'
 
   return (
     <LeagueContext.Provider value={{
@@ -175,8 +174,7 @@ export function LeagueProvider({ children, transient = false, initialDivision })
       seasonScope, setSeasonSlug,
       view, setView, goBack,
       fantasyPrediction, setFantasyPrediction,
-      selectedArticle, setSelectedArticle,
-      fantasySection, setFantasySection
+      selectedArticle, setSelectedArticle
     }}>
       {children}
     </LeagueContext.Provider>

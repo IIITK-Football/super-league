@@ -54,9 +54,9 @@ export function describeActor(entry, labels) {
   return `System (${entry.actor_role})`;
 }
 
-const inputClass = 'w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-sm text-white outline-none focus:border-[#d9ff4a]/60';
-const labelClass = 'text-[10px] font-black uppercase tracking-widest text-zinc-500';
-const ghostButton = 'flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-zinc-300 hover:bg-white/5 disabled:opacity-40';
+const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-3 py-2 text-sm text-fg outline-none focus:border-accent';
+const labelClass = 'text-note display tracking-normal text-fg-secondary';
+const ghostButton = 'flex items-center gap-1 rounded-input border border-rule px-3 py-2 text-note display tracking-wider text-fg-muted hover:bg-surface-row-hover disabled:opacity-40';
 
 export default function AuditHistory() {
   const [table, setTable] = useState('');
@@ -123,13 +123,13 @@ export default function AuditHistory() {
   return <div className="space-y-6 p-6">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="flex items-center gap-2 text-xl font-black uppercase tracking-tight"><History size={20} /> Audit history</h2>
-        <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">Who changed configuration, roles, captain and scorer assignments, matches and rosters, and when. The history cannot be edited.</p>
+        <h2 className="flex items-center gap-2 text-xl display tracking-normal"><History size={20} /> Audit history</h2>
+        <p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Who changed configuration, roles, captain and scorer assignments, matches and rosters, and when. The history cannot be edited.</p>
       </div>
       <button type="button" onClick={() => load()} disabled={loading} className={ghostButton}><RefreshCw size={13} /> Refresh</button>
     </div>
 
-    <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.03] p-5 md:grid-cols-2">
+    <div className="grid gap-3 rounded-card border border-rule bg-white/[.03] p-5 md:grid-cols-2">
       <label className={labelClass}>Table
         <select aria-label="Table" value={table} onChange={(e) => setTable(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
           <option value="">All tables</option>
@@ -141,23 +141,23 @@ export default function AuditHistory() {
           <option value="">{actorsState === 'loading' ? 'Loading people...' : 'Anyone'}</option>
           {actors.map((a) => <option key={a.actor_id} value={a.actor_id}>{a.label}</option>)}
         </select>
-        {actorsState === 'error' && <span role="status" className="mt-1 block normal-case tracking-normal text-amber-300">The people list could not be loaded, so the history cannot be filtered by person. <button type="button" onClick={loadActors} className="underline">Try again</button></span>}
+        {actorsState === 'error' && <span role="status" className="mt-1 block normal-case tracking-normal text-accent">The people list could not be loaded, so the history cannot be filtered by person. <button type="button" onClick={loadActors} className="underline">Try again</button></span>}
       </label>
     </div>
 
-    {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
+    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
 
-    {loading && !entries.length ? <p className="text-zinc-500">Loading the audit history...</p> : !entries.length && !error
-      ? <p className="text-zinc-500">No changes recorded{table || actor ? ' for this filter' : ''} yet.</p>
-      : <ol aria-label="Audit entries" className="space-y-2">{entries.map((e) => <li key={e.id} className="rounded-xl border border-white/5 bg-black/30 p-3 text-sm">
+    {loading && !entries.length ? <p className="text-fg-secondary">Loading the audit history...</p> : !entries.length && !error
+      ? <p className="text-fg-secondary">No changes recorded{table || actor ? ' for this filter' : ''} yet.</p>
+      : <ol aria-label="Audit entries" className="space-y-2">{entries.map((e) => <li key={e.id} className="rounded-card border border-rule bg-surface-card p-3 text-sm">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <time dateTime={e.occurred_at} className="text-xs tabular-nums text-zinc-400">{new Date(e.occurred_at).toLocaleString()}</time>
+          <time dateTime={e.occurred_at} className="text-xs tabular-nums text-fg-secondary">{new Date(e.occurred_at).toLocaleString()}</time>
           <span className="font-bold">{describeActor(e, labels)}</span>
-          <span className="rounded-full border border-white/15 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-zinc-300">{e.action}</span>
-          <span className="text-zinc-300">{tableLabel(e.table_name)}</span>
-          {e.record_id && <span className="font-mono text-[10px] text-zinc-500">{e.record_id}</span>}
+          <span className="rounded-full border border-rule px-2 py-0.5 text-note display tracking-normal text-fg-muted">{e.action}</span>
+          <span className="text-fg-muted">{tableLabel(e.table_name)}</span>
+          {e.record_id && <span className="font-mono text-note text-fg-secondary">{e.record_id}</span>}
         </div>
-        <ul className="mt-1 space-y-0.5 font-mono text-xs text-zinc-400">{summarize(e).map((line) => <li key={line}>{line}</li>)}</ul>
+        <ul className="mt-1 space-y-0.5 font-mono text-xs text-fg-secondary">{summarize(e).map((line) => <li key={line}>{line}</li>)}</ul>
       </li>)}</ol>}
 
     {more && <button type="button" onClick={() => load({ append: true })} disabled={loading} className={ghostButton}>

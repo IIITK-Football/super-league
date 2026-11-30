@@ -1,8 +1,9 @@
-import { cn } from '../utils/cn'; 
+import { cn } from '../utils/cn';
 
+// A card of the older pages, drawn as the design system draws one.
 export function GlassPanel({ children, className = '', ...props }) {
   return (
-    <div className={cn("bg-white/5 backdrop-blur-md border border-white/10 rounded-xl", className)} {...props}>
+    <div className={cn('rounded-card bg-surface-card', className)} {...props}>
       {children}
     </div>
   );

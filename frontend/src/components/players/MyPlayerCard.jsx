@@ -42,16 +42,16 @@ export default function MyPlayerCard() {
   useEffect(() => { load(); }, [load]);
 
   if (state.status === 'loading') return <section aria-label="Your player card" aria-busy="true" className="space-y-3">
-    <h2 className="text-xl font-black uppercase tracking-tight text-white">Your player card</h2>
-    <div className="h-[260px] w-[200px] animate-pulse rounded-2xl bg-white/5" />
+    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+    <div className="h-[260px] w-[200px] motion-safe:animate-pulse rounded-card bg-surface-card" />
   </section>;
   if (state.status === 'error') return <section aria-label="Your player card" className="space-y-3">
-    <h2 className="text-xl font-black uppercase tracking-tight text-white">Your player card</h2>
-    <p role="alert" className="text-sm text-red-300">{state.error} <button type="button" onClick={load} className="underline">Try again</button></p>
+    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+    <p role="alert" className="text-sm text-danger">{state.error} <button type="button" onClick={load} className="underline">Try again</button></p>
   </section>;
   if (state.status === 'unlinked') return <section aria-label="Your player card" className="space-y-2">
-    <h2 className="text-xl font-black uppercase tracking-tight text-white">Your player card</h2>
-    <p className="text-sm text-zinc-400">No player is linked to your account. If you play in a division, ask a dictator to link your player to this account.</p>
+    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+    <p className="text-sm text-fg-secondary">No player is linked to your account. If you play in a division, ask a dictator to link your player to this account.</p>
   </section>;
 
   const player = state.player;
@@ -90,36 +90,36 @@ export default function MyPlayerCard() {
   };
 
   return <section aria-label="Your player card" className="space-y-4">
-    <h2 className="text-xl font-black uppercase tracking-tight text-white">Your player card</h2>
-    <p className="text-xs text-zinc-500">You can change your portrait and preferred foot. Your name, rating, stats and play style are set by your captain or a dictator.</p>
-    {player.email && <p className="text-sm text-zinc-300">Email: <span className="font-bold text-white">{player.email}</span> <span className="text-xs text-zinc-500">(your sign-in email; it cannot be changed here)</span></p>}
+    <h2 className="text-xl display tracking-normal text-fg">Your player card</h2>
+    <p className="text-xs text-fg-secondary">You can change your portrait and preferred foot. Your name, rating, stats and play style are set by your captain or a dictator.</p>
+    {player.email && <p className="text-sm text-fg-muted">Email: <span className="font-bold text-fg">{player.email}</span> <span className="text-xs text-fg-secondary">(your sign-in email; it cannot be changed here)</span></p>}
     <div className="flex flex-wrap items-start gap-4">
       <FutCard details player={preview} portrait={portrait || undefined} />
       <div className="space-y-3">
-        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-500">Preferred foot
+        <label className="block text-note display tracking-normal text-fg-secondary">Preferred foot
           <select aria-label="Preferred foot" value={foot} onChange={(e) => { setFoot(e.target.value); setMessage(''); }}
-            className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-sm normal-case tracking-normal text-white">
+            className="mt-1 w-full rounded-input border border-rule bg-surface-card px-3 py-2 text-sm normal-case tracking-normal text-fg">
             <option value="">Not set</option>{FEET.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
         </label>
-        <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-zinc-300 hover:bg-white/5">
+        <label className="flex cursor-pointer items-center gap-1 rounded-input border border-rule px-3 py-2 text-note display tracking-wider text-fg-muted hover:bg-surface-row-hover">
           <ImagePlus size={13} /> {portrait ? 'Choose another picture' : 'New portrait (500 × 500 PNG)'}
           <input type="file" accept="image/png" className="sr-only" aria-label="Portrait file" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
-        {portrait && <button type="button" onClick={() => setPortrait(null)} className="text-xs text-zinc-400 underline">Discard new picture</button>}
-        {!portrait && player.image_url && !removePortrait && <button type="button" onClick={() => setRemovePortrait(true)} className="block text-xs text-zinc-400 underline">Remove portrait</button>}
-        {removePortrait && <button type="button" onClick={() => setRemovePortrait(false)} className="block text-xs text-zinc-400 underline">Keep portrait</button>}
+        {portrait && <button type="button" onClick={() => setPortrait(null)} className="text-xs text-fg-secondary underline">Discard new picture</button>}
+        {!portrait && player.image_url && !removePortrait && <button type="button" onClick={() => setRemovePortrait(true)} className="block text-xs text-fg-secondary underline">Remove portrait</button>}
+        {removePortrait && <button type="button" onClick={() => setRemovePortrait(false)} className="block text-xs text-fg-secondary underline">Keep portrait</button>}
         <button type="button" onClick={save} disabled={!changed || saving}
-          className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-black uppercase text-black disabled:opacity-40">
+          className="flex items-center gap-2 rounded-input bg-accent px-3 py-2 text-xs display text-fg-on-accent disabled:opacity-40">
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {saving ? 'Saving...' : portrait?.status === 'failed' ? 'Retry' : 'Save card'}
         </button>
       </div>
     </div>
-    {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-    {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="text-sm text-fg">{message}</p>}
     {player.seasons?.length > 0 && <div>
-      <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Seasons</p>
-      <ul aria-label="Your seasons" className="mt-1 space-y-1 text-sm text-zinc-300">
+      <p className="text-note display tracking-normal text-fg-secondary">Seasons</p>
+      <ul aria-label="Your seasons" className="mt-1 space-y-1 text-sm text-fg-muted">
         {player.seasons.map((s, i) => <li key={i}>{s.division} · {s.season}{s.is_current ? ' (current)' : ''}: {s.team}{s.jersey_number != null ? ` · #${s.jersey_number}` : ''}{s.position ? ` · ${s.position}` : ''}</li>)}
       </ul>
     </div>}
