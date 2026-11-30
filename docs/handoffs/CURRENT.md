@@ -6,55 +6,43 @@ handoff steps.
 
 ## Status
 
-- 2026-11-27: Claude holds the work, in the main checkout on `develop`.
-- SL-040 and SL-044 are done, so Phase 4 is complete (`pnpm work phase 4` confirms it). Every active test group passed on 2026-11-27 after the toolchain update.
-- The owner asked to stop before SL-045: do not plan or start it until they say so.
-- Maintenance the owner asked for, after SL-044: the Next.js runtime is removed (`5a86178`) and the toolchain is updated (through `a77a2b4`): Node 24, pnpm 12, Vite 8, Vitest 5, React 19, TypeScript 7, current GitHub Actions, current minor and patch releases, and Worker compatibility date 2026-11-20.
+- 2026-11-30: Claude holds the work, in the main checkout on `develop`.
+- The owner moved the design foundations (SL-090) to phase 5: "Move SL-090 to phase 5", and chose "Use impeccable so we keep own identity, same patterns". SL-090 is in progress. SL-045 is still not to be planned or started until the owner says so; the other Phase 9 items stay where they are.
+- Phases 0 to 4 are complete.
+
+## SL-090: where it is
+
+- Built: tokens with three identity options (`frontend/src/design/`), primitives (`frontend/src/components/ui/`), the `/design` review page with a division page and a phone scorer (`frontend/src/pages/design/`), `docs/design/PRODUCT.md` and `DESIGN.md`. Existing pages are not restyled.
+- Verified at `394f36c`: all frontend tests (421 passed, 20 local-only skipped), eslint on the new files, the site build, the changed-file test mapping against `9fd7a7f`, and the Impeccable detector (no findings).
+- Browser check at 390, 768, 1024 and 1440: no horizontal overflow, no link or control under 44px. It used intercepted synthetic answers because Docker was not running, so it is **not** R10 evidence.
+- Not done: the R10 walkthrough on real data (local and staging), the walkthrough file, a keyboard and reduced-motion pass in a real browser, the Impeccable finish review (skipped: no subagents).
+
+## Exact next step
+
+1. The owner opens `/design` on staging and picks an identity option (A, B or C), or asks for changes.
+2. Lock the choice: drop the other blocks in `tokens.css` and `identities.js`, load the chosen fonts in `frontend/index.html`, update `DESIGN.md`.
+3. R10 walkthrough with local Supabase and the Worker, then staging; then `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
+
+## Owner actions
+
+- Start Docker (`colima start`) for the local walkthrough.
+- Review `/design` and choose the identity option.
+- Confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
+- Season setup release, still on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards.
 
 ## Held back on purpose
 
 - **Supabase CLI stays on 2.x** (2.122.1). Version 3 `init` writes `config.jsonc`, but the restore test in `scripts/backup/database-backup.sh` edits `config.toml`; `db push` also targets the local stack by default and needs `--remote` and `--yes`, and the project guard does not know `--remote`. An upgrade needs the backup script, `db-deploy.yml` and the guard changed together, with the restore test proven in CI.
-- **ESLint stays on 9**: `eslint-plugin-react` supports no later major. `pnpm lint` in `frontend/` reports existing problems and no gate runs it.
-- `lottie-react` and the unused football loader were removed, not upgraded.
+- **ESLint stays on 9**: `eslint-plugin-react` supports no later major.
+- A staging browser connection stall from the owner's machine made the `divisions` walkthrough slow at times; it allows 40 s on staging (cause unconfirmed, not the app).
 
-## Verification
+## Local toolchain and database
 
-- On Node 24.22.3 and pnpm 12.23.0 at `a77a2b4`: 622 pgTAP checks, 915 backend, 114 Worker and 271 frontend tests (20 local-only skipped, run separately: 20 passed), both TypeScript checks, site and Worker builds, bundle guard, and a clean `pnpm audit` in all four packages.
-- Local browser walkthroughs `rules`, `divisions`, `parity` and `match-events` passed at `a77a2b4`.
-- At `9a3fd4a`: CI, Cloudflare Pages, the staging Worker build and the staging database run passed. Staging walkthroughs `rules`, `parity` and `match-events` passed. `divisions` failed intermittently when two public reads from an idle browser tab took over 12 seconds; with a 40-second staging timeout it passed 6 of 6, the slow reads answering after 10 to 14 seconds. One of 16 plain idle-gap page loads showed the same stall (12.6 s, reused HTTP/2 connection), and 40 direct reads from Node all answered within 1.1 s. The cause is unconfirmed: the connection from this machine is the likely one, and `@supabase/supabase-js` also changed (2.99 to 2.119).
-- Before this, the `database`, `tooling` and `rosters` tests had stale expectations from SL-040 and SL-044 (schema counts, hidden-season fixtures) that the item completions never ran. They are fixed in `5a86178`.
-
-## Staging stall
-
-A bare browser `fetch` to the staging Data API, with no app code, took 14.4 s once in 30 tries after an idle gap; 30 tries without HTTP/2 and 30 from Node did not stall. The `divisions` walkthrough failures are therefore a browser connection stall from this machine, not the app or the library upgrade. The walkthrough allows 40 s on staging.
-
-## Using the toolchain locally
-
-- Node 24.15 or later (`.nvmrc`) and pnpm 12. The owner's machine has Node 24.22.3 and pnpm 12.23.0 (conda `swe`), verified on 2026-11-27.
-- pnpm refuses releases younger than a day and runs install scripts only for `esbuild` and `workerd` (`pnpm-workspace.yaml`).
-- No `devEngines` entry: `.nvmrc` is the one place that sets Node.
-
-## Exact next step
-
-1. **Release, on the owner's go-ahead only:** follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations.
-2. SL-045, only when the owner asks. It stores the accepted rules version id (`season_rules_versions.id`) and adds the player's view of that version; `season_rules(p_season)` serves only the latest.
-
-## Owner actions
-
-- Before the release: confirm `NODE_VERSION` is 24 in Cloudflare (the owner reported the Cloudflare and GitHub settings done on 2026-11-27).
-- After the release: check Dependabot's first run, whose pnpm 12 support is unconfirmed.
+Node 24.15 or later (`.nvmrc`) and pnpm 12. Local Supabase on 54322 was not running on 2026-11-30. No dev servers are left running.
 
 ## In flight
 
 Untracked `.github/agents`, `.github/hooks`, `.github/skills`, `.pnpm-store/` and `supabase/` predate this work and were left alone.
-
-## Local database
-
-Local Supabase on 54322 runs all migrations and the demo seed. No dev servers are left running.
-
-## Not migrated on purpose
-
-`auth/login`, `legends` and `admin/teams` are gone with the Next.js runtime; SL-034 still holds the rollback rehearsal and the owner's check.
 
 ## Contributor prototypes to read when their item comes up
 
@@ -64,8 +52,6 @@ Local Supabase on 54322 runs all migrations and the demo seed. No dev servers ar
 
 ## Remaining order
 
-1. SL-045.
-2. SL-050, SL-054.
-3. SL-053, SL-108.
-4. Phase 8: SL-104, SL-043, storage (SL-070 → SL-071 → SL-105 → SL-072 → SL-106), SL-060, SL-061.
-5. Phase 9, then Phase 10.
+1. Finish SL-090.
+2. SL-045, only when the owner asks.
+3. SL-050, SL-054; SL-053, SL-108; Phase 8; Phase 9; Phase 10.
