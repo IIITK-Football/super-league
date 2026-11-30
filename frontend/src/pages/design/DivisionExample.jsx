@@ -2,6 +2,7 @@
 // A representative public division page built only from the design system, on real local or staging data.
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLeague } from '../../context/LeagueContext';
 import { API_BASE_URL } from '../../lib/api';
@@ -26,7 +27,9 @@ const FOOTAGE = {
 const Block = ({ children }) => <section className="font-body mx-auto w-full max-w-content px-gutter py-6 sm:px-gutter-md laptop:px-gutter-lg">{children}</section>;
 
 const MoreLink = ({ to, children }) => (
-  <Link to={to} className="inline-flex min-h-target items-center justify-self-center text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">{children}</Link>
+  <Link to={to} className="inline-flex min-h-target items-center gap-1 justify-self-center text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
+    {children}<ArrowRight aria-hidden="true" className="size-4" />
+  </Link>
 );
 
 // One request's states, inside the frame of what it fills.

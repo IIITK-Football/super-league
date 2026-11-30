@@ -60,6 +60,12 @@ Touch targets are at least 44px. Cards 6px, buttons 10px, pills round.
 New components use `sm:` and `laptop:`, never `md:` or `lg:` (the older pages' tiers). The scorer is a 480px column
 at every width.
 
+## Header and links
+
+The selected division shows its full name, on phones stacked over two lines so the bar needs no scrolling; the
+others show their short names. A link that leads on to a fuller page carries an arrow. A section head's action drops
+under its title when the screen is too narrow for both.
+
 ## Components
 
 `frontend/src/components/ui/` (import from its `index.js`): RegionBar, Sheet, NowBar, SectionHead, Footer,

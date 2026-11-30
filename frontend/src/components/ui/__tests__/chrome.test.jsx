@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Footer, NowBar, RegionBar, Sheet, nowMatches, orderDivisions, sectionLinks } from '..';
+import { Footer, NowBar, RegionBar, Sheet, nowMatches, orderDivisions, sectionLinks, twoLines } from '..';
 
 afterEach(cleanup);
 const show = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -18,6 +18,15 @@ describe('RegionBar', () => {
     show(<RegionBar divisions={divisions} currentSlug="super-league" account={null} open={null} onOpen={() => {}} />);
     expect(screen.getByRole('link', { name: 'Super League' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Women' }).textContent).toBe('WSL');
+  });
+
+  it("stacks the selected division's name on phones, balancing the two lines", () => {
+    expect(twoLines('Super League')).toEqual(['Super', 'League']);
+    expect(twoLines('Inter Hostel Cup')).toEqual(['Inter', 'Hostel Cup']);
+    expect(twoLines('Freshers')).toEqual(['Freshers']);
+    show(<RegionBar divisions={[{ slug: 'sl', name: 'Super League' }]} currentSlug="sl" account={null} open={null} onOpen={() => {}} />);
+    const link = screen.getByRole('link', { name: 'Super League' });
+    expect([...link.querySelectorAll('span > span')].map((s) => s.className)).toEqual(['block leading-tight sm:inline', 'block leading-tight sm:inline']);
   });
 
   it('toggles one sheet, and shows the player card only for a linked player', () => {
@@ -79,6 +88,7 @@ describe('NowBar', () => {
   it('shows a dot only when live, greys it when stale, and hides without matches', () => {
     const view = show(<NowBar kind="live" matches={[live]} allHref="/matches" staleSince="20s ago" />);
     expect(screen.getByRole('link', { name: 'Reds 1–0 Blues, live, 12′' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'All fixtures' }).querySelector('svg')).toBeTruthy();
     expect(screen.getByTestId('live-dot').className).toContain('bg-fg-secondary');
     view.rerender(<MemoryRouter><NowBar kind="next" matches={[next]} allHref="/matches" /></MemoryRouter>);
     expect(screen.queryByTestId('live-dot')).toBeNull();

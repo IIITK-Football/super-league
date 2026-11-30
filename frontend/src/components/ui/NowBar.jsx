@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
 import { LiveDot } from './LiveDot';
@@ -41,7 +42,9 @@ export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSin
           );
         })}
       </ul>
-      <Link to={allHref} className="display inline-flex min-h-target items-center justify-self-end text-note text-fg-secondary no-underline hover:text-fg">All fixtures</Link>
+      <Link to={allHref} className="display inline-flex min-h-target items-center gap-1 justify-self-end text-note text-fg-secondary no-underline hover:text-fg">
+        All fixtures<ArrowRight aria-hidden="true" className="size-4" />
+      </Link>
       {staleSince && <StaleNote since={staleSince} className="order-4 col-span-full" />}
     </section>
   );

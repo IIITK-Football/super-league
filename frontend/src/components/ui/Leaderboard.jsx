@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { rankLabel } from './rankLabel';
 
@@ -34,7 +34,7 @@ export function LeaderCard({ title, titleAs: Heading = 'h3', more, className, ch
       {children}
       {more && (
         <Link to={more.href} className="mt-2 inline-flex min-h-target items-center gap-1 px-2 text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
-          {more.label || 'Show more'}<ChevronRight aria-hidden="true" className="size-4" />
+          {more.label || 'Show more'}<ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       )}
     </article>

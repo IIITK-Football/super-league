@@ -21,4 +21,4 @@ export { EmptyState, ErrorState, Skeleton, StaleNote } from './states';
 export { dayLabel, matchDays, openingDay, timeLabel } from './matchDays';
 export { minuteLabel } from './matchSummary';
 export { nowMatches } from './nowMatches';
-export { orderDivisions, sectionLinks } from './sectionLinks';
+export { orderDivisions, sectionLinks, twoLines } from './sectionLinks';

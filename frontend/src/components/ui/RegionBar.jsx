@@ -1,11 +1,12 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, User, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import FutCard from '../players/FutCard';
-import { orderDivisions } from './sectionLinks';
+import { orderDivisions, twoLines } from './sectionLinks';
 
-const cell = 'grid h-[52px] w-[52px] shrink-0 place-items-center border-l-2 border-fg-on-chrome bg-surface-chrome text-fg-on-chrome hover:bg-surface-chrome-hover aria-expanded:bg-surface-chrome-hover';
+const cell = 'grid h-[52px] w-[44px] shrink-0 sm:w-[52px] place-items-center border-l-2 border-fg-on-chrome bg-surface-chrome text-fg-on-chrome hover:bg-surface-chrome-hover aria-expanded:bg-surface-chrome-hover';
 
 // The only header: the divisions, then the account and menu cells. `account` is null when signed out, or
 // { player } for a signed-in viewer. `open` is the sheet shown now ('menu', 'account' or null).
@@ -19,10 +20,13 @@ export function RegionBar({ divisions, currentSlug, account, open, onOpen, divis
           return (
             <Link key={division.slug} to={divisionHref(division.slug)} aria-current={on ? 'page' : undefined} aria-label={on ? undefined : division.name}
               style={on && division.primary_color ? { '--color-division': division.primary_color, '--color-on-division': 'var(--color-fg)' } : undefined}
-              className={cn('display flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap border-r-2 border-fg-on-chrome px-3 text-base no-underline',
+              className={cn('display flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap border-r-2 border-fg-on-chrome px-2 text-pill no-underline sm:px-3 sm:text-base',
                 on ? 'bg-division text-on-division' : 'text-fg-on-chrome hover:bg-surface-chrome-hover')}>
               {on && division.logo_url && <img src={division.logo_url} alt="" className="size-[26px] object-contain" />}
-              {on ? division.name : (division.short_name || division.slug)}
+              {/* The selected division shows its full name: on phones over two lines, so the bar needs no scrolling. */}
+              {on ? (
+                <span>{twoLines(division.name).map((line, i) => <Fragment key={line}>{i > 0 && ' '}<span className="block leading-tight sm:inline">{line}</span></Fragment>)}</span>
+              ) : (division.short_name || division.slug)}
             </Link>
           );
         })}
