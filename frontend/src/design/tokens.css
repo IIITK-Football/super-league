@@ -23,9 +23,10 @@
   --color-outline: #2c2c2c;
   --color-rule: #2a2a2a;
   --color-row-line: #2a2a2a;
-  /* A division's own colour (divisions.primary_color) replaces these two on its header tab. */
-  --color-division: var(--color-accent);
-  --color-on-division: var(--color-fg-on-accent);
+  /* The selected division on the light header: the system's red. A division's own colour
+     (divisions.primary_color) replaces these two on its tab. */
+  --color-division: var(--color-live);
+  --color-on-division: var(--color-fg-on-chrome);
   --color-live: #ff4f45;
   --color-danger: #ff4f45;
   --color-card-yellow: #ffd21f;

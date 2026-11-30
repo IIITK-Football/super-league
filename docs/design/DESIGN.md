@@ -23,12 +23,13 @@ Super League's own, not measurements of another organisation's site.
 | White | text and table figures |
 | Warm gold `#f0b94a` (hover `#f6cb75`) | selected tab and division, primary button, key numbers, qualifying line, focus |
 | Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px gold line below; its ground never takes a colour (mint was rejected) |
-| Red `#ff4f45` | live dot, errors, removing |
+| Red `#ff4f45` | the selected division on the header (near-black text), live dot, errors, removing |
 | Card yellow | the yellow card glyph only |
 
 No other colour. **No design colour comes from a crest or a photo:** layout and hierarchy must read with plain
 initials circles, and a leader card looks the same whatever the club. Crests only identify a club. A division's
-`primary_color` still colours its own header tab, as stored.
+`primary_color` still colours its own header tab, as stored. The header follows the mockup closely (owner,
+2026-11-30): a full-width light grey bar, black rules and a solid red selected tab.
 Colour never carries meaning alone: form shows W, D or L (a win is bold), goal difference is signed, live says
 "Live".
 

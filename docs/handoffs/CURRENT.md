@@ -12,7 +12,7 @@ handoff steps.
 
 ## SL-090: where it is
 
-- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`) and one token set (`frontend/src/design/tokens.css`): near-black page, near-black cards, faint grey hover, white, warm gold (`#f0b94a`, approved), red; Archivo. The owner chose this hover treatment from rendered options on 2026-11-30. Existing pages are not restyled.
+- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`) and one token set (`frontend/src/design/tokens.css`): near-black page, near-black cards, faint grey hover, white, warm gold (`#f0b94a`, approved), red; Archivo. The owner chose this hover treatment from rendered options on 2026-11-30, then asked for the header to follow the mockup closely: light grey bar, red selected division. Existing pages are not restyled.
 - The owner rejected generated palette, font and shape variants ("The designs reek of AI"). The direction is the mockup (`~/repos/super-league-mockup-workshop/`): its structure and restraint, black, few colours, own values. A volt green was rejected too; the owner asked for a warm gold chosen with Impeccable, and for no reliance on crests or photos. Do not offer self-invented variants or bold accents.
 - Verified on 2026-11-30: frontend tests (356 passed, 20 local-only skipped), eslint on the changed folders, the site build, the Impeccable detector, and screenshots of the division, parts and scorer pages at 390 and 1440 on local data.
 - Not matched: news images and crests are local seed placeholders (the mockup substitutes footage frames); the season picker hides when a division has one season.

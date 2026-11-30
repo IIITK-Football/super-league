@@ -22,12 +22,12 @@ const contrast = (a, b) => {
 };
 
 describe('the colour set', () => {
-  const COLOURED = ['accent', 'accent-hover', 'live', 'danger', 'card-yellow', 'fg-on-accent'];
+  const COLOURED = ['accent', 'accent-hover', 'live', 'danger', 'card-yellow', 'fg-on-accent', 'division'];
 
   it('has only neutral greys apart from the accent, red and the yellow card', () => {
     const names = Object.keys(vars).map((name) => name.replace('--color-', '')).filter((name) => !COLOURED.includes(name));
     for (const name of names) {
-      const [r, g, b] = channels(resolve(name === 'division' ? 'surface-page' : name === 'on-division' ? 'fg' : name));
+      const [r, g, b] = channels(resolve(name === 'on-division' ? 'fg-on-chrome' : name));
       expect(Math.max(r, g, b) - Math.min(r, g, b), name).toBe(0);
     }
   });
@@ -40,6 +40,11 @@ describe('the colour set', () => {
     }
     expect(resolve('accent')).not.toBe(resolve('card-yellow'));
     expect(resolve('live')).toBe(resolve('danger'));
+  });
+
+  it('marks the selected division in the system red, apart from the gold', () => {
+    expect(resolve('division')).toBe(resolve('live'));
+    expect(resolve('division')).not.toBe(resolve('accent'));
   });
 
   it('hovers with a faint neutral lift and a gold line below', () => {
