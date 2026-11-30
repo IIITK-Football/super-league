@@ -80,7 +80,12 @@ Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote
 ## Motion
 
 One authored moment: the home Showcase. At rest the footage fills the screen; scrolling brings the header down and,
-on phones, turns the footage upright; once docked it stays docked. Elsewhere only hover: a 100ms row tint and a
+on phones, turns the footage upright; once docked it stays docked, with the same elements, so nothing jumps.
+
+The header gets out of the way: after the live bar has scrolled out of view it slides away while scrolling down and
+returns on any upward scroll. It always shows at the top of the page and when it holds keyboard focus. The live bar
+scrolls with the page and is never pinned.
+ Elsewhere only hover: a 100ms row tint and a
 600ms picture zoom. With reduced motion the showcase starts docked and transitions stop.
 
 ## Accessibility

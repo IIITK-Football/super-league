@@ -129,17 +129,15 @@ export function DivisionExample() {
   ];
   const shownTab = tabs.find((t) => t.key === tab && !t.hidden)?.key ?? tabs.find((t) => !t.hidden)?.key;
 
-  const stack = (
-    <>
-      <RegionBar divisions={divisions} currentSlug={division} account={user ? { player: mine } : null} open={sheet} onOpen={setSheet}
-        divisionHref={(slug) => `?${new URLSearchParams({ ...Object.fromEntries(params), division: slug })}`} />
-      {on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`} loading={standings.loading} />}
-    </>
+  const header = (
+    <RegionBar divisions={divisions} currentSlug={division} account={user ? { player: mine } : null} open={sheet} onOpen={setSheet}
+      divisionHref={(slug) => `?${new URLSearchParams({ ...Object.fromEntries(params), division: slug })}`} />
   );
+  const band = on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`} loading={standings.loading} />;
 
   return (
     <div className="bg-surface-page">
-      <Showcase footage={on('video') ? FOOTAGE : null} stack={stack}>
+      <Showcase footage={on('video') ? FOOTAGE : null} header={header} band={band}>
         {on('news') && (
           <Block>
             <SectionHead title={labelOf('news')} action={<Button variant="primary" href={href('news')} arrow>View all news</Button>} />
