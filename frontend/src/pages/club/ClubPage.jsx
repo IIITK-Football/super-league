@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useLeague } from '../../context/LeagueContext';
 import { useApi } from '../../hooks/useApi';
-import { Button, Crest, EmptyState, ErrorState, LeagueTable, PillTabs, ResultCard, SeasonSelect, Skeleton, Spotlight } from '../../components/ui';
+import { Button, Crest, ErrorState, LeagueTable, MatchDays, PillTabs, SeasonSelect, Skeleton, Spotlight } from '../../components/ui';
 import { Squad } from './Squad';
 
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
@@ -13,36 +13,6 @@ export const toResult = (match) => ({
   homeScore: match.home_score ?? 0, awayScore: match.away_score ?? 0,
   home: { name: match.home_team }, away: { name: match.away_team },
 });
-
-// The live or soonest match still to come, and the latest one played. `matches` come newest first.
-export function nextAndLast(matches) {
-  const open = matches.filter((m) => m.status === 'live' || m.status === 'scheduled');
-  return { next: open.find((m) => m.status === 'live') ?? open.at(-1), last: matches.find((m) => m.status === 'completed' || m.status === 'forfeited') };
-}
-
-function Fixture({ label, match, action }) {
-  const side = (name) => (
-    <span className="grid min-w-0 justify-items-center gap-2"><Crest name={name} size={48} /><b className="display line-clamp-2 text-center text-label">{name}</b></span>
-  );
-  const day = new Date(match.date);
-  const played = match.status !== 'scheduled';
-  return (
-    <section aria-label={label} className="grid gap-3 rounded-card bg-surface-card p-4">
-      <h2 className="m-0 border-b border-rule pb-2 text-label font-bold uppercase text-fg-secondary">{label}</h2>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        {side(match.home_team)}
-        <span className="grid justify-items-center">
-          <span className="text-note font-bold uppercase text-fg-secondary">{day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-          <span className={`display-italic text-score ${played ? 'text-accent' : 'text-fg'}`}>
-            {played ? `${match.home_score ?? 0} - ${match.away_score ?? 0}` : day.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
-          </span>
-        </span>
-        {side(match.away_team)}
-      </div>
-      {action}
-    </section>
-  );
-}
 
 const leaderRows = (players, key, club) => [...players].filter((p) => p[key] > 0).sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name)).slice(0, 5)
   .map((p) => ({
@@ -58,7 +28,6 @@ export function ClubPage({ team, players, standings, onBack }) {
   const table = standings ?? [];
   const row = table.find((r) => r.teamId === team.id);
   const list = matches.data?.data ?? [];
-  const { next, last } = nextAndLast(list);
   const [tab, setTab] = useState('squad');
 
   // The club's colour is only an accent: the light on its stages and a short rule under its name.
@@ -91,24 +60,10 @@ export function ClubPage({ team, players, standings, onBack }) {
           </>
         ) : (
           <>
-            <div className="grid items-start gap-4 laptop:grid-cols-2">
-              <div className="grid gap-4">
-                {matches.loading ? <Skeleton shape="card" count={2} label="Loading matches" />
-                  : matches.failure ? <ErrorState thing="the matches" onRetry={matches.refetch} />
-                    : !list.length ? <EmptyState body="No matches found." />
-                      : <>
-                        {next && <Fixture label={next.status === 'live' ? 'Playing now' : 'Next gameday'} match={next} action={<Button variant="primary" href={`/matches/${next.id}`} arrow>Match centre</Button>} />}
-                        {last && <Fixture label="Last game" match={last} action={<Button href={`/matches/${last.id}`} arrow>Match report</Button>} />}
-                      </>}
-              </div>
-              <LeagueTable rows={table} compact mine={team.id} href={(r) => `/teams?division=${seasonScope.division}&team=${r.teamId}`} />
-            </div>
-            {list.map((match) => (
-              <div key={match.id} className="grid gap-1">
-                <span className="text-label font-bold uppercase text-fg-secondary">{new Date(match.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                <ResultCard href={`/matches/${match.id}`} match={toResult(match)} />
-              </div>
-            ))}
+            {matches.loading ? <Skeleton shape="card" label="Loading matches" />
+              : matches.failure ? <ErrorState thing="the matches" onRetry={matches.refetch} />
+                : <MatchDays matches={list.map(toResult)} scope={`${team.id}/${seasonScope.season?.id}`} empty="No matches found." />}
+            <LeagueTable rows={table} compact mine={team.id} href={(r) => `/teams?division=${seasonScope.division}&team=${r.teamId}`} />
           </>
         )}
       </div>

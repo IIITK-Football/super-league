@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useApi } from '../../../hooks/useApi';
 import {
-  DayStepper, LeagueTable, PillTabs, ResultCard, SeasonSelect, SectionHead, EmptyState, matchDays, openingDay,
+  LeagueTable, MatchDays, PillTabs, SeasonSelect, SectionHead,
 } from '../../../components/ui';
 import { PlayerBoards, TeamBoards } from './boards';
 import { Block, Loaded } from './Frame';
@@ -21,9 +21,6 @@ export function StatsCentre({ division, season, seasons, setSeasonSlug, on, labe
   const leaders = useApi('/leaderboard');
 
   const [tab, setTab] = useState('stats');
-  const [day, setDay] = useState({ season: null, at: null });
-  const days = matchDays(matches);
-  const dayAt = day.season === season?.id && day.at !== null ? day.at : openingDay(days);
   const table = standings.data?.data?.standings ?? [];
 
   const tabs = [
@@ -46,11 +43,10 @@ export function StatsCentre({ division, season, seasons, setSeasonSlug, on, labe
           <MoreLink to={href('standings')}>Full table</MoreLink>
         </>}</Loaded>}
         {shownTab === 'fixtures' && (
-          <Loaded request={schedule.failure ? schedule : standings} thing="fixtures" shape="card">{() => (days.length ? <>
-            <DayStepper days={days} value={dayAt} onChange={(at) => setDay({ season: season?.id, at })} />
-            {days[dayAt]?.matches.map((m) => <ResultCard key={m.id} match={m} href={`/matches/${m.id}`} />)}
+          <Loaded request={schedule.failure ? schedule : standings} thing="fixtures" shape="card">{() => <>
+            <MatchDays matches={matches} scope={season?.id} />
             <MoreLink to={href('fixtures')}>All fixtures</MoreLink>
-          </> : <EmptyState body="No fixtures this season." />)}</Loaded>
+          </>}</Loaded>
         )}
         {shownTab === 'stats' && (
           <Loaded request={leaders} thing="the leaderboard" shape="row">{(data) => (

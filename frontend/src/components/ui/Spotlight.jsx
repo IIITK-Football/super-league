@@ -3,35 +3,26 @@ import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { expandInPlace, expandKey } from '../../lib/expandInPlace';
-import FutCard from '../players/FutCard';
+import PlayerStage from '../players/PlayerStage';
 import { LeaderCard } from './Leaderboard';
 import { rankLabel } from './rankLabel';
-import { Skeleton } from './states';
 
-// The open player: their card on the stage, rank, name and a large gold number. It looks the same whatever the club.
+// The open row: the shared player stage with rank, name and the board's number.
 function Stage({ row, rank, player, label, onClose }) {
   return (
-    <div className="stage relative overflow-hidden rounded-card shadow-[inset_0_-1px_var(--color-accent)]">
-      <button type="button" aria-expanded="true" aria-label={label} onClick={onClose}
-        className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 p-3 text-left text-fg">
-        <span aria-hidden="true" className="motion-safe:animate-unfold block transition-[translate,scale] duration-600 ease-out-expo motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.04]">
-          {player ? <FutCard player={player} position={player.position} club={row.club} size={104} />
-            : player === undefined ? <Skeleton shape="fut" delay={0} className="w-[104px] [&>span]:h-[152px] [&>span]:w-[104px]" />
-              : <span className="block w-[104px]">{row.crest}</span>}
-        </span>
-        <span aria-hidden="true" className="min-w-0">
-          <span className="display block text-label text-fg-secondary">{rank}</span>
-          <b className="display block break-words text-xl">{row.title}</b>
-          {row.sub && <span className="block text-label text-fg-muted">{row.sub}</span>}
-        </span>
-        <span aria-hidden="true" className="display-italic text-stat text-accent">{row.stat}</span>
-      </button>
+    <PlayerStage player={player} position={player?.position} club={row.club} label={label} onClose={onClose} fallback={row.crest}>
+      <div aria-hidden="true">
+        <span className="display block text-label text-fg-secondary">{rank}</span>
+        <b className="display block break-words text-xl">{row.title}</b>
+        {row.sub && <span className="block text-label text-fg-muted">{row.sub}</span>}
+        <span className="display-italic block text-stat text-accent">{row.stat}</span>
+      </div>
       {row.link && (
-        <Link to={row.link.href} className="absolute bottom-0 right-3 inline-flex min-h-target items-center gap-1 text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
+        <Link to={row.link.href} className="inline-flex min-h-target items-center gap-1 text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
           {row.link.label}<ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       )}
-    </div>
+    </PlayerStage>
   );
 }
 

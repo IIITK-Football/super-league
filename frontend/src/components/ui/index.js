@@ -7,6 +7,7 @@ export { Footer } from './Footer';
 export { LeaderCard, LeaderRow, Leaderboard } from './Leaderboard';
 export { LeagueTable } from './LeagueTable';
 export { LiveDot } from './LiveDot';
+export { MatchDays } from './MatchDayList';
 export { NewsSlider } from './NewsSlider';
 export { NowBar } from './NowBar';
 export { PillTabs } from './PillTabs';
