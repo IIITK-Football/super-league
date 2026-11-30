@@ -7,7 +7,7 @@ handoff steps.
 ## Status
 
 - 2026-11-30: Claude holds the work, in the main checkout on `develop`.
-- The owner moved the design foundations (SL-090) to phase 5: "Move SL-090 to phase 5", and chose "Use impeccable so we keep own identity, same patterns". SL-090 is in progress. SL-045 is still not to be planned or started until the owner says so; the other Phase 9 items stay where they are.
+- The owner moved the design foundations (SL-090) to phase 5: "Move SL-090 to phase 5", and chose "Use impeccable so we keep own identity, same patterns". SL-090 is done. SL-045 is still not to be planned or started until the owner says so; the other Phase 9 items stay where they are.
 - Phases 0 to 4 are complete.
 
 ## SL-090: where it is
@@ -26,13 +26,12 @@ handoff steps.
 
 ## Exact next step
 
-1. Staging walkthrough passed on 2026-11-30 at `a1d3d88` (`docs/walkthroughs/evidence/SL-090-ui-staging.json`).
-2. The owner reviews `/design` and records C1: `pnpm work attest SL-090 C1 "<note>"`.
-3. Then `pnpm work done SL-090`, fill in the walkthrough, commit, run it again.
+1. SL-090 is done (2026-11-30). Do no more design work on it: the owner closed it.
+2. SL-045 is the only open Phase 5 item. Plan or start it only when the owner says so.
 
 ## Owner actions
 
-- Review `https://develop.super-league.pages.dev/design` (division, parts, scorer) at phone, tablet and desktop, including keyboard focus and reduced motion, and try the video on your iPhone. Then attest C1.
+- Try the home video on your iPhone when convenient; the agent has not verified real Safari.
 - Decide whether to fix the old stylesheet that hides navigation on landscape screens up to 950px wide now (it belongs to the tablet navigation item).
 - Confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
 - Season setup release, still on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards.
@@ -59,6 +58,5 @@ Untracked `.github/agents`, `.github/hooks`, `.github/skills`, `.pnpm-store/` an
 
 ## Remaining order
 
-1. Finish SL-090.
-2. SL-045, only when the owner asks.
-3. SL-050, SL-054; SL-053, SL-108; Phase 8; Phase 9; Phase 10.
+1. SL-045, only when the owner asks.
+2. SL-050, SL-054; SL-053, SL-108; Phase 8; Phase 9; Phase 10.
