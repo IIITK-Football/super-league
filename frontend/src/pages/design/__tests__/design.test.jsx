@@ -71,6 +71,8 @@ describe('review page', () => {
     expect(screen.getByText('No news yet.')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'The table' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Fantasy' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Player stats' })).toBeTruthy();
+    expect(screen.queryByText(/marks the top|Predict every score/)).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Games' }));
     expect(within(screen.getByRole('tabpanel', { name: 'Games' })).getByRole('link', { name: /^Reds v Blues/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));

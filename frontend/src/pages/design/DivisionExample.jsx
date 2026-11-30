@@ -131,7 +131,7 @@ export function DivisionExample() {
   const tabs = [
     { key: 'standings', label: labelOf('standings') ?? 'Table', hidden: !on('standings') },
     { key: 'fixtures', label: labelOf('fixtures') ?? 'Fixtures', hidden: !on('fixtures') },
-    { key: 'stats', label: labelOf('stats') ?? 'Players', hidden: !on('stats') },
+    { key: 'stats', label: 'Player stats', hidden: !on('stats') },
     { key: 'teams', label: 'Team stats', hidden: !on('stats') },
   ];
   const shownTab = tabs.find((t) => t.key === tab && !t.hidden)?.key ?? tabs.find((t) => !t.hidden)?.key;
@@ -159,7 +159,6 @@ export function DivisionExample() {
             <div role="tabpanel" id={`division-panel-${shownTab}`} aria-labelledby={`division-tab-${shownTab}`} className="grid gap-4">
               {shownTab === 'standings' && <Loaded request={standings} thing="the table" shape="table">{() => <>
                 <LeagueTable rows={table} href={() => href('teams')} />
-                {table.length > 4 && <p className="m-0 text-center text-note text-fg-secondary">The gold line marks the top 4.</p>}
                 <MoreLink to={href('standings')}>Full table</MoreLink>
               </>}</Loaded>}
               {shownTab === 'fixtures' && (
@@ -196,7 +195,6 @@ export function DivisionExample() {
         {on('fantasy') && (
           <Block>
             <SectionHead title={labelOf('fantasy')} action={<Button variant="primary" href={href('fantasy')} arrow>Play</Button>} />
-            <div className="grid items-center gap-5 laptop:grid-cols-2 laptop:gap-8">
             <Loaded request={dashboard} thing="the leaderboard" shape="row">{(data) => (
               <Leaderboard title="Top predictors" statLabel="points" empty="No predictions graded yet."
                 rows={(data?.fantasyTop ?? []).map((u) => ({
@@ -204,8 +202,6 @@ export function DivisionExample() {
                   crest: u.flair ? <Crest name={u.flair} logoUrl={clubs.byName.get(u.flair)?.logoUrl} color={clubs.byName.get(u.flair)?.color} size={35} /> : null,
                 }))} />
             )}</Loaded>
-            <p className="m-0 max-w-[40ch] text-lg text-fg-muted">Predict every score, scorer and assist. Pick your club, set your nickname and climb the season&apos;s table.</p>
-            </div>
           </Block>
         )}
         <Footer divisionName={divisionRecord.name} links={links}
@@ -230,7 +226,6 @@ export function DivisionExample() {
           </div>
         ) : (
           <div className="grid justify-items-start gap-4">
-            <p className="m-0 text-fg-muted">Sign in to predict matches and manage your profile.</p>
             <Button variant="primary" href="/login" arrow>Sign in</Button>
           </div>
         )}
