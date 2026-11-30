@@ -12,6 +12,7 @@ import { API_BASE_URL } from '../lib/api';
 export function useApi(endpoint) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const { seasonScope } = useLeague();
   // An endpoint that names its own division (admin tools) is sent as written. Otherwise the request is scoped to
   // the selected division and season, once the division's seasons are known (so it is not sent twice).
@@ -23,6 +24,7 @@ export function useApi(endpoint) {
     
     try {
       setLoading(true);
+      setError(null);
       const { data: { session } } = await supabase.auth.getSession();
       
       const headers = session?.access_token ? { 'Authorization': `Bearer ${session.access_token}` } : {};
@@ -33,8 +35,12 @@ export function useApi(endpoint) {
       const response = await fetch(url, { headers });
       const result = await response.json();
       setData(result);
+      if (!response.ok || result?.success === false) {
+        setError(new Error(result?.message || `API Request Failed: ${response.status}`));
+      }
     } catch (err) {
       console.error("API Error:", err);
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -44,7 +50,7 @@ export function useApi(endpoint) {
     fetchData();
   }, [fetchData]);
 
-  return { data, loading, refetch: fetchData };
+  return { data, error, loading, refetch: fetchData };
 }
 /**
  * A utility function for mutations (POST, PUT, DELETE) to the backend API.
