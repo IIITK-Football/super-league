@@ -6,35 +6,40 @@ handoff steps.
 
 ## Status
 
-- 2026-11-30: Claude holds the work, in the main checkout on `develop`.
-- The owner moved the design foundations (SL-090) to phase 5: "Move SL-090 to phase 5", and chose "Use impeccable so we keep own identity, same patterns". SL-090 is done. SL-045 is still not to be planned or started until the owner says so; the other Phase 9 items stay where they are.
-- Phases 0 to 4 are complete.
-
-## SL-090: where it is
-
-- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`) and one token set (`frontend/src/design/tokens.css`): near-black page, near-black cards, faint grey hover, white, warm gold (`#f0b94a`, approved), red; Archivo. The owner chose this hover treatment from rendered options on 2026-11-30, then asked for the header to follow the mockup closely: light grey bar, red selected division. Existing pages are not restyled.
-- The owner rejected generated palette, font and shape variants ("The designs reek of AI"). The direction is the mockup (`~/repos/super-league-mockup-workshop/`): its structure and restraint, black, few colours, own values. A volt green was rejected too; the owner asked for a warm gold chosen with Impeccable, and for no reliance on crests or photos. Do not offer self-invented variants or bold accents.
-- Verified on 2026-11-30: frontend tests (356 passed, 20 local-only skipped), eslint on the changed folders, the site build, the Impeccable detector, and screenshots of the division, parts and scorer pages at 390 and 1440 on local data.
-- Home video: real HLS (`/api/media/wsl1`, standing in for the stitched file) on every division, opening at rotating start times [0, 2, 4]; playback checked in Chromium, not on Safari or a phone. The file, its times and a current-division setting are not configurable yet (SL-060, D-07).
-- Deferred by the owner: the scorer built to the live match API (SL-050). The unfinished rewrite is in `git stash` ("design: scorer rebuilt to the live match API"). It needs: one-tap goal with scorer and assist added later; own goals recorded on the player's own team and counted for the other; assists only on goals and never the scorer; a player required for cards; minute 0 to 150 and added time 0 to 30; version on corrections and a reason on removal; clock, half time and penalties. The committed example is appearance only and gets own goals and cards wrong.
-- Audit on 2026-11-30 (division, parts, scorer at 390, 768, 1024, 1440): no overflow, no target under 44px, no rendered text under AA contrast, no unnamed control; tab order and focus rings, sheet focus and return, tab arrows and reduced motion pass; colour-vision simulation keeps the meaning (letters, signs and the line).
-- Owner tested Low Power Mode in Safari on 2026-11-30: the video starts only on a tap, not on scroll or hover. That is Safari's rule.
-- R10 walkthrough passed locally on 2026-11-30 at `7d50b20` (`docs/walkthroughs/evidence/SL-090-ui-local.json`); it found and led to fixing two faults on division switching (the opening replayed, and the team boards crashed). The selected division now stacks its name on phones and onward links carry arrows.
-- Home opening, checked in the browser on 2026-11-30: the footage alone at rest, no jump at the lock, the live bar scrolls with the page, the header hides on the way down and returns on the way up. Not yet tried on a physical phone.
-- Not matched: news images and crests are local seed placeholders (the mockup substitutes footage frames); the season picker hides when a division has one season.
-- Not done: the owner's review, R10 walkthrough, keyboard and reduced-motion pass, colour-vision simulation, Impeccable finish review (no subagents).
+- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. No item is in progress.
+- Phases 0 to 4 are complete. In Phase 5, **SL-090 (design foundations) is done**; the owner moved it from Phase 9 on 2026-11-30. **SL-045 is the only open Phase 5 item.**
+- `main` is at `af61b3f` and was not touched. Nothing was done in production.
 
 ## Exact next step
 
-1. SL-090 is done (2026-11-30). Do no more design work on it: the owner closed it.
-2. SL-045 is the only open Phase 5 item. Plan or start it only when the owner says so.
+Wait for the owner. SL-045 is not to be planned or started until the owner says so. SL-090 is closed: "Its all enough we will not waste more time on sl090". Do not reopen design polish unasked.
+
+## What SL-090 left behind
+
+- `frontend/src/design/tokens.css` (the one token set), `frontend/src/components/ui/` (primitives), `/design` (public, unlinked, noindex review page: division page on real data, parts, example scorer). Existing pages are **not** restyled; each adopts the system in its own item.
+- Rules: [`docs/design/DESIGN.md`](../design/DESIGN.md), [`PRODUCT.md`](../design/PRODUCT.md), [`sbb-research.md`](../design/sbb-research.md). Walkthrough: [`docs/walkthroughs/SL-090.md`](../walkthroughs/SL-090.md).
+- Verified: 374 frontend tests (20 local-only skipped, not rerun), the site build, the changed-file mapping against `9fd7a7f`, and Chromium walkthroughs locally (`7d50b20`) and on staging (`a1d3d88`). Later commits change documents and records only.
+
+## Working with the owner on design (read before any visual work)
+
+- The reference is the owner's mockup (`~/repos/super-league-mockup-workshop/`): black, few colours, restraint, the project's own values. Approved: near-black cards, faint grey hover with a 1px gold line, gold `#f0b94a`, light grey header with a red selected division.
+- Rejected: invented palette, font and shape variants ("reek of AI"), a volt green, mint hover, tinted greys, filler explanatory copy, a glass play button, animated-image video placeholders.
+- What worked: rendering a few options onto the real page for the owner to pick, then changing only that.
+- Home video: one stitched HLS file stored sideways, on every division, opening at rotating dictator timestamps; never gated on a section switch. hls.js everywhere it is supported. Safari's own start button is enough in Low Power Mode.
+
+## Carry into later items
+
+- **SL-050 (scorer).** The `/design` scorer is appearance only and gets own goals and cards wrong. An unfinished rewrite built to `POST /admin/matches/live` is in `git stash` on the owner's machine ("design: scorer rebuilt to the live match API", one failing test: the label "Scorer" matches two elements). Rules: one-tap goal with scorer and assist added later; an own goal is recorded on the player's own team and counts for the other; assists only on goals and never the scorer; a card needs a player; minute 0 to 150, added time 0 to 30; the event version on corrections and a reason on removal; clock, half time and penalties.
+- **SL-060 (home video).** The clip (`/api/media/wsl1`) and start times `[0, 2, 4]` are fixed in `pages/design/DivisionExample.jsx`; the stitched file, its times and a current-division setting are not built (D-07).
+- **SL-098 (tablet navigation).** Cause found: `frontend/src/pages/KnockoutBracket.css` hides every `nav` on landscape screens up to 950px wide, including the new division bar.
+- A new type size must also be added to `frontend/src/utils/cn.js`. `useApi` reports `failure`, not `error`.
 
 ## Owner actions
 
-- Try the home video on your iPhone when convenient; the agent has not verified real Safari.
-- Decide whether to fix the old stylesheet that hides navigation on landscape screens up to 950px wide now (it belongs to the tablet navigation item).
+- Try the home video on an iPhone; real Safari was never verified by the agent.
+- Decide whether to fix the navigation stylesheet ahead of SL-098.
 - Confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
-- Season setup release, still on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards.
+- Season setup release, on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards. GitHub reports many dependency alerts on `main`; check them after the release.
 
 ## Held back on purpose
 
@@ -44,17 +49,17 @@ handoff steps.
 
 ## Local toolchain and database
 
-Node 24.15 or later (`.nvmrc`) and pnpm 12. On 2026-11-30 local Supabase (54322), the Worker (8787), Vite (5173) and the mockup (5180) were left running for the owner's review.
+Node 24.15 or later (`.nvmrc`) and pnpm 12; Docker through `colima start`. Local Supabase on 54322 was left running; the Worker, Vite and mockup servers were stopped. To review the app: `bash scripts/local-db.sh start`, `pnpm --dir api dev`, then `pnpm dev:frontend`.
 
 ## In flight
 
-Untracked `.github/agents`, `.github/hooks`, `.github/skills`, `.pnpm-store/` and `supabase/` predate this work and were left alone.
+Untracked `.github/agents`, `.github/hooks`, `.github/skills`, `.pnpm-store/` and `supabase/` predate this work and were left alone. The Codex worktree has not been synced since; start with `git merge --ff-only develop`.
 
 ## Contributor prototypes to read when their item comes up
 
 - #185 → SL-050 phone scorer.
 - #186 → SL-053 lineups.
-- #187 → SL-090 design system.
+- #187 → SL-090 design system (done; reference only).
 
 ## Remaining order
 
