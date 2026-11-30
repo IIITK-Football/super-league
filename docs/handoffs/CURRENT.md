@@ -25,8 +25,8 @@ handoff steps.
 
 ## Exact next step
 
-1. The owner reviews `/design`. Do not push the local commits after `1eb7654` until they approve.
-2. Then the push, the R10 walkthrough, `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
+1. The owner approved pushing on 2026-11-30.
+2. Then the R10 walkthrough, `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
 
 ## Owner actions
 

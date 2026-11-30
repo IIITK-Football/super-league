@@ -4,10 +4,9 @@ The foundations for the frontend redesign. Review them live at `/design` (public
 Product facts: [PRODUCT.md](PRODUCT.md). The values themselves are in `frontend/src/design/tokens.css`; this file
 records the rules.
 
-**Status (2026-11-30):** one look, awaiting the owner's review of the division page. The owner rejected generated
-palette, font and shape variants ("the designs reek of AI") and asked for the mockup's restraint: black
-and few colours. A volt green was rejected; the owner chose a warm gold. Existing pages are unchanged; each adopts the system in its own
-item.
+**Status (2026-11-30):** built and awaiting the owner's sign-off. The owner rejected generated palette, font and shape
+variants ("the designs reek of AI") and a volt green, then settled the colour, header, hover and home opening below.
+Existing pages are unchanged; each adopts the system in its own item.
 
 ## Direction
 
@@ -79,35 +78,41 @@ Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote
 
 ## Motion
 
-One authored moment: the home Showcase, shown on every division. It plays one stitched HLS video stored sideways,
-muted and looping, opening at the next of its configured start times on each visit; it pauses out of view or in a
-hidden tab, shows nothing on top during the opening, and offers pause once docked. With reduced motion or data saver
-it shows the poster and a play button.
-The opening fills the whole screen, including behind the browser's bars and a notch. When the browser refuses to
-autoplay (an iPhone in Low Power Mode), the browser's own small start button is enough (owner, 2026-11-30): no custom
-button and no animated-image stand-in. Playback also starts at the reader's first tap, click or key; Safari accepts
-nothing else, so scrolling and hovering cannot start it. Until the home video item adds the dictator's settings, one
-existing clip and fixed times stand in. At rest the footage fills the screen; scrolling brings the header down and,
-on phones, turns the footage upright; once docked it stays docked, with the same elements, so nothing jumps.
+One authored moment: the home Showcase, shown on every division. Elsewhere only hover: a 100ms row tint and a 600ms
+picture zoom.
 
-The header gets out of the way: after the live bar has scrolled out of view it slides away while scrolling down and
-returns on any upward scroll. It always shows at the top of the page and when it holds keyboard focus. The live bar
-scrolls with the page and is never pinned.
- Elsewhere only hover: a 100ms row tint and a
-600ms picture zoom. With reduced motion the showcase starts docked and transitions stop.
+**The video.** One stitched HLS video stored sideways, muted and looping, opening at the next of its configured start
+times on each visit. It plays through hls.js wherever the browser supports it (current Safari included); only an older
+iPhone plays the HLS itself. It pauses out of view or in a hidden tab. Until the home video item adds the dictator's
+settings, one existing clip and fixed start times stand in.
+
+**The opening.** The footage fills the whole screen, including behind the browser's bars and a notch, with nothing on
+it. Scrolling brings the header down and, on phones, turns the footage upright. Once the scroll rests there it docks,
+one way, using the same elements, so nothing jumps. A corner pause button appears once docked.
+
+**When it cannot autoplay.** Safari in Low Power Mode shows its own small start button, which is enough (owner): no
+custom button and no animated-image stand-in. A tap, click or key press also starts it; scrolling and hovering cannot.
+With reduced motion or data saver the showcase starts docked, shows the poster and waits for the corner play button.
+
+**The header** slides away while scrolling down once the live bar has left the screen, and returns on any upward scroll.
+It always shows at the top of the page and while it holds keyboard focus. The live bar scrolls with the page.
+
+With reduced motion, transitions stop.
 
 ## Accessibility
 
-- Contrast is tested in `design/__tests__/tokens.test.js`: text at 4.5:1, the live dot at 3:1. Colour-vision
-  deficiencies have not been simulated yet.
+- Contrast is tested in `design/__tests__/tokens.test.js`: text at 4.5:1, the live dot at 3:1.
 - Focus is a 2px gold outline (dark on the light header).
 - Tabs: arrows, Home and End. News: left and right arrows. Sheets: focus moves in and stays, Escape closes and
   returns focus. Focusing the hidden showcase header docks it.
+- Colour-vision simulations (deuteranopia, protanopia, tritanopia, achromatopsia) were checked on 2026-11-30: form
+  letters, signed goal difference and the qualifying line keep their meaning.
 
 ## Sources
 
-- Structure and interaction rules (two token tiers, loading delay, focusable disabled controls, one primary
-  action): the SBB Lyne design system.
+- Structure and interaction rules (purpose-named tokens, loading delay, focusable disabled controls, one primary
+  action): the SBB Lyne design system; see [sbb-research.md](sbb-research.md).
+- Design process and checks: the Impeccable skill (colour strategy, craft floor, detector).
 - Layout patterns: the project's mockup workshop. Its colour, type and shape values were copied from another
   organisation's site and are deliberately **not** used.
 - `frontend/public/design-footage.avif` is a frame of the league's own footage, supplied by the owner: the video's
