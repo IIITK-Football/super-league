@@ -53,4 +53,4 @@ export function Sheet({ id, label, open, onClose, children, className }) {
 }
 
 // The large links of the menu and account sheets.
-export const sheetLink = 'display-italic flex min-h-target items-center py-2 text-xl text-fg no-underline hover:text-accent-text aria-[current=page]:text-accent-text';
+export const sheetLink = 'display-italic flex min-h-target items-center py-2 text-xl text-fg no-underline hover:text-accent aria-[current=page]:text-accent';

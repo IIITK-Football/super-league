@@ -1,63 +1,38 @@
-/* Super League design tokens. Components use the aliases below only. Colour (palettes.css, data-palette), type
-   (data-font) and shape (data-shape) are set on <html>; the defaults apply until the owner chooses (/design).
-   Additive: Tailwind's breakpoints and --font-sans are unchanged, so pages that do not use these look the same. */
-@import "./palettes.css";
-
+/* Super League design tokens. Black ground, neutral greys with no tint, white text, one electric green accent. Red means
+   live, an error or removing. Components use these names only. Additive: Tailwind's breakpoints and --font-sans are
+   unchanged, so pages that do not use these look the same. */
 @theme static {
-  /* Aliases: what components use. The palette (palettes.css) decides which ramp does each job. */
-  --color-surface-page: var(--sl-grey-900);
-  --color-surface-sheet: var(--sl-grey-900);
-  --color-surface-section: var(--sl-grey-800);
-  --color-surface-card: var(--sl-grey-800);
-  --color-surface-card-2: var(--sl-grey-700);
-  --color-surface-hover: var(--sl-grey-700);
-  --color-surface-input: var(--sl-grey-700);
-  --color-surface-chrome: var(--sl-grey-100);
-  --color-surface-chrome-hover: var(--sl-grey-200);
-  --color-surface-row-hover: var(--sl-primary-900);
-  --color-fg: var(--sl-white);
-  --color-fg-secondary: var(--sl-grey-400);
-  --color-fg-muted: var(--sl-grey-300);
-  --color-fg-on-chrome: var(--sl-grey-900);
-  --color-fg-on-accent: var(--sl-primary-fg);
-  /* accent fills; accent-text is its pale shade for numbers, rules and focus on dark ground */
-  --color-accent: var(--sl-primary-500);
-  --color-accent-hover: var(--sl-primary-400);
-  --color-accent-text: var(--sl-primary-300);
-  --color-accent-bg: var(--sl-primary-900);
-  --color-accent-fg: var(--sl-primary-100);
-  --color-success: var(--sl-success-300);
-  --color-success-bg: var(--sl-success-900);
-  --color-success-fg: var(--sl-success-100);
-  --color-danger: var(--sl-danger-400);
-  --color-danger-bg: var(--sl-danger-900);
-  --color-danger-fg: var(--sl-danger-100);
-  --color-warning: var(--sl-warning-300);
-  --color-warning-bg: var(--sl-warning-900);
-  --color-warning-fg: var(--sl-warning-100);
-  --color-highlight: var(--sl-highlight-300);
-  --color-highlight-fill: var(--sl-highlight-400);
-  --color-highlight-bg: var(--sl-highlight-900);
-  --color-highlight-fg: var(--sl-highlight-100);
-  --color-live: var(--sl-live-400);
-  --color-live-bg: var(--sl-live-900);
-  --color-live-fg: var(--sl-live-100);
-  --color-card-yellow: var(--ramp-lemon-500);
-  --color-card-red: var(--ramp-red-500);
-  --color-outline: var(--sl-grey-600);
-  --color-rule: var(--sl-grey-600);
-  --color-row-line: var(--sl-grey-700);
-  --color-cut-line: var(--sl-primary-300);
-  --color-division: var(--sl-primary-800);
+  --color-surface-page: #0b0b0b;
+  --color-surface-sheet: #000000;
+  --color-surface-footer: #050505;
+  --color-surface-card: #222222;
+  --color-surface-card-2: #282828;
+  --color-surface-hover: #323232;
+  --color-surface-input: #323232;
+  --color-surface-chrome: #ececec;
+  --color-surface-chrome-hover: #dbdbdb;
+  --color-fg: #ffffff;
+  --color-fg-secondary: #a6a6a6;
+  --color-fg-muted: #cccccc;
+  --color-fg-on-chrome: #0b0b0b;
+  --color-fg-on-accent: #0b0b0b;
+  --color-accent: #a8ff1f;
+  --color-accent-hover: #c0ff5c;
+  --color-outline: #2c2c2c;
+  --color-rule: #3d3d3d;
+  --color-row-line: #141414;
+  /* A division's own colour (divisions.primary_color) replaces these two on its header tab. */
+  --color-division: var(--color-accent);
+  --color-on-division: var(--color-fg-on-accent);
+  --color-live: #ff4f45;
+  --color-danger: #ff4f45;
+  --color-card-yellow: #ffd21f;
 
-  --font-display: "Anek Latin", sans-serif;
-  --font-body: "Anek Latin", system-ui, sans-serif;
-  --display-stretch: 125%;
-  --display-weight: 750;
-  --display-slant: normal;
+  --font-display: "Archivo", sans-serif;
+  --font-body: "Archivo", sans-serif;
 
   --text-h1: 1.75rem;
-  --text-h1-lg: 2.75rem;
+  --text-h1-lg: 2.875rem;
   --text-stat: 3rem;
   --text-score: 1.5rem;
   --text-card-title: 1.15rem;
@@ -67,9 +42,9 @@
   --text-label: 0.8125rem;
   --text-note: 0.75rem;
 
-  --radius-card: 10px;
-  --radius-pill: 8px;
-  --radius-tray: 12px;
+  --radius-card: 6px;
+  --radius-pill: 999px;
+  --radius-tray: 10px;
   --radius-input: 8px;
 
   --spacing-gutter: 16px;
@@ -80,7 +55,7 @@
   --spacing-nowbar: 80px;
 
   --breakpoint-laptop: 60rem;
-  --breakpoint-content: 90rem;
+  --container-content: 75rem;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-hover: 100ms;
@@ -93,35 +68,19 @@
   --z-chrome: 20;
 }
 
-/* Fonts and shapes are chosen independently of colour. */
-:root[data-font="anybody"] {
-  --font-display: "Anybody", sans-serif; --font-body: "Hanken Grotesk", system-ui, sans-serif;
-  --display-stretch: 112%; --display-weight: 800; --display-slant: italic;
-}
-:root[data-font="mona"] {
-  --font-display: "Mona Sans", sans-serif; --font-body: "Mona Sans", system-ui, sans-serif;
-  --display-stretch: 122%; --display-weight: 850; --display-slant: italic;
-}
-:root[data-font="shoulders"] {
-  --font-display: "Big Shoulders", sans-serif; --font-body: "Archivo", system-ui, sans-serif;
-  --display-stretch: 100%; --display-weight: 800; --display-slant: normal;
-}
-:root[data-shape="sharp"] { --radius-card: 2px; --radius-pill: 2px; --radius-tray: 2px; --radius-input: 2px; }
-:root[data-shape="round"] { --radius-card: 18px; --radius-pill: 100px; --radius-tray: 22px; --radius-input: 12px; }
-
 @utility display {
   font-family: var(--font-display);
-  font-stretch: var(--display-stretch);
-  font-weight: var(--display-weight);
+  font-stretch: 108%;
+  font-weight: 780;
   text-transform: uppercase;
   letter-spacing: 0;
 }
 
 @utility display-italic {
   font-family: var(--font-display);
-  font-stretch: var(--display-stretch);
-  font-weight: var(--display-weight);
-  font-style: var(--display-slant);
+  font-stretch: 108%;
+  font-weight: 780;
+  font-style: italic;
   text-transform: uppercase;
   letter-spacing: 0;
 }
@@ -132,10 +91,10 @@
     color-mix(in srgb, var(--club) 80%, #fff) 0%, var(--club) 38%, color-mix(in srgb, var(--club) 42%, #000) 100%);
 }
 
-/* Every row that is a link: the accent tint and a 1px accent rule. */
+/* Every row that is a link: a quiet lift and a 1px accent rule. */
 @utility row-hover {
   transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear;
-  &:is(:hover, .is-hover) { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-cut-line); }
+  &:is(:hover, .is-hover) { background-color: var(--color-surface-hover); box-shadow: inset 0 -1px var(--color-accent); }
 }
 
 /* The root of every design-system surface: face, selection, caret and numerals come from the system. */
@@ -145,5 +104,5 @@
   caret-color: var(--color-accent);
   font-variant-numeric: tabular-nums;
   & ::selection { background: var(--color-accent); color: var(--color-fg-on-accent); }
-  & :focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+  & :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 }

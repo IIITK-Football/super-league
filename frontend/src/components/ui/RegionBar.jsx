@@ -18,9 +18,9 @@ export function RegionBar({ divisions, currentSlug, account, open, onOpen, divis
           const on = division.slug === currentSlug;
           return (
             <Link key={division.slug} to={divisionHref(division.slug)} aria-current={on ? 'page' : undefined} aria-label={on ? undefined : division.name}
-              style={on && division.primary_color ? { '--color-division': division.primary_color } : undefined}
+              style={on && division.primary_color ? { '--color-division': division.primary_color, '--color-on-division': 'var(--color-fg)' } : undefined}
               className={cn('display flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap border-r-2 border-fg-on-chrome px-3 text-base no-underline',
-                on ? 'bg-division text-fg' : 'text-fg-on-chrome hover:bg-surface-chrome-hover')}>
+                on ? 'bg-division text-on-division' : 'text-fg-on-chrome hover:bg-surface-chrome-hover')}>
               {on && division.logo_url && <img src={division.logo_url} alt="" className="size-[26px] object-contain" />}
               {on ? division.name : (division.short_name || division.slug)}
             </Link>

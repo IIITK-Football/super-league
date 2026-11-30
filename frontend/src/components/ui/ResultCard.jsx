@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
-import { LiveBadge } from './LiveBadge';
+import { LiveDot } from './LiveDot';
 import { matchSummary } from './matchSummary';
 
 // match: { status, date, minute, home: { name, shortName, logoUrl }, away, homeScore, awayScore }.
@@ -20,19 +20,19 @@ export function ResultCard({ match, href, onSelect, selected, className }) {
   const body = (
     <>
       <span className={cn('flex items-center justify-center gap-2 text-label font-bold laptop:absolute laptop:left-5 laptop:top-1/2 laptop:-translate-y-1/2', live ? 'text-fg' : 'text-fg-secondary')}>
-        {live ? <LiveBadge>{time}</LiveBadge> : time}
+        {live && <LiveDot />}{time}
       </span>
       <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 laptop:px-24">
         {side(match.home)}
         {scheduled
           ? <span className="display text-label text-fg-secondary">vs</span>
-          : <span className="display-italic text-score text-accent-text">{match.homeScore} - {match.awayScore}</span>}
+          : <span className="display-italic text-score text-accent">{match.homeScore} - {match.awayScore}</span>}
         {side(match.away, true)}
       </span>
     </>
   );
   const classes = cn('font-body row-hover relative grid w-full gap-2 rounded-card bg-surface-card-2 px-4 py-4 text-fg no-underline laptop:min-h-[72px] laptop:content-center',
-    selected && 'bg-surface-row-hover shadow-[inset_0_-2px_var(--color-cut-line)]', className);
+    selected && 'bg-surface-hover shadow-[inset_0_-2px_var(--color-accent)]', className);
   if (onSelect) return <button type="button" className={classes} aria-expanded={Boolean(selected)} aria-label={label} onClick={onSelect}>{body}</button>;
   return <Link to={href || '#'} className={classes} aria-label={label}>{body}</Link>;
 }

@@ -43,27 +43,21 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const open = (query = '') => render(<MemoryRouter initialEntries={[`/design${query}`]}><DesignFoundations /></MemoryRouter>);
 
 describe('review page', () => {
-  it('applies the chosen colour, font and shape to the document, asks not to be indexed, and cleans up', () => {
+  it('opens on the division page, asks not to be indexed, and cleans up', () => {
     const view = open();
-    const chosen = () => ({ ...document.documentElement.dataset });
-    expect(chosen()).toEqual({ palette: 'emerald', font: 'anek', shape: 'soft' });
+    expect(screen.getByRole('tab', { name: 'Division page' }).getAttribute('aria-selected')).toBe('true');
     expect(document.head.querySelector('meta[name="robots"]').getAttribute('content')).toBe('noindex');
-    fireEvent.click(screen.getByRole('radio', { name: 'Plum' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Condensed' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Round' }));
-    expect(chosen()).toEqual({ palette: 'plum', font: 'shoulders', shape: 'round' });
     view.unmount();
-    expect(chosen()).toEqual({});
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
   });
 
-  it('previews a chosen width in a frame of that width, keeping the choices', () => {
-    open('?palette=trophy&shape=sharp&view=scorer');
+  it('previews a chosen width in a frame of that width', () => {
+    open('?view=scorer');
     fireEvent.change(screen.getByLabelText(/Width/), { target: { value: '768' } });
     const frame = screen.getByTitle('Preview at 768 pixels wide');
     expect(frame.style.width).toBe('768px');
     const query = new URL(frame.getAttribute('src'), 'http://x').searchParams;
-    expect(Object.fromEntries(query)).toEqual({ palette: 'trophy', font: 'anek', shape: 'sharp', view: 'scorer', embed: '1' });
+    expect(Object.fromEntries(query)).toEqual({ view: 'scorer', embed: '1' });
   });
 
   it('shows only the sections the season enables, with their configured names', () => {

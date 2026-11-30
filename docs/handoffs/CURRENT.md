@@ -12,21 +12,20 @@ handoff steps.
 
 ## SL-090: where it is
 
-- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`), and `frontend/src/design/` with 8 palettes (fixed OKLCH ramps), 4 fonts and 3 shapes as separate switches. Existing pages are not restyled.
-- The owner rejected the first three looks as two-tone, disliked blue and orange, found green okay, and has **not chosen** anything. The owner asked for the Refactoring UI palette method and Impeccable.
-- Verified on 2026-11-30: frontend tests (747 passed, 20 local-only skipped), eslint on the changed folders, the site build, the Impeccable detector (no findings), the changed-file mapping against `9fd7a7f`, and screenshots of every palette on the local stack at 390px.
-- Not done: R10 walkthrough file (local and staging), keyboard and reduced-motion pass in a real browser, colour-vision simulation, Impeccable finish review (no subagents).
-- The home video opening shows only when the season enables its video section; the local Super League season does not.
+- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`) and one token set (`frontend/src/design/tokens.css`): near-black, neutral greys, electric green, red; Archivo. Existing pages are not restyled.
+- The owner rejected generated palette, font and shape variants ("The designs reek of AI"). The direction is the mockup (`~/repos/super-league-mockup-workshop/`): its structure and restraint, black, few colours, own values. Do not offer more self-invented variants.
+- Verified on 2026-11-30: frontend tests (356 passed, 20 local-only skipped), eslint on the changed folders, the site build, the Impeccable detector, and side-by-side screenshots with the mockup at 390 and 1440 on local data.
+- Not matched: news images and crests are local seed placeholders (the mockup substitutes footage frames); the season picker hides when a division has one season.
+- Not done: the owner's review, scorer and parts pages checked in the new colours, R10 walkthrough, keyboard and reduced-motion pass, colour-vision simulation, Impeccable finish review (no subagents).
 
 ## Exact next step
 
-1. The owner picks a palette, font and shape on `/design` (or asks for changes).
-2. Lock it: remove the other blocks, load the font in `frontend/index.html`, update `DESIGN.md`.
-3. R10 walkthrough locally and on staging; then `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
+1. The owner reviews the division page on `/design`. Do not push this change until they approve it.
+2. Then the scorer and parts pages, the push, the R10 walkthrough, `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
 
 ## Owner actions
 
-- Review `/design` and choose.
+- Review `/design`.
 - Confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
 - Season setup release, still on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards.
 
@@ -38,7 +37,7 @@ handoff steps.
 
 ## Local toolchain and database
 
-Node 24.15 or later (`.nvmrc`) and pnpm 12. On 2026-11-30 local Supabase (54322), the Worker (8787) and Vite (5173) were left running for the owner's review.
+Node 24.15 or later (`.nvmrc`) and pnpm 12. On 2026-11-30 local Supabase (54322), the Worker (8787), Vite (5173) and the mockup (5180) were left running for the owner's review.
 
 ## In flight
 

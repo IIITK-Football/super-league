@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // A representative public division page built only from the design system, on real local or staging data.
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLeague } from '../../context/LeagueContext';
 import { useApi } from '../../hooks/useApi';
@@ -16,7 +16,11 @@ import {
 import { fairPlay, shapeMatches, teamIndex } from './divisionData';
 
 const FOOTAGE = { src: '/design-footage.avif', alt: 'League match footage', sideways: true };
-const Block = ({ children }) => <section className="mx-auto w-full max-w-content px-gutter py-8 sm:px-gutter-md laptop:px-gutter-lg">{children}</section>;
+const Block = ({ children }) => <section className="font-body mx-auto w-full max-w-content px-gutter py-6 sm:px-gutter-md laptop:px-gutter-lg">{children}</section>;
+
+const MoreLink = ({ to, children }) => (
+  <Link to={to} className="inline-flex min-h-target items-center justify-self-center text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">{children}</Link>
+);
 
 // One request's states, inside the frame of what it fills.
 function Loaded({ request, thing, shape, children }) {
@@ -144,11 +148,15 @@ export function DivisionExample() {
         )}
         {shownTab && (
           <Block>
-            <SectionHead title={divisionRecord.name} placement="title-block"
+            <SectionHead title="Stats centre" placement="title-block"
               action={seasons.length > 1 ? <SeasonSelect seasons={seasons} value={season?.slug} onChange={(slug) => setSeasonSlug(slug, division)} /> : null} />
             <PillTabs tabs={tabs} value={shownTab} onChange={setTab} label="Season statistics" idPrefix="division" className="mb-5" />
             <div role="tabpanel" id={`division-panel-${shownTab}`} aria-labelledby={`division-tab-${shownTab}`} className="grid gap-4">
-              {shownTab === 'standings' && <Loaded request={standings} thing="the table" shape="table">{() => <LeagueTable rows={table} href={() => href('teams')} />}</Loaded>}
+              {shownTab === 'standings' && <Loaded request={standings} thing="the table" shape="table">{() => <>
+                <LeagueTable rows={table} href={() => href('teams')} />
+                {table.length > 4 && <p className="m-0 text-center text-note text-fg-secondary">The green line marks the top 4.</p>}
+                <MoreLink to={href('standings')}>Full table</MoreLink>
+              </>}</Loaded>}
               {shownTab === 'fixtures' && (
                 <Loaded request={schedule.failure ? schedule : standings} thing="fixtures" shape="card">{() => (days.length ? <>
                   <DayStepper days={days} value={dayAt} onChange={(at) => setDay({ season: season?.id, at })} />
@@ -182,14 +190,17 @@ export function DivisionExample() {
         )}
         {on('fantasy') && (
           <Block>
-            <SectionHead title={labelOf('fantasy')} action={<Button variant="highlight" href={href('fantasy')} arrow>Play</Button>} />
+            <SectionHead title={labelOf('fantasy')} action={<Button variant="primary" href={href('fantasy')} arrow>Play</Button>} />
+            <div className="grid items-center gap-5 laptop:grid-cols-2 laptop:gap-8">
             <Loaded request={dashboard} thing="the leaderboard" shape="row">{(data) => (
-              <Leaderboard title="Top predictors" statLabel="points" tone="highlight" empty="No predictions graded yet."
+              <Leaderboard title="Top predictors" statLabel="points" empty="No predictions graded yet."
                 rows={(data?.fantasyTop ?? []).map((u) => ({
                   key: u.id, title: u.name, sub: u.flair, stat: u.points,
                   crest: u.flair ? <Crest name={u.flair} logoUrl={clubs.byName.get(u.flair)?.logoUrl} color={clubs.byName.get(u.flair)?.color} size={35} /> : null,
                 }))} />
             )}</Loaded>
+            <p className="m-0 max-w-[40ch] text-lg text-fg-muted">Predict every score, scorer and assist. Pick your club, set your nickname and climb the season&apos;s table.</p>
+            </div>
           </Block>
         )}
         <Footer divisionName={divisionRecord.name} links={links}

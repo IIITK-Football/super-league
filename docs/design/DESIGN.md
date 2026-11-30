@@ -4,69 +4,47 @@ The foundations for the frontend redesign. Review them live at `/design` (public
 Product facts: [PRODUCT.md](PRODUCT.md). The values themselves are in `frontend/src/design/tokens.css`; this file
 records the rules.
 
-**Status (2026-11-30):** built; **nothing is chosen yet**. The owner rejected three two-tone looks (and blue and
-orange) and asked for more options with full palettes. Existing pages are unchanged; each adopts the system in its
-own item. Dark grounds only.
+**Status (2026-11-30):** one look, awaiting the owner's review of the division page. The owner rejected generated
+palette, font and shape variants ("the designs reek of AI") and asked for the mockup's restraint: black, few colours,
+and a green with the energy of the mockup's accent. Existing pages are unchanged; each adopts the system in its own
+item.
 
-## Options on `/design`
+## Direction
 
-Colour, font and shape are chosen separately and held in the address (`?palette=&font=&shape=`). The defaults
-(Emerald, Extra wide, Soft) are only defaults. After the choice, the other blocks are removed and the chosen font
-moves into `frontend/index.html` (today only `/design` loads the fonts).
+The project's mockup is the reference for structure, composition and restraint. The colour values and sizes here are
+Super League's own, not measurements of another organisation's site.
 
-| Palette | Main | Greys | Success | Warning | Highlight |
-| --- | --- | --- | --- | --- | --- |
-| Emerald | emerald | green | emerald | lemon | plum |
-| Pitch | pitch green | neutral | pitch | gold | lemon |
-| Lime | lime | olive | lime | gold | magenta |
-| Plum | plum | purple | emerald | lemon | lime |
-| Magenta | magenta | neutral | emerald | lemon | lime |
-| Crimson | crimson | warm | emerald | lemon | plum (live uses lemon) |
-| Lemon | lemon | neutral | emerald | plum | magenta |
-| Trophy | gold | warm | pitch green | plum | pitch green |
+## Colour
 
-Danger and live are red unless noted.
+| Colour | Use |
+| --- | --- |
+| Near-black `#0b0b0b`, black sheets, darker footer | grounds |
+| Neutral greys with no tint | cards, rules, secondary text, the light header |
+| White | text and table figures |
+| Electric green `#a8ff1f` | selected tab and division, primary button, key numbers, qualifying line, focus |
+| Red `#ff4f45` | live dot, errors, removing |
+| Card yellow | the yellow card glyph only |
 
-- **Fonts:** Extra wide (Anek Latin), Wide italic (Anybody, Hanken Grotesk), Heavy italic (Mona Sans), Condensed
-  (Big Shoulders, Archivo).
-- **Shapes:** Soft (10px cards), Sharp (2px), Round (18px cards, round pills).
-
-## Colour system
-
-Method: [Building your color palette](https://refactoringui.com/previews/building-your-color-palette/) (Refactoring
-UI). `design/palettes.css` holds every ramp as fixed OKLCH values, shades 100 to 900: five greys and nine colours.
-Each was set base first (500), then the edges, then the gaps, with chroma falling towards both ends. No colour is
-generated at runtime; add no shade without a reason recorded here. No blue and no orange.
-
-| Job | Alias | Where |
-| --- | --- | --- |
-| Primary | `accent`, `accent-text` | primary action, selection, division tab, scores, cut line, focus |
-| Success | `success` | wins, positive goal difference, saved |
-| Danger | `danger` | losses, errors, removing |
-| Warning | `warning` | draws, stale data |
-| Highlight | `highlight` | rank 1, fantasy, news categories |
-| Live | `live` | the dot and its badge |
-
-Club colours and logos, and `divisions.primary_color`, are league data and are shown as stored.
+No other colour. A division's `primary_color` and club colours and logos are league data, shown as stored.
+Colour never carries meaning alone: form shows W, D or L (a win is bold), goal difference is signed, live says
+"Live".
 
 ## Rules
 
-- **Aliases only.** Components never use a ramp or a hex value.
-- **Colour never carries meaning alone:** form shows W, D or L; goal difference is signed; live says "Live".
-- Tinted notices use their own `-bg` and `-fg` pair.
-- The live dot never pulses, and turns grey when data is stale.
-- **Display type** (`display`, `display-italic`) is for titles, numbers, tabs and buttons. Text is set in the body
-  face. Numbers are tabular.
-- **One primary action per area.**
-- **Clubs** have a logo and a colour only: `club-backdrop` with a contrast gradient over text. No invented patterns.
-- **Labels, sections and order** come from the season's configuration. Nothing the backend owns is hardcoded.
+- Components use the token names only, never a hex value.
+- Display type (`display`, `display-italic`) is Archivo, wide and heavy: italic for titles and numbers, upright for
+  tabs and buttons. Text is Archivo at normal width. Numbers are tabular.
+- One primary action per area.
+- Clubs have a logo and a colour only: `club-backdrop` with a contrast gradient over text. No invented artwork.
+- Labels, sections and order come from the season's configuration.
+- A new type size must be added to `utils/cn.js` as well, or merging classes drops it.
 - No page gets its own visual language without a reason recorded here.
 
 ## Type, space and shape
 
-Titles 28px (44px from laptop), statistics 48px, scores 24px, card titles 18px, body 16px, table cells 15px,
-labels 13px, notes 12px. Page gutter 16px, 24px from tablet, 40px from laptop. Content is at most 1440px.
-Touch targets are at least 44px. Radii come from the shape.
+Titles 28px (46px from laptop), statistics 48px, scores 24px, card titles 18px, body 16px, table cells 15px,
+labels 13px, notes 12px. Page gutter 16px, 24px from tablet, 40px from laptop. Content is at most 1200px including the gutters.
+Touch targets are at least 44px. Cards 6px, buttons 10px, pills round.
 
 ## Breakpoints
 
@@ -103,9 +81,9 @@ on phones, turns the footage upright; once docked it stays docked. Elsewhere onl
 
 ## Accessibility
 
-- Contrast is tested for every palette in `design/__tests__/tokens.test.js`: text at 4.5:1, the live dot and focus
-  at 3:1. Colour-vision deficiencies have not been simulated yet.
-- Focus is a 2px accent outline (dark on the light header).
+- Contrast is tested in `design/__tests__/tokens.test.js`: text at 4.5:1, the live dot at 3:1. Colour-vision
+  deficiencies have not been simulated yet.
+- Focus is a 2px green outline (dark on the light header).
 - Tabs: arrows, Home and End. News: left and right arrows. Sheets: focus moves in and stays, Escape closes and
   returns focus. Focusing the hidden showcase header docks it.
 

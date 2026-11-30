@@ -17,7 +17,7 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, empty = 'Noth
   return (
     <LeaderCard title={title} titleAs={titleAs} more={more} className={className}>
       <Lead {...(lead.href ? { to: lead.href, 'aria-label': label } : {})} style={{ '--club': lead.color || 'var(--color-surface-input)' }}
-        className="group club-backdrop relative block overflow-hidden rounded-card text-fg no-underline hover:shadow-[inset_0_-2px_var(--color-cut-line)]">
+        className="group club-backdrop relative block overflow-hidden rounded-card text-fg no-underline hover:shadow-[inset_0_-2px_var(--color-accent)]">
         {!lead.href && <span className="sr-only">{label}</span>}
         <span aria-hidden="true" className="grid grid-cols-[auto_1fr_auto] items-center gap-3 bg-gradient-to-r from-black/30 to-black/65 p-3">
           <span className="block transition-transform duration-600 ease-out-expo motion-safe:group-hover:-translate-y-1">
