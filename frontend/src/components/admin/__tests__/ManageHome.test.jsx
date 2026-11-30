@@ -37,6 +37,7 @@ describe('start times', () => {
     expect(parseStarts('0:00, 1:75').error).toContain('"1:75"');
     expect([0, 65, 2.5].map(formatStart)).toEqual(['0:00', '1:05', '0:02.5']);
     expect(encodeCommand('home-v2')).toContain('"home-v2/v%v/index.m3u8"');
+    expect(encodeCommand('home-v2')).toContain(' -an ');
   });
 });
 

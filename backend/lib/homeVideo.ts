@@ -35,6 +35,11 @@ export async function checkVideo(version: number, starts: number[]): Promise<{ d
   const [first] = entries(text);
   if (!text.startsWith('#EXTM3U') || !first) throw invalid(`${folder}/master.m3u8 is not an HLS playlist.`);
 
+  // The home video is silent: an audio track costs data and makes browsers (Safari most) refuse to start it by itself.
+  if (/CODECS="[^"]*(mp4a|ac-3|ec-3|opus)|#EXT-X-MEDIA:[^\n]*TYPE=AUDIO/i.test(text)) {
+    throw invalid(`${folder} has sound. The home video must be silent: encode it with the command shown here, which removes the audio.`);
+  }
+
   const variantUrl = inside(first, `${root}master.m3u8`);
   const variant = await read(key(variantUrl));
   if (!variant?.ok) throw missing(first);

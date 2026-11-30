@@ -15,7 +15,7 @@ export const formatStart = (seconds) => `${Math.floor(seconds / 60)}:${String(Ma
 
 // Three qualities from one sideways source file, laid out as the app expects. Picture comes first (owner, 2026-11-30:
 // the college Wi-Fi is fast): each quality is encoded to a visual target (CRF) with a generous ceiling, scaled sharply
-// and never above the source's own size.
+// and never above the source's own size. There is no sound: `-an` drops the audio, and the upload check refuses it.
 const LADDER = [
   { width: 1440, crf: 16, max: 30 },
   { width: 1080, crf: 18, max: 16 },

@@ -9,6 +9,7 @@ const files: Record<string, string> = {
   '/home-v1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv0/index.m3u8\n',
   '/home-v1/v0/index.m3u8': '#EXTM3U\n#EXTINF:30.0,\nchunk_000.ts\n#EXTINF:20.5,\nchunk_001.ts\n',
   '/home-v1/v0/chunk_000.ts': 'x',
+  '/home-v3/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1.640032,mp4a.40.2"\nv0/index.m3u8\n',
 };
 const realFetch = globalThis.fetch;
 let admin: SupabaseClient;
@@ -96,6 +97,9 @@ describe('home settings', () => {
     const absent = await save('dictator', settings({ video_version: 2 }));
     expect(absent.status).toBe(400);
     expect(absent.message).toContain('home-v2/master.m3u8 was not found');
+    const loud = await save('dictator', settings({ video_version: 3 }));
+    expect(loud.status).toBe(400);
+    expect(loud.message).toContain('home-v3 has sound');
     const late = await save('dictator', settings({ video_version: 1, video_starts: [0, 51] }));
     expect(late).toMatchObject({ status: 400 });
     expect(late.message).toContain('past the end of the video (50s)');

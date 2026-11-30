@@ -140,7 +140,8 @@ one way, using the same elements, so nothing jumps. A corner pause button appear
 custom button and no animated-image stand-in. A tap, click or key press also starts it; scrolling and hovering cannot.
 With reduced motion or data saver the showcase starts docked and waits for the corner play button. There is never a
 poster image (owner, 2026-11-30). Picture quality comes before size: the upload command encodes near-transparent
-qualities up to 1440 wide without upscaling, and the player opens on the sharpest one (campus Wi-Fi is fast).
+qualities up to 1440 wide without upscaling, and the player opens on the sharpest one (campus Wi-Fi is fast). The
+video has no audio track: the command removes it and saving a version with sound is refused.
 
 **The header** slides away while scrolling down once the live bar has left the screen, and returns on any upward scroll.
 It always shows at the top of the page and while it holds keyboard focus. The live bar scrolls with the page.
