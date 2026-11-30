@@ -58,7 +58,7 @@ export default function ScheduleMatches() {
   };
 
   return (
-    <div className="p-6 space-y-8 animate-in fade-in duration-500">
+    <div className=" space-y-8 animate-in fade-in duration-500">
       
       {/* LEAGUE TOGGLE */}
       <div className="flex justify-center mb-8">

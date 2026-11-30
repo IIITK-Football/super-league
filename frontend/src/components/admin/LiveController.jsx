@@ -225,13 +225,15 @@ export default function LiveController() {
   };
 
   return (
-    <div className="p-6 space-y-8">
+    <div className="space-y-4">
       
-      <div className="flex justify-center mb-4">
+      <div className="flex justify-center">
         <DivisionSwitch value={division} onChange={handleDivisionSwitch} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Scoring happens pitch-side on a phone: once a match is open its controls take the screen. */}
+      {selectedMatch && <button type="button" onClick={() => { setSelectedMatch(null); setShowGoalForm(false); }} className={`${secondaryClass} w-full sm:w-auto`}>All matches</button>}
+      <div className={selectedMatch ? 'hidden' : 'grid grid-cols-1 gap-3 md:grid-cols-2'}>
         {matches.length > 0 ? matches.map(m => (
           <button 
             key={m.id}
@@ -254,30 +256,30 @@ export default function LiveController() {
       </div>
 
       {selectedMatch && (
-        <div className="bg-surface-card border border-rule rounded-card p-8 animate-in fade-in slide-in-from-bottom-4">
-          <h3 className="display m-0 text-card-title mb-6">Control Center</h3>
+        <div className="bg-surface-card rounded-card p-3 sm:p-6">
+          <h3 className="sr-only">Control Center</h3>
           
-          <div className="flex justify-center items-center gap-8 mb-10">
+          <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
             <div className="text-center">
-              <div className="text-4xl font-bold" aria-label="Home score">{selectedMatch.home_score}</div>
+              <div className="display-italic text-stat text-accent" aria-label="Home score">{selectedMatch.home_score}</div>
               <div className="text-xs font-bold text-fg-secondary uppercase mt-2">{selectedMatch.home_team_name}</div>
-              <div className="mt-3 flex justify-center gap-2">
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', 1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40">+1 Home</button>
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', -1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40" aria-label="Minus one home">−1</button>
+              <div className="mt-3 grid grid-cols-[2fr_1fr] gap-2">
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', 1)} className="min-h-[52px] rounded-input bg-surface-input px-1 text-base font-bold hover:bg-surface-row-hover disabled:opacity-40">+1 Home</button>
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('home', -1)} className="min-h-[52px] rounded-input bg-surface-input px-1 text-base font-bold hover:bg-surface-row-hover disabled:opacity-40" aria-label="Minus one home">−1</button>
               </div>
             </div>
-            <div className="text-2xl font-bold text-fg-secondary">VS</div>
+            <div className="pt-3 text-base font-bold text-fg-secondary">VS</div>
             <div className="text-center">
-              <div className="text-4xl font-bold" aria-label="Away score">{selectedMatch.away_score}</div>
+              <div className="display-italic text-stat text-accent" aria-label="Away score">{selectedMatch.away_score}</div>
               <div className="text-xs font-bold text-fg-secondary uppercase mt-2">{selectedMatch.away_team_name}</div>
-              <div className="mt-3 flex justify-center gap-2">
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', 1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40">+1 Away</button>
-                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', -1)} className="rounded-input bg-surface-card px-3 py-1 text-xs font-bold hover:bg-surface-row-hover disabled:opacity-40" aria-label="Minus one away">−1</button>
+              <div className="mt-3 grid grid-cols-[2fr_1fr] gap-2">
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', 1)} className="min-h-[52px] rounded-input bg-surface-input px-1 text-base font-bold hover:bg-surface-row-hover disabled:opacity-40">+1 Away</button>
+                <button type="button" disabled={busyId !== ''} onClick={() => scoreStep('away', -1)} className="min-h-[52px] rounded-input bg-surface-input px-1 text-base font-bold hover:bg-surface-row-hover disabled:opacity-40" aria-label="Minus one away">−1</button>
               </div>
             </div>
           </div>
 
-          <div className="bg-surface-card p-6 rounded-card border border-rule mb-8 space-y-4 ">
+          <div className="mb-4 space-y-4 border-y border-rule py-4">
             <div className="flex items-center justify-between border-b border-rule pb-4">
               <h4 className="display tracking-normal text-sm text-fg-secondary">Match Clock</h4>
               <div className="flex items-center gap-3">
@@ -294,7 +296,7 @@ export default function LiveController() {
                   syncTimeToDb(`${calibration}'`, startIso, calibration);
                   // Optimistically update local selectedMatch to prevent jump
                   setSelectedMatch(prev => ({ ...prev, timer_start_time: startIso, timer_calibration: calibration }));
-                }} className="bg-surface-card hover:bg-surface-row-hover text-fg font-bold py-3 rounded-card flex justify-center items-center gap-2 uppercase text-xs tracking-normal transition-colors">
+                }} className="min-h-[52px] bg-surface-input hover:bg-surface-row-hover text-fg font-bold py-3 rounded-card flex justify-center items-center gap-2 uppercase text-xs tracking-normal transition-colors">
                   ▶ Start
                 </button>
               ) : (
@@ -315,7 +317,7 @@ export default function LiveController() {
                   setTimerRunning(false); 
                   syncTimeToDb('HT', null, calibration); 
                   setSelectedMatch(prev => ({ ...prev, timer_start_time: null }));
-              }} className={`font-bold py-3 rounded-card uppercase text-xs tracking-normal transition-colors border ${displayTime === 'HT' ? 'bg-surface-card text-accent border-accent hover:bg-surface-row-hover' : 'bg-surface-card text-fg border-transparent hover:bg-surface-row-hover'}`}>
+              }} className={`min-h-[52px] font-bold py-3 rounded-card uppercase text-xs tracking-normal transition-colors border ${displayTime === 'HT' ? 'bg-surface-card text-accent border-accent hover:bg-surface-row-hover' : 'bg-surface-input text-fg border-transparent hover:bg-surface-row-hover'}`}>
                 Half Time
               </button>
               <div className="flex border border-rule rounded-card overflow-hidden bg-surface-card">

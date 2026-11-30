@@ -115,7 +115,7 @@ export default function ManageNews() {
   };
 
   return (
-    <div className="p-6 space-y-8 animate-in fade-in duration-500">
+    <div className=" space-y-8 animate-in fade-in duration-500">
       
       {/* THE ARTICLE EDITOR */}
       <div className="bg-surface-card border border-rule rounded-card p-6">
@@ -127,7 +127,7 @@ export default function ManageNews() {
           <div className="space-y-4">
             <input type="text" placeholder="Headline / Title" required value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={`${fieldClass} w-full`} />
             <textarea placeholder="Short Summary (Subtitle)" required value={form.summary} onChange={e => setForm({...form, summary: e.target.value})} className={`${fieldClass} w-full h-20 resize-none`} />
-            <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex items-center gap-3">
+            <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex flex-wrap items-center gap-3">
               <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Category</span>
               <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={`${fieldClass} min-w-[220px] flex-1`}>
                 <option value="Official Editorial">Official Editorial</option>

@@ -117,7 +117,7 @@ export default function GradePredictions() {
   );
 
   return (
-    <div className="p-6 space-y-8 animate-in fade-in duration-500 pb-20">
+    <div className=" space-y-8 animate-in fade-in duration-500 pb-20">
       
       <div className="flex justify-center mb-4">
         <DivisionSwitch value={division} onChange={setDivision} />

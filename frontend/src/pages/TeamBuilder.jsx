@@ -8,7 +8,6 @@ import { CARD_STATS, FEET, applyCardDraft, cardDraft } from '../lib/playerCard';
 import { API_BASE_URL } from '../lib/api';
 import { rosterPlayerRpcArgs } from '../lib/rosterPlayerUpdate';
 import './TeamBuilder.css';
-import './TeamBranding.css';
 import { PageSkeleton } from '../components/ui/states';
 
 const API_URL = API_BASE_URL;
@@ -648,7 +647,6 @@ export function TeamBuilder() {
                     <div className="team-builder-card-head"><div><p>{currentPlayer?.fullName}</p><span>{currentPlayer?.jerseyNumber ? `#${currentPlayer.jerseyNumber}` : 'No jersey number yet'}{currentPlayer?.position ? ` · ${currentPlayer.position}` : ''}</span></div></div>
                     <div className="team-builder-form-tabs"><button type="button" onClick={() => setActiveTab('basic')} className={activeTab === 'basic' ? 'is-active' : ''}>Position & Details</button><button type="button" onClick={() => setActiveTab('bio')} className={activeTab === 'bio' ? 'is-active' : ''}>Bio & Playstyle</button><button type="button" onClick={() => setActiveTab('stats')} className={activeTab === 'stats' ? 'is-active' : ''}>Attributes</button></div>
                     {activeTab === 'basic' && <div className="team-builder-grid team-builder-basic">
-                        <label>Player<select value={activePlayer} onChange={(event) => setActivePlayer(Number(event.target.value))}>{players.map((player, index) => <option key={player.id} value={index}>{player.fullName}</option>)}</select></label>
                         <label>Position (Mandatory)<select value={currentPlayer.position} onChange={(event) => updatePlayer('position', event.target.value)}><option value="">Choose position</option>{positions.map((position) => <option key={position}>{position}</option>)}</select></label>
                         <label>Jersey number<input type="number" min="0" max="99" value={currentPlayer.jerseyNumber} onChange={(event) => updatePlayer('jerseyNumber', event.target.value)} /></label>
                         <label>Overall rating<input type="number" min="1" max="99" placeholder="Not set" value={currentPlayer.overallRating} onChange={(event) => updatePlayer('overallRating', event.target.value)} /></label>
@@ -663,7 +661,7 @@ export function TeamBuilder() {
                                 )}
                                 <label className="flex-1 cursor-pointer flex items-center gap-2 px-4 py-3 bg-surface-card border border-[#303536] hover:border-accent rounded-input text-xs font-bold text-fg-muted uppercase tracking-wider transition-colors">
                                     {uploadingImage ? <Loader2 size={16} className="animate-spin text-accent" /> : <ImagePlus size={16} className="text-accent" />}
-                                    <span>{uploadingImage ? 'Uploading to Cloudflare...' : (currentPlayer.imageUrl ? 'Change Image' : 'Upload Image')}</span>
+                                    <span>{uploadingImage ? 'Uploading' : (currentPlayer.imageUrl ? 'Change Image' : 'Upload Image')}</span>
                                     <input type="file" accept="image/png" onChange={handleImageUpload} disabled={uploadingImage} hidden />
                                 </label>
                             </div>

@@ -39,7 +39,7 @@
    same full-height field with its own arrow; the pill pickers that already draw one opt out with `appearance-none`.
    Unlayered so the arrow's space wins over padding utilities. */
 .sl-root select:not(.appearance-none),
-.team-builder select {
+.sl-root .team-builder select {
   appearance: none;
   min-height: 48px;
   padding-right: 40px;
