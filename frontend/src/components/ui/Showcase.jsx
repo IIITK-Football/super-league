@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { flushSync } from 'react-dom';
 import { cn } from '../../utils/cn';
 import { canLock, clamp, coverScale, easeInOut, easeOut, settled, springStep } from './showcaseMotion';
+import { ShowcaseVideo } from './ShowcaseVideo';
 import { useHideOnScroll } from './useHideOnScroll';
 
 const UNDERLAP = 120; // the frame runs this far under the content, so a fast fling never opens a gap
@@ -15,10 +16,10 @@ const panelHeight = (width, screen, stack) => Math.round(width >= WIDE ? Math.mi
 
 // The one way the footage is drawn, moving or docked, so docking cannot change a pixel: centred on the frame (moved
 // by `shift`), turned by `theta`, at the exact cover scale of a width by height box.
-function place(media, width, height, shift, theta) {
-  // Before the picture loads there is no natural size; the box stands in for it.
-  const naturalW = media.naturalWidth || width || 1;
-  const naturalH = media.naturalHeight || height || 1;
+function place(media, width, height, shift, theta, sideways) {
+  // Until the video reports its size, the usual size of footage stored this way stands in for it.
+  const naturalW = media.videoWidth || (sideways ? 720 : 1280);
+  const naturalH = media.videoHeight || (sideways ? 1280 : 720);
   const scale = coverScale(width, height, naturalW, naturalH, theta) * 1.01;
   media.style.width = `${naturalW}px`;
   media.style.height = `${naturalH}px`;
@@ -30,7 +31,7 @@ function place(media, width, height, shift, theta) {
 // that point the band and footage scroll away with the page; the header hides on the way down and returns on the way
 // up. Once the scroll rests there it
 // docks, one way: the same elements change layout and the scroll moves by the removed runway, so nothing moves.
-// Without footage, or with reduced motion, it starts docked. footage: { src, alt, sideways }.
+// Without footage, or with reduced motion, it starts docked. footage: { src (HLS), poster, alt, sideways, timestamps (seconds) }.
 export function Showcase({ footage, header, band, children, className }) {
   const [locked, setLocked] = useState(prefersReducedMotion);
   const [ready, setReady] = useState(false);
@@ -65,7 +66,7 @@ export function Showcase({ footage, header, band, children, className }) {
       const height = panelHeight(width, window.innerHeight, headerBox.current.offsetHeight + bandBox.current.offsetHeight);
       frame.current.style.height = `${height}px`;
       frame.current.style.clipPath = '';
-      place(media.current, width, height, 0, footage.sideways ? -Math.PI / 2 : 0);
+      place(media.current, width, height, 0, footage.sideways ? -Math.PI / 2 : 0, footage.sideways);
     };
     lay();
     window.addEventListener('resize', lay);
@@ -103,7 +104,7 @@ export function Showcase({ footage, header, band, children, className }) {
       const top = stack * q;
       const edge = clamp(screen - y, dockedBottom, screen);
       const bottom = Math.min(screen, edge + UNDERLAP);
-      place(media.current, width, Math.max(1, edge - top), (top + edge) / 2 - screen / 2, (-Math.PI / 2) * turn.x);
+      place(media.current, width, Math.max(1, edge - top), (top + edge) / 2 - screen / 2, (-Math.PI / 2) * turn.x, footage.sideways);
       frame.current.style.clipPath = `inset(${top}px 0 ${screen - bottom}px 0)`;
       // A share of its own height, so it stays fully out of view however tall it becomes.
       chrome.current.style.transform = `translateY(${-100 * (1 - q)}%)`;
@@ -175,8 +176,8 @@ export function Showcase({ footage, header, band, children, className }) {
       {footage && (
         <div ref={section} className={docked ? undefined : 'h-[200svh]'}>
           <div ref={frame} className={cn('overflow-hidden bg-black', docked ? 'relative' : 'sticky top-0 h-svh')}>
-            <img ref={media} src={footage.src} alt={footage.alt || ''} onLoad={() => setReady(true)}
-              className="absolute left-1/2 top-1/2 max-w-none origin-center" />
+            <ShowcaseVideo ref={media} footage={footage} onReady={() => setReady(true)} controls={docked}
+              className="absolute left-1/2 top-1/2 max-w-none origin-center object-cover" />
             {/* The footage fades in by lifting a black cover, never from an invisible image. */}
             <span aria-hidden="true" className={cn('absolute inset-0 bg-black transition-opacity duration-700', ready && 'pointer-events-none opacity-0')} />
           </div>

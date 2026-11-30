@@ -79,7 +79,11 @@ Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote
 
 ## Motion
 
-One authored moment: the home Showcase. At rest the footage fills the screen; scrolling brings the header down and,
+One authored moment: the home Showcase, shown on every division. It plays one stitched HLS video stored sideways,
+muted and looping, opening at the next of its configured start times on each visit; it pauses out of view or in a
+hidden tab, shows nothing on top during the opening, and offers pause once docked. With reduced motion or data saver
+it shows the poster and a play button. Until the home video item adds the dictator's settings, one existing clip and
+fixed times stand in. At rest the footage fills the screen; scrolling brings the header down and,
 on phones, turns the footage upright; once docked it stays docked, with the same elements, so nothing jumps.
 
 The header gets out of the way: after the live bar has scrolled out of view it slides away while scrolling down and
@@ -102,5 +106,5 @@ scrolls with the page and is never pinned.
   action): the SBB Lyne design system.
 - Layout patterns: the project's mockup workshop. Its colour, type and shape values were copied from another
   organisation's site and are deliberately **not** used.
-- `frontend/public/design-footage.avif` is a frame of the league's own footage, supplied by the owner; stored on its
-  side, and shown upright by the Showcase.
+- `frontend/public/design-footage.avif` is a frame of the league's own footage, supplied by the owner: the video's
+  poster.

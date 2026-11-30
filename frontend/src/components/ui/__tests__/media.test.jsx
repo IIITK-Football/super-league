@@ -1,13 +1,34 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewsSlider } from '../NewsSlider';
 import { Showcase } from '../Showcase';
 import { canLock, coverScale, settled, springStep } from '../showcaseMotion';
 import { nextHeader } from '../headerScroll';
+import { nextStart } from '../showcaseStart';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+const player = vi.hoisted(() => ({ loaded: [], configs: [] }));
+vi.mock('hls.js', () => ({
+  default: class {
+    static isSupported = () => true;
+    static Events = { ERROR: 'error' };
+    constructor(config) { player.configs.push(config); }
+    on() {}
+    loadSource(src) { player.loaded.push(src); }
+    attachMedia() {}
+    destroy() {}
+  },
+}));
+
+beforeEach(() => {
+  player.loaded = [];
+  player.configs = [];
+  window.localStorage.clear();
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const stories = [1, 2, 3].map((id) => ({ id, title: `Story ${id}`, category: 'Match', image_url: `/n${id}.png` }));
 
 describe('NewsSlider', () => {
@@ -82,7 +103,7 @@ describe('header on scroll', () => {
 });
 
 describe('Showcase', () => {
-  const footage = { src: '/clip.jpg', alt: 'Kick-off' };
+  const footage = { src: '/clip.m3u8', alt: 'Kick-off', timestamps: [0, 12, 30] };
   const motion = (reduce) => vi.stubGlobal('matchMedia', () => ({ matches: reduce }));
   const docked = () => screen.getByTestId('showcase').dataset.docked;
 
@@ -94,14 +115,14 @@ describe('Showcase', () => {
     motion(false);
     render(<Showcase footage={null} header={<p>bar</p>} />);
     expect(docked()).toBe('true');
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByLabelText('Kick-off')).toBeNull();
   });
 
   it('turns sideways-stored footage upright in the docked panel', () => {
     motion(true);
     render(<Showcase footage={{ ...footage, sideways: true }} />);
     // A quarter turn; the browser rounds the angle it keeps.
-    expect(screen.getByRole('img', { name: 'Kick-off' }).style.transform).toMatch(/rotate\(-1\.5708\d*rad\)/);
+    expect(screen.getByLabelText('Kick-off').style.transform).toMatch(/rotate\(-1\.5708\d*rad\)/);
   });
 
   it('opens on the footage alone, with the header and live bar wholly out of view and no rounding to pixels', () => {
@@ -115,14 +136,52 @@ describe('Showcase', () => {
     window.scrollTo = vi.fn();
     render(<Showcase footage={footage} header={<button type="button">Menu</button>} band={<p>Live now</p>}>content</Showcase>);
     expect(docked()).toBe('false');
-    const image = screen.getByRole('img', { name: 'Kick-off' });
+    const image = screen.getByLabelText('Kick-off');
     const button = screen.getByRole('button', { name: 'Menu' });
     fireEvent.focus(button);
     expect(docked()).toBe('true');
-    expect(screen.getByRole('img', { name: 'Kick-off' })).toBe(image);
+    expect(screen.getByLabelText('Kick-off')).toBe(image);
     expect(screen.getByRole('button', { name: 'Menu' })).toBe(button);
     expect(button.parentElement.className).toContain('sticky');
     expect(screen.getByText('Live now').parentElement.className).not.toContain('sticky');
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+  });
+
+  it('plays the HLS video from this visit\'s start time, with nothing on it during the opening', () => {
+    motion(false);
+    render(<Showcase footage={footage} />);
+    expect(player.loaded).toEqual(['/clip.m3u8']);
+    expect(player.configs[0].startPosition).toBe(0);
+    expect(screen.getByLabelText('Kick-off').muted).toBe(true);
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
+  });
+
+  it('tries again when an early play was interrupted, and gives up only when autoplay is refused', async () => {
+    motion(false);
+    HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('interrupted'), { name: 'AbortError' }));
+    render(<Showcase footage={footage} />);
+    await Promise.resolve();
+    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
+    HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('refused'), { name: 'NotAllowedError' }));
+    fireEvent.canPlay(screen.getByLabelText('Kick-off'));
+    expect(await screen.findByRole('button', { name: 'Play video' })).toBeTruthy();
+  });
+
+  it('waits for the reader with reduced motion', () => {
+    motion(true);
+    render(<Showcase footage={footage} />);
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Play video' }));
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+  });
+});
+
+describe('showcase start times', () => {
+  it('takes the configured times in turn, and starts at the beginning without any', () => {
+    const turns = [1, 2, 3, 4].map(() => nextStart([0, 12, 30]));
+    expect(turns).toEqual([0, 12, 30, 0]);
+    expect(nextStart([])).toBe(0);
+    expect(nextStart([20], { getItem: () => { throw new Error('blocked'); } })).toBe(20);
   });
 });

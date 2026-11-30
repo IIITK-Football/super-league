@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLeague } from '../../context/LeagueContext';
+import { API_BASE_URL } from '../../lib/api';
 import { useApi } from '../../hooks/useApi';
 import { useDivisions } from '../../hooks/useDivisions';
 import { supabase } from '../../lib/supabase';
@@ -15,7 +16,13 @@ import {
 } from '../../components/ui';
 import { fairPlay, shapeMatches, teamIndex } from './divisionData';
 
-const FOOTAGE = { src: '/design-footage.avif', alt: 'League match footage', sideways: true };
+// The home video: one stitched HLS file, stored sideways, played on every division, opened at the next of its start
+// times. One of today's clips stands in until the stitched file exists; the file and its times become dictator
+// settings with the home video item.
+const FOOTAGE = {
+  src: `${API_BASE_URL}/media/wsl1/master.m3u8`, poster: '/design-footage.avif', alt: 'League match footage',
+  sideways: true, timestamps: [0, 2, 4],
+};
 const Block = ({ children }) => <section className="font-body mx-auto w-full max-w-content px-gutter py-6 sm:px-gutter-md laptop:px-gutter-lg">{children}</section>;
 
 const MoreLink = ({ to, children }) => (
@@ -137,7 +144,7 @@ export function DivisionExample() {
 
   return (
     <div className="bg-surface-page">
-      <Showcase footage={on('video') ? FOOTAGE : null} header={header} band={band}>
+      <Showcase footage={FOOTAGE} header={header} band={band}>
         {on('news') && (
           <Block>
             <SectionHead title={labelOf('news')} action={<Button variant="primary" href={href('news')} arrow>View all news</Button>} />

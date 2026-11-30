@@ -25,8 +25,12 @@ vi.mock('../../../lib/supabase', () => {
   return { supabase: { from: () => query, rpc: () => Promise.resolve({ data: null }) } };
 });
 
+vi.mock('hls.js', () => ({ default: class { static isSupported = () => false; } }));
+
 const stats = { matchesPlayed: 1, won: 1, drawn: 0, lost: 0, goalsFor: 2, goalsAgainst: 0, goalDifference: 2, points: 3 };
 beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   api.answers = {
     '/standings': {
       standings: [{ rank: 1, teamId: 'h', teamName: 'Reds', stats }],
@@ -39,7 +43,7 @@ beforeEach(() => {
   };
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const open = (query = '') => render(<MemoryRouter initialEntries={[`/design${query}`]}><DesignFoundations /></MemoryRouter>);
 
 describe('review page', () => {
@@ -62,6 +66,7 @@ describe('review page', () => {
 
   it('shows only the sections the season enables, with their configured names', () => {
     open('?view=division');
+    expect(screen.getByLabelText('League match footage').tagName).toBe('VIDEO'); // on every division, whatever its sections
     expect(screen.getByRole('heading', { name: 'Stories' })).toBeTruthy();
     expect(screen.getByText('No news yet.')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'The table' })).toBeTruthy();
