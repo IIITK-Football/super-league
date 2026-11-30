@@ -33,7 +33,7 @@ export function ScorerExample() {
   const [final, setFinal] = useState(false);
   const conflict = view === 'conflict';
   const offline = view === 'offline';
-  const blocked = offline ? { disabled: true, reason: 'Reconnect to record this.' } : {};
+  const blocked = offline ? { disabled: true, 'aria-describedby': 'scorer-offline' } : {};
 
   const teamName = (side) => (side === 'home' ? match.home_team : match.away_team);
   const squad = (side) => (roster.data?.data ?? []).filter((p) => p.team_id === (side === 'home' ? match.home_team_id : match.away_team_id));
@@ -67,7 +67,7 @@ export function ScorerExample() {
           {['home', 'away'].map((side) => (
             <div key={side} className="grid justify-items-center gap-3 rounded-card bg-surface-card p-3 text-center">
               <Crest name={teamName(side)} size={44} />
-              <p className="display m-0 text-cell">{teamName(side)}</p>
+              <p className="display m-0 grid min-h-[3em] content-center text-cell">{teamName(side)}</p>
               <p aria-live="polite" className="display-italic m-0 text-stat leading-none text-accent">{score[side]}</p>
               <Button variant="primary" className="h-14 w-full" {...blocked} onClick={() => openForm('goal', side)} aria-label={`Goal for ${teamName(side)}`}>Goal</Button>
               <div className="grid w-full grid-cols-3 gap-1">
@@ -95,7 +95,8 @@ export function ScorerExample() {
             </ul>
           )}
         </section>
-        <footer className="sticky bottom-0 grid justify-items-center border-t border-outline bg-surface-page py-3">
+        {/* Apart from the score controls, and never floating over them. */}
+        <footer className="mt-6 grid justify-items-center border-t border-outline pt-6">
           <Button variant="danger" {...blocked} onClick={() => setFinal(true)}>Final whistle</Button>
         </footer>
       </>
@@ -113,6 +114,7 @@ export function ScorerExample() {
           <h2 className="display m-0 text-base">{match && view !== 'none' ? `${match.home_team} v ${match.away_team}` : 'Scoring'}</h2>
           <p className="m-0 text-label text-fg-secondary">{[seasonScope.divisionRecord?.name, seasonScope.season?.name].filter(Boolean).join(' · ')}</p>
           {offline && <StaleNote since="40s ago" />}
+          {offline && <p id="scorer-offline" className="m-0 text-cell text-fg">Reconnect to record events.</p>}
           {view === 'success' && <p role="status" className="m-0 text-cell text-accent">Goal saved.</p>}
         </header>
         <div className="grid gap-3 px-3">{body}</div>

@@ -128,7 +128,7 @@ export function DivisionExample() {
   const stack = (
     <>
       <RegionBar divisions={divisions} currentSlug={division} account={user ? { player: mine } : null} open={sheet} onOpen={setSheet}
-        divisionHref={(slug) => `?${new URLSearchParams({ ...Object.fromEntries(params), division: slug })}`} className="relative" />
+        divisionHref={(slug) => `?${new URLSearchParams({ ...Object.fromEntries(params), division: slug })}`} />
       {on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`} loading={standings.loading} />}
     </>
   );
@@ -144,7 +144,7 @@ export function DivisionExample() {
         )}
         {shownTab && (
           <Block>
-            <SectionHead title={season?.name ?? divisionRecord.name} placement="title-block"
+            <SectionHead title={divisionRecord.name} placement="title-block"
               action={seasons.length > 1 ? <SeasonSelect seasons={seasons} value={season?.slug} onChange={(slug) => setSeasonSlug(slug, division)} /> : null} />
             <PillTabs tabs={tabs} value={shownTab} onChange={setTab} label="Season statistics" idPrefix="division" className="mb-5" />
             <div role="tabpanel" id={`division-panel-${shownTab}`} aria-labelledby={`division-tab-${shownTab}`} className="grid gap-4">

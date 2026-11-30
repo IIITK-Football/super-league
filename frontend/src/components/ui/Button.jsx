@@ -35,10 +35,13 @@ export function Button({ variant = 'secondary', href, onClick, arrow = false, lo
     </>
   );
   const shared = { className: classes, 'aria-disabled': blocked || undefined, 'aria-describedby': disabled && reason ? reasonId : undefined, onClick: handle, ...rest };
+  const control = href ? <Link to={href} {...shared}>{content}</Link> : <button type="button" {...shared}>{content}</button>;
+  // The wrapper depends on `reason` alone, so enabling the control never remounts it (and loses focus).
+  if (!reason) return control;
   return (
     <span className="font-body inline-grid justify-items-start gap-1">
-      {href ? <Link to={href} {...shared}>{content}</Link> : <button type="button" {...shared}>{content}</button>}
-      {disabled && reason && <span id={reasonId} className="text-note text-fg-secondary">{reason}</span>}
+      {control}
+      {disabled && <span id={reasonId} className="text-note text-fg-secondary">{reason}</span>}
     </span>
   );
 }

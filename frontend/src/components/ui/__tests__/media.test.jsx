@@ -66,6 +66,12 @@ describe('Showcase', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
+  it('turns sideways-stored footage upright in the docked panel', () => {
+    motion(true);
+    render(<Showcase footage={{ ...footage, sideways: true }} stack={null} />);
+    expect(screen.getByRole('img', { name: 'Kick-off' }).className).toContain('-rotate-90');
+  });
+
   it('opens at rest and docks when the hidden header takes the focus', () => {
     motion(false);
     render(<Showcase footage={footage} stack={<button type="button">Menu</button>} />);
