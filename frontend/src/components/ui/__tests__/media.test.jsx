@@ -172,13 +172,16 @@ describe('Showcase', () => {
     expect(asked()).toBe(before); // nothing listens until a refusal
     HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('refused'), { name: 'NotAllowedError' }));
     await act(async () => { fireEvent.canPlay(video); });
-    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull(); // the opening stays clear
+    const big = screen.getByRole('button', { name: 'Play video' }); // offered only now that playing was refused
+    expect(big.className).toContain('size-24');
+    expect(big.className).toContain('glass');
     for (const gesture of [() => fireEvent.touchEnd(window), () => fireEvent.click(document.body), () => fireEvent.keyDown(window)]) {
       const count = asked();
       gesture();
       expect(asked()).toBeGreaterThan(count);
     }
     fireEvent.playing(video);
+    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
     const playingAt = asked();
     fireEvent.touchEnd(window);
     expect(asked()).toBe(playingAt);

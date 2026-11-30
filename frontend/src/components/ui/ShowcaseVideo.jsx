@@ -2,7 +2,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { Pause, Play } from 'lucide-react';
-import { cn } from '../../utils/cn';
 import { nextStart } from './showcaseStart';
 
 // What Safari accepts as permission to play: a tap, a click or a key. Scrolling and hovering do not count, and no
@@ -87,16 +86,28 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     return () => { for (const type of GESTURES) window.removeEventListener(type, retry, { capture: true }); };
   }, [refused, wanted]);
 
+  // Started from the reader's own tap, which is what a refusing browser asks for.
+  const play = () => {
+    setWanted(true);
+    video.current?.play()?.catch(() => {});
+  };
+
   return (
     <>
       <video ref={video} className={className} aria-label={footage.alt} poster={footage.poster} autoPlay={wanted} muted playsInline loop preload="auto"
         onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setRefused(false); }} onPause={() => setPlaying(false)} />
-      {/* Nothing sits on the footage during the opening; the control appears once it has docked, or when it is the
-          only way to play. */}
-      {(controls || !wanted) && (
-        <button type="button" onClick={() => setWanted(!playing)} aria-label={playing ? 'Pause video' : 'Play video'}
-          className={cn('absolute bottom-3 right-3 z-(--z-content) grid size-target place-items-center rounded-pill bg-surface-sheet/70 text-fg hover:bg-surface-sheet')}>
-          {playing ? <Pause aria-hidden="true" className="size-5" /> : <Play aria-hidden="true" className="size-5" />}
+      {/* The footage stays clear while it plays. When it cannot start by itself (Safari in Low Power Mode, reduced
+          motion, data saver) or the reader paused it, a large glass button sits in the middle. */}
+      {!playing && (refused || !wanted) && (
+        <button type="button" onClick={play} aria-label="Play video"
+          className="glass absolute left-1/2 top-1/2 z-(--z-content) grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition-transform duration-100 hover:scale-105 active:scale-95">
+          <Play aria-hidden="true" className="ml-1.5 size-11 fill-current" strokeWidth={1.5} />
+        </button>
+      )}
+      {playing && controls && (
+        <button type="button" onClick={() => setWanted(false)} aria-label="Pause video"
+          className="glass absolute bottom-3 right-3 z-(--z-content) grid size-14 place-items-center rounded-full">
+          <Pause aria-hidden="true" className="size-6 fill-current" strokeWidth={1.5} />
         </button>
       )}
     </>
