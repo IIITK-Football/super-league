@@ -182,6 +182,8 @@ describe('Showcase', () => {
     }
     fireEvent.playing(video);
     expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pause video' })).toBeNull(); // the opening stays clear
+    expect(video.className).toContain('showcase-video'); // Safari's own button is hidden by this class
     const playingAt = asked();
     fireEvent.touchEnd(window);
     expect(asked()).toBe(playingAt);
@@ -193,6 +195,24 @@ describe('Showcase', () => {
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Play video' }));
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+  });
+});
+
+describe('video control after it has started', () => {
+  it('is the small corner button, once docked, for pausing and playing again', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    window.scrollTo = vi.fn();
+    render(<Showcase footage={{ src: '/clip.m3u8', alt: 'Kick-off' }} header={<button type="button">Menu</button>} />);
+    const video = screen.getByLabelText('Kick-off');
+    fireEvent.playing(video);
+    fireEvent.focus(screen.getByRole('button', { name: 'Menu' })); // docks
+    const pause = screen.getByRole('button', { name: 'Pause video' });
+    expect(pause.className).toContain('size-target');
+    fireEvent.click(pause);
+    fireEvent.pause(video);
+    const play = screen.getByRole('button', { name: 'Play video' });
+    expect(play.className).toContain('size-target');
+    expect(play.className).not.toContain('glass');
   });
 });
 

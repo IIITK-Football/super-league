@@ -85,8 +85,9 @@ hidden tab, shows nothing on top during the opening, and offers pause once docke
 it shows the poster and a play button.
 The opening fills the whole screen, including behind the browser's bars and a notch. When the browser refuses to
 autoplay (an iPhone in Low Power Mode), the picture shows and playback starts at the reader's first tap, click or
-key (Safari accepts nothing else: scrolling and hovering cannot start it). A large glass play button then sits in the middle; the same button appears
-for reduced motion, data saver and a paused video. Glass is used for the video controls only; no animated-image stand-in is used (owner, 2026-11-30). Until the home video item adds the dictator's settings, one existing clip and
+key (Safari accepts nothing else: scrolling and hovering cannot start it). Until the video has started, a large glass play button sits
+in the middle (also for reduced motion and data saver), and Safari's own small button is hidden. Once started, the
+control is a small corner button after docking. Glass is used for that large button only; no animated-image stand-in is used (owner, 2026-11-30). Until the home video item adds the dictator's settings, one existing clip and
 fixed times stand in. At rest the footage fills the screen; scrolling brings the header down and,
 on phones, turns the footage upright; once docked it stays docked, with the same elements, so nothing jumps.
 
