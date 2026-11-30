@@ -2,7 +2,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { Pause, Play } from 'lucide-react';
-import { cn } from '../../utils/cn';
 import { nextStart } from './showcaseStart';
 
 // What Safari accepts as permission to play: a tap, a click or a key. Scrolling and hovering do not count, and no
@@ -17,8 +16,8 @@ const quiet = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce
 const WAIT_MS = 1500;
 
 // The showcase footage: an HLS video, muted and looping, started at this visit's timestamp. It pauses while out of
-// view or in a hidden tab. Until it has really played, the video element is invisible (so is anything the browser
-// draws on it, such as Safari's own start button) and the poster shows. `ref` is the box the showcase moves. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
+// view or in a hidden tab. Before it plays, the picture is the video itself, paused on this visit's first frame; the
+// poster is only for a video that cannot load. `ref` is the box the showcase moves. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
 // reader's first tap, click or key. `onReady` fires once there is a picture to show (the first frame, or the poster).
 export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, controls, className }, ref) {
   const video = useRef(null);
@@ -41,8 +40,12 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
   useEffect(() => {
     const el = video.current;
     let hls = null;
-    const begin = () => { if (start && el.currentTime < start) el.currentTime = start; };
-    const fail = () => ready.current?.();
+    // Seeking, even to a hair past zero, makes a paused video paint that frame (Safari otherwise may stay blank).
+    const begin = () => { if (el.currentTime < (start || 0.001)) el.currentTime = start || 0.001; };
+    const fail = () => {
+      if (footage.poster) el.setAttribute('poster', footage.poster);
+      ready.current?.();
+    };
     el.addEventListener('loadedmetadata', begin);
     if (Hls.isSupported()) {
       // Assume a good connection at first (as the current home page does), so the opening is not soft; hls.js adapts.
@@ -61,7 +64,7 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
       el.removeEventListener('error', fail);
       hls?.destroy();
     };
-  }, [footage.src, start]);
+  }, [footage.src, footage.poster, start]);
 
   useEffect(() => {
     const el = video.current;
@@ -108,8 +111,7 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
   return (
     <>
       <div ref={box} data-testid="showcase-footage" className={className}>
-        {footage.poster && !started && <img src={footage.poster} alt="" onLoad={() => ready.current?.()} className="absolute inset-0 size-full object-cover" />}
-        <video ref={video} className={cn('showcase-video absolute inset-0 size-full object-cover', !started && 'opacity-0')}
+        <video ref={video} className="showcase-video absolute inset-0 size-full object-cover"
           aria-label={footage.alt} muted playsInline loop preload="auto"
           onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setStarted(true); setRefused(false); }} onPause={() => setPlaying(false)} />
       </div>

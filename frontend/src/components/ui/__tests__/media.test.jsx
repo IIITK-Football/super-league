@@ -153,9 +153,10 @@ describe('Showcase', () => {
     expect(player.loaded).toEqual(['/clip.m3u8']);
     expect(player.configs[0].startPosition).toBe(0);
     expect(screen.getByLabelText('Kick-off').muted).toBe(true);
-    expect(screen.getByLabelText('Kick-off').className).toContain('opacity-0'); // hidden until it really plays
-    fireEvent.playing(screen.getByLabelText('Kick-off'));
-    expect(screen.getByLabelText('Kick-off').className).not.toContain('opacity-0');
+    const video = screen.getByLabelText('Kick-off');
+    expect(video.autoplay).toBe(false); // no attribute for the browser to hang its own start button on
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBeCloseTo(0.001); // paints the first frame while still paused
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
   });
@@ -191,17 +192,19 @@ describe('Showcase', () => {
     expect(asked()).toBe(playingAt);
   });
 
-  it('shows the poster, and offers the button if the video neither starts nor is refused', () => {
+  it('shows the video itself while paused, and offers the button if it neither starts nor is refused', () => {
     vi.useFakeTimers();
     motion(false);
     const view = render(<Showcase footage={{ ...footage, poster: '/p.avif' }} />);
-    expect(view.container.querySelector('img').getAttribute('src')).toBe('/p.avif');
+    const video = screen.getByLabelText('Kick-off');
+    expect(view.container.querySelector('img')).toBeNull(); // no separate still
+    expect(video.getAttribute('poster')).toBeNull();
+    expect(video.className).not.toContain('opacity-0');
     expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
     act(() => vi.advanceTimersByTime(1500));
     expect(screen.getByRole('button', { name: 'Play video' }).className).toContain('glass');
-    fireEvent.playing(screen.getByLabelText('Kick-off'));
+    fireEvent.playing(video);
     expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
-    expect(view.container.querySelector('img')).toBeNull();
     vi.useRealTimers();
   });
 
