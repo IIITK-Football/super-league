@@ -18,9 +18,8 @@ const panelHeight = (width, screen, stack) => Math.round(width >= WIDE ? Math.mi
 // by `shift`), turned by `theta`, at the exact cover scale of a width by height box.
 function place(media, width, height, shift, theta, sideways) {
   // Until the video reports its size, the usual size of footage stored this way stands in for it.
-  const video = media.querySelector('video');
-  const naturalW = video?.videoWidth || (sideways ? 720 : 1280);
-  const naturalH = video?.videoHeight || (sideways ? 1280 : 720);
+  const naturalW = media.videoWidth || (sideways ? 720 : 1280);
+  const naturalH = media.videoHeight || (sideways ? 1280 : 720);
   const scale = coverScale(width, height, naturalW, naturalH, theta) * 1.01;
   media.style.width = `${naturalW}px`;
   media.style.height = `${naturalH}px`;
@@ -182,7 +181,7 @@ export function Showcase({ footage, header, band, children, className }) {
         <div ref={section} className={docked ? undefined : 'h-[200svh]'}>
           <div ref={frame} className={cn('overflow-hidden bg-black', docked ? 'relative' : 'sticky top-0 h-lvh')}>
             <ShowcaseVideo ref={media} footage={footage} onReady={() => setReady(true)} controls={docked}
-              className="absolute left-1/2 top-1/2 max-w-none origin-center" />
+              className="absolute left-1/2 top-1/2 max-w-none origin-center object-cover" />
             {/* The footage fades in by lifting a black cover, never from an invisible image. */}
             <span aria-hidden="true" className={cn('absolute inset-0 bg-black transition-opacity duration-700', ready && 'pointer-events-none opacity-0')} />
           </div>

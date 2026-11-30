@@ -122,7 +122,7 @@ describe('Showcase', () => {
     motion(true);
     render(<Showcase footage={{ ...footage, sideways: true }} />);
     // A quarter turn; the browser rounds the angle it keeps.
-    expect(screen.getByTestId('showcase-footage').style.transform).toMatch(/rotate\(-1\.5708\d*rad\)/);
+    expect(screen.getByLabelText('Kick-off').style.transform).toMatch(/rotate\(-1\.5708\d*rad\)/);
   });
 
   it('opens on the footage alone, with the header and live bar wholly out of view and no rounding to pixels', () => {
@@ -153,10 +153,7 @@ describe('Showcase', () => {
     expect(player.loaded).toEqual(['/clip.m3u8']);
     expect(player.configs[0].startPosition).toBe(0);
     expect(screen.getByLabelText('Kick-off').muted).toBe(true);
-    const video = screen.getByLabelText('Kick-off');
-    expect(video.autoplay).toBe(false); // no attribute for the browser to hang its own start button on
-    fireEvent.loadedMetadata(video);
-    expect(video.currentTime).toBeCloseTo(0.001); // paints the first frame while still paused
+    expect(screen.getByLabelText('Kick-off').autoplay).toBe(true);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
   });
@@ -175,37 +172,16 @@ describe('Showcase', () => {
     expect(asked()).toBe(before); // nothing listens until a refusal
     HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('refused'), { name: 'NotAllowedError' }));
     await act(async () => { fireEvent.canPlay(video); });
-    const big = screen.getByRole('button', { name: 'Play video' }); // offered only now that playing was refused
-    expect(big.className).toContain('size-24');
-    expect(big.className).toContain('glass');
+    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull(); // the opening stays clear
     for (const gesture of [() => fireEvent.touchEnd(window), () => fireEvent.click(document.body), () => fireEvent.keyDown(window)]) {
       const count = asked();
       gesture();
       expect(asked()).toBeGreaterThan(count);
     }
     fireEvent.playing(video);
-    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Pause video' })).toBeNull(); // the opening stays clear
-    expect(video.className).toContain('showcase-video'); // Safari's own button is hidden by this class
     const playingAt = asked();
     fireEvent.touchEnd(window);
     expect(asked()).toBe(playingAt);
-  });
-
-  it('shows the video itself while paused, and offers the button if it neither starts nor is refused', () => {
-    vi.useFakeTimers();
-    motion(false);
-    const view = render(<Showcase footage={{ ...footage, poster: '/p.avif' }} />);
-    const video = screen.getByLabelText('Kick-off');
-    expect(view.container.querySelector('img')).toBeNull(); // no separate still
-    expect(video.getAttribute('poster')).toBeNull();
-    expect(video.className).not.toContain('opacity-0');
-    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
-    act(() => vi.advanceTimersByTime(1500));
-    expect(screen.getByRole('button', { name: 'Play video' }).className).toContain('glass');
-    fireEvent.playing(video);
-    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
-    vi.useRealTimers();
   });
 
   it('waits for the reader with reduced motion', () => {
@@ -214,24 +190,6 @@ describe('Showcase', () => {
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Play video' }));
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
-  });
-});
-
-describe('video control after it has started', () => {
-  it('is the small corner button, once docked, for pausing and playing again', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    window.scrollTo = vi.fn();
-    render(<Showcase footage={{ src: '/clip.m3u8', alt: 'Kick-off' }} header={<button type="button">Menu</button>} />);
-    const video = screen.getByLabelText('Kick-off');
-    fireEvent.playing(video);
-    fireEvent.focus(screen.getByRole('button', { name: 'Menu' })); // docks
-    const pause = screen.getByRole('button', { name: 'Pause video' });
-    expect(pause.className).toContain('size-target');
-    fireEvent.click(pause);
-    fireEvent.pause(video);
-    const play = screen.getByRole('button', { name: 'Play video' });
-    expect(play.className).toContain('size-target');
-    expect(play.className).not.toContain('glass');
   });
 });
 

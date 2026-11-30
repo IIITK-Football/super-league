@@ -11,27 +11,15 @@ const GESTURES = ['touchend', 'pointerup', 'click', 'keydown'];
 // Data saver and reduced motion: the poster and a play button, never autoplay.
 const quiet = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.navigator.connection?.saveData);
 
-// How long a wanted video may stay still before the play button is offered anyway: some browsers neither start nor
-// refuse.
-const WAIT_MS = 1500;
-
 // The showcase footage: an HLS video, muted and looping, started at this visit's timestamp. It pauses while out of
-// view or in a hidden tab. Before it plays, the picture is the video itself, paused on this visit's first frame; the
-// poster is only for a video that cannot load. `ref` is the box the showcase moves. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
+// view or in a hidden tab. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
 // reader's first tap, click or key. `onReady` fires once there is a picture to show (the first frame, or the poster).
 export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, controls, className }, ref) {
   const video = useRef(null);
-  const box = useRef(null);
-  useImperativeHandle(ref, () => box.current);
-  const [waited, setWaited] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setWaited(true), WAIT_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  useImperativeHandle(ref, () => video.current);
   const [wanted, setWanted] = useState(() => !quiet());
   const [playing, setPlaying] = useState(false);
   const [refused, setRefused] = useState(false);
-  const [started, setStarted] = useState(false);
   const inView = useRef(true);
   const [start] = useState(() => nextStart(footage.timestamps));
   const ready = useRef(onReady);
@@ -40,12 +28,8 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
   useEffect(() => {
     const el = video.current;
     let hls = null;
-    // Seeking, even to a hair past zero, makes a paused video paint that frame (Safari otherwise may stay blank).
-    const begin = () => { if (el.currentTime < (start || 0.001)) el.currentTime = start || 0.001; };
-    const fail = () => {
-      if (footage.poster) el.setAttribute('poster', footage.poster);
-      ready.current?.();
-    };
+    const begin = () => { if (start && el.currentTime < start) el.currentTime = start; };
+    const fail = () => ready.current?.();
     el.addEventListener('loadedmetadata', begin);
     if (Hls.isSupported()) {
       // Assume a good connection at first (as the current home page does), so the opening is not soft; hls.js adapts.
@@ -64,7 +48,7 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
       el.removeEventListener('error', fail);
       hls?.destroy();
     };
-  }, [footage.src, footage.poster, start]);
+  }, [footage.src, start]);
 
   useEffect(() => {
     const el = video.current;
@@ -85,7 +69,7 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     const seen = window.IntersectionObserver
       ? new window.IntersectionObserver(([entry]) => { inView.current = entry.isIntersecting; sync(); })
       : null;
-    seen?.observe(box.current.parentElement);
+    seen?.observe(el.parentElement);
     document.addEventListener('visibilitychange', sync);
     return () => {
       seen?.disconnect();
@@ -102,30 +86,14 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     return () => { for (const type of GESTURES) window.removeEventListener(type, retry, { capture: true }); };
   }, [refused, wanted]);
 
-  // Started from the reader's own tap, which is what a refusing browser asks for.
-  const play = () => {
-    setWanted(true);
-    video.current?.play()?.catch(() => {});
-  };
-
   return (
     <>
-      <div ref={box} data-testid="showcase-footage" className={className}>
-        <video ref={video} className="showcase-video absolute inset-0 size-full object-cover"
-          aria-label={footage.alt} muted playsInline loop preload="auto"
-          onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setStarted(true); setRefused(false); }} onPause={() => setPlaying(false)} />
-      </div>
-      {/* Not started yet, and it will not by itself (Safari in Low Power Mode, reduced motion, data saver) or has not
-          after a moment: one large glass button in the middle. */}
-      {!started && (refused || !wanted || waited) && (
-        <button type="button" onClick={play} aria-label="Play video"
-          className="glass absolute left-1/2 top-1/2 z-(--z-content) grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition-transform duration-100 hover:scale-105 active:scale-95">
-          <Play aria-hidden="true" className="ml-1.5 size-11 fill-current" strokeWidth={1.5} />
-        </button>
-      )}
-      {/* Once it has started, the control appears in the corner after the video docks; nothing sits on the opening. */}
-      {started && controls && (
-        <button type="button" onClick={() => (playing ? setWanted(false) : play())} aria-label={playing ? 'Pause video' : 'Play video'}
+      <video ref={video} className={className} aria-label={footage.alt} poster={footage.poster} autoPlay={wanted} muted playsInline loop preload="auto"
+        onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setRefused(false); }} onPause={() => setPlaying(false)} />
+      {/* Nothing sits on the footage during the opening; the control appears once it has docked, or when it is the
+          only way to play. */}
+      {(controls || !wanted) && (
+        <button type="button" onClick={() => setWanted(!playing)} aria-label={playing ? 'Pause video' : 'Play video'}
           className="absolute bottom-3 right-3 z-(--z-content) grid size-target place-items-center rounded-pill bg-surface-sheet/70 text-fg hover:bg-surface-sheet">
           {playing ? <Pause aria-hidden="true" className="size-5" /> : <Play aria-hidden="true" className="size-5" />}
         </button>
