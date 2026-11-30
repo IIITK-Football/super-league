@@ -3,6 +3,7 @@ import { useApi } from '../../hooks/useApi';
 import { Newspaper, Trash2, Plus, Image as ImageIcon, Type, Quote, UploadCloud } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
+import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
 const API_URL = API_BASE_URL;
 
 
@@ -118,17 +119,17 @@ export default function ManageNews() {
       
       {/* THE ARTICLE EDITOR */}
       <div className="bg-surface-card border border-rule rounded-card p-6">
-        <h3 className="text-sm display tracking-normal text-fg-muted mb-6 flex items-center gap-2">
+        <h3 className="flex items-center gap-2 display m-0 text-card-title mb-6">
           <Newspaper size={16} className="text-accent" /> Write Article
         </h3>
         
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
-            <input type="text" placeholder="Headline / Title" required value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-4 outline-none focus:border-accent text-xl font-bold text-fg" />
-            <textarea placeholder="Short Summary (Subtitle)" required value={form.summary} onChange={e => setForm({...form, summary: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-accent text-sm text-fg-muted h-20 resize-none" />
+            <input type="text" placeholder="Headline / Title" required value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={`${fieldClass} w-full`} />
+            <textarea placeholder="Short Summary (Subtitle)" required value={form.summary} onChange={e => setForm({...form, summary: e.target.value})} className={`${fieldClass} w-full h-20 resize-none`} />
             <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex items-center gap-3">
               <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Category</span>
-              <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className="w-full bg-transparent outline-none text-sm text-fg-muted cursor-pointer [&>option]:bg-surface-card [&>option]:text-fg">
+              <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={`${fieldClass} w-full`}>
                 <option value="Official Editorial">Official Editorial</option>
                 <option value="Match Report">Match Report</option>
                 <option value="Transfer News">Transfer News</option>
@@ -153,13 +154,13 @@ export default function ManageNews() {
                 <button type="button" onClick={() => removeBlock(block.id)} className="absolute -right-2 -top-2 bg-danger text-fg rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={12} /></button>
                 
                 {block.type === 'paragraph' && (
-                  <textarea placeholder="Write a paragraph..." required value={block.value} onChange={e => updateBlock(block.id, 'value', e.target.value)} className="w-full bg-transparent outline-none text-sm text-fg-muted min-h-[100px] resize-none" />
+                  <textarea placeholder="Write a paragraph..." required value={block.value} onChange={e => updateBlock(block.id, 'value', e.target.value)} className={`${fieldClass} w-full resize-none`} />
                 )}
                 
                 {block.type === 'quote' && (
                   <div className="space-y-2 border-l-4 border-accent pl-4">
-                    <textarea placeholder="Enter quote text..." required value={block.value} onChange={e => updateBlock(block.id, 'value', e.target.value)} className="w-full bg-transparent outline-none text-sm italic text-fg min-h-[60px] resize-none" />
-                    <input type="text" placeholder="Author / Speaker" required value={block.author} onChange={e => updateBlock(block.id, 'author', e.target.value)} className="w-full bg-transparent outline-none text-xs text-fg-secondary font-bold" />
+                    <textarea placeholder="Enter quote text..." required value={block.value} onChange={e => updateBlock(block.id, 'value', e.target.value)} className={`${fieldClass} w-full resize-none`} />
+                    <input type="text" placeholder="Author / Speaker" required value={block.author} onChange={e => updateBlock(block.id, 'author', e.target.value)} className={`${fieldClass} w-full`} />
                   </div>
                 )}
                 
@@ -169,21 +170,21 @@ export default function ManageNews() {
                       <ImageIcon size={16} className="text-fg-secondary" />
                       <input type="file" accept="image/*" required onChange={e => updateBlock(block.id, 'file', e.target.files[0])} className="w-full text-sm text-fg-secondary file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-surface-card file:text-fg" />
                     </div>
-                    <input type="text" placeholder="Image Caption / Alt Text" required value={block.alt} onChange={e => updateBlock(block.id, 'alt', e.target.value)} className="w-full bg-surface-card border border-rule rounded-input px-3 py-2 outline-none text-xs text-fg-secondary" />
+                    <input type="text" placeholder="Image Caption / Alt Text" required value={block.alt} onChange={e => updateBlock(block.id, 'alt', e.target.value)} className={`${fieldClass} w-full`} />
                   </div>
                 )}
               </div>
             ))}
 
             {/* BLOCK CONTROLS */}
-            <div className="flex gap-2">
-              <button type="button" onClick={() => addBlock('paragraph')} className="flex items-center gap-2 bg-surface-card border border-rule px-4 py-2 rounded-input text-xs font-bold text-fg-secondary hover:bg-surface-row-hover hover:text-fg transition-colors"><Type size={14} /> Add Paragraph</button>
-              <button type="button" onClick={() => addBlock('quote')} className="flex items-center gap-2 bg-surface-card border border-rule px-4 py-2 rounded-input text-xs font-bold text-fg-secondary hover:bg-surface-row-hover hover:text-fg transition-colors"><Quote size={14} /> Add Quote</button>
-              <button type="button" onClick={() => addBlock('image')} className="flex items-center gap-2 bg-surface-card border border-rule px-4 py-2 rounded-input text-xs font-bold text-fg-secondary hover:bg-surface-row-hover hover:text-fg transition-colors"><ImageIcon size={14} /> Add Image</button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => addBlock('paragraph')} className={secondaryClass}><Type size={14} /> Add Paragraph</button>
+              <button type="button" onClick={() => addBlock('quote')} className={secondaryClass}><Quote size={14} /> Add Quote</button>
+              <button type="button" onClick={() => addBlock('image')} className={secondaryClass}><ImageIcon size={14} /> Add Image</button>
             </div>
           </div>
 
-          <button type="submit" disabled={loading} className="w-full bg-accent text-fg-on-accent display tracking-normal py-4 rounded-card hover:bg-[#F9D992] transition-colors">
+          <button type="submit" disabled={loading} className={`${primaryClass} w-full`}>
             {loading ? "Uploading Article & Images..." : "Publish Article"}
           </button>
         </form>

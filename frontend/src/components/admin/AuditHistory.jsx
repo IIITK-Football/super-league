@@ -123,13 +123,13 @@ export default function AuditHistory() {
   return <div className="space-y-6 p-6">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="flex items-center gap-2 text-xl display tracking-normal"><History size={20} /> Audit history</h2>
+        <h2 className="sr-only"><History size={20} /> Audit history</h2>
         <p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Who changed configuration, roles, captain and scorer assignments, matches and rosters, and when. The history cannot be edited.</p>
       </div>
       <button type="button" onClick={() => load()} disabled={loading} className={ghostButton}><RefreshCw size={13} /> Refresh</button>
     </div>
 
-    <div className="grid gap-3 rounded-card border border-rule bg-white/[.03] p-5 md:grid-cols-2">
+    <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-2">
       <label className={labelClass}>Table
         <select aria-label="Table" value={table} onChange={(e) => setTable(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
           <option value="">All tables</option>

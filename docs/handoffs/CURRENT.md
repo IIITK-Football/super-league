@@ -12,7 +12,9 @@ handoff steps.
 
 ## Exact next step
 
-The owner is reviewing the second redesign pass (2026-11-30): one home, season pickers, the Statistics and Fantasy pages, the club page with cards that expand in place, and the realigned player card. Their rules are in `docs/design/DESIGN.md` under Rules; follow them without being asked. Still to do after review: standings and brackets, match view, news, sign-in and profile, then a real re-layout of the dictator and captain workspaces (plan approved by the owner). Check every change in Safari's engine, frame by frame for motion.
+The owner asked for the whole redesign to be finished without interruption and will review afterwards. All pages are redesigned and pushed: one home, one match list, season pickers on every season page, compact squad with players that open in place, brackets, match view, news, sign-in and profile, and the dictator, captain and editor workspaces in one frame with shared controls. Wait for the owner's fixes. The rules they set are in `docs/design/DESIGN.md` under Rules.
+
+Still open before items can close: R10 walkthroughs per item and the owner's attestations; goal and trophy celebrations (SL-097); admin forms are consistent but their dense layouts were only lightly rearranged; the real home video; the owner's call on the fantasy season picker (against SL-043's current-season rule).
 
 The local database was rebuilt from migrations and seed on 2026-11-30 (backup: `~/sl-local-backups/local-before-home-settings-20261130.dump`).
 

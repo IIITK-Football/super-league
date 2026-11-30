@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Save, Trash2, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
+import { primaryClass } from '../ui/controls';
 
 // Captains. The dictator chooses division -> season -> team (as in Teams & Rosters) and sees only that team entry's
 // captain for that season: labelled by the dictator-only account directory (verified email, name as context; never an
@@ -121,11 +122,11 @@ export default function ManageCaptains() {
   };
 
   return <div className="space-y-6 p-6">
-    <div><h2 className="flex items-center gap-2 text-xl display tracking-normal"><Users size={20} /> Captains</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Choose a division, season and team, then assign, change or revoke its captain</p></div>
+    <div><h2 className="sr-only"><Users size={20} /> Captains</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Choose a division, season and team, then assign, change or revoke its captain</p></div>
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
     {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
-    <div className="grid gap-3 rounded-card border border-rule bg-white/[.03] p-5 md:grid-cols-3">
+    <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-3">
       <label className={labelClass}>Division
         <select aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
           <option value="">{loading.divisions ? 'Loading divisions...' : divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
@@ -146,14 +147,14 @@ export default function ManageCaptains() {
       </label>
     </div>
 
-    {teamId && <section aria-label="Captain" className="space-y-4 rounded-card border border-rule bg-white/[.03] p-5">
+    {teamId && <section aria-label="Captain" className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
       {loading.registration ? <p className="flex items-center gap-2 text-fg-secondary"><Loader2 size={14} className="animate-spin" /> Loading the captain...</p> : <>
         <p className="text-sm text-fg-muted">
           {current ? <>Captain of {team?.name} in this season: <strong className="text-fg">{captainLabel}</strong></> : <>{team?.name} has no captain in this season.</>}
         </p>
         <CaptainField picked={picked} onPick={setPicked} currentCaptainId={current?.user_id} teamName={team?.name} />
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={saveCaptain} disabled={busy !== '' || !picked.id} className="flex items-center gap-2 rounded-input bg-accent px-3 py-2 text-xs display text-fg-on-accent disabled:opacity-40">
+          <button type="button" onClick={saveCaptain} disabled={busy !== '' || !picked.id} className={primaryClass}>
             {busy === 'save' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {current ? 'Change captain' : 'Assign captain'}
           </button>
           {current && <button type="button" onClick={revokeCaptain} disabled={busy !== ''} className="flex items-center gap-1 rounded-input border border-danger px-3 py-2 text-note display tracking-wider text-danger disabled:opacity-40"><Trash2 size={13} /> Revoke captain</button>}

@@ -5,6 +5,7 @@ import { Calendar, Swords } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { WomensBracket, FreshersBracket } from '../../pages/Standings';
 import { DivisionSwitch } from './DivisionSwitch';
+import { fieldClass, primaryClass } from '../ui/controls';
 const API_URL = API_BASE_URL;
 
 export default function ScheduleMatches() {
@@ -65,7 +66,7 @@ export default function ScheduleMatches() {
       </div>
 
       <div className="bg-surface-card border border-rule rounded-card p-8 max-w-2xl mx-auto">
-        <h3 className="text-xl display tracking-normal text-fg mb-6 flex items-center gap-3 justify-center">
+        <h3 className="flex items-center gap-2 display m-0 text-card-title mb-6">
           <Calendar size={24} className="text-fg-secondary" /> Fixture Generator
         </h3>
 
@@ -74,7 +75,7 @@ export default function ScheduleMatches() {
             {/* HOME TEAM SELECT */}
             <div className="flex-1">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Home Team</label>
-              <select required value={form.home_team_id} onChange={e => setForm({...form, home_team_id: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule appearance-none text-fg">
+              <select required value={form.home_team_id} onChange={e => setForm({...form, home_team_id: e.target.value})} className={`${fieldClass} w-full`}>
                 <option value="" disabled className="bg-surface-card text-fg">Select Home Team...</option>
                 {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
               </select>
@@ -87,7 +88,7 @@ export default function ScheduleMatches() {
             {/* AWAY TEAM SELECT */}
             <div className="flex-1">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Away Team</label>
-              <select required value={form.away_team_id} onChange={e => setForm({...form, away_team_id: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule appearance-none text-fg">
+              <select required value={form.away_team_id} onChange={e => setForm({...form, away_team_id: e.target.value})} className={`${fieldClass} w-full`}>
                 <option value="" disabled className="bg-surface-card text-fg">Select Away Team...</option>
                 {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
               </select>
@@ -98,13 +99,13 @@ export default function ScheduleMatches() {
             {/* DATE INPUT (Fixed with color-scheme:dark) */}
             <div>
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Kickoff Date & Time</label>
-              <input type="datetime-local" required value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule text-fg [color-scheme:dark]" />
+              <input type="datetime-local" required value={form.date} onChange={e => setForm({...form, date: e.target.value})} className={`${fieldClass} w-full`} />
             </div>
             
             {/* VENUE INPUT */}
             <div>
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Venue / Pitch</label>
-              <input type="text" placeholder="e.g. Main Turf" required value={form.venue} onChange={e => setForm({...form, venue: e.target.value})} className="w-full bg-surface-input border border-rule rounded-card px-4 py-3 outline-none focus:border-rule text-fg" />
+              <input type="text" placeholder="e.g. Main Turf" required value={form.venue} onChange={e => setForm({...form, venue: e.target.value})} className={`${fieldClass} w-full`} />
             </div>
           </div>
 
@@ -128,7 +129,7 @@ export default function ScheduleMatches() {
                   required={form.is_walkover}
                   value={form.walkover_winner} 
                   onChange={e => setForm({...form, walkover_winner: e.target.value})} 
-                  className="w-full bg-surface-input border border-danger rounded-card px-4 py-3 outline-none focus:border-danger appearance-none text-danger"
+                  className={`${fieldClass} w-full`}
                 >
                   <option value="" disabled>Select the Winner...</option>
                   <option value="home">Home Team (Left)</option>
@@ -138,7 +139,7 @@ export default function ScheduleMatches() {
             )}
           </div>
 
-          <button type="submit" disabled={loading} className="w-full bg-accent text-fg-on-accent display tracking-normal py-4 rounded-card hover:bg-accent-hover transition-colors mt-4">
+          <button type="submit" disabled={loading} className={`${primaryClass} w-full mt-4`}>
             {loading ? (form.is_walkover ? "Registering Walkover..." : "Locking in Fixture...") : (form.is_walkover ? "Register Walkover" : "Schedule Match")}
           </button>
         </form>
@@ -148,7 +149,7 @@ export default function ScheduleMatches() {
       {(division === 'wsl' || division === 'freshers') && (
         <div className="mt-16 pt-8 border-t border-rule">
           <div className="text-center mb-8">
-            <h3 className="text-sm display text-fg-secondary tracking-normal mb-2">Live Preview</h3>
+            <h3 className="display m-0 text-card-title mb-2">Live Preview</h3>
             <p className="text-xs text-fg-secondary">This is how the bracket will look to the public based on the chronologically scheduled dates.</p>
           </div>
           

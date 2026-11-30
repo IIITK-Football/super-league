@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, Search, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
+import { fieldClass } from '../ui/controls';
 
 // Roles are independent grants: no role implies another and a normal user holds none. A captain or scorer grant only
 // acts together with an assignment (a team entry, or a season or match), which the dictator makes under Teams & Rosters
@@ -65,12 +66,12 @@ export default function ManageRoles({ currentUserId }) { // eslint-disable-line 
     : '';
 
   return <div className="space-y-6 p-6">
-    <div><h2 className="flex items-center gap-2 text-xl display tracking-normal"><ShieldCheck size={21} /> Access control</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Find an account by name or college email, then grant or remove roles. Roles are independent; a captain or scorer also needs an assignment.</p></div>
+    <div><h2 className="sr-only"><ShieldCheck size={21} /> Access control</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Find an account by name or college email, then grant or remove roles. Roles are independent; a captain or scorer also needs an assignment.</p></div>
     <label className="block text-note display tracking-normal text-fg-secondary">Search accounts
       <span className="mt-1 flex items-center gap-2 rounded-input border border-rule bg-surface-card px-3 focus-within:border-accent">
         <Search size={14} className="text-fg-secondary" aria-hidden="true" />
         <input type="search" aria-label="Search accounts" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email"
-          className="w-full bg-transparent py-2 text-sm normal-case tracking-normal text-fg outline-none" />
+          className={`${fieldClass} w-full`} />
       </span>
     </label>
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}

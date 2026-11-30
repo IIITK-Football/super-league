@@ -11,6 +11,7 @@ import PlayerAccountLink from './PlayerAccountLink';
 import AccountMatches from './AccountMatches';
 import ManualLink from './ManualLink';
 import AccountPicker from './AccountPicker';
+import { fieldClass } from '../ui/controls';
 
 // Dictator flow for season teams and rosters: division -> season -> team entry, then that team's players.
 // A player is one reusable identity (the FUT card: name, portrait, rating, attributes); a roster place puts the
@@ -442,14 +443,14 @@ export default function ManageRosters() {
 
   return <div className="space-y-6 p-6">
     <div>
-      <h2 className="flex items-center gap-2 text-xl display tracking-normal"><Users size={20} /> Teams &amp; rosters</h2>
+      <h2 className="sr-only"><Users size={20} /> Teams &amp; rosters</h2>
       <p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Choose a division, season and team, then manage that season&apos;s roster. A player keeps one card across seasons.</p>
     </div>
 
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
     {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
-    <div className="grid gap-3 rounded-card border border-rule bg-white/[.03] p-5 md:grid-cols-3">
+    <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-3">
       <label className={labelClass}>Division
         <select aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} disabled={loading.divisions} className={`${inputClass} mt-1 normal-case tracking-normal`}>
           <option value="">{loading.divisions ? 'Loading divisions...' : divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
@@ -470,7 +471,7 @@ export default function ManageRosters() {
       </label>
     </div>
 
-    {seasonId && !loading.entries && <section aria-label="Teams in this season" className="grid gap-3 rounded-card border border-rule bg-white/[.02] p-5 md:grid-cols-2">
+    {seasonId && !loading.entries && <section aria-label="Teams in this season" className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-2">
       <div className="flex items-end gap-2">
         <label className={`${labelClass} flex-1`}>Add an existing team to {season?.name}
           <select aria-label="Existing team" value={teamToAdd} onChange={(e) => setTeamToAdd(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
@@ -488,8 +489,8 @@ export default function ManageRosters() {
       </div>
     </section>}
 
-    {entryId && <section aria-label={`Roster of ${entry?.name}`} className="space-y-4 rounded-card border border-rule bg-white/[.02] p-5">
-      <h3 className="text-sm display tracking-wider text-fg-muted">Roster of {entry?.name} · {season?.name}</h3>
+    {entryId && <section aria-label={`Roster of ${entry?.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
+      <h3 className="display m-0 text-card-title">Roster of {entry?.name} · {season?.name}</h3>
       {loading.roster ? <p className="text-fg-secondary">Loading players...</p> : !roster.length
         ? <p className="text-fg-secondary">No players on this roster yet. Add an existing player or create one below.</p>
         : <label className={labelClass}>Player
@@ -531,7 +532,7 @@ export default function ManageRosters() {
           <span className="mt-1 flex items-center gap-2 rounded-input border border-rule bg-surface-card px-3 focus-within:border-accent">
             <Search size={14} className="text-fg-secondary" aria-hidden="true" />
             <input type="search" aria-label="Search players" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="First and/or last name"
-              className="w-full bg-transparent py-2 text-sm normal-case tracking-normal text-fg outline-none" />
+              className={`${fieldClass} w-full`} />
           </span>
         </label>
         <p aria-live="polite" className="text-xs text-fg-secondary">

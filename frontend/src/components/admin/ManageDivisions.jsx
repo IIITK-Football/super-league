@@ -3,6 +3,7 @@ import { Archive, Check, Layers, Loader2, Plus, RotateCcw, Save, ScrollText, Sta
 import { supabase } from '../../lib/supabase';
 import { fetchApi } from '../../hooks/useApi';
 import ManageRules from './ManageRules';
+import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -49,10 +50,6 @@ export function describeError(error) {
   return error.message || 'Something went wrong. Try again.';
 }
 
-const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-3 py-2 text-sm text-fg outline-none focus:border-accent';
-const labelClass = 'text-note display tracking-normal text-fg-secondary';
-const ghostButton = 'flex items-center gap-1 rounded-input border border-rule px-3 py-2 text-note display tracking-wider text-fg-muted hover:bg-surface-row-hover disabled:opacity-40';
-const primaryButton = 'flex items-center gap-2 rounded-input bg-accent px-3 py-2 text-xs display text-fg-on-accent disabled:opacity-40';
 const badge = (text, tone = 'zinc') => <span className={`rounded-full border px-2 py-0.5 text-note display tracking-normal ${tone === 'lime' ? 'border-accent text-accent' : tone === 'red' ? 'border-danger text-danger' : 'border-rule text-fg-secondary'}`}>{text}</span>;
 
 export default function ManageDivisions() {
@@ -294,14 +291,14 @@ export default function ManageDivisions() {
 
   return <div className="space-y-6 p-6">
     <div>
-      <h2 className="flex items-center gap-2 text-xl display tracking-normal"><Layers size={20} /> Divisions &amp; seasons</h2>
+      <h2 className="sr-only"><Layers size={20} /> Divisions &amp; seasons</h2>
       <p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Create divisions, run their seasons and choose which sections each season shows</p>
     </div>
 
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
     {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
-    <form onSubmit={createDivision} aria-label="New division" className="grid gap-3 rounded-card border border-rule bg-white/[.03] p-5 lg:grid-cols-[1.3fr_1fr_1fr_140px_120px_auto] lg:items-end">
+    <form onSubmit={createDivision} aria-label="New division" className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 lg:grid-cols-[1.3fr_1fr_1fr_140px_120px_auto] lg:items-end">
       <label className={labelClass}>Division name<input value={newDivision.name} onChange={(e) => setNewDivision({ ...newDivision, name: e.target.value })} placeholder="Inter" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
       <label className={labelClass}>Slug<input value={newDivision.slug} onChange={(e) => setNewDivision({ ...newDivision, slug: e.target.value.trim().toLowerCase() })} placeholder="inter" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
       <label className={labelClass}>Short name<input value={newDivision.short_name} onChange={(e) => setNewDivision({ ...newDivision, short_name: e.target.value })} placeholder="Optional" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
@@ -311,7 +308,7 @@ export default function ManageDivisions() {
 
     {loading && !divisions.length ? <p className="text-fg-secondary">Loading divisions...</p> : !divisions.length
       ? <p className="text-fg-secondary">No divisions yet. Add the first one above.</p>
-      : <ul aria-label="Divisions" className="space-y-3">{divisions.map((d, index) => <li key={d.id} className={`grid gap-3 rounded-card border p-4 lg:grid-cols-[1.5fr_140px_auto] lg:items-center ${selectedDivision?.id === d.id ? 'border-accent bg-[#d9ff4a]/[.04]' : 'border-rule bg-white/[.03]'}`}>
+      : <ul aria-label="Divisions" className="space-y-3">{divisions.map((d, index) => <li key={d.id} className={`grid grid-cols-[minmax(0,1fr)] gap-3 rounded-card border p-4 ${selectedDivision?.id === d.id ? 'border-accent bg-surface-card' : 'border-rule bg-surface-card'}`}>
         <div className="space-y-1">
           <input aria-label={`Name of ${d.slug}`} value={d.name} onChange={(e) => changeDivision(d.id, 'name', e.target.value)} className={`${inputClass} font-bold`} />
           <div className="flex flex-wrap items-center gap-2 text-note text-fg-secondary">/{d.slug} {stateBadge(d)}</div>
@@ -325,8 +322,8 @@ export default function ManageDivisions() {
         </div>
       </li>)}</ul>}
 
-    {selectedDivision && <section aria-label={`Seasons of ${selectedDivision.name}`} className="space-y-4 rounded-card border border-rule bg-white/[.02] p-5">
-      <h3 className="text-sm display tracking-wider text-fg-muted">Seasons of {selectedDivision.name}</h3>
+    {selectedDivision && <section aria-label={`Seasons of ${selectedDivision.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
+      <h3 className="display m-0 text-card-title">Seasons of {selectedDivision.name}</h3>
       <form onSubmit={createSeason} aria-label="New season" className="grid gap-3 lg:grid-cols-[1fr_1fr_150px_150px_140px_160px_auto] lg:items-end">
         <label className={labelClass}>Season name<input value={newSeason.name} onChange={(e) => setNewSeason({ ...newSeason, name: e.target.value })} placeholder="2026–27" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
         <label className={labelClass}>Season slug<input value={newSeason.slug} onChange={(e) => setNewSeason({ ...newSeason, slug: e.target.value.trim().toLowerCase() })} placeholder="2026-27" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
@@ -338,7 +335,7 @@ export default function ManageDivisions() {
 
       {seasonsLoading && !seasons.length ? <p className="text-fg-secondary">Loading seasons...</p> : !seasons.length
         ? <p className="text-fg-secondary">No seasons yet. Add the first season of {selectedDivision.name} above.</p>
-        : <ul aria-label="Seasons" className="space-y-2">{seasons.map((s, index) => <li key={s.id} className={`grid gap-2 rounded-card border p-3 lg:grid-cols-[1fr_140px_140px_140px_150px_auto] lg:items-center ${selectedSeason?.id === s.id ? 'border-accent' : 'border-rule bg-surface-card'}`}>
+        : <ul aria-label="Seasons" className="space-y-2">{seasons.map((s, index) => <li key={s.id} className={`grid grid-cols-[minmax(0,1fr)] gap-2 rounded-card border p-3 lg:grid-cols-[1fr_160px_160px_150px_170px] lg:items-center ${selectedSeason?.id === s.id ? 'border-accent' : 'border-rule bg-surface-card'}`}>
           <div className="space-y-1">
             <input aria-label={`Name of season ${s.slug}`} value={s.name} onChange={(e) => changeSeason(s.id, 'name', e.target.value)} className={`${inputClass} font-bold`} />
             <div className="flex flex-wrap gap-2">{s.is_current && badge('Current', 'lime')} {stateBadge(s)}</div>
@@ -347,7 +344,7 @@ export default function ManageDivisions() {
           <input aria-label={`End of season ${s.slug}`} type="date" value={s.ends_on || ''} onChange={(e) => changeSeason(s.id, 'ends_on', e.target.value)} className={inputClass} />
           <select aria-label={`Status of season ${s.slug}`} value={s.status} onChange={(e) => changeSeason(s.id, 'status', e.target.value)} className={inputClass}>{SEASON_STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}</select>
           <select aria-label={`Format of season ${s.slug}`} value={s.format} onChange={(e) => changeSeason(s.id, 'format', e.target.value)} className={inputClass}>{SEASON_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 lg:col-span-full">
             <button type="button" onClick={() => saveSeason(s)} disabled={!!busy} className={ghostButton}><Save size={13} /> Save</button>
             <button type="button" onClick={() => chooseSeason(s)} disabled={!!busy} className={ghostButton}><Layers size={13} /> Sections</button>
             <button type="button" onClick={() => setRulesSeasonId(rulesSeasonId === s.id ? null : s.id)} disabled={!!busy} className={ghostButton}><ScrollText size={13} /> Rules</button>
@@ -358,8 +355,8 @@ export default function ManageDivisions() {
         </li>)}</ul>}
     </section>}
 
-    {selectedSeason && <section aria-label={`Sections of ${selectedSeason.name}`} className="space-y-3 rounded-card border border-rule bg-white/[.02] p-5">
-      <h3 className="text-sm display tracking-wider text-fg-muted">Sections of {selectedDivision?.name} {selectedSeason.name}</h3>
+    {selectedSeason && <section aria-label={`Sections of ${selectedSeason.name}`} className="space-y-3 rounded-card border border-rule bg-surface-card p-5">
+      <h3 className="display m-0 text-card-title">Sections of {selectedDivision?.name} {selectedSeason.name}</h3>
       {sectionsLoading && !sections.length ? <p className="text-fg-secondary">Loading sections...</p> : !sections.length
         ? <p className="text-fg-secondary">No section types are defined.</p>
         : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 lg:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] lg:items-center">

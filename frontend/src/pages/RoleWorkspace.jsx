@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { AdminDashboard } from './AdminDashboard';
 import { TeamBuilder } from './TeamBuilder';
 import ManageNews from '../components/admin/ManageNews';
+import { WorkspaceShell } from '../components/site/WorkspaceShell';
 import { useAuth } from '../context/AuthContext';
 
 // Which grants may open each workspace. Roles are independent and none implies another: a scorer reaches the dashboard
@@ -21,7 +22,7 @@ export function RoleWorkspace({ requiredRole }) {
     if (!roles) return <div className="min-h-screen bg-surface-page" />;
     if (!(OPENS[requiredRole] ?? []).some((r) => roles.includes(r))) return <Navigate to="/" replace />;
 
-    if (requiredRole === 'dictator') return <AdminDashboard />;
-    if (requiredRole === 'editor') return <div className="min-h-screen bg-surface-page pt-20 text-fg"><ManageNews /></div>;
+    if (requiredRole === 'dictator') return <AdminDashboard homeLink />;
+    if (requiredRole === 'editor') return <WorkspaceShell title="Newsroom"><ManageNews /></WorkspaceShell>;
     return <TeamBuilder />;
 }

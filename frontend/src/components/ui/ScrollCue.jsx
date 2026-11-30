@@ -53,7 +53,7 @@ export function ScrollCue({ content, screen, onGo }) {
       className={cn('fixed left-1/2 z-(--z-content) grid min-h-target min-w-target -translate-x-1/2 justify-items-center gap-1 text-fg transition-opacity duration-700 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]',
         shown ? 'opacity-100' : 'pointer-events-none opacity-0')}>
       <span className="display text-label">Scroll</span>
-      <ChevronDown aria-hidden="true" className="size-6 drop-shadow-md motion-safe:animate-bounce" />
+      <ChevronDown aria-hidden="true" className="size-6 drop-shadow-md motion-safe:animate-nudge" />
     </button>
   );
 }

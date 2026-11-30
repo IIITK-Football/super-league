@@ -36,7 +36,7 @@ export default function ManualLink({ onChanged }) {
     </select>
   </label>;
 
-  return <details className="rounded-card border border-rule bg-white/[.02] p-5">
+  return <details className="rounded-card border border-rule bg-surface-card p-5">
     <summary className="cursor-pointer text-sm display tracking-wider text-fg-muted">Link an account to a player</summary>
     <div className="mt-3 space-y-3">
       <p className="text-xs text-fg-secondary">1. Choose the person&apos;s verified account. 2. Find their player through the rosters. The link applies to the player in every season.</p>

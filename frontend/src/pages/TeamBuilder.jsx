@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ImagePlus, Loader2, Save, Shield, UploadCloud, Users, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ImagePlus, Loader2, Save, Shield, UploadCloud, Users, X } from 'lucide-react';
+import { WorkspaceShell } from '../components/site/WorkspaceShell';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { getPlayStyle, PLAY_STYLES } from '../data/playStyles';
@@ -482,15 +482,13 @@ export function TeamBuilder() {
     </select></label>;
     const workspace = isDictator ? 'Dictator workspace' : 'Captain workspace';
 
-    if (!registration) return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    if (!registration) return <WorkspaceShell title="Team builder"><div className="team-builder">
         {isDictator
             ? <div className="team-builder-shell"><div className="team-builder-heading"><Users size={28} /><p>{workspace}</p><h1>Choose a<br /><em>team.</em></h1><span>Pick a division, season and team to manage its roster.</span></div>{dictatorPicker}{error && <p role="alert" className="team-builder-error">{error}</p>}</div>
             : <div className="team-builder-empty"><Users size={32} /><p>{workspace}</p><h1>No squad<br /><em>assigned.</em></h1><span>A dictator will assign your team and roster here.</span>{error && <p className="team-builder-error">{error}</p>}</div>}
-    </main>;
+    </div></WorkspaceShell>;
 
-    if ((!registration.team?.logo_url || !registration.team?.team_color) && !isDictator && registration.registrationId && !readOnly) return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    if ((!registration.team?.logo_url || !registration.team?.team_color) && !isDictator && registration.registrationId && !readOnly) return <WorkspaceShell title="Team builder"><div className="team-builder">
         <div className="team-builder-shell">
             <div className="team-builder-heading"><Shield size={28} /><p>Captain workspace / {registration.season?.division?.name} {registration.season?.name}</p><h1>Brand your<br /><em>team.</em></h1><span>Set your team identity before entering the Team Builder.</span></div>
             <form onSubmit={handleBrandingSubmit} className="team-builder-form team-builder-brand-form">
@@ -514,7 +512,7 @@ export function TeamBuilder() {
                 </button>
             </form>
         </div>
-    </main>;
+    </div></WorkspaceShell>;
 
     // The team details dialog, shared by the lineup view and the roster-pending view (a captain preparing a season
     // with no roster yet still edits the team's name, short name, logo and colour).
@@ -597,8 +595,7 @@ export function TeamBuilder() {
         </div>
     );
 
-    if (!players.length) return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    if (!players.length) return <WorkspaceShell title="Team builder"><div className="team-builder">
         {dictatorPicker}{captainPicker}
         <div className="team-builder-empty"><Shield size={32} /><p>{teamLabel(registration)}</p>{rosterLoading
             ? <><h1>Loading<br /><em>roster.</em></h1><span>Loading the roster...</span></>
@@ -607,10 +604,9 @@ export function TeamBuilder() {
             : <><h1>Roster<br /><em>pending.</em></h1><span>{isDictator ? 'No players on this roster yet. Add them in Teams & Rosters.' : 'Your dictator is forming the player roster.'}</span></>}</div>
         {registration.registrationId && !readOnly && <button type="button" className="team-builder-identity-edit-btn" onClick={() => { setBrandingModalOpen(true); setBrandingError(''); setBrandingSuccess(''); setTeamLogoFile(null); }}><Shield size={14} /> Edit team details</button>}
         {brandingModal}
-    </main>;
+    </div></WorkspaceShell>;
 
-    return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    return <WorkspaceShell title="Team builder"><div className="team-builder">
         <div className="team-builder-shell team-builder-shell-wide">
             <div className="team-builder-heading">
                 <Users size={28} />
@@ -685,5 +681,5 @@ export function TeamBuilder() {
         </div>
 
         {brandingModal}
-    </main>;
+    </div></WorkspaceShell>;
 }

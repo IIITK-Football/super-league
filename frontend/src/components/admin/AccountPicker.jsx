@@ -3,6 +3,7 @@ import { Loader2, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
 import { ghostButton, labelClass } from './adminStyles';
+import { fieldClass } from '../ui/controls';
 
 // Finds a verified account by its Auth email (at least two characters; unverified accounts are never offered) for a
 // dictator, through verified_accounts_for_linking. Each result says whether the account already has a player, or
@@ -18,7 +19,7 @@ export default function AccountPicker({ label = 'Verified account', idPrefix = '
       <span className="mt-1 flex items-center gap-2 rounded-input border border-rule bg-surface-card px-3 focus-within:border-accent">
         <Search size={14} className="text-fg-secondary" aria-hidden="true" />
         <input type="search" aria-label={`${idPrefix} email search`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Sign-in email"
-          className="w-full bg-transparent py-2 text-sm normal-case tracking-normal text-fg outline-none" />
+          className={`${fieldClass} w-full`} />
       </span>
     </label>
     <p aria-live="polite" className="text-xs text-fg-secondary">

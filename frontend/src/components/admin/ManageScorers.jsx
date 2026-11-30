@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Activity, Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
+import { primaryClass } from '../ui/controls';
 
 // Scorers. A scorer holds the scorer grant and an assignment scoped to one season (every match of it) or one match, with
 // an optional expiry. The dictator assigns and revokes here through the dictator-only database functions
@@ -120,7 +121,7 @@ export default function ManageScorers() {
 
   const options = search.results;
   return <div className="space-y-6 p-6">
-    <div><h2 className="flex items-center gap-2 text-xl display tracking-normal"><Activity size={20} /> Scorers</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Assign a scorer to a season or to one match. Scorers use Live Matches only; they cannot change fixtures, teams, rosters, roles or news.</p></div>
+    <div><h2 className="sr-only"><Activity size={20} /> Scorers</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Assign a scorer to a season or to one match. Scorers use Live Matches only; they cannot change fixtures, teams, rosters, roles or news.</p></div>
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
     {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
@@ -142,8 +143,8 @@ export default function ManageScorers() {
       </ul>}
     </section>
 
-    <section aria-label="Assign a scorer" className="space-y-4 rounded-card border border-rule bg-white/[.03] p-5">
-      <h3 className="text-sm display tracking-normal text-fg-muted">Assign a scorer</h3>
+    <section aria-label="Assign a scorer" className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
+      <h3 className="display m-0 text-card-title">Assign a scorer</h3>
       <div className="grid gap-3 md:grid-cols-2">
         <label className={labelClass}>Find an account
           <input type="search" aria-label="Find scorer" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email" className={`${inputClass} mt-1 normal-case tracking-normal`} />
@@ -185,7 +186,7 @@ export default function ManageScorers() {
         </label>
       </div>
       {captainWarning && <p role="note" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-accent">{captainWarning}</p>}
-      <button type="button" onClick={assign} disabled={busy !== '' || !picked.id || !seasonId} className="flex items-center gap-2 rounded-input bg-accent px-3 py-2 text-xs display text-fg-on-accent disabled:opacity-40">
+      <button type="button" onClick={assign} disabled={busy !== '' || !picked.id || !seasonId} className={primaryClass}>
         {busy === 'assign' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Assign scorer
       </button>
     </section>

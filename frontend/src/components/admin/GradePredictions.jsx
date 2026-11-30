@@ -90,7 +90,7 @@ export default function GradePredictions() {
             {m.date ? new Date(m.date).toLocaleDateString() : 'Date TBD'}
           </span>
         </div>
-        <h3 className="text-lg font-bold text-fg">
+        <h3 className="display m-0 text-card-title">
           {m.home_team_name} <span className={isGraded ? "text-fg-secondary mx-1" : "text-accent mx-1"}>{m.home_score} - {m.away_score}</span> {m.away_team_name}
         </h3>
       </div>
@@ -126,7 +126,7 @@ export default function GradePredictions() {
         <div className="flex items-center gap-3 mb-8 border-b border-rule pb-4">
           <Calculator className="text-accent" size={24} />
           <div className="flex-1">
-            <h2 className="text-xl display tracking-normal text-fg">Grade Fantasy Predictions</h2>
+            <h2 className="sr-only">Grade Fantasy Predictions</h2>
             <p className="text-fg-secondary text-xs font-bold uppercase tracking-normal mt-1">Run point calculations for completed matches</p>
           </div>
           <button
@@ -153,7 +153,7 @@ export default function GradePredictions() {
             
             {/* Section 1: Pending */}
             <div>
-              <h3 className="text-sm display text-fg tracking-normal mb-4 flex items-center gap-2">
+              <h3 className="flex items-center gap-2 display m-0 text-card-title mb-4">
                 <span className="w-2 h-2 rounded-full bg-danger motion-safe:animate-pulse"></span>
                 Pending Grades ({pendingMatches.length})
               </h3>
@@ -169,7 +169,7 @@ export default function GradePredictions() {
             {/* Section 2: Already Graded */}
             {gradedMatches.length > 0 && (
               <div>
-                <h3 className="text-sm display text-fg-secondary tracking-normal mb-4 flex items-center gap-2">
+                <h3 className="flex items-center gap-2 display m-0 text-card-title mb-4">
                   <CheckCircle2 size={16} className="text-fg" />
                   Already Graded ({gradedMatches.length})
                 </h3>

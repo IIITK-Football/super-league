@@ -55,7 +55,7 @@ export default function AccountMatches({ onChanged }) {
     load();
   };
 
-  return <details className="rounded-card border border-rule bg-white/[.02] p-5" open>
+  return <details className="rounded-card border border-rule bg-surface-card p-5" open>
     <summary className="cursor-pointer text-sm display tracking-wider text-fg-muted">Account matching</summary>
     <div className="mt-3 space-y-3">
       <p className="text-xs text-fg-secondary">Players from before accounts were required are matched to verified accounts by their exact email, never by name. Anything not ready stays unlinked for you to resolve.</p>
@@ -72,15 +72,15 @@ export default function AccountMatches({ onChanged }) {
           </button>
           <button type="button" onClick={load} className={ghostButton}><RefreshCw size={13} /> Refresh</button>
         </div>
-        <table aria-label="Account matches" className="w-full text-left text-xs">
+        <div className="overflow-x-auto"><table aria-label="Account matches" className="w-full text-left text-xs">
           <thead><tr className="text-fg-secondary"><th className="p-1">Player</th><th className="p-1">Email</th><th className="p-1">Result</th><th className="p-1"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{[...state.rows].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)).map((r) => <tr key={r.player_id} className={r.status === 'ready' ? 'text-fg' : 'text-fg-muted'}>
             <td className="p-1">{r.player_name}{r.player_place && <span className="block text-fg-secondary">{r.player_place}</span>}</td>
-            <td className="p-1">{r.email}</td>
+            <td className="break-all p-1">{r.email}</td>
             <td className="p-1" title={MATCH_STATUS[r.status]?.help}>{MATCH_STATUS[r.status]?.label || r.status}</td>
             <td className="p-1">{r.status !== 'ready' && <button type="button" onClick={() => dismiss(r)} disabled={busy === `dismiss-${r.player_id}`} aria-label={`Dismiss ${r.player_name}`} className={ghostButton}><X size={12} /> Dismiss</button>}</td>
           </tr>)}</tbody>
-        </table>
+        </table></div>
       </>}
       {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
       {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}

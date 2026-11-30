@@ -43,8 +43,12 @@ Owner, 2026-11-30:
   full footage only for someone arriving there first; coming from another page it is already docked.
 - Every page with seasons shows the season picker, even with one season.
 - A squad card expands where it is into the player's details. Nothing opens as a second box underneath.
-- Every player shown in a list opens in place the same way: squad cards, and the rows of every goals and assists
-  board. The leader starts open, one is open at a time, and nothing opens as a second box. Apply this to any new
+- Matches are listed one way everywhere: the match-day stepper over result cards (`MatchDays`).
+- An open player is one compact surface (`PlayerStage`): the card beside the name and numbers, never stacked tall.
+  Lists show a plain row (number, name, position, goals, assists) until it is opened; only the open one has a card.
+- Workspaces share `WorkspaceShell`: the light bar, pills for sections, one column.
+- Every player shown in a list opens in place the same way: squad rows, the rows of every goals and assists
+  board and named players in a match timeline. The leader starts open, one is open at a time, and nothing opens as a second box. Apply this to any new
   player list without being asked.
 - A club page may carry its club's colour subtly (the light on its stages, a short rule under the name). Layout and
   reading never depend on it, and no other page takes club colour.

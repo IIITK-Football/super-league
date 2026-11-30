@@ -151,9 +151,9 @@ export default function ManageRules({ season }) {
   if (loading) return <p className="text-fg-secondary">Loading rules...</p>;
   if (loadFailed) return <div role="alert" className="space-y-2 text-sm text-danger"><p>{error}</p><button type="button" onClick={start} className={ghostButton}>Try again</button></div>;
 
-  return <section aria-label={`Rules of ${season.name}`} className="space-y-4 rounded-card border border-rule bg-white/[.02] p-5">
+  return <section aria-label={`Rules of ${season.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="text-sm display tracking-wider text-fg-muted">Rules of {season.name}</h3>
+      <h3 className="display m-0 text-card-title">Rules of {season.name}</h3>
       <span className="rounded-full border border-rule px-3 py-1 text-note display tracking-normal text-fg-muted">{status}</span>
     </div>
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}

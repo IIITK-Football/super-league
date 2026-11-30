@@ -90,7 +90,7 @@ export default function ManageHome() {
 
   return (
     <form onSubmit={save} className="sl-root mx-auto grid w-full min-w-0 max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 p-4">
-      <h2 className="display-italic m-0 text-h1">Home page</h2>
+      <h2 className="sr-only">Home page</h2>
       <Panel title="Current division">
         <Field label="The home page opens on" value={form.division} onChange={(e) => set({ division: e.target.value })}
           options={[{ value: '', label: 'No current division' }, ...divisions.map((d) => ({ value: d.id, label: d.name }))]} />

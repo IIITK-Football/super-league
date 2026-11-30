@@ -5,6 +5,7 @@ import { Activity, Trophy, CheckCircle, CheckCircle2, X, Trash2 } from 'lucide-r
 import { supabase } from '../../lib/supabase';
 import { DivisionSwitch } from './DivisionSwitch';
 import { useAuth } from '../../context/AuthContext';
+import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
 
 export default function LiveController() {
   const { hasRole } = useAuth();
@@ -253,7 +254,7 @@ export default function LiveController() {
 
       {selectedMatch && (
         <div className="bg-surface-card border border-rule rounded-card p-8 animate-in fade-in slide-in-from-bottom-4">
-          <h3 className="text-center text-sm display tracking-normal text-fg-secondary mb-6">Control Center</h3>
+          <h3 className="display m-0 text-card-title mb-6">Control Center</h3>
           
           <div className="flex justify-center items-center gap-8 mb-10">
             <div className="text-center">
@@ -329,7 +330,7 @@ export default function LiveController() {
                        setDisplayTime(`${val}'`);
                     }
                   }} 
-                  className="w-full bg-transparent text-fg text-center font-bold outline-none" 
+                  className={`${fieldClass} w-full`} 
                   placeholder="Calib"
                 />
                 <button type="button" onClick={() => {
@@ -354,12 +355,12 @@ export default function LiveController() {
           {showCardForm && <form onSubmit={submitCard} className="bg-surface-card border border-rule rounded-card p-6 mb-6 space-y-4">
             <div className="flex justify-between items-center"><h4 className="display tracking-normal text-sm">Add Card</h4><button type="button" onClick={() => setShowCardForm(false)} className="text-fg-secondary hover:text-fg"><X size={18}/></button></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <select aria-label="Card colour" value={cardForm.kind} onChange={e => setCardForm({ ...cardForm, kind: e.target.value })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg"><option value="yellow" className="bg-surface-card">Yellow card</option><option value="red" className="bg-surface-card">Red card</option></select>
-              <input type="text" aria-label="Card minute" placeholder="Minute" value={cardForm.minute} onChange={e => setCardForm({ ...cardForm, minute: e.target.value })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg" />
-              <select aria-label="Card team" required value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg"><option value="" className="bg-surface-card">Select team...</option><option value={selectedMatch.home_team_id} className="bg-surface-card">{selectedMatch.home_team_name} (Home)</option><option value={selectedMatch.away_team_id} className="bg-surface-card">{selectedMatch.away_team_name} (Away)</option></select>
-              <select aria-label="Carded player" required disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} className="w-full bg-surface-card border border-rule rounded-input p-3 text-sm text-fg"><option value="" className="bg-surface-card">Select player...</option>{allPlayers.filter(p => (p.team_id || p.teams?.id) === cardForm.team_id).map(p => <option key={p.id} value={p.id} className="bg-surface-card">{p.first_name} {p.last_name}</option>)}</select>
+              <select aria-label="Card colour" value={cardForm.kind} onChange={e => setCardForm({ ...cardForm, kind: e.target.value })} className={`${fieldClass} w-full`}><option value="yellow" className="bg-surface-card">Yellow card</option><option value="red" className="bg-surface-card">Red card</option></select>
+              <input type="text" aria-label="Card minute" placeholder="Minute" value={cardForm.minute} onChange={e => setCardForm({ ...cardForm, minute: e.target.value })} className={`${fieldClass} w-full`} />
+              <select aria-label="Card team" required value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} className={`${fieldClass} w-full`}><option value="" className="bg-surface-card">Select team...</option><option value={selectedMatch.home_team_id} className="bg-surface-card">{selectedMatch.home_team_name} (Home)</option><option value={selectedMatch.away_team_id} className="bg-surface-card">{selectedMatch.away_team_name} (Away)</option></select>
+              <select aria-label="Carded player" required disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} className={`${fieldClass} w-full`}><option value="" className="bg-surface-card">Select player...</option>{allPlayers.filter(p => (p.team_id || p.teams?.id) === cardForm.team_id).map(p => <option key={p.id} value={p.id} className="bg-surface-card">{p.first_name} {p.last_name}</option>)}</select>
             </div>
-            <button type="submit" disabled={busyId !== ''} className="w-full bg-accent text-fg-on-accent display tracking-normal py-3 rounded-input disabled:opacity-40">{busyId !== '' ? 'Saving...' : 'Confirm Card'}</button>
+            <button type="submit" disabled={busyId !== ''} className={`${primaryClass} w-full`}>{busyId !== '' ? 'Saving...' : 'Confirm Card'}</button>
           </form>}
 
           {showGoalForm ? (
@@ -373,7 +374,7 @@ export default function LiveController() {
                   <label className={`block text-note font-bold uppercase tracking-normal mb-2 ${goalForm.is_own_goal ? 'text-danger' : 'text-fg-secondary'}`}>
                     {goalForm.is_own_goal ? "Select Offending Team (Own Goal)" : "Select Scoring Team"}
                   </label>
-                  <select required value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg">
+                  <select required value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} className={`${fieldClass} w-full`}>
                     <option value="" disabled className="bg-surface-card text-fg">Select Team...</option>
                     <option value={selectedMatch.home_team_id} className="bg-surface-card text-fg">{selectedMatch.home_team_name} (Home)</option>
                     <option value={selectedMatch.away_team_id} className="bg-surface-card text-fg">{selectedMatch.away_team_name} (Away)</option>
@@ -381,7 +382,7 @@ export default function LiveController() {
                 </div>
                 <div>
                   <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Minute</label>
-                  <input type="text" placeholder="e.g. 45" aria-label="Minute" value={goalForm.minute} onChange={e => setGoalForm({...goalForm, minute: e.target.value})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg" />
+                  <input type="text" placeholder="e.g. 45" aria-label="Minute" value={goalForm.minute} onChange={e => setGoalForm({...goalForm, minute: e.target.value})} className={`${fieldClass} w-full`} />
                 </div>
                 <div>
                   <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Goal Type</label>
@@ -394,29 +395,29 @@ export default function LiveController() {
                   <label className={`block text-note font-bold uppercase tracking-normal mb-2 ${goalForm.is_own_goal ? 'text-danger' : 'text-fg-secondary'}`}>
                     {goalForm.is_own_goal ? "Player Who Scored Own Goal" : "Goalscorer"}
                   </label>
-                  <select aria-label="Goalscorer" disabled={!goalForm.team_id} value={goalForm.player_id} onChange={e => setGoalForm({...goalForm, player_id: e.target.value})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg disabled:opacity-50">
+                  <select aria-label="Goalscorer" disabled={!goalForm.team_id} value={goalForm.player_id} onChange={e => setGoalForm({...goalForm, player_id: e.target.value})} className={`${fieldClass} w-full`}>
                     <option value="" className="bg-surface-card text-fg">Scorer not known yet</option>
                     {teamPlayers.map(p => <option key={p.id} value={p.id} className="bg-surface-card text-fg">{p.first_name} {p.last_name}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Assist (Optional)</label>
-                  <select disabled={!goalForm.team_id || goalForm.is_own_goal} value={goalForm.assist_id} onChange={e => setGoalForm({...goalForm, assist_id: e.target.value})} className="w-full bg-surface-card border border-rule rounded-input p-3 outline-none text-sm text-fg disabled:opacity-50">
+                  <select disabled={!goalForm.team_id || goalForm.is_own_goal} value={goalForm.assist_id} onChange={e => setGoalForm({...goalForm, assist_id: e.target.value})} className={`${fieldClass} w-full`}>
                     <option value="" className="bg-surface-card text-fg">{goalForm.is_own_goal ? "No Assists on Own Goals" : "No Assist (Solo)"}</option>
                     {teamPlayers.filter(p => p.id !== goalForm.player_id).map(p => <option key={p.id} value={p.id} className="bg-surface-card text-fg">{p.first_name} {p.last_name}</option>)}
                   </select>
                 </div>
               </div>
-              <button type="submit" disabled={busyId !== ''} className="w-full bg-accent text-fg-on-accent display tracking-normal py-3 rounded-input hover:bg-accent-hover transition-colors mt-2">
+              <button type="submit" disabled={busyId !== ''} className={`${primaryClass} w-full mt-2`}>
                 {busyId !== '' ? "Saving..." : goalForm.editId ? "Save correction" : "Confirm Goal"}
               </button>
             </form>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button onClick={() => { setCardForm({ id: crypto.randomUUID(), kind: 'yellow', team_id: '', player_id: '', minute: '' }); setShowGoalForm(false); setShowCardForm(true); }} className="flex items-center justify-center gap-3 bg-surface-card text-accent border border-accent py-4 rounded-card display tracking-normal hover:bg-surface-row-hover transition-colors">
+              <button onClick={() => { setCardForm({ id: crypto.randomUUID(), kind: 'yellow', team_id: '', player_id: '', minute: '' }); setShowGoalForm(false); setShowCardForm(true); }} className={secondaryClass}>
                 Add Card
               </button>
-              <button onClick={() => openGoalForm()} className="flex items-center justify-center gap-3 bg-accent text-fg-on-accent py-4 rounded-card display tracking-normal hover:bg-accent-hover transition-colors">
+              <button onClick={() => openGoalForm()} className={primaryClass}>
                 <Trophy size={18} /> Add Goal
               </button>
              <button 
