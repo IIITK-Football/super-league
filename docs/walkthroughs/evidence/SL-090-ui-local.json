@@ -1,7 +1,7 @@
 {
   "item": "SL-090",
   "target": "local",
-  "servedCommit": "06ae077f0a36f9082c102943cab118126cebd1c0",
+  "servedCommit": "7d50b20fe43da58b17005b6fe24d0ff62e033916",
   "browser": "Chromium",
   "steps": [
     {
