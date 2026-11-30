@@ -34,6 +34,8 @@ The seed is safe to run again on a database that already has it, locally or on t
 
 Seed accounts have **no password** (`encrypted_password = ''`), so they cannot sign in. This is the documented non-login fixture approach; no credentials are in the browser bundle. To act as a fixture user locally, create a real local sign-in through Supabase Studio (`http://127.0.0.1:54323`) or Inbucket mail (`http://127.0.0.1:54324`), then adjust that user's role locally.
 
+**Passwords for checking by hand.** `node scripts/test-accounts.mjs local` (or `staging`) gives one account per role a new random password and writes them to `~/sl-test-accounts/<name>.txt`, readable only by you: a dictator (`lamb@`), a captain (`sydney@`), a scorer (`fan45@`), an editor (`fan44@`), an editor who also scores (`diana@`) and a normal user (`fan43@`). The repository is public, so no password is committed. Run it again after a local reset. It refuses production and every other project. Sign in through the app's normal login form.
+
 Accounts you create locally (for example by signing in) are not part of the seed. The database tests identify seed accounts by their addresses (`lamb@`, `river@`, `diana@`, `sydney@`, `fanNN@`), so your own accounts do not make them fail. A `db reset` removes them, since it rebuilds the local database from the migrations and seed.
 
 ## Media
