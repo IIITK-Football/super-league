@@ -10,11 +10,19 @@ const VIEWS = [{ key: 'division', label: 'Division page' }, { key: 'parts', labe
 const WIDTHS = [{ key: 'full', label: 'This screen' }, { key: '390', label: 'Phone 390' }, { key: '768', label: 'Tablet 768' }, { key: '1024', label: 'Laptop 1024' }, { key: '1440', label: 'Desktop 1440' }];
 const PAGES = { parts: Gallery, division: DivisionExample, scorer: ScorerExample };
 
-// Keeps the review page out of search results.
-function useNoIndex() {
+// While this page is open: kept out of search results, drawn edge to edge on phones (under a notch and behind the
+// browser's bars), with black browser chrome.
+function usePageMeta() {
   useEffect(() => {
-    const meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex' }));
-    return () => meta.remove();
+    const add = (name, content) => document.head.appendChild(Object.assign(document.createElement('meta'), { name, content }));
+    const added = [add('robots', 'noindex'), add('theme-color', '#000000')];
+    const viewport = document.querySelector('meta[name="viewport"]');
+    const before = viewport?.content;
+    if (viewport) viewport.content = `${before}, viewport-fit=cover`;
+    return () => {
+      added.forEach((meta) => meta.remove());
+      if (viewport) viewport.content = before;
+    };
   }, []);
 }
 
@@ -25,15 +33,13 @@ export function DesignFoundations() {
   const width = pick('width', WIDTHS);
   const embed = params.get('embed') === '1';
   const set = (name, value) => setParams((p) => { const next = new URLSearchParams(p); next.set(name, value); return next; }, { replace: true });
-  useNoIndex();
+  usePageMeta();
 
   const Page = PAGES[view];
   const framed = new URLSearchParams({ ...Object.fromEntries(params), view, embed: '1' });
   framed.delete('width');
 
-  return (
-    <div className="sl-root min-h-screen bg-surface-page">
-      {!embed && (
+  const controls = !embed && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-b border-rule bg-surface-card px-gutter py-4">
           <h1 className="display m-0 text-base">Design review</h1>
           <PillTabs tabs={VIEWS} value={view} onChange={(v) => set('view', v)} label="What to review" idPrefix="view" />
@@ -43,12 +49,18 @@ export function DesignFoundations() {
             </select>
           </label>
         </div>
-      )}
+  );
+
+  return (
+    <div className="sl-root min-h-screen bg-surface-page">
+      {/* The division page opens on its full-screen video, so there the review controls follow it. */}
+      {view !== 'division' && controls}
       <main id={embed ? undefined : `view-panel-${view}`} role={embed ? undefined : 'tabpanel'} aria-labelledby={embed ? undefined : `view-tab-${view}`}>
         {!embed && width !== 'full'
           ? <div className="overflow-x-auto p-4"><iframe title={`Preview at ${width} pixels wide`} src={`/design?${framed}`} style={{ width: Number(width), height: '85vh' }} className="mx-auto block border border-rule" /></div>
           : <Page />}
       </main>
+      {view === 'division' && controls}
     </div>
   );
 }

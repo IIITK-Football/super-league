@@ -82,7 +82,10 @@ Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote
 One authored moment: the home Showcase, shown on every division. It plays one stitched HLS video stored sideways,
 muted and looping, opening at the next of its configured start times on each visit; it pauses out of view or in a
 hidden tab, shows nothing on top during the opening, and offers pause once docked. With reduced motion or data saver
-it shows the poster and a play button. Until the home video item adds the dictator's settings, one existing clip and
+it shows the poster and a play button.
+The opening fills the whole screen, including behind the browser's bars and a notch. When the browser refuses to
+autoplay (an iPhone in Low Power Mode), the picture shows and playback starts at the reader's first touch, click,
+key, scroll or hover; no animated-image stand-in is used (owner, 2026-11-30). Until the home video item adds the dictator's settings, one existing clip and
 fixed times stand in. At rest the footage fills the screen; scrolling brings the header down and,
 on phones, turns the footage upright; once docked it stays docked, with the same elements, so nothing jumps.
 

@@ -65,6 +65,17 @@ describe('review page', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('opens the division page on the video, with the review controls after it, drawn edge to edge', () => {
+    const viewport = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'viewport', content: 'width=device-width' }));
+    const view = open();
+    const video = screen.getByLabelText('League match footage');
+    expect(video.compareDocumentPosition(screen.getByRole('heading', { name: 'Design review' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(viewport.content).toContain('viewport-fit=cover');
+    view.unmount();
+    expect(viewport.content).toBe('width=device-width');
+    viewport.remove();
+  });
+
   it('previews a chosen width in a frame of that width', () => {
     open('?view=scorer');
     fireEvent.change(screen.getByLabelText(/Width/), { target: { value: '768' } });

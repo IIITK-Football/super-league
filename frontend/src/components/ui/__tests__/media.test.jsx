@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewsSlider } from '../NewsSlider';
@@ -153,19 +153,35 @@ describe('Showcase', () => {
     expect(player.loaded).toEqual(['/clip.m3u8']);
     expect(player.configs[0].startPosition).toBe(0);
     expect(screen.getByLabelText('Kick-off').muted).toBe(true);
+    expect(screen.getByLabelText('Kick-off').autoplay).toBe(true);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
   });
 
-  it('tries again when an early play was interrupted, and gives up only when autoplay is refused', async () => {
+  it('tries again after an interrupted play, and after a refusal starts at the reader\'s first touch or scroll', async () => {
     motion(false);
     HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('interrupted'), { name: 'AbortError' }));
     render(<Showcase footage={footage} />);
     await Promise.resolve();
     expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull();
+    const video = screen.getByLabelText('Kick-off');
+    expect(video.hasAttribute('muted')).toBe(true);
+    const asked = () => HTMLMediaElement.prototype.play.mock.calls.length;
+    const before = asked();
+    fireEvent.touchStart(window);
+    expect(asked()).toBe(before); // nothing listens until a refusal
     HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('refused'), { name: 'NotAllowedError' }));
-    fireEvent.canPlay(screen.getByLabelText('Kick-off'));
-    expect(await screen.findByRole('button', { name: 'Play video' })).toBeTruthy();
+    await act(async () => { fireEvent.canPlay(video); });
+    expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull(); // the opening stays clear
+    for (const gesture of [() => fireEvent.touchStart(window), () => fireEvent.scroll(window), () => fireEvent.click(document.body), () => fireEvent.pointerMove(window), () => fireEvent.mouseOver(document.body)]) {
+      const count = asked();
+      gesture();
+      expect(asked()).toBeGreaterThan(count);
+    }
+    fireEvent.playing(video);
+    const playingAt = asked();
+    fireEvent.touchStart(window);
+    expect(asked()).toBe(playingAt);
   });
 
   it('waits for the reader with reduced motion', () => {

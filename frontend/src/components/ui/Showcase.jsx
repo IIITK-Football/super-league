@@ -44,6 +44,7 @@ export function Showcase({ footage, header, band, children, className }) {
   const bandBox = useRef(null);
   const content = useRef(null);
   const travel = useRef(0);
+  const tall = useRef(0); // the height of the opening: the screen with the browser's bars retracted
   const { hidden, rebase } = useHideOnScroll(headerBox, bandBox);
 
   const dock = useCallback(() => {
@@ -63,7 +64,7 @@ export function Showcase({ footage, header, band, children, className }) {
       if (!footage) return;
       section.current.style.height = '';
       const width = frame.current.offsetWidth;
-      const height = panelHeight(width, window.innerHeight, headerBox.current.offsetHeight + bandBox.current.offsetHeight);
+      const height = panelHeight(width, tall.current || window.innerHeight, headerBox.current.offsetHeight + bandBox.current.offsetHeight);
       frame.current.style.height = `${height}px`;
       frame.current.style.clipPath = '';
       place(media.current, width, height, 0, footage.sideways ? -Math.PI / 2 : 0, footage.sideways);
@@ -86,7 +87,10 @@ export function Showcase({ footage, header, band, children, className }) {
       // A frame can run between docking and this effect's cleanup.
       if (!content.current || !frame.current) return;
       const width = frame.current.offsetWidth;
-      const screen = window.innerHeight;
+      // The frame is as tall as the largest viewport (CSS), so the footage also runs behind the browser's own bars.
+      frame.current.style.height = '';
+      const screen = Math.max(frame.current.offsetHeight, window.innerHeight);
+      tall.current = screen;
       const stack = headerBox.current.offsetHeight + bandBox.current.offsetHeight;
       const dockedBottom = stack + panelHeight(width, screen, stack);
       travel.current = Math.max(1, screen - dockedBottom);
@@ -175,7 +179,7 @@ export function Showcase({ footage, header, band, children, className }) {
       </div>
       {footage && (
         <div ref={section} className={docked ? undefined : 'h-[200svh]'}>
-          <div ref={frame} className={cn('overflow-hidden bg-black', docked ? 'relative' : 'sticky top-0 h-svh')}>
+          <div ref={frame} className={cn('overflow-hidden bg-black', docked ? 'relative' : 'sticky top-0 h-lvh')}>
             <ShowcaseVideo ref={media} footage={footage} onReady={() => setReady(true)} controls={docked}
               className="absolute left-1/2 top-1/2 max-w-none origin-center object-cover" />
             {/* The footage fades in by lifting a black cover, never from an invisible image. */}

@@ -5,17 +5,22 @@ import { Pause, Play } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { nextStart } from './showcaseStart';
 
+// What counts as the reader doing something. Safari grants permission to play on a touch, click or key; hover and
+// scroll do not grant it by themselves, but cost nothing to try (and succeed where the browser allows it).
+const GESTURES = ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown', 'scroll', 'wheel', 'pointermove', 'mouseover'];
+
 // Data saver and reduced motion: the poster and a play button, never autoplay.
 const quiet = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.navigator.connection?.saveData);
 
 // The showcase footage: an HLS video, muted and looping, started at this visit's timestamp. It pauses while out of
-// view or in a hidden tab. `onReady` fires once there is a picture to show (the video's first frame, or the poster
-// when the video cannot play).
+// view or in a hidden tab. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
+// reader's first touch or scroll. `onReady` fires once there is a picture to show (the first frame, or the poster).
 export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, controls, className }, ref) {
   const video = useRef(null);
   useImperativeHandle(ref, () => video.current);
   const [wanted, setWanted] = useState(() => !quiet());
   const [playing, setPlaying] = useState(false);
+  const [refused, setRefused] = useState(false);
   const inView = useRef(true);
   const [start] = useState(() => nextStart(footage.timestamps));
   const ready = useRef(onReady);
@@ -50,9 +55,15 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     const el = video.current;
     const sync = () => {
       el.muted = true;
+      el.setAttribute('muted', ''); // Safari decides autoplay from the attribute
       if (!wanted || !inView.current || document.hidden) { el.pause(); return; }
-      // Only a refusal to autoplay gives up. A play interrupted while the stream attaches is retried on `canplay`.
-      el.play()?.catch((error) => { if (error?.name === 'NotAllowedError') setWanted(false); });
+      // A play interrupted while the stream attaches is retried on `canplay`. A refusal shows the picture and waits
+      // for the reader.
+      el.play()?.catch((error) => {
+        if (error?.name !== 'NotAllowedError') return;
+        setRefused(true);
+        ready.current?.();
+      });
     };
     sync();
     el.addEventListener('canplay', sync);
@@ -68,10 +79,18 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     };
   }, [wanted]);
 
+  // Asked again inside the reader's own gesture, which is what the browser requires.
+  useEffect(() => {
+    if (!refused || !wanted) return undefined;
+    const retry = () => { if (inView.current && !document.hidden) video.current?.play()?.catch(() => {}); };
+    for (const type of GESTURES) window.addEventListener(type, retry, { capture: true, passive: true });
+    return () => { for (const type of GESTURES) window.removeEventListener(type, retry, { capture: true }); };
+  }, [refused, wanted]);
+
   return (
     <>
-      <video ref={video} className={className} aria-label={footage.alt} poster={footage.poster} muted playsInline loop preload="auto"
-        onLoadedData={() => ready.current?.()} onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <video ref={video} className={className} aria-label={footage.alt} poster={footage.poster} autoPlay={wanted} muted playsInline loop preload="auto"
+        onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setRefused(false); }} onPause={() => setPlaying(false)} />
       {/* Nothing sits on the footage during the opening; the control appears once it has docked, or when it is the
           only way to play. */}
       {(controls || !wanted) && (

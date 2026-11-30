@@ -12,7 +12,7 @@ const cell = 'grid h-[52px] w-[52px] shrink-0 place-items-center border-l-2 bord
 export function RegionBar({ divisions, currentSlug, account, open, onOpen, divisionHref = (slug) => `/${slug}`, className }) {
   const toggle = (sheet) => onOpen(open === sheet ? null : sheet);
   return (
-    <header className={cn('font-body sticky top-0 z-(--z-chrome) flex border-2 border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:outline-fg-on-chrome [&_:focus-visible]:-outline-offset-4', className)}>
+    <header className={cn('font-body sticky top-0 z-(--z-chrome) flex border-2 border-fg-on-chrome bg-surface-chrome pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] [&_:focus-visible]:outline-fg-on-chrome [&_:focus-visible]:-outline-offset-4', className)}>
       <nav aria-label="Divisions" className="flex min-w-0 flex-1 overflow-x-auto">
         {orderDivisions(divisions).map((division) => {
           const on = division.slug === currentSlug;
