@@ -12,7 +12,7 @@ const cell = 'grid h-[52px] w-[52px] shrink-0 place-items-center border-l-2 bord
 export function RegionBar({ divisions, currentSlug, account, open, onOpen, divisionHref = (slug) => `/${slug}`, className }) {
   const toggle = (sheet) => onOpen(open === sheet ? null : sheet);
   return (
-    <header className={cn('font-body sticky top-0 z-(--z-chrome) flex border-b-2 border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:outline-fg-on-chrome [&_:focus-visible]:-outline-offset-4', className)}>
+    <header className={cn('font-body sticky top-0 z-(--z-chrome) flex border-2 border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:outline-fg-on-chrome [&_:focus-visible]:-outline-offset-4', className)}>
       <nav aria-label="Divisions" className="flex min-w-0 flex-1 overflow-x-auto">
         {orderDivisions(divisions).map((division) => {
           const on = division.slug === currentSlug;
@@ -33,7 +33,7 @@ export function RegionBar({ divisions, currentSlug, account, open, onOpen, divis
       </button>
       <button type="button" className={cell} aria-expanded={open === 'menu'} aria-controls="sl-sheet-menu"
         aria-label={open === 'menu' ? 'Close menu' : 'Menu'} onClick={() => toggle('menu')}>
-        {open === 'menu' ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
+        {open === 'menu' ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-[26px]" strokeWidth={2.4} />}
       </button>
     </header>
   );
