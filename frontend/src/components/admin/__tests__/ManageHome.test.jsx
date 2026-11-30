@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ManageHome from '../ManageHome';
 import { encodeCommand, formatStart, parseStarts } from '../homeSettings';
 
-const api = vi.hoisted(() => ({ calls: [], fail: null, saveFail: null, saved: null }));
+const api = vi.hoisted(() => ({ calls: [], fail: null, saveFail: null, saved: null, hold: [] }));
 vi.mock('../../../hooks/useDivisions', () => ({ useDivisions: () => ({ divisions: [{ id: 'd1', slug: 'one', name: 'Division one' }] }) }));
 vi.mock('../../../hooks/useApi', () => ({
   fetchApi: async (path, options) => {
     api.calls.push([path, options?.method ?? 'GET']);
+    // The first settings read can be held back to arrive after a later one.
+    if (path === '/admin/home' && !options && api.hold.length) await api.hold.shift();
     if (api.fail) throw api.fail;
     if (options?.method === 'PUT') {
       if (api.saveFail) throw api.saveFail;
@@ -23,7 +26,7 @@ vi.mock('../../../hooks/useApi', () => ({
     } };
   },
 }));
-beforeEach(() => Object.assign(api, { calls: [], fail: null, saveFail: null, saved: null }));
+beforeEach(() => Object.assign(api, { calls: [], fail: null, saveFail: null, saved: null, hold: [] }));
 afterEach(cleanup);
 const open = () => render(<MemoryRouter><ManageHome /></MemoryRouter>);
 
@@ -64,6 +67,17 @@ describe('home settings screen', () => {
     fireEvent.change(screen.getByLabelText(/Start times/), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save home page' }));
     expect((await screen.findByRole('alert')).textContent).toContain('was not found');
+  });
+
+  it('keeps what is being edited when an earlier read answers late', async () => {
+    let release;
+    api.hold = [new Promise((resolve) => { release = resolve; })];
+    render(<StrictMode><MemoryRouter><ManageHome /></MemoryRouter></StrictMode>);
+    const video = await screen.findByLabelText('Video to show');
+    fireEvent.change(video, { target: { value: '1' } });
+    release();
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    expect(screen.getByLabelText('Video to show').value).toBe('1');
   });
 
   it('explains a refusal and offers a retry after a failed load', async () => {

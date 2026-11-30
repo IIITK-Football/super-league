@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ExternalLink, X } from 'lucide-react';
 import { fetchApi } from '../../hooks/useApi';
 import { useDivisions } from '../../hooks/useDivisions';
@@ -40,17 +40,23 @@ export default function ManageHome() {
   const [form, setForm] = useState(null);
   const [status, setStatus] = useState({ busy: false, error: '', message: '' });
 
+  const latest = useRef(0);
+
   const load = useCallback(async () => {
+    // Only the newest read is applied: an older answer arriving late must not undo what is being edited.
+    latest.current += 1;
+    const mine = latest.current;
     setState({ loading: true });
     try {
       const [{ data }, news] = await Promise.all([fetchApi('/admin/home'), fetchApi('/news?limit=100')]);
+      if (mine !== latest.current) return;
       setState({ data, articles: news.data ?? [] });
       setForm({
         division: data.current_division_id ?? '', version: data.video_version ?? '',
         starts: data.video_starts.map(formatStart).join(', '), news: data.news_ids,
       });
     } catch (failure) {
-      setState({ failure });
+      if (mine === latest.current) setState({ failure });
     }
   }, []);
   useEffect(() => { load(); }, [load]);
