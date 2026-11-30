@@ -57,8 +57,8 @@ create locally; confirmation mail arrives in Mailpit at http://127.0.0.1:54324.
 - Uploads (player portraits, team logos, news images) go to R2 buckets that `wrangler dev` **emulates on disk**
   (`sl-local-*` in `api/wrangler.jsonc`). No Cloudflare credentials are needed, and they are served back from
   `/api/local-media/...`.
-- Some existing media is **read** from public R2 hosts and needs internet: the home video (proxied through
-  `/api/media`), its posters and the play-style icons. Offline, those images and the video simply do not load.
+- Some existing media is **read** from public R2 hosts and needs internet: the home video (served through
+  `/api/media`) and the play-style icons. Offline, those icons and the video simply do not load.
 
 **Optional**
 - `frontend/.dev.vars` (from `frontend/.dev.vars.example`) is only for `wrangler pages dev`, to try the Pages
