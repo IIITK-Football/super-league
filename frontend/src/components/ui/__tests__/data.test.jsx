@@ -33,6 +33,23 @@ describe('LeagueTable', () => {
   });
 });
 
+describe('colour cues', () => {
+  it('writes the form as letters and signs the goal difference', () => {
+    const view = show(<LeagueTable rows={[{ ...rows[0], form: ['L', 'W', 'D', 'W', 'W', 'L'] }, { ...rows[1], stats: { ...stats, goalDifference: -2 } }]} />);
+    expect(screen.getByRole('columnheader', { name: 'Form' })).toBeTruthy();
+    expect([...view.container.querySelectorAll('tbody tr:first-child td:last-child abbr')].map((a) => a.textContent)).toEqual(['W', 'D', 'W', 'W', 'L']);
+    expect(screen.getByText('-2').className).toContain('text-danger');
+    expect(screen.getByText('+4').className).toContain('text-success');
+  });
+
+  it('colours a highlight board apart from a pitch board, and marks only the leader', () => {
+    show(<Leaderboard title="Fantasy" statLabel="points" tone="highlight" rows={[{ key: 'a', title: 'Ada', stat: 9 }, { key: 'b', title: 'Bo', stat: 4 }]} />);
+    expect(screen.getByText('9').className).toContain('text-highlight');
+    expect(screen.getByText('1').className).toContain('bg-highlight-fill');
+    expect(screen.getByText('2').className).not.toContain('bg-highlight-fill');
+  });
+});
+
 describe('ResultCard', () => {
   const match = { home: { name: 'Reds' }, away: { name: 'Blues' }, homeScore: 2, awayScore: 1, date: '2026-11-01T12:00:00Z' };
 

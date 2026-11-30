@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
-const control = 'h-[50px] w-full rounded-input border border-surface-input bg-surface-input px-4 text-base text-fg placeholder:text-fg-muted disabled:cursor-not-allowed disabled:opacity-55 aria-[invalid=true]:border-live';
+const control = 'h-[50px] w-full rounded-input border border-surface-input bg-surface-input px-4 text-base text-fg placeholder:text-fg-muted disabled:cursor-not-allowed disabled:opacity-55 aria-[invalid=true]:border-danger';
 
 // An input, or a select when it has `options` ([{ value, label }]). An error names the problem and the fix.
 export function Field({ label, options, error, reason, className, ...props }) {
@@ -24,7 +24,7 @@ export function Field({ label, options, error, reason, className, ...props }) {
       ) : <input {...shared} />}
       {note && (
         <p id={noteId} className="m-0 flex items-center gap-2 text-cell text-fg">
-          {error && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-live" />}
+          {error && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-danger" />}
           {note}
         </p>
       )}

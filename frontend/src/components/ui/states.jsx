@@ -44,8 +44,8 @@ export function EmptyState({ body, action, className }) {
 // `thing` names what failed ("the table"). Without onRetry (for example "no access") there is no retry.
 export function ErrorState({ thing, problem, onRetry, className }) {
   return (
-    <div role="alert" className={cn('font-body grid justify-items-start gap-4 rounded-card bg-surface-card p-5', className)}>
-      <p className="m-0 max-w-[65ch] text-base text-fg">{problem ?? `Couldn't load ${thing}.`}</p>
+    <div role="alert" className={cn('font-body grid justify-items-start gap-4 rounded-card bg-danger-bg p-5', className)}>
+      <p className="m-0 max-w-[65ch] text-base text-danger-fg">{problem ?? `Couldn't load ${thing}.`}</p>
       {onRetry && <Button onClick={onRetry}>Try again</Button>}
     </div>
   );
@@ -53,8 +53,8 @@ export function ErrorState({ thing, problem, onRetry, className }) {
 
 export function StaleNote({ since, className }) {
   return (
-    <p role="status" className={cn('font-body m-0 flex items-center gap-2 text-note font-bold uppercase text-fg-secondary', className)}>
-      <span aria-hidden="true" className="size-2 rounded-full bg-fg-secondary" />
+    <p role="status" className={cn('font-body m-0 flex w-fit items-center gap-2 rounded-pill bg-warning-bg px-3 py-1 text-note font-bold uppercase text-warning-fg', className)}>
+      <span aria-hidden="true" className="size-2 rounded-full bg-warning" />
       Offline · last updated {since}
     </p>
   );

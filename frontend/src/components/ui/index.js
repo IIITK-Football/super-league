@@ -6,6 +6,7 @@ export { Field } from './Field';
 export { Footer } from './Footer';
 export { LeaderCard, LeaderRow, Leaderboard } from './Leaderboard';
 export { LeagueTable } from './LeagueTable';
+export { LiveBadge } from './LiveBadge';
 export { LiveDot } from './LiveDot';
 export { NewsSlider } from './NewsSlider';
 export { NowBar } from './NowBar';

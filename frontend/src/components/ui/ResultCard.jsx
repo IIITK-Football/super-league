@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
-import { LiveDot } from './LiveDot';
+import { LiveBadge } from './LiveBadge';
 import { matchSummary } from './matchSummary';
 
 // match: { status, date, minute, home: { name, shortName, logoUrl }, away, homeScore, awayScore }.
@@ -20,13 +20,13 @@ export function ResultCard({ match, href, onSelect, selected, className }) {
   const body = (
     <>
       <span className={cn('flex items-center justify-center gap-2 text-label font-bold laptop:absolute laptop:left-5 laptop:top-1/2 laptop:-translate-y-1/2', live ? 'text-fg' : 'text-fg-secondary')}>
-        {live && <LiveDot />}{time}
+        {live ? <LiveBadge>{time}</LiveBadge> : time}
       </span>
       <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 laptop:px-24">
         {side(match.home)}
         {scheduled
           ? <span className="display text-label text-fg-secondary">vs</span>
-          : <span className="display-italic text-score text-accent">{match.homeScore} - {match.awayScore}</span>}
+          : <span className="display-italic text-score text-accent-text">{match.homeScore} - {match.awayScore}</span>}
         {side(match.away, true)}
       </span>
     </>

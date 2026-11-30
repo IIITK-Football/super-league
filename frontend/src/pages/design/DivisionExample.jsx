@@ -182,9 +182,9 @@ export function DivisionExample() {
         )}
         {on('fantasy') && (
           <Block>
-            <SectionHead title={labelOf('fantasy')} action={<Button variant="primary" href={href('fantasy')} arrow>Play</Button>} />
+            <SectionHead title={labelOf('fantasy')} action={<Button variant="highlight" href={href('fantasy')} arrow>Play</Button>} />
             <Loaded request={dashboard} thing="the leaderboard" shape="row">{(data) => (
-              <Leaderboard title="Top predictors" statLabel="points" empty="No predictions graded yet."
+              <Leaderboard title="Top predictors" statLabel="points" tone="highlight" empty="No predictions graded yet."
                 rows={(data?.fantasyTop ?? []).map((u) => ({
                   key: u.id, title: u.name, sub: u.flair, stat: u.points,
                   crest: u.flair ? <Crest name={u.flair} logoUrl={clubs.byName.get(u.flair)?.logoUrl} color={clubs.byName.get(u.flair)?.color} size={35} /> : null,

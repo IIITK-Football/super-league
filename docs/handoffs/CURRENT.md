@@ -12,21 +12,21 @@ handoff steps.
 
 ## SL-090: where it is
 
-- Built: tokens with three identity options (`frontend/src/design/`), primitives (`frontend/src/components/ui/`), the `/design` review page with a division page and a phone scorer (`frontend/src/pages/design/`), `docs/design/PRODUCT.md` and `DESIGN.md`. Existing pages are not restyled.
-- Verified at `394f36c`: all frontend tests (421 passed, 20 local-only skipped), eslint on the new files, the site build, the changed-file test mapping against `9fd7a7f`, and the Impeccable detector (no findings).
-- Browser check at 390, 768, 1024 and 1440: no horizontal overflow, no link or control under 44px. It used intercepted synthetic answers because Docker was not running, so it is **not** R10 evidence.
-- Not done: the R10 walkthrough on real data (local and staging), the walkthrough file, a keyboard and reduced-motion pass in a real browser, the Impeccable finish review (skipped: no subagents).
+- Built: primitives (`frontend/src/components/ui/`), the `/design` review page (`frontend/src/pages/design/`), and `frontend/src/design/` with 8 palettes (fixed OKLCH ramps), 4 fonts and 3 shapes as separate switches. Existing pages are not restyled.
+- The owner rejected the first three looks as two-tone, disliked blue and orange, found green okay, and has **not chosen** anything. The owner asked for the Refactoring UI palette method and Impeccable.
+- Verified on 2026-11-30: frontend tests (747 passed, 20 local-only skipped), eslint on the changed folders, the site build, the Impeccable detector (no findings), the changed-file mapping against `9fd7a7f`, and screenshots of every palette on the local stack at 390px.
+- Not done: R10 walkthrough file (local and staging), keyboard and reduced-motion pass in a real browser, colour-vision simulation, Impeccable finish review (no subagents).
+- The home video opening shows only when the season enables its video section; the local Super League season does not.
 
 ## Exact next step
 
-1. The owner opens `/design` on staging and picks an identity option (A, B or C), or asks for changes.
-2. Lock the choice: drop the other blocks in `tokens.css` and `identities.js`, load the chosen fonts in `frontend/index.html`, update `DESIGN.md`.
-3. R10 walkthrough with local Supabase and the Worker, then staging; then `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
+1. The owner picks a palette, font and shape on `/design` (or asks for changes).
+2. Lock it: remove the other blocks, load the font in `frontend/index.html`, update `DESIGN.md`.
+3. R10 walkthrough locally and on staging; then `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
 
 ## Owner actions
 
-- Start Docker (`colima start`) for the local walkthrough.
-- Review `/design` and choose the identity option.
+- Review `/design` and choose.
 - Confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
 - Season setup release, still on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards.
 
@@ -38,7 +38,7 @@ handoff steps.
 
 ## Local toolchain and database
 
-Node 24.15 or later (`.nvmrc`) and pnpm 12. Local Supabase on 54322 was not running on 2026-11-30. No dev servers are left running.
+Node 24.15 or later (`.nvmrc`) and pnpm 12. On 2026-11-30 local Supabase (54322), the Worker (8787) and Vite (5173) were left running for the owner's review.
 
 ## In flight
 

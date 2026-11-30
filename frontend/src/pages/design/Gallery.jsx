@@ -7,13 +7,15 @@ import {
   ResultCard, SeasonSelect, SectionHead, Skeleton, Spotlight, StaleNote,
 } from '../../components/ui';
 
-const COLOURS = ['surface-page', 'surface-card', 'surface-card-2', 'surface-section', 'surface-input', 'surface-chrome', 'accent', 'accent-hover', 'fg', 'fg-secondary', 'fg-muted', 'division', 'live', 'rule'];
+const RAMPS = [['grey', 'Surfaces and text'], ['primary', 'Actions, selection, scores'], ['success', 'Wins, positive, saved'], ['danger', 'Losses, errors, removing'], ['warning', 'Draws, stale data'], ['highlight', 'Leader, fantasy, news'], ['live', 'Live matches']];
+const SHADES = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+const BADGES = [['success', 'Saved'], ['danger', 'Could not save'], ['warning', 'Offline'], ['highlight', 'Fantasy'], ['live', 'Live'], ['accent', 'Selected']];
 const TYPE = [['display-italic text-h1 laptop:text-h1-lg', 'Page title'], ['display-italic text-stat', '2 - 1'], ['display text-card-title', 'Card title'], ['text-base', 'Body text for rules, news and forms.'], ['text-label font-bold uppercase text-fg-secondary', 'Label'], ['text-note text-fg-secondary', 'Note']];
 
 const team = (name, shortName) => ({ name, shortName });
 const sample = { id: 'm', date: '2026-11-30T12:30:00Z', home: team('Home club', 'HOM'), away: team('Away club', 'AWY'), homeScore: 2, awayScore: 1, minute: 67 };
 const stats = { matchesPlayed: 3, won: 2, drawn: 1, lost: 0, goalDifference: 4, points: 7 };
-const rows = [1, 2, 3, 4, 5].map((rank) => ({ rank, teamId: String(rank), teamName: `Club ${rank}`, shortName: `C${rank}`, stats: { ...stats, points: 12 - rank } }));
+const rows = [1, 2, 3, 4, 5].map((rank) => ({ rank, teamId: String(rank), teamName: `Club ${rank}`, shortName: `C${rank}`, form: ['W', 'D', 'L', 'W', 'W'].slice(rank - 1), stats: { ...stats, goalDifference: 5 - rank * 2, points: 12 - rank } }));
 const people = [1, 2, 3].map((n) => ({ key: n, title: `Player ${n}`, sub: `Club ${n}`, stat: 8 - n, href: '#' }));
 
 const Group = ({ title, children }) => (
@@ -30,14 +32,24 @@ export function Gallery() {
   return (
     <div className="mx-auto grid w-full max-w-content gap-12 px-gutter py-8 sm:px-gutter-md laptop:px-gutter-lg">
       <Group title="Colour and type">
-        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4 laptop:grid-cols-7">
-          {COLOURS.map((name) => <li key={name} className="grid gap-1 text-label"><span className="h-16 rounded-card border border-rule" style={{ background: `var(--color-${name})` }} />{name}</li>)}
+        <div className="grid gap-3">
+          {RAMPS.map(([job, use]) => (
+            <figure key={job} className="m-0 grid gap-1">
+              <figcaption className="text-label"><b className="uppercase">{job}</b> <span className="text-fg-secondary">{use}</span></figcaption>
+              <ol className="m-0 grid list-none grid-cols-9 gap-0.5 p-0">
+                {SHADES.map((shade) => <li key={shade} className="grid gap-0.5 text-center text-note text-fg-secondary"><span className="h-10 rounded-[min(var(--radius-card),6px)] border border-rule" style={{ background: `var(--sl-${job}-${shade})` }} />{shade}</li>)}
+              </ol>
+            </figure>
+          ))}
+        </div>
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {BADGES.map(([job, text]) => <li key={job} className="rounded-pill px-3 py-1 text-cell" style={{ background: `var(--color-${job}-bg)`, color: `var(--color-${job}-fg)` }}>{text}</li>)}
         </ul>
         <div className="grid gap-3">{TYPE.map(([classes, text]) => <p key={text} className={`m-0 ${classes}`}>{text}</p>)}</div>
       </Group>
       <Group title="Controls">
         <div className="flex flex-wrap items-start gap-3">
-          <Button variant="primary" arrow>Primary</Button><Button>Secondary</Button><Button variant="danger">Remove</Button>
+          <Button variant="primary" arrow>Primary</Button><Button variant="highlight">Fantasy</Button><Button>Secondary</Button><Button variant="danger">Remove</Button>
           <Button loading>Saving</Button><Button disabled reason="Sign in to predict this match">Predict</Button>
         </div>
         <PillTabs label="Sample tabs" value={tab} onChange={setTab} idPrefix="sample" tabs={[{ key: 'a', label: 'League table' }, { key: 'b', label: 'Fixtures' }, { key: 'c', label: 'Player stats' }]} />
@@ -68,7 +80,7 @@ export function Gallery() {
       <Group title="Leaderboards">
         <div className="grid gap-4 laptop:grid-cols-2">
           <Spotlight title="Goals" statLabel="goals" rows={[{ ...people[0], color: 'var(--color-division)', player: { first_name: 'Player', overall_rating: 86, attributes: {} } }, ...people.slice(1)]} />
-          <Leaderboard title="Assists" statLabel="assists" rows={people} more={{ href: '#' }} />
+          <Leaderboard title="Top predictors" statLabel="points" tone="highlight" rows={people} more={{ href: '#' }} />
         </div>
       </Group>
       <Group title="News">

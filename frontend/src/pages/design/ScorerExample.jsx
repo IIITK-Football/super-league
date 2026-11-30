@@ -14,7 +14,7 @@ const STATES = [
   { key: 'success', label: 'Saved' },
 ];
 const KINDS = { goal: 'Goal', own_goal: 'Own goal', yellow: 'Yellow card', red: 'Red card' };
-const Card = ({ kind }) => <span aria-hidden="true" className={`inline-block h-4 w-3 rounded-[2px] ${kind === 'red' ? 'bg-live' : 'bg-[#ffd43b]'}`} />;
+const Card = ({ kind }) => <span aria-hidden="true" className={`inline-block h-4 w-3 rounded-[2px] ${kind === 'red' ? 'bg-card-red' : 'bg-card-yellow'}`} />;
 
 export function ScorerExample() {
   const [params] = useSearchParams();
@@ -68,7 +68,7 @@ export function ScorerExample() {
             <div key={side} className="grid justify-items-center gap-3 rounded-card bg-surface-card p-3 text-center">
               <Crest name={teamName(side)} size={44} />
               <p className="display m-0 grid min-h-[3em] content-center text-cell">{teamName(side)}</p>
-              <p aria-live="polite" className="display-italic m-0 text-stat leading-none text-accent">{score[side]}</p>
+              <p aria-live="polite" className="display-italic m-0 text-stat leading-none text-accent-text">{score[side]}</p>
               <Button variant="primary" className="h-14 w-full" {...blocked} onClick={() => openForm('goal', side)} aria-label={`Goal for ${teamName(side)}`}>Goal</Button>
               <div className="grid w-full grid-cols-3 gap-1">
                 <Button className="w-full px-1" {...blocked} onClick={() => openForm('own_goal', side)} aria-label={`Own goal for ${teamName(side)}`}>OG</Button>
@@ -110,12 +110,12 @@ export function ScorerExample() {
         <p className="m-0 py-3 text-cell text-fg-muted">Example: actions here aren&apos;t sent.</p>
       </div>
       <div id={`scorer-state-panel-${view}`} role="tabpanel" aria-labelledby={`scorer-state-tab-${view}`} className="mx-auto grid max-w-[480px] gap-3 pb-6">
-        <header className="grid min-h-nowbar content-center gap-1 border-b-2 border-accent px-4 py-2">
+        <header className="grid min-h-nowbar content-center gap-1 border-b-2 border-cut-line px-4 py-2">
           <h2 className="display m-0 text-base">{match && view !== 'none' ? `${match.home_team} v ${match.away_team}` : 'Scoring'}</h2>
           <p className="m-0 text-label text-fg-secondary">{[seasonScope.divisionRecord?.name, seasonScope.season?.name].filter(Boolean).join(' · ')}</p>
           {offline && <StaleNote since="40s ago" />}
           {offline && <p id="scorer-offline" className="m-0 text-cell text-fg">Reconnect to record events.</p>}
-          {view === 'success' && <p role="status" className="m-0 text-cell text-accent">Goal saved.</p>}
+          {view === 'success' && <p role="status" className="m-0 w-fit rounded-pill bg-success-bg px-3 py-1 text-cell text-success-fg">Goal saved.</p>}
         </header>
         <div className="grid gap-3 px-3">{body}</div>
       </div>

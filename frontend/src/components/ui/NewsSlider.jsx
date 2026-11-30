@@ -42,7 +42,7 @@ export function NewsSlider({ stories, articleHref = (story) => `/article/${story
                 className="relative block h-full w-full shrink-0 text-fg no-underline">
                 {story.image_url && <img src={story.image_url} alt="" draggable="false" className="size-full object-cover transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-105" />}
                 <span className="absolute inset-x-0 bottom-0 grid justify-items-start gap-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pt-12">
-                  {story.category && <span className="rounded-pill bg-accent px-2 py-0.5 text-note font-extrabold uppercase text-fg-on-accent">{story.category}</span>}
+                  {story.category && <span className="rounded-pill bg-highlight-fill px-2 py-0.5 text-note font-extrabold uppercase text-fg-on-chrome">{story.category}</span>}
                   <span className="display-italic line-clamp-2 text-balance text-xl leading-tight laptop:text-3xl">{story.title}</span>
                 </span>
               </Link>
@@ -63,7 +63,7 @@ export function NewsSlider({ stories, articleHref = (story) => `/article/${story
         {stories.map((story, i) => (
           <li key={story.id}>
             <button type="button" aria-current={i === index ? 'true' : undefined} onClick={() => go(i)} className="group/item row-hover flex w-full items-start gap-3 rounded-card p-1 text-left">
-              <span className={cn('block aspect-video w-[112px] shrink-0 overflow-hidden rounded-card bg-surface-card', i === index && 'ring-2 ring-accent')}>
+              <span className={cn('block aspect-video w-[112px] shrink-0 overflow-hidden rounded-card bg-surface-card', i === index && 'ring-2 ring-accent-text')}>
                 {story.image_url && <img src={story.image_url} alt="" className="size-full object-cover" />}
               </span>
               <span className="min-w-0">

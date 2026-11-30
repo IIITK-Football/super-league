@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
-import { LiveDot } from './LiveDot';
+import { LiveBadge } from './LiveBadge';
 import { StaleNote, Skeleton } from './states';
 import { dayLabel } from './matchDays';
 import { matchSummary } from './matchSummary';
@@ -16,9 +16,9 @@ export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSin
   if (loading) return <Skeleton shape="nowbar" className={className} label="Loading matches" />;
   if (!kind || !matches?.length) return null;
   return (
-    <section aria-labelledby={heading} className={cn('font-body grid min-h-nowbar grid-cols-[1fr_auto] items-center gap-x-4 border-b-2 border-accent bg-surface-page px-gutter py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] laptop:px-gutter-lg', className)}>
-      <h2 id={heading} className="display-italic m-0 flex items-center gap-2 text-pill text-accent sm:text-base">
-        {kind === 'live' && <LiveDot stale={Boolean(staleSince)} />}{HEADINGS[kind](dayLabel(matches[0].date))}
+    <section aria-labelledby={heading} className={cn('font-body grid min-h-nowbar grid-cols-[1fr_auto] items-center gap-x-4 border-b-2 border-cut-line bg-surface-page px-gutter py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] laptop:px-gutter-lg', className)}>
+      <h2 id={heading} className="display-italic m-0 flex items-center gap-2 text-pill text-accent-text sm:text-base">
+        {kind === 'live' ? <LiveBadge stale={Boolean(staleSince)}>{HEADINGS.live()}</LiveBadge> : HEADINGS[kind](dayLabel(matches[0].date))}
       </h2>
       <ul className="order-3 col-span-2 m-0 flex snap-x snap-mandatory list-none gap-2 overflow-x-auto p-0 sm:order-none sm:col-span-1">
         {matches.map((match) => {
@@ -30,7 +30,7 @@ export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSin
                   <b className="display truncate text-cell">{match.home.shortName || match.home.name}</b><Crest {...match.home} size={28} />
                 </span>
                 <span className="grid justify-items-center">
-                  <b className={cn('display-italic', scheduled ? 'text-lg text-fg' : 'text-score text-accent')}>{scheduled ? time : `${match.homeScore}–${match.awayScore}`}</b>
+                  <b className={cn('display-italic', scheduled ? 'text-lg text-fg' : 'text-score text-accent-text')}>{scheduled ? time : `${match.homeScore}–${match.awayScore}`}</b>
                   <small className="text-note font-bold uppercase text-fg-secondary">{scheduled ? dayLabel(match.date) : live ? time : 'FT'}</small>
                 </span>
                 <span className="flex min-w-0 items-center gap-2">

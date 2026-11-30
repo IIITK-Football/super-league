@@ -1,58 +1,60 @@
-/* Super League design tokens. Two tiers: a palette (--color-sl-*) and purpose-named aliases. Components use the
-   aliases only. The identity options are complete sets (colour, display type, shape); one is the default until the
-   owner chooses, and the others apply when <html data-identity="b|c"> is set (the /design review page).
+/* Super League design tokens. Components use the aliases below only. Colour (palettes.css, data-palette), type
+   (data-font) and shape (data-shape) are set on <html>; the defaults apply until the owner chooses (/design).
    Additive: Tailwind's breakpoints and --font-sans are unchanged, so pages that do not use these look the same. */
-@theme {
-  /* Option A */
-  --color-sl-ink: #0a0f1f;
-  --color-sl-sheet: #05070f;
-  --color-sl-card: #151d33;
-  --color-sl-card-2: #1a2440;
-  --color-sl-section: #0f1628;
-  --color-sl-input: #222d4a;
-  --color-sl-line: #28355a;
-  --color-sl-rule: #36436a;
-  --color-sl-hover: #1f2a47;
-  --color-sl-chrome: #e9edf7;
-  --color-sl-chrome-hover: #d7deef;
-  --color-sl-accent: #5fe0ff;
-  --color-sl-accent-hover: #93ebff;
-  --color-sl-white: #ffffff;
-  --color-sl-grey: #9aa6c4;
-  --color-sl-grey-light: #c3cbe0;
-  --color-sl-live: #ff6257;
-  --color-sl-division: #b5372f;
-  --color-sl-row: rgb(95 224 255 / 0.12);
+@import "./palettes.css";
 
-  --color-surface-page: var(--color-sl-ink);
-  --color-surface-sheet: var(--color-sl-sheet);
-  --color-surface-card: var(--color-sl-card);
-  --color-surface-card-2: var(--color-sl-card-2);
-  --color-surface-section: var(--color-sl-section);
-  --color-surface-input: var(--color-sl-input);
-  --color-surface-hover: var(--color-sl-hover);
-  --color-surface-chrome: var(--color-sl-chrome);
-  --color-surface-chrome-hover: var(--color-sl-chrome-hover);
-  --color-surface-row-hover: var(--color-sl-row);
-  --color-fg: var(--color-sl-white);
-  --color-fg-secondary: var(--color-sl-grey);
-  --color-fg-muted: var(--color-sl-grey-light);
-  --color-fg-on-chrome: var(--color-sl-ink);
-  --color-fg-on-accent: var(--color-sl-ink);
-  --color-accent: var(--color-sl-accent);
-  --color-accent-hover: var(--color-sl-accent-hover);
-  --color-outline: var(--color-sl-line);
-  --color-rule: var(--color-sl-rule);
-  --color-row-line: var(--color-sl-section);
-  --color-cut-line: var(--color-sl-accent);
-  --color-division: var(--color-sl-division);
-  --color-live: var(--color-sl-live);
+@theme static {
+  /* Aliases: what components use. The palette (palettes.css) decides which ramp does each job. */
+  --color-surface-page: var(--sl-grey-900);
+  --color-surface-sheet: var(--sl-grey-900);
+  --color-surface-section: var(--sl-grey-800);
+  --color-surface-card: var(--sl-grey-800);
+  --color-surface-card-2: var(--sl-grey-700);
+  --color-surface-hover: var(--sl-grey-700);
+  --color-surface-input: var(--sl-grey-700);
+  --color-surface-chrome: var(--sl-grey-100);
+  --color-surface-chrome-hover: var(--sl-grey-200);
+  --color-surface-row-hover: var(--sl-primary-900);
+  --color-fg: var(--sl-white);
+  --color-fg-secondary: var(--sl-grey-400);
+  --color-fg-muted: var(--sl-grey-300);
+  --color-fg-on-chrome: var(--sl-grey-900);
+  --color-fg-on-accent: var(--sl-primary-fg);
+  /* accent fills; accent-text is its pale shade for numbers, rules and focus on dark ground */
+  --color-accent: var(--sl-primary-500);
+  --color-accent-hover: var(--sl-primary-400);
+  --color-accent-text: var(--sl-primary-300);
+  --color-accent-bg: var(--sl-primary-900);
+  --color-accent-fg: var(--sl-primary-100);
+  --color-success: var(--sl-success-300);
+  --color-success-bg: var(--sl-success-900);
+  --color-success-fg: var(--sl-success-100);
+  --color-danger: var(--sl-danger-400);
+  --color-danger-bg: var(--sl-danger-900);
+  --color-danger-fg: var(--sl-danger-100);
+  --color-warning: var(--sl-warning-300);
+  --color-warning-bg: var(--sl-warning-900);
+  --color-warning-fg: var(--sl-warning-100);
+  --color-highlight: var(--sl-highlight-300);
+  --color-highlight-fill: var(--sl-highlight-400);
+  --color-highlight-bg: var(--sl-highlight-900);
+  --color-highlight-fg: var(--sl-highlight-100);
+  --color-live: var(--sl-live-400);
+  --color-live-bg: var(--sl-live-900);
+  --color-live-fg: var(--sl-live-100);
+  --color-card-yellow: var(--ramp-lemon-500);
+  --color-card-red: var(--ramp-red-500);
+  --color-outline: var(--sl-grey-600);
+  --color-rule: var(--sl-grey-600);
+  --color-row-line: var(--sl-grey-700);
+  --color-cut-line: var(--sl-primary-300);
+  --color-division: var(--sl-primary-800);
 
-  --font-display: "Anybody", "Arial Narrow", sans-serif;
-  --font-body: "Hanken Grotesk", system-ui, sans-serif;
-  --display-stretch: 112%;
-  --display-weight: 800;
-  --display-slant: italic;
+  --font-display: "Anek Latin", sans-serif;
+  --font-body: "Anek Latin", system-ui, sans-serif;
+  --display-stretch: 125%;
+  --display-weight: 750;
+  --display-slant: normal;
 
   --text-h1: 1.75rem;
   --text-h1-lg: 2.75rem;
@@ -91,65 +93,21 @@
   --z-chrome: 20;
 }
 
-:root[data-identity="b"] {
-  --color-sl-ink: #0d1210;
-  --color-sl-sheet: #060908;
-  --color-sl-card: #19211e;
-  --color-sl-card-2: #1e2824;
-  --color-sl-section: #131a17;
-  --color-sl-input: #28352f;
-  --color-sl-line: #2c3a34;
-  --color-sl-rule: #3d4d46;
-  --color-sl-hover: #232e29;
-  --color-sl-chrome: #edf2ee;
-  --color-sl-chrome-hover: #dce6df;
-  --color-sl-accent: #45ee90;
-  --color-sl-accent-hover: #7bf4b0;
-  --color-sl-grey: #9aada3;
-  --color-sl-grey-light: #c4d2cb;
-  --color-sl-live: #ff6257;
-  --color-sl-division: #b5372f;
-  --color-sl-row: rgb(69 238 144 / 0.12);
-  --font-display: "Anek Latin", sans-serif;
-  --font-body: "Anek Latin", system-ui, sans-serif;
-  --display-stretch: 125%;
-  --display-weight: 750;
-  --display-slant: normal;
-  --radius-card: 18px;
-  --radius-pill: 100px;
-  --radius-tray: 22px;
-  --radius-input: 12px;
+/* Fonts and shapes are chosen independently of colour. */
+:root[data-font="anybody"] {
+  --font-display: "Anybody", sans-serif; --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --display-stretch: 112%; --display-weight: 800; --display-slant: italic;
 }
-
-:root[data-identity="c"] {
-  --color-sl-ink: #121010;
-  --color-sl-sheet: #080707;
-  --color-sl-card: #211d1c;
-  --color-sl-card-2: #282322;
-  --color-sl-section: #191615;
-  --color-sl-input: #35302e;
-  --color-sl-line: #3a3432;
-  --color-sl-rule: #4c4441;
-  --color-sl-hover: #2f2927;
-  --color-sl-chrome: #f3efed;
-  --color-sl-chrome-hover: #e6dfdc;
-  --color-sl-accent: #ff8a3d;
-  --color-sl-accent-hover: #ffa86d;
-  --color-sl-grey: #ada29e;
-  --color-sl-grey-light: #d3cbc8;
-  --color-sl-live: #ff5c7a;
-  --color-sl-division: #3a54c4;
-  --color-sl-row: rgb(255 138 61 / 0.13);
-  --font-display: "Mona Sans", sans-serif;
-  --font-body: "Mona Sans", system-ui, sans-serif;
-  --display-stretch: 122%;
-  --display-weight: 850;
-  --display-slant: italic;
-  --radius-card: 2px;
-  --radius-pill: 2px;
-  --radius-tray: 2px;
-  --radius-input: 2px;
+:root[data-font="mona"] {
+  --font-display: "Mona Sans", sans-serif; --font-body: "Mona Sans", system-ui, sans-serif;
+  --display-stretch: 122%; --display-weight: 850; --display-slant: italic;
 }
+:root[data-font="shoulders"] {
+  --font-display: "Big Shoulders", sans-serif; --font-body: "Archivo", system-ui, sans-serif;
+  --display-stretch: 100%; --display-weight: 800; --display-slant: normal;
+}
+:root[data-shape="sharp"] { --radius-card: 2px; --radius-pill: 2px; --radius-tray: 2px; --radius-input: 2px; }
+:root[data-shape="round"] { --radius-card: 18px; --radius-pill: 100px; --radius-tray: 22px; --radius-input: 12px; }
 
 @utility display {
   font-family: var(--font-display);
@@ -187,5 +145,5 @@
   caret-color: var(--color-accent);
   font-variant-numeric: tabular-nums;
   & ::selection { background: var(--color-accent); color: var(--color-fg-on-accent); }
-  & :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  & :focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
 }
