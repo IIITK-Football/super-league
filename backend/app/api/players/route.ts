@@ -6,7 +6,7 @@ type Membership = {
   id: string;
   jersey_number: number | null;
   position: string | null;
-  player: { id: string; first_name: string; last_name: string; image_url: string | null; overall_rating: number | null } | null;
+  player: { id: string; first_name: string; last_name: string; image_url: string | null; overall_rating: number | null; attributes: unknown } | null;
   entry: { team: { id: string; name: string } | null } | null;
 };
 
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       .from('roster_memberships')
       .select(`
         id, jersey_number, position,
-        player:players ( id, first_name, last_name, image_url, overall_rating ),
+        player:players ( id, first_name, last_name, image_url, overall_rating, attributes ),
         entry:team_entries!inner ( team_id, team:teams ( id, name ) )
       `)
       .eq('season_id', scope.season.id);
@@ -51,6 +51,7 @@ export async function GET(request: Request) {
         jersey_number: m.jersey_number,
         image_url: m.player!.image_url,
         overall_rating: m.player!.overall_rating,
+        attributes: m.player!.attributes ?? null,
         goals: stats.get(m.player!.id)?.goals ?? 0,
         assists: stats.get(m.player!.id)?.assists ?? 0,
         team_id: m.entry?.team?.id ?? null,

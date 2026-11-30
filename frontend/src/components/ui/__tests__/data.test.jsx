@@ -96,15 +96,23 @@ describe('Leaderboard and Spotlight', () => {
     expect(screen.getByText('No goals recorded yet.')).toBeTruthy();
   });
 
-  it('puts the leader on a neutral panel with a player card and the rest in rows from rank 2', () => {
+  it('starts with the leader open on a neutral stage, and opens any other row in place, one at a time', async () => {
     const player = { first_name: 'Ada', attributes: {} };
-    const view = show(<Spotlight title="Goals" statLabel="goals" rows={[{ ...entries[0], player, color: '#a00' }, entries[1]]} />);
-    const lead = screen.getByRole('link', { name: 'Rank 1, Ada, Reds, 6 goals' });
+    const loadPlayer = vi.fn(async () => ({ first_name: 'Bo', attributes: {} }));
+    const view = show(<Spotlight title="Goals" statLabel="goals" loadPlayer={loadPlayer} rows={[{ ...entries[0], player, color: '#a00' }, { ...entries[1], link: { href: '/club', label: 'Club' } }]} />);
+    const lead = screen.getByRole('button', { name: 'Rank 1, Ada, Reds, 6 goals' });
+    expect(lead.getAttribute('aria-expanded')).toBe('true');
     expect(lead.getAttribute('style')).toBeNull(); // the club's colour does not colour the card
-    expect(view.container.querySelector('figure')).toBeTruthy();
-    expect(screen.getByText('Rank 2, Bo, 4 goals')).toBeTruthy();
-    view.rerender(<MemoryRouter><Spotlight title="Goals" statLabel="goals" rows={[entries[0]]} /></MemoryRouter>);
-    expect(screen.getByTestId('skeleton-box')).toBeTruthy();
+    expect(view.container.querySelectorAll('figure')).toHaveLength(1);
+    expect(loadPlayer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Rank 2, Bo, 4 goals' }));
+    // The card sits inside the row's button, which carries the row's one spoken label.
+    expect(await screen.findByRole('figure', { name: 'FUT card: Bo', hidden: true })).toBeTruthy();
+    expect(loadPlayer).toHaveBeenCalledWith('b');
+    expect(screen.queryByRole('figure', { name: 'FUT card: Ada', hidden: true })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Club' }).getAttribute('href')).toBe('/club');
+    fireEvent.click(screen.getByRole('button', { name: 'Rank 2, Bo, 4 goals' }));
+    expect(view.container.querySelector('figure')).toBeNull();
     view.rerender(<MemoryRouter><Spotlight title="Goals" rows={[]} empty="No goals recorded yet." /></MemoryRouter>);
     expect(screen.getByText('No goals recorded yet.')).toBeTruthy();
   });

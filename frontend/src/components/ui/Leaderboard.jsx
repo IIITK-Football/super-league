@@ -5,7 +5,7 @@ import { cn } from '../../utils/cn';
 import { rankLabel } from './rankLabel';
 
 // One ranked row. Rows never open; a row with `href` is a link.
-export function LeaderRow({ rank, title, sub, stat, statLabel, crest, href }) {
+export function LeaderRow({ rank, title, sub, stat, statLabel, crest, href, mine = false }) {
   const body = (
     <>
       <span aria-hidden="true" className="display text-center text-label text-fg-secondary">{rank}</span>
@@ -17,12 +17,14 @@ export function LeaderRow({ rank, title, sub, stat, statLabel, crest, href }) {
       <span aria-hidden="true" className={cn('display-italic text-right text-accent', rank === 1 ? 'text-score' : 'text-xl')}>{stat}</span>
     </>
   );
-  const classes = 'group row-hover grid min-h-[56px] grid-cols-[26px_44px_1fr_auto] items-center gap-2 border-b border-row-line px-2 text-fg no-underline laptop:min-h-[62px]';
+  // `mine` marks the viewer's own row, as the league table marks their club.
+  const classes = cn('group row-hover grid min-h-[56px] grid-cols-[26px_44px_1fr_auto] items-center gap-2 border-b border-row-line px-2 text-fg no-underline laptop:min-h-[62px]',
+    mine && 'bg-surface-row-hover shadow-[inset_0_-1px_var(--color-accent)]');
   const label = rankLabel({ rank, title, sub, stat, statLabel });
   return (
     <li>
       {href ? <Link to={href} className={classes} aria-label={label}>{body}</Link>
-        : <div className={classes}><span className="sr-only">{label}</span>{body}</div>}
+        : <div className={classes} aria-current={mine ? 'true' : undefined}><span className="sr-only">{label}</span>{body}</div>}
     </li>
   );
 }

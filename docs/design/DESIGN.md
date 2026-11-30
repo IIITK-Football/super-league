@@ -37,6 +37,23 @@ Colour never carries meaning alone: form shows W, D or L (a win is bold), goal d
 
 ## Rules
 
+Owner, 2026-11-30:
+- A heading never changes with the pills under or over it. The pills name the view.
+- There is one home page (`/`); division addresses lead to it, and it is called "Home" everywhere. It opens on the
+  full footage only for someone arriving there first; coming from another page it is already docked.
+- Every page with seasons shows the season picker, even with one season.
+- A squad card expands where it is into the player's details. Nothing opens as a second box underneath.
+- Every player shown in a list opens in place the same way: squad cards, and the rows of every goals and assists
+  board. The leader starts open, one is open at a time, and nothing opens as a second box. Apply this to any new
+  player list without being asked.
+- A club page may carry its club's colour subtly (the light on its stages, a short rule under the name). Layout and
+  reading never depend on it, and no other page takes club colour.
+- A club page shows the name first, with its pills directly under it.
+- A player card follows the artwork: the portrait rests on its divider; the name, then the numbers, then a small club
+  mark (about a tenth of the card's width, whatever the logo's shape) sit under it.
+- A player card shows the position's short form and the club's crest under the numbers; nothing around it repeats
+  what the card already says.
+
 - A table row draws its rules and its gold hover line as borders: Safari does not paint a shadow on a row.
 - Check hover, rules and motion in Safari's engine as well as Chrome's.
 - Every home tab and section ends in a link to its page. Pictures zoom on hover: news slide and thumbnail, the

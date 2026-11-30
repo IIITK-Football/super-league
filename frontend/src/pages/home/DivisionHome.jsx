@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useLeague } from '../../context/LeagueContext';
 import { useApi } from '../../hooks/useApi';
 import { useSiteHeader } from '../../components/site/useSiteHeader';
-import { ErrorState, Footer, NowBar, SeasonSelect, Showcase, Skeleton, nowMatches } from '../../components/ui';
+import { Button, EmptyState, ErrorState, Footer, NowBar, SeasonSelect, SectionHead, Showcase, Skeleton, nowMatches } from '../../components/ui';
 import { shapeMatches, teamIndex } from './divisionData';
 import { FOOTAGE } from './footage';
 import { Block } from './sections/Frame';
@@ -16,11 +16,13 @@ import { StatsCentre } from './sections/StatsCentre';
 import { FantasySection } from './sections/FantasySection';
 
 // The video, the carousel's `stories` and the division marked current come from the dictator's settings.
-export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, divisionHref, onSeason }) {
+export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, startDocked }) {
   const [params] = useSearchParams();
   const { setDivision, setSeasonSlug, seasonScope } = useLeague();
   const wanted = params.get('division');
   useEffect(() => { if (wanted) setDivision(wanted); }, [wanted, setDivision]);
+  const wantedSeason = params.get('season');
+  useEffect(() => { if (wanted) setSeasonSlug(wantedSeason, wanted); }, [wanted, wantedSeason, setSeasonSlug]);
 
   const { division, season, seasons, sections, divisionRecord } = seasonScope;
   const dashboard = useApi('/home/dashboard');
@@ -28,7 +30,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, divi
   const teams = useApi('/teams');
   const { header, sheets, links } = useSiteHeader({
     currentDivision,
-    divisionHref: divisionHref ?? ((slug) => `?${new URLSearchParams({ ...Object.fromEntries(params), division: slug })}`),
+    divisionHref: (slug) => `/?division=${slug}`,
   });
 
   const clubs = teamIndex(teams.data?.data, standings.data?.data?.standings);
@@ -44,14 +46,23 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, divi
 
   return (
     <div className="bg-surface-page">
-      <Showcase footage={footage} header={header} band={band}>
+      <Showcase footage={footage} header={header} band={band} startDocked={startDocked}>
         {!seasonScope.ready && <Block><Skeleton shape="table" label="Loading the division" /></Block>}
         {missing && <Block><ErrorState thing="the division" /></Block>}
         {on('news') && <NewsSection label={labelOf('news')} href={href('news')} stories={stories} />}
-        <StatsCentre division={division} season={season} seasons={seasons} setSeasonSlug={onSeason ?? setSeasonSlug}
+        <StatsCentre division={division} season={season} seasons={seasons} setSeasonSlug={setSeasonSlug}
           on={on} labelOf={labelOf} href={href} clubs={clubs} matches={matches} standings={standings} />
-        {seasons.length > 1 && !['standings', 'fixtures', 'stats'].some(on) && (
-          <Block><SeasonSelect seasons={seasons} value={season?.slug} onChange={(slug) => (onSeason ?? setSeasonSlug)(slug, division)} /></Block>
+        {seasonScope.ready && divisionRecord && !season && (
+          <Block>
+            <SectionHead title={divisionRecord.name} placement="title-block"
+              action={<SeasonSelect seasons={seasons} value="" onChange={(slug) => setSeasonSlug(slug, division)} />} />
+            <EmptyState body={seasonScope.seasonMissing ? `There is no season "${seasonScope.requestedSeasonSlug}" in ${divisionRecord.name}. Choose one above.`
+              : seasons.length ? 'Choose a season above.' : 'No public seasons yet.'}
+              action={seasonScope.seasonMissing && seasonScope.currentSeason ? <Button href={`/?division=${division}`}>Go to the current season</Button> : null} />
+          </Block>
+        )}
+        {season && !['standings', 'fixtures', 'stats'].some(on) && (
+          <Block><SeasonSelect seasons={seasons} value={season.slug} onChange={(slug) => setSeasonSlug(slug, division)} /></Block>
         )}
         {on('fantasy') && <FantasySection label={labelOf('fantasy')} href={href('fantasy')} request={dashboard} clubs={clubs} />}
         <Footer divisionName={divisionRecord?.name} links={links}

@@ -22,6 +22,6 @@ it('shows the archive to visitors and to accounts with a pick, and asks others f
 });
 
 it('keeps the division fantasy page free of the World Cup and its switch', () => {
-  const source = readFileSync(join(import.meta.dirname, '../Fantasy.jsx'), 'utf8');
+  const source = readFileSync(join(import.meta.dirname, '../fantasy/Fantasy.jsx'), 'utf8');
   expect(source).not.toMatch(/fifa|fantasySection|Season 1/i);
 });

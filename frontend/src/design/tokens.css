@@ -88,6 +88,13 @@
   letter-spacing: 0;
 }
 
+/* The stage a player stands on: a neutral pool of light that sinks into the card around it. */
+@utility stage {
+  /* A club may tint the light with --club (its team colour); without one the stage is neutral. */
+  background: radial-gradient(90% 150% at 18% 12%, color-mix(in srgb, var(--club, #343434) 30%, #2b2b2b) 0%,
+    color-mix(in srgb, var(--club, #1f1f1f) 12%, #1b1b1b) 42%, var(--color-surface-card) 100%);
+}
+
 /* Every row that is a link: the faint lift with a 1px gold line below. The ground never takes a colour. */
 @utility row-hover {
   transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear, border-color var(--duration-hover) linear;

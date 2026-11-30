@@ -1,5 +1,6 @@
 import { Shield } from 'lucide-react';
-import { CARD_STATS, canonicalAttributes, catalogStyle, statValue } from '../../lib/playerCard';
+import { CARD_STATS, canonicalAttributes, catalogStyle, shortPosition, statValue } from '../../lib/playerCard';
+import { Crest } from '../ui/Crest';
 import styles from '../PlayerProfile.module.css';
 
 // The player's FUT card, shared by the Clubs player page and the dictator's Teams & Rosters forms. It shows the
@@ -29,8 +30,14 @@ const cardTextColor = (rating) => {
 };
 
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-export default function FutCard({ player, position, portrait, details = false, size }) {
+// Measured from the card artwork (all three): the shield runs from 46 to 353 of the card's 380px, its divider is at
+// 241, and it narrows to its point from about 322. The portrait rests on the divider; the name, the numbers and the
+// club's mark sit under it.
+const DIVIDER = 241;
+
+export default function FutCard({ player, position, portrait, details = false, size, club }) {
   if (!player) return null;
+  const code = shortPosition(position);
   const attributes = canonicalAttributes(player.attributes);
   const rating = player.overall_rating === '' || player.overall_rating == null ? null : Number(player.overall_rating);
   const text = cardTextColor(rating);
@@ -50,17 +57,17 @@ export default function FutCard({ player, position, portrait, details = false, s
           style={{ backgroundImage: cardBackground(rating), backgroundSize: '100% 100%' }}>
           <div className={`absolute left-[16%] top-[22%] z-10 flex flex-col items-start ${text}`}>
             <span className="text-4xl font-black leading-none tabular-nums" data-testid="card-rating">{rating ?? '—'}</span>
-            {position && <span className="text-sm font-bold uppercase tracking-wider">{position}</span>}
+            {code && <span className="text-sm font-bold uppercase tracking-wider">{code}</span>}
           </div>
-          <div className="absolute left-0 top-[18%] flex w-full justify-center">
+          <div className="absolute left-0 top-[68px] flex w-full items-end justify-center" style={{ height: DIVIDER - 68 }}>
             {image
-              ? <img src={image} alt={`${fullName} portrait`} className="h-[175px] select-none object-contain drop-shadow-2xl" {...noDrag} />
-              : <Shield aria-hidden="true" className={`h-[175px] w-auto opacity-40 ${text}`} />}
+              ? <img src={image} alt={`${fullName} portrait`} className="h-full w-[176px] select-none object-contain object-bottom" {...noDrag} />
+              : <Shield aria-hidden="true" className={`mb-1 h-[140px] w-auto opacity-40 ${text}`} />}
           </div>
-          <div className={`absolute bottom-[28%] left-0 w-full text-center ${text}`}>
-            <div className="text-[14px] font-black uppercase tracking-widest">{name || '—'}</div>
+          <div className={`absolute left-0 w-full px-8 text-center ${text}`} style={{ top: DIVIDER + 4 }}>
+            <div className="truncate text-[15px] font-black uppercase leading-[18px] tracking-wide">{name || '—'}</div>
           </div>
-          <div className={`absolute bottom-[19%] left-0 w-full px-6 ${text}`}>
+          <div className={`absolute left-0 w-full px-8 ${text}`} style={{ top: DIVIDER + 25 }}>
             <dl className={`m-0 text-center ${styles.cardStatsGrid}`}>
               {CARD_STATS.map(({ key, short }) => (
                 <div key={key} className="grid grid-rows-2 justify-items-center">
@@ -70,6 +77,14 @@ export default function FutCard({ player, position, portrait, details = false, s
               ))}
             </dl>
           </div>
+          {/* The club's small mark under the numbers, in a box that fits a square, tall or wide logo whole. */}
+          {club?.name && (
+            <span title={club.name} data-testid="card-club" className="absolute left-1/2 grid h-[15px] w-[22px] -translate-x-1/2 place-items-center" style={{ top: DIVIDER + 63 }}>
+              {club.logoUrl
+                ? <img src={club.logoUrl} alt="" className="max-h-full max-w-full object-contain" {...noDrag} />
+                : <Crest name={club.name} color={club.color} size={15} />}
+            </span>
+          )}
         </div>
         {style && <img src={style.imageUrl} alt={style.name}
           className="absolute left-[26px] top-[48%] z-20 h-8 w-8 -translate-x-1/2 -translate-y-1/2 object-contain" {...noDrag} />}

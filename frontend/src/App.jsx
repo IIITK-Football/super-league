@@ -10,10 +10,10 @@ import { ResetPassword } from './pages/ResetPassword';
 import { GlobalAuthRedirect } from './components/GlobalAuthRedirect';
 
 // Pages
-import { DivisionPage } from './pages/DivisionPage';
+import { DivisionRedirect } from './routes/DivisionRedirect';
 import { Standings } from './pages/Standings';
 import { Teams } from './pages/Teams';
-import { Fantasy } from './pages/Fantasy';
+import { Fantasy } from './pages/fantasy/Fantasy';
 import { WorldCup } from './pages/WorldCup';
 import { Leaderboard } from './pages/Leaderboard';
 import { ArticleView } from './pages/ArticleView';
@@ -30,7 +30,7 @@ import { TeamBuilder } from './pages/TeamBuilder';
 import { RoleWorkspace } from './pages/RoleWorkspace';
 import { DesignFoundations } from './pages/design/DesignFoundations';
 import { LEGACY_REDIRECTS, LegacyRedirect } from './routes/legacyRedirects';
-import { DivisionHomeRoute } from './pages/DivisionHomeRoute';
+import { notePath } from './lib/siteVisit';
 import { SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
 
@@ -62,8 +62,11 @@ function ArchiveFrame({ children }) {
   );
 }
 
-function LeagueDashboardRoute() {
-  return <DivisionHomeRoute><DivisionPage /></DivisionHomeRoute>;
+// Remembers whether the visitor has moved between pages, for the home page's opening.
+function VisitMemory() {
+  const { pathname } = useLocation();
+  notePath(pathname);
+  return null;
 }
 
 function AuthenticatedRoute({ children }) {
@@ -80,6 +83,7 @@ function App() {
       <LeagueProvider>
         <BrowserRouter>
         <GlobalAuthRedirect />
+          <VisitMemory />
           <Routes>
             {/* Admin Routes (No Standard Navbar) */}
             <Route path="/login" element={<Login />} />
@@ -91,8 +95,8 @@ function App() {
 
             {/* Public App Routes */}
             <Route path="/" element={<HomePage />} />
-            <Route path="/:division" element={<LeagueDashboardRoute />} />
-            <Route path="/:division/:season" element={<LeagueDashboardRoute />} />
+            <Route path="/:division" element={<DivisionRedirect />} />
+            <Route path="/:division/:season" element={<DivisionRedirect />} />
             <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/dictator" element={<RoleWorkspace requiredRole="dictator" />} />

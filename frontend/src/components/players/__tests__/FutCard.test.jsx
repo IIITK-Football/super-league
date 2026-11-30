@@ -6,6 +6,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import FutCard from '../FutCard';
+import { shortPosition } from '../../../lib/playerCard';
 
 afterEach(cleanup);
 const card = (name) => screen.getByRole('figure', { name: `FUT card: ${name}` });
@@ -48,5 +49,13 @@ describe('FutCard', () => {
     expect(frame.style.width).toBe('130px');
     expect(frame.style.height).toBe('190px');
     expect(frame.firstElementChild.style.transform).toBe('scale(0.5)');
+  });
+
+  it('shows the short form of a written position and the club crest under the stats', () => {
+    render(<FutCard position="Goalkeeper" club={{ name: 'Red Wolves', logoUrl: '/w.png' }} player={{ first_name: 'Ada', attributes: {} }} />);
+    expect(card('Ada').textContent).toContain('GK');
+    expect(card('Ada').textContent).not.toMatch(/Goalkeeper/i);
+    expect(within(card('Ada')).getByTestId('card-club').getAttribute('title')).toBe('Red Wolves');
+    expect(['Defender', 'midfielders', 'Forward', 'CB', 'Unassigned', ''].map(shortPosition)).toEqual(['DEF', 'MID', 'FWD', 'CB', '', '']);
   });
 });

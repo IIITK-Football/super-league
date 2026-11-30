@@ -11,7 +11,7 @@ export function ResultCard({ match, href, onSelect, selected, className }) {
   const { live, scheduled, time, label } = matchSummary(match);
   const side = (team, end) => (
     <span className={cn('flex min-w-0 items-center gap-2', end ? 'flex-row-reverse justify-end laptop:justify-end' : 'justify-end')}>
-      <span className="display truncate text-cell laptop:text-lg">
+      <span className="display line-clamp-2 min-w-0 break-words text-cell leading-tight laptop:text-lg">
         <span className="laptop:hidden">{team.shortName || team.name}</span><span className="hidden laptop:inline">{team.name}</span>
       </span>
       <Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={40} />

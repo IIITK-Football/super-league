@@ -88,8 +88,10 @@ describe('Field and SeasonSelect', () => {
   it('is hidden with one season and reports the chosen slug', () => {
     const seasons = [{ id: '1', slug: '2025', name: '2025' }, { id: '2', slug: '2026', name: '2026', is_current: true }];
     const onChange = vi.fn();
-    const view = render(<SeasonSelect seasons={seasons.slice(0, 1)} onChange={onChange} />);
+    const view = render(<SeasonSelect seasons={[]} onChange={onChange} />);
     expect(view.container.innerHTML).toBe('');
+    view.rerender(<SeasonSelect seasons={seasons.slice(0, 1)} onChange={onChange} />);
+    expect(screen.getByLabelText('Season').options).toHaveLength(1);
     view.rerender(<SeasonSelect seasons={seasons} value="2026" onChange={onChange} />);
     fireEvent.change(screen.getByLabelText('Season'), { target: { value: '2025' } });
     expect(onChange).toHaveBeenCalledWith('2025');

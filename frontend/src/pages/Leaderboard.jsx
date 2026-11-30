@@ -1,33 +1,39 @@
+import { useState } from 'react';
 import { useLeague } from '../context/LeagueContext';
 import { useApi } from '../hooks/useApi';
-import { Crest, ErrorState, Leaderboard as Board, Skeleton } from '../components/ui';
+import { ErrorState, PillTabs, Skeleton } from '../components/ui';
 import { PageHead } from '../components/site/PageHead';
+import { teamIndex } from './home/divisionData';
+import { PlayerBoards, TeamBoards } from './home/sections/boards';
 
-const rows = (list, key) => list.filter((p) => p[key] > 0).map((p) => ({
-  key: p.id, title: p.name, sub: p.club, stat: p[key], crest: <Crest name={p.club} size={35} />,
-}));
+const TABS = [{ key: 'players', label: 'Player stats' }, { key: 'teams', label: 'Team stats' }];
 
-// The season's scorers and assist leaders, every ranked player.
+// The season's statistics: the player boards led by their spotlights, and the team boards.
 export function Leaderboard() {
   const { seasonScope } = useLeague();
-  const { data, loading, failure, refetch } = useApi('/leaderboard');
-  const season = seasonScope.season && seasonScope.seasons.length > 1 ? ` ${seasonScope.season.name}` : '';
+  const leaders = useApi('/leaderboard');
+  const standings = useApi('/standings');
+  const teams = useApi('/teams');
+  const [tab, setTab] = useState('players');
+  const table = standings.data?.data?.standings ?? [];
+  const clubs = teamIndex(teams.data?.data, table);
+  const seasonId = seasonScope.season?.id;
+  const query = new URLSearchParams({ division: seasonScope.division, ...(seasonScope.season ? { season: seasonScope.season.slug } : {}) });
 
+  const request = tab === 'players' ? leaders : standings;
   let body;
-  if (loading) body = <Skeleton shape="row" count={8} label="Loading player statistics" />;
-  else if (failure) body = <ErrorState thing="the player statistics" onRetry={refetch} />;
-  else {
-    body = (
-      <div className="grid items-start gap-4 laptop:grid-cols-2">
-        <Board title="Goals" titleAs="h2" statLabel="goals" empty="No goals recorded yet." rows={rows(data?.data?.topScorers ?? [], 'goalsScored')} />
-        <Board title="Assists" titleAs="h2" statLabel="assists" empty="No assists recorded yet." rows={rows(data?.data?.topAssists ?? [], 'assists')} />
-      </div>
-    );
+  if (request.loading) body = <Skeleton shape="row" count={8} label="Loading statistics" />;
+  else if (request.failure) body = <ErrorState thing="the statistics" onRetry={request.refetch} />;
+  else if (tab === 'players') {
+    body = <PlayerBoards titleAs="h2" leaders={leaders.data?.data} seasonId={seasonId} clubs={clubs} limit={10} clubHref={(id) => `/teams?${query}&team=${id}`} />;
+  } else {
+    body = <TeamBoards titleAs="h2" table={table} seasonId={seasonId} clubs={clubs} href={(id) => `/teams?${query}&team=${id}`} />;
   }
   return (
     <>
-      <PageHead season title={`${seasonScope.divisionRecord?.name || 'Division'}${season} Player Stats`} />
-      {body}
+      <PageHead season title={seasonScope.sections?.find((s) => s.key === 'stats')?.label ?? 'Statistics'} />
+      <PillTabs tabs={TABS} value={tab} onChange={setTab} label="Statistics" idPrefix="stats" className="mb-6" />
+      <div role="tabpanel" id={`stats-panel-${tab}`} aria-labelledby={`stats-tab-${tab}`}>{body}</div>
     </>
   );
 }

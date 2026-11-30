@@ -4,7 +4,7 @@ import { cn } from '../../utils/cn';
 
 // Same contract as the older components/SeasonSelect, so a page can swap the import when it adopts the system.
 export function SeasonSelect({ seasons, value, onChange, className }) {
-  if (!seasons || seasons.length < 2) return null;
+  if (!seasons?.length) return null;
   return (
     <label className={cn('font-body relative inline-block', className)}>
       <select aria-label="Season" value={value || ''} onChange={(event) => onChange(event.target.value)}

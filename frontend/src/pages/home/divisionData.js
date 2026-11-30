@@ -4,7 +4,7 @@ export function teamIndex(teams, standings) {
   teams = Array.isArray(teams) ? teams : [];
   standings = Array.isArray(standings) ? standings : [];
   const short = new Map(standings.map((r) => [r.teamId, r.shortName]));
-  const list = teams.map((t) => ({ id: t.id, name: t.name, logoUrl: t.logo_url, color: t.team_color, shortName: short.get(t.id) || null }));
+  const list = teams.map((t) => ({ id: t.id, name: t.name, logoUrl: t.logo_url, color: t.team_color, shortName: short.get(t.id) || t.short_name || null }));
   return { byId: new Map(list.map((t) => [t.id, t])), byName: new Map(list.map((t) => [t.name, t])) };
 }
 

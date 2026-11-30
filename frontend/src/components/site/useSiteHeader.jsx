@@ -30,7 +30,7 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const [sheet, setSheet] = useState(null);
   useEffect(() => { setSheet(null); }, [pathname]);
 
-  const { division, season, sections, divisionRecord } = seasonScope;
+  const { division, season, sections } = seasonScope;
   const links = sectionLinks(sections, { division, season: season?.slug });
   const fantasy = links.find((l) => l.key === 'fantasy');
   const header = (
@@ -42,8 +42,7 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
     <>
       <Sheet id="sl-sheet-menu" label="Menu" open={sheet === 'menu'} onClose={() => setSheet(null)}>
         <nav aria-label="Menu" className="grid">
-          {item('/', 'Home')}
-          {division && item(`/${division}`, `${divisionRecord?.name ?? 'Division'} home`)}
+          {item(division && pathname !== '/' ? `/?division=${division}` : '/', 'Home')}
           {links.map((l) => item(l.href, l.label))}
           {item('/wc', 'World Cup')}
         </nav>

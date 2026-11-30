@@ -12,7 +12,7 @@ handoff steps.
 
 ## Exact next step
 
-The owner asked to finish the frontend redesign (2026-11-30). Public pages are rebuilt on the design system; account and workspace screens are restyled. Read the Progress sections of SL-060, 091, 092, 095, 097, 098 and 043 for what remains; each still needs an R10 walkthrough and the owner's attestation. SL-060 also waits for the real video. The owner is pleased with the `/design` look: no major revisions. Check frontend work in Safari's engine too.
+The owner is reviewing the second redesign pass (2026-11-30): one home, season pickers, the Statistics and Fantasy pages, the club page with cards that expand in place, and the realigned player card. Their rules are in `docs/design/DESIGN.md` under Rules; follow them without being asked. Still to do after review: standings and brackets, match view, news, sign-in and profile, then a real re-layout of the dictator and captain workspaces (plan approved by the owner). Check every change in Safari's engine, frame by frame for motion.
 
 The local database was rebuilt from migrations and seed on 2026-11-30 (backup: `~/sl-local-backups/local-before-home-settings-20261130.dump`).
 
