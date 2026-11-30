@@ -1,9 +1,9 @@
 {
-  "head": "147a08d97a6a39f534637eac77f34ec9a37a7c5b",
-  "tree": "3d32a8b6dd2e3994c7d848ac979175678d098658",
+  "head": "b89fd2b0852f64573e0d1c33347cb0ed12404fab",
+  "tree": "249121058cfc4ded43a41d00d3d9c11294adad75",
   "clean": true,
   "dryRun": false,
-  "at": "2026-11-30T12:01:48.416Z",
+  "at": "2026-11-30T12:04:17.860Z",
   "groups": [
     {
       "name": "auth-roles",
@@ -14,13 +14,13 @@
           "cwd": "backend",
           "cmd": "pnpm exec vitest run --no-file-parallelism tests/roles",
           "exit": 0,
-          "ms": 9274
+          "ms": 7845
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageRoles.local.test.jsx",
           "exit": 0,
-          "ms": 4254
+          "ms": 4194
         }
       ]
     },
@@ -33,7 +33,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 10790
+          "ms": 10932
         }
       ]
     }
