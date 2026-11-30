@@ -11,6 +11,18 @@ The GitHub environments named `Preview` and `Production` are leftovers of the re
 
 Both jobs first prove the migrations and seed on an empty **local** database (the `database` test group). The `verify` job also runs the seed a **second time** and fails if any row count changes, then runs the Preview checks, all on that local database. Each environment has its own project reference and secrets. The workflow only runs when migrations, the seed or the workflow itself change, and never on pull requests.
 
+## Checklist for every release
+
+Record staging and production dates separately in this file.
+
+1. The slice's local and staging checks pass.
+2. Its migration is rehearsed on the isolated production-shaped clone (restored from a verified backup, ports 563xx only), and the owner reviews counts, totals and role reports. A rehearsal writes nothing to the backup source, staging or production.
+3. The release pull request is merged with a merge commit.
+4. The verified pre-migration backup is confirmed, then the owner approves `Database Production`.
+5. Read-only post-release checks: counts and references pass, seeded fixtures stay out of production, retention artifacts stay intact and access-controlled.
+
+Every production migration is forward-only or has an approved rollback.
+
 ## One-time setup (owner)
 
 ### Supabase dashboard

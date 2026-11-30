@@ -7,12 +7,12 @@ handoff steps.
 ## Status
 
 - 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. No item is in progress.
-- Phases 0 to 4 are complete. In Phase 5, **SL-090 (design foundations) is done**; the owner moved it from Phase 9 on 2026-11-30. **SL-045 is the only open Phase 5 item.**
+- Phases 0 to 4 are complete. In Phase 5, **SL-090 (design foundations) is done**; the owner moved it from Phase 9 on 2026-11-30. The rest of Phase 5 is now the redesign of existing pages; SL-045 moved to Phase 6.
 - `main` is at `af61b3f` and was not touched. Nothing was done in production.
 
 ## Exact next step
 
-Wait for the owner. SL-045 is not to be planned or started until the owner says so. SL-090 is closed: "Its all enough we will not waste more time on sl090". Do not reopen design polish unasked.
+The redesign now comes first. SL-098 (tablet navigation and loading) is next when the owner says to start. SL-090 is closed: "Its all enough we will not waste more time on sl090". Do not reopen design polish unasked.
 
 ## What SL-090 left behind
 
@@ -63,5 +63,10 @@ Untracked `.github/agents`, `.github/hooks`, `.github/skills`, `.pnpm-store/` an
 
 ## Remaining order
 
-1. SL-045, only when the owner asks.
-2. SL-050, SL-054; SL-053, SL-108; Phase 8; Phase 9; Phase 10.
+Reordered by the owner on 2026-11-30 (see `backlog/phases.md`).
+
+1. Phase 5: SL-098, SL-095, SL-091, SL-097, SL-092; close-outs SL-034, SL-081, SL-082, SL-101.
+2. Phase 6: SL-045, SL-050, SL-054. Phase 7: SL-053, SL-104, SL-043. Phase 8: SL-071, SL-106, SL-060, SL-061.
+3. Phase 9: SL-099. Phase 10: extensions, deferred items, SL-102 last.
+
+The visual work in SL-095, SL-091 and SL-097 needs the owner's references and real media first.

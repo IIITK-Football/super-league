@@ -56,6 +56,7 @@
       "question": "The final public R2 domain, the Auth subdomain (SL-075) and final bucket names; keep the user's requested bucket purposes in the inventory until names are chosen.",
       "status": "resolved",
       "items": [
+        "SL-071",
         "SL-073",
         "SL-075"
       ],
@@ -67,8 +68,7 @@
       "question": "HLS chapter/segment authoring, timestamp rotation rules, mobile video behavior, and what \u201cresume\u201d means when a visitor changes division selection.",
       "status": "resolved",
       "items": [
-        "SL-060",
-        "SL-093"
+        "SL-060"
       ],
       "proposal": "docs/decisions/D-07-home-video-proposal.md",
       "resolution": "docs/decisions/D-07-home-video.md"
@@ -108,8 +108,7 @@
       "question": "What homepage carousel sections follow the current division, since the user said those can be finalized later.",
       "status": "resolved",
       "items": [
-        "SL-060",
-        "SL-093"
+        "SL-060"
       ],
       "proposal": "docs/decisions/D-11-home-sections-proposal.md",
       "resolution": "docs/decisions/D-11-home-sections.md"
