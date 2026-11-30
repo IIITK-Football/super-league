@@ -3,8 +3,8 @@
 // shape; the examples tab uses real data.
 import { useState } from 'react';
 import {
-  Button, DayStepper, EmptyState, ErrorState, Field, LeagueTable, Leaderboard, NewsSlider, NowBar, PillTabs, RegionBar,
-  ResultCard, SeasonSelect, SectionHead, Skeleton, Spotlight, StaleNote,
+  Button, DayStepper, EmptyState, ErrorState, Field, Footer, LeagueTable, Leaderboard, NewsSlider, NowBar, PillTabs, RegionBar,
+  ResultCard, SeasonSelect, SectionHead, Sheet, Skeleton, Spotlight, StaleNote, sheetLink,
 } from '../../components/ui';
 
 const COLOURS = ['surface-page', 'surface-card', 'surface-hover', 'surface-chrome', 'fg', 'fg-secondary', 'accent', 'danger'];
@@ -27,6 +27,7 @@ export function Gallery() {
   const [tab, setTab] = useState('a');
   const [day, setDay] = useState(0);
   const [bar, setBar] = useState(null);
+  const close = () => setBar(null);
   return (
     <div className="mx-auto grid w-full max-w-content gap-12 px-gutter py-8 sm:px-gutter-md laptop:px-gutter-lg">
       <Group title="Colour and type">
@@ -58,6 +59,26 @@ export function Gallery() {
         <NowBar kind="next" matches={[{ ...sample, status: 'scheduled' }]} allHref="#" />
         <NowBar kind="live" matches={[{ ...sample, status: 'live' }]} allHref="#" staleSince="20s ago" />
       </Group>
+      <Group title="Sheets">
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => setBar('menu')}>Open menu</Button>
+          <Button onClick={() => setBar('account')}>Open account</Button>
+        </div>
+        <Sheet id="sl-sheet-menu" label="Menu" open={bar === 'menu'} onClose={close}>
+          <nav aria-label="Menu" className="grid">
+            <a className={sheetLink} href="#" aria-current="page">Home</a>
+            <a className={sheetLink} href="#">Fixtures</a>
+            <a className={sheetLink} href="#">Standings</a>
+          </nav>
+        </Sheet>
+        <Sheet id="sl-sheet-account" label="Account" open={bar === 'account'} onClose={close}>
+          <div className="grid justify-items-start gap-4"><Button variant="primary" arrow>Sign in</Button></div>
+        </Sheet>
+      </Group>
+      <Group title="Home opening">
+        {/* It takes over the page's scroll, so it is reviewed on its own page. */}
+        <div><Button href="/design?view=division&embed=1" arrow>Open the home opening</Button></div>
+      </Group>
       <Group title="Matches and tables">
         <div className="grid gap-2">
           {['live', 'scheduled', 'completed'].map((status) => <ResultCard key={status} match={{ ...sample, status }} />)}
@@ -80,6 +101,10 @@ export function Gallery() {
           <EmptyState body="No completed matches yet." /><ErrorState thing="the table" onRetry={() => {}} />
           <StaleNote since="20s ago" />
         </div>
+      </Group>
+      <Group title="Footer">
+        <Footer divisionName="Division one" teams={rows.map((r) => ({ id: r.teamId, name: r.teamName, href: '#' }))}
+          links={[{ key: 'fixtures', label: 'Fixtures', href: '#' }, { key: 'standings', label: 'Standings', href: '#' }]} />
       </Group>
     </div>
   );

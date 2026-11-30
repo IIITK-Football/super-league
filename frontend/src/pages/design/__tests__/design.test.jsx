@@ -55,6 +55,16 @@ describe('review page', () => {
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
   });
 
+  it('shows every primitive on the parts page, including the sheets, footer and home opening', () => {
+    open('?view=parts');
+    for (const name of ['Controls', 'Sheets', 'Home opening', 'Footer']) expect(screen.getByRole('heading', { name })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open the home opening' }).getAttribute('href')).toBe('/design?view=division&embed=1');
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('previews a chosen width in a frame of that width', () => {
     open('?view=scorer');
     fireEvent.change(screen.getByLabelText(/Width/), { target: { value: '768' } });
