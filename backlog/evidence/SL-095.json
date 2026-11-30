@@ -1,9 +1,9 @@
 {
-  "head": "147a08d97a6a39f534637eac77f34ec9a37a7c5b",
-  "tree": "3d32a8b6dd2e3994c7d848ac979175678d098658",
+  "head": "1a2ac2e89820c6ff74df105bace2060749f5f1f3",
+  "tree": "2cb8f25c750e7354c6bd01bf4eec856ad8c84275",
   "clean": true,
   "dryRun": false,
-  "at": "2026-11-30T12:02:14.571Z",
+  "at": "2026-11-30T12:04:45.192Z",
   "groups": [
     {
       "name": "player-accounts",
@@ -14,13 +14,13 @@
           "cwd": "backend",
           "cmd": "pnpm exec vitest run --no-file-parallelism tests/player-accounts",
           "exit": 0,
-          "ms": 8084
+          "ms": 8146
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run --no-file-parallelism src/components/admin/__tests__/ManageRosters.links.local.test.jsx src/pages/__tests__/UserProfile.player.local.test.jsx",
           "exit": 0,
-          "ms": 5699
+          "ms": 6104
         }
       ]
     },
@@ -33,7 +33,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 10469
+          "ms": 10976
         }
       ]
     }
