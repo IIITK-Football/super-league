@@ -71,9 +71,9 @@ export default function ScheduleMatches() {
         </h3>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="flex items-center gap-4">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
             {/* HOME TEAM SELECT */}
-            <div className="flex-1">
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Home Team</label>
               <select required value={form.home_team_id} onChange={e => setForm({...form, home_team_id: e.target.value})} className={`${fieldClass} w-full`}>
                 <option value="" disabled className="bg-surface-card text-fg">Select Home Team...</option>
@@ -81,12 +81,12 @@ export default function ScheduleMatches() {
               </select>
             </div>
             
-            <div className="pt-6">
+            <div className="hidden pt-6 sm:block">
               <Swords className="text-fg-secondary w-8 h-8" />
             </div>
             
             {/* AWAY TEAM SELECT */}
-            <div className="flex-1">
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Away Team</label>
               <select required value={form.away_team_id} onChange={e => setForm({...form, away_team_id: e.target.value})} className={`${fieldClass} w-full`}>
                 <option value="" disabled className="bg-surface-card text-fg">Select Away Team...</option>
@@ -95,7 +95,7 @@ export default function ScheduleMatches() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             {/* DATE INPUT (Fixed with color-scheme:dark) */}
             <div>
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Kickoff Date & Time</label>

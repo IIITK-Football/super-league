@@ -129,7 +129,7 @@ export default function ManageNews() {
             <textarea placeholder="Short Summary (Subtitle)" required value={form.summary} onChange={e => setForm({...form, summary: e.target.value})} className={`${fieldClass} w-full h-20 resize-none`} />
             <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex items-center gap-3">
               <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Category</span>
-              <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={`${fieldClass} w-full`}>
+              <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={`${fieldClass} min-w-[220px] flex-1`}>
                 <option value="Official Editorial">Official Editorial</option>
                 <option value="Match Report">Match Report</option>
                 <option value="Transfer News">Transfer News</option>
