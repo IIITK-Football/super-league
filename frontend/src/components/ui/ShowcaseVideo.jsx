@@ -8,12 +8,13 @@ import { rememberVisit, visitStart } from './showcaseStart';
 // page can change that.
 const GESTURES = ['touchend', 'pointerup', 'click', 'keydown'];
 
-// Data saver and reduced motion: the poster and a play button, never autoplay.
+// Data saver and reduced motion: a play button, never autoplay.
 const quiet = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.navigator.connection?.saveData);
 
 // The showcase footage: an HLS video, muted and looping, started at this visit's timestamp. It pauses while out of
 // view or in a hidden tab. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
-// reader's first tap, click or key. `onReady` fires once there is a picture to show (the first frame, or the poster).
+// reader's first tap, click or key. `onReady` fires once there is a first frame, or when none can come. There is never a poster
+// image (owner, 2026-11-30).
 export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, controls, className }, ref) {
   const video = useRef(null);
   useImperativeHandle(ref, () => video.current);
@@ -89,7 +90,7 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
 
   return (
     <>
-      <video ref={video} className={className} aria-label={footage.alt} poster={footage.poster} autoPlay={wanted} muted playsInline loop preload="auto"
+      <video ref={video} className={className} aria-label={footage.alt} autoPlay={wanted} muted playsInline loop preload="auto"
         onLoadedData={() => ready.current?.()} onPlaying={() => { setPlaying(true); setRefused(false); }} onPause={() => setPlaying(false)} />
       {/* Nothing sits on the footage during the opening; the control appears once it has docked, or when it is the
           only way to play. */}

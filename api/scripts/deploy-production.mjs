@@ -13,7 +13,7 @@ import { readConfig } from './deploy-staging.mjs';
 
 export const PRODUCTION_WORKER = 'super-league-api';
 export const PRODUCTION_BRANCH = 'main';
-export const PRODUCTION_BUCKETS = { R2_NEWS: 'news-images', R2_PLAYERS: 'player-images', R2_LOGOS: 'team-logos' };
+export const PRODUCTION_BUCKETS = { R2_NEWS: 'news-images', R2_PLAYERS: 'player-images', R2_LOGOS: 'team-logos', R2_VIDEO: 'intro' };
 
 const apiDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 

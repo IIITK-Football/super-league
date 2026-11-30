@@ -22,7 +22,7 @@ vi.mock('../../../hooks/useApi', () => ({
     if (path.startsWith('/news')) return { data: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }] };
     return { data: {
       current_division_id: null, video_version: null, video_starts: [], news_ids: [],
-      upload: { bucket: 'intro', bucketUrl: 'https://dash.cloudflare.com/x', nextVersion: 1, nextFolder: 'home-v1', files: ['master.m3u8', 'poster.avif'] },
+      upload: { bucket: 'intro', bucketUrl: 'https://dash.cloudflare.com/x', nextVersion: 1, nextFolder: 'home-v1', files: ['master.m3u8'] },
     } };
   },
 }));

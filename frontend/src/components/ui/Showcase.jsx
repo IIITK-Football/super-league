@@ -32,7 +32,7 @@ function place(media, width, height, shift, theta, sideways) {
 // that point the band and footage scroll away with the page; the header hides on the way down and returns on the way
 // up. Once the scroll rests there it
 // docks, one way: the same elements change layout and the scroll moves by the removed runway, so nothing moves.
-// Without footage, or with reduced motion, it starts docked. footage: { src (HLS), poster, alt, sideways, timestamps (seconds) }.
+// Without footage, or with reduced motion, it starts docked. footage: { src (HLS), alt, sideways, timestamps (seconds) }.
 export function Showcase({ footage, header, band, children, className, startDocked = false }) {
   // `startDocked`: a visitor coming from another page gets the footage already turned and docked.
   const [locked, setLocked] = useState(() => startDocked || prefersReducedMotion());

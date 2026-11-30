@@ -40,7 +40,7 @@ The API runs only as that Worker; `backend/` holds its handlers and shared code.
 If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP:5173 -sTCP:LISTEN`), so the port serves the checkout you mean to verify.
 
 ### Media and R2, locally
-- `wrangler dev` emulates the R2 buckets the Worker writes to (`R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS` bound to `sl-local-*`
+- `wrangler dev` emulates the R2 buckets the Worker writes to (`R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS` bound to `sl-local-*`; the read-only video binding `R2_VIDEO` is empty locally, so video is read from `MEDIA_BASE_VIDEO`
   in `api/wrangler.jsonc`) on disk under `api/.wrangler/`. No Cloudflare account or credentials are involved. Uploaded
   files are served back from `/api/local-media/<purpose>/<key>`, a route that exists only when `SL_ENVIRONMENT=local`.
 - Existing read-only media still comes from public R2 hosts over the internet: the home video (proxied by `/api/media`

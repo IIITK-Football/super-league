@@ -24,7 +24,7 @@ afterEach(() => { cleanup(); window.sessionStorage.clear(); vi.unstubAllGlobals(
 
 describe('configured home', () => {
   it('opens on the current division with the published video and chosen news, leaving the site selection alone', async () => {
-    answer({ currentDivision: 'two', video: { src: '/api/media/home-v1/master.m3u8', poster: '/p.avif', timestamps: [5, 9] }, news: [1, 2] });
+    answer({ currentDivision: 'two', video: { src: '/api/media/home-v1/master.m3u8', timestamps: [5, 9] }, news: [1, 2] });
     open();
     expect(screen.getByRole('status', { name: 'Loading the home page' })).toBeTruthy();
     const page = await screen.findByRole('button');
@@ -38,13 +38,13 @@ describe('configured home', () => {
   it('prefers a division named in the address', async () => {
     answer({ currentDivision: 'two', video: null, news: [] });
     open('/?division=four');
-    expect((await screen.findByRole('button')).textContent).toMatch(/^four .*wsl1.* 0\/2\/4 0 two$/);
+    expect((await screen.findByRole('button')).textContent).toMatch(/^four .*home-v1.* 0\/2\/4 0 two$/);
   });
 
   it("falls back to the built-in page and the visitor's division when the settings cannot be read", async () => {
     answer(null);
     window.sessionStorage.setItem('league:division', 'wsl');
     open();
-    expect((await screen.findByRole('button')).textContent).toMatch(/^wsl .*wsl1.* none none$/);
+    expect((await screen.findByRole('button')).textContent).toMatch(/^wsl .*home-v1.* none none$/);
   });
 });

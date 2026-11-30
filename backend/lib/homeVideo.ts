@@ -1,19 +1,18 @@
 // The home page's showcase video: an HLS folder the owner uploads to the video bucket by hand. The app fixes every
 // name, so nothing about the video is typed except which version is published and where its showcases start.
 // A replacement takes the next version: video segments are cached for a year, so a folder is never overwritten.
-import { videoBase } from './storage';
+import { readVideo, videoBase } from './storage';
 
-export const VIDEO_BUCKET = 'intro';
-export const VIDEO_BUCKET_URL = `https://dash.cloudflare.com/?to=/:account/r2/default/buckets/${VIDEO_BUCKET}`;
+// Staging has its own copy of the bucket, so a staging upload never touches production's.
+export const videoBucket = () => (process.env.SL_ENVIRONMENT === 'staging' ? 'sl-staging-intro' : 'intro');
+export const videoBucketUrl = () => `https://dash.cloudflare.com/?to=/:account/r2/default/buckets/${videoBucket()}`;
 export const VIDEO_FOLDER = /^home-v[1-9]\d{0,3}$/;
 export const videoFolder = (version: number) => `home-v${version}`;
-export const VIDEO_FILES = ['master.m3u8', 'poster.avif', 'v0/index.m3u8', 'v0/chunk_000.ts', 'v1/index.m3u8', 'v1/chunk_000.ts', 'v2/index.m3u8', 'v2/chunk_000.ts'];
+export const VIDEO_FILES = ['master.m3u8', 'v0/index.m3u8', 'v0/chunk_000.ts', 'v1/index.m3u8', 'v1/chunk_000.ts', 'v2/index.m3u8', 'v2/chunk_000.ts'];
 
 const invalid = (message: string) => Object.assign(new Error(message), { code: '22023' });
 
-async function read(url: string, method: 'GET' | 'HEAD' = 'GET') {
-  return fetch(url, { method, cache: 'no-store' }).catch(() => null);
-}
+const read = (key: string, method: 'GET' | 'HEAD' = 'GET') => readVideo(key, { method }).catch(() => null);
 
 const entries = (playlist: string) => playlist.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
 
@@ -21,24 +20,30 @@ const entries = (playlist: string) => playlist.split(/\r?\n/).map((line) => line
 export async function checkVideo(version: number, starts: number[]): Promise<{ duration: number }> {
   const folder = videoFolder(version);
   const root = `${videoBase()}/${folder}/`;
-  const missing = (file: string) => invalid(`${folder}/${file} was not found in the "${VIDEO_BUCKET}" bucket. Upload the whole folder, then save again.`);
+  const missing = (file: string) => invalid(`${folder}/${file} was not found in the "${videoBucket()}" bucket. Upload the whole folder, then save again.`);
+  // Playlists name their files relative to themselves; every name must stay inside the folder.
+  const inside = (name: string, from: string) => {
+    const url = new URL(name, from).toString();
+    if (!url.startsWith(root)) throw invalid(`${folder}/master.m3u8 points outside its folder.`);
+    return url;
+  };
+  const key = (url: string) => `${folder}/${url.slice(root.length)}`;
 
-  const master = await read(`${root}master.m3u8`);
+  const master = await read(`${folder}/master.m3u8`);
   if (!master?.ok) throw missing('master.m3u8');
   const text = await master.text();
   const [first] = entries(text);
   if (!text.startsWith('#EXTM3U') || !first) throw invalid(`${folder}/master.m3u8 is not an HLS playlist.`);
 
-  const variantUrl = new URL(first, `${root}master.m3u8`).toString();
-  if (!variantUrl.startsWith(root)) throw invalid(`${folder}/master.m3u8 points outside its folder.`);
-  const variant = await read(variantUrl);
+  const variantUrl = inside(first, `${root}master.m3u8`);
+  const variant = await read(key(variantUrl));
   if (!variant?.ok) throw missing(first);
   const playlist = await variant.text();
   const duration = [...playlist.matchAll(/^#EXTINF:([\d.]+)/gm)].reduce((sum, match) => sum + Number(match[1]), 0);
   const [segment] = entries(playlist);
   if (!duration || !segment) throw invalid(`${folder}/${first} lists no video segments.`);
-  if (!(await read(new URL(segment, variantUrl).toString(), 'HEAD'))?.ok) throw missing(new URL(segment, variantUrl).pathname.split(`/${folder}/`)[1] ?? segment);
-  if (!(await read(`${root}poster.avif`, 'HEAD'))?.ok) throw missing('poster.avif');
+  const segmentUrl = inside(segment, variantUrl);
+  if (!(await read(key(segmentUrl), 'HEAD'))?.ok) throw missing(segmentUrl.slice(root.length));
 
   const late = starts.find((start) => start >= duration);
   if (late !== undefined) throw invalid(`The start time ${late}s is past the end of the video (${Math.floor(duration)}s).`);

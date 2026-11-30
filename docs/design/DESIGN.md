@@ -138,7 +138,8 @@ one way, using the same elements, so nothing jumps. A corner pause button appear
 
 **When it cannot autoplay.** Safari in Low Power Mode shows its own small start button, which is enough (owner): no
 custom button and no animated-image stand-in. A tap, click or key press also starts it; scrolling and hovering cannot.
-With reduced motion or data saver the showcase starts docked, shows the poster and waits for the corner play button.
+With reduced motion or data saver the showcase starts docked and waits for the corner play button. There is never a
+poster image (owner, 2026-11-30).
 
 **The header** slides away while scrolling down once the live bar has left the screen, and returns on any upward scroll.
 It always shows at the top of the page and while it holds keyboard focus. The live bar scrolls with the page.
@@ -161,5 +162,3 @@ With reduced motion, transitions stop.
 - Design process and checks: the Impeccable skill (colour strategy, craft floor, detector).
 - Layout patterns: the project's mockup workshop. Its colour, type and shape values were copied from another
   organisation's site and are deliberately **not** used.
-- `frontend/public/design-footage.avif` is a frame of the league's own footage, supplied by the owner: the video's
-  poster.

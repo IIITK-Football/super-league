@@ -47,6 +47,8 @@ export function bindBuckets(env: Record<string, unknown>): void {
     if (binding && typeof binding.put === 'function' && typeof binding.delete === 'function') next[purpose] = binding;
   }
   bound = next;
+  const clips = env.R2_VIDEO as VideoBucket | undefined;
+  video = clips && typeof clips.get === 'function' && typeof clips.head === 'function' ? clips : undefined;
 }
 
 function publicBase(name: string, env: Env): string {
@@ -87,12 +89,53 @@ export function storageFor(purpose: MediaPurpose, env: Env = process.env): Stora
 export const boundBucket = (purpose: MediaPurpose): Bucket | undefined => bound[purpose];
 export const isMediaPurpose = (value: string): value is MediaPurpose => value in BINDING;
 
-// Read-only media (the home video, proxied by /api/media). Reading never changes the source, so any public host may be
+// Read-only media (the home video, served by /api/media). Reading never changes the source, so any public host may be
 // read, production included; the base must still be configured rather than hard-coded.
 export function videoBase(env: Env = process.env): string {
   const raw = env.MEDIA_BASE_VIDEO?.trim();
   if (!raw) throw new StorageError('Media storage is not configured: MEDIA_BASE_VIDEO is not set.');
   return raw.replace(/\/+$/, '');
+}
+
+// The home video bucket (R2_VIDEO) is bound for reading only: nothing in the app writes to it, the owner uploads by
+// hand. Reading through the binding stays inside Cloudflare. A file the bound bucket does not hold (local development,
+// whose emulated bucket is empty, and the older clips) is read from the bucket's public base.
+export interface VideoBucket {
+  get(key: string, options?: { range: ByteRange }): Promise<{ body: ReadableStream; size: number } | null>;
+  head(key: string): Promise<{ size: number } | null>;
+}
+type ByteRange = { offset: number; length?: number } | { suffix: number };
+
+let video: VideoBucket | undefined;
+
+function byteRange(header: string, size: number): { range: ByteRange; from: number; to: number } | null {
+  const match = header.match(/^bytes=(\d*)-(\d*)$/);
+  if (!match || (!match[1] && !match[2])) return null;
+  const from = match[1] ? Number(match[1]) : Math.max(size - Number(match[2]), 0);
+  const to = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (from > to || from >= size) return null;
+  return { range: { offset: from, length: to - from + 1 }, from, to };
+}
+
+export async function readVideo(key: string, { method = 'GET', range }: { method?: 'GET' | 'HEAD'; range?: string | null } = {}): Promise<Response> {
+  if (video) {
+    const held = await video.head(key);
+    if (held) {
+      const wanted = range ? byteRange(range, held.size) : null;
+      const headers = new Headers({
+        'content-type': key.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
+        'content-length': String(wanted ? wanted.to - wanted.from + 1 : held.size),
+      });
+      if (wanted) headers.set('content-range', `bytes ${wanted.from}-${wanted.to}/${held.size}`);
+      const status = wanted ? 206 : 200;
+      if (method === 'HEAD') return new Response(null, { status, headers });
+      const object = await video.get(key, wanted ? { range: wanted.range } : undefined);
+      if (object) return new Response(object.body, { status, headers });
+    }
+  }
+  const headers = new Headers();
+  if (range) headers.set('range', range);
+  return fetch(`${videoBase()}/${key}`, { method, headers, cache: 'no-store' });
 }
 
 // Server-generated keys. Image types are fixed per purpose; a client filename never becomes part of a key.

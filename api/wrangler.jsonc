@@ -3,8 +3,8 @@
 // Local development reads them from api/.dev.vars (git-ignored; copy api/.dev.vars.example).
 //
 // Media (D-06): each environment binds its own R2 buckets (R2_<PURPOSE>) and names their public bases
-// (MEDIA_BASE_<PURPOSE>). The bindings are the only R2 access: the Worker holds no R2 credentials, and Pages has no
-// R2 binding. Bindings and vars are not inherited by environments, so staging declares all of its own.
+// (MEDIA_BASE_<PURPOSE>). R2_VIDEO is the home video, only ever read. The bindings are the only R2
+// access: the Worker holds no R2 credentials, and Pages has no R2 binding. Bindings and vars are not inherited by environments, so staging declares all of its own.
 // `wrangler deploy` replaces dashboard bindings with these, so this file is the source of truth for them.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -24,7 +24,8 @@
   "r2_buckets": [
     { "binding": "R2_NEWS", "bucket_name": "sl-local-news-images" },
     { "binding": "R2_PLAYERS", "bucket_name": "sl-local-player-images" },
-    { "binding": "R2_LOGOS", "bucket_name": "sl-local-team-logos" }
+    { "binding": "R2_LOGOS", "bucket_name": "sl-local-team-logos" },
+    { "binding": "R2_VIDEO", "bucket_name": "sl-local-intro" }
   ],
   "vars": {
     "SL_ENVIRONMENT": "local",
@@ -37,8 +38,8 @@
     // Staging: deployed only by Cloudflare Workers Builds from develop (api/scripts/deploy-staging.mjs,
     // docs/worker-staging.md). Reached only through the staging Pages project's service binding, so it needs no
     // public URL. SL_PRODUCTION_SUPABASE_REF is the production project's public reference: the Worker refuses to
-    // serve anything if its SUPABASE_URL ever points there. The home video is read-only, so it is read from the
-    // existing public intro host.
+    // serve anything if its SUPABASE_URL ever points there. The home video is read from its own
+    // bucket, falling back to the public intro host for older clips.
     "staging": {
       "name": "super-league-api-staging",
       "workers_dev": false,
@@ -46,7 +47,8 @@
       "r2_buckets": [
         { "binding": "R2_NEWS", "bucket_name": "sl-staging-news-images" },
         { "binding": "R2_PLAYERS", "bucket_name": "sl-staging-player-images" },
-        { "binding": "R2_LOGOS", "bucket_name": "sl-staging-team-logos" }
+        { "binding": "R2_LOGOS", "bucket_name": "sl-staging-team-logos" },
+        { "binding": "R2_VIDEO", "bucket_name": "sl-staging-intro" }
       ],
       "vars": {
         "SL_ENVIRONMENT": "staging",
@@ -68,7 +70,8 @@
       "r2_buckets": [
         { "binding": "R2_NEWS", "bucket_name": "news-images" },
         { "binding": "R2_PLAYERS", "bucket_name": "player-images" },
-        { "binding": "R2_LOGOS", "bucket_name": "team-logos" }
+        { "binding": "R2_LOGOS", "bucket_name": "team-logos" },
+        { "binding": "R2_VIDEO", "bucket_name": "intro" }
       ],
       "vars": {
         "SL_ENVIRONMENT": "production",

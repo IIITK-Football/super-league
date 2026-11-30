@@ -1,6 +1,6 @@
 import { requestClient } from '@/lib/supabase/clients';
 import { handleError } from '@/lib/errorHandler';
-import { VIDEO_BUCKET, VIDEO_BUCKET_URL, VIDEO_FILES, checkVideo, videoFolder } from '@/lib/homeVideo';
+import { VIDEO_FILES, checkVideo, videoBucket, videoBucketUrl, videoFolder } from '@/lib/homeVideo';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const invalid = (message: string) => Object.assign(new Error(message), { code: '22023' });
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
         video_version: version,
         video_starts: (settings.data.video_starts ?? []).map(Number),
         news_ids: (chosen.data ?? []).map((row) => row.newsletter_id),
-        upload: { bucket: VIDEO_BUCKET, bucketUrl: VIDEO_BUCKET_URL, nextVersion: next, nextFolder: videoFolder(next), files: VIDEO_FILES },
+        upload: { bucket: videoBucket(), bucketUrl: videoBucketUrl(), nextVersion: next, nextFolder: videoFolder(next), files: VIDEO_FILES },
       },
     });
   } catch (error) {

@@ -29,7 +29,6 @@ export async function GET() {
         currentDivision: settings.division?.slug ?? null,
         video: folder ? {
           src: `/api/media/${folder}/master.m3u8`,
-          poster: `/api/media/${folder}/poster.avif`,
           timestamps: (settings.video_starts ?? []).map(Number),
         } : null,
         news,

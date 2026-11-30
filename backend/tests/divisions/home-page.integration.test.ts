@@ -9,7 +9,6 @@ const files: Record<string, string> = {
   '/home-v1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv0/index.m3u8\n',
   '/home-v1/v0/index.m3u8': '#EXTM3U\n#EXTINF:30.0,\nchunk_000.ts\n#EXTINF:20.5,\nchunk_001.ts\n',
   '/home-v1/v0/chunk_000.ts': 'x',
-  '/home-v1/poster.avif': 'x',
 };
 const realFetch = globalThis.fetch;
 let admin: SupabaseClient;
@@ -87,7 +86,7 @@ describe('home settings', () => {
     expect(saved).toMatchObject({ status: 200 });
     const data = await read();
     expect(data.currentDivision).toBe('wsl');
-    expect(data.video).toEqual({ src: '/api/media/home-v1/master.m3u8', poster: '/api/media/home-v1/poster.avif', timestamps: [20, 0, 40] });
+    expect(data.video).toEqual({ src: '/api/media/home-v1/master.m3u8', timestamps: [20, 0, 40] });
     expect(data.news.map((a: any) => a.title)).toEqual(['Home test older', 'Home test newer']);
     expect(await save('dictator', settings())).toMatchObject({ status: 200 });
     expect((await read()).video).toBeNull();

@@ -1,6 +1,6 @@
 
 import { VIDEO_FOLDER } from '@/lib/homeVideo';
-import { StorageError, videoBase } from '@/lib/storage';
+import { readVideo, StorageError, videoBase } from '@/lib/storage';
 
 const allowedStreams = new Set([
   'superLeague1', 'superLeague2', 'superLeague3',
@@ -35,12 +35,8 @@ async function proxyMedia(request: Request, context: RouteContext) {
     throw error;
   }
   const upstreamUrl = `${videoBaseUrl}/${relativePath}`;
-  const headers = new Headers();
-  const range = request.headers.get('range');
-  if (range) headers.set('range', range);
-
   try {
-    const response = await fetch(upstreamUrl, { headers, cache: 'no-store' });
+    const response = await readVideo(relativePath, { method: request.method === 'HEAD' ? 'HEAD' : 'GET', range: request.headers.get('range') });
     if (!response.ok) return new Response(null, { status: response.status });
 
     const contentType = response.headers.get('content-type') || '';
