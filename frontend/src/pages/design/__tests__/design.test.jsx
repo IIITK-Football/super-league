@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DesignFoundations } from '../DesignFoundations';
+import { fairPlay, shapeMatches, teamIndex } from '../divisionData';
+import { applyScorerAction, initialScorer, scoreOf } from '../scorerState';
+
+const api = vi.hoisted(() => ({ answers: {} }));
+vi.mock('../../../hooks/useApi', () => ({
+  useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: api.answers[path.split('?')[0]] } }),
+}));
+vi.mock('../../../hooks/useDivisions', () => ({ useDivisions: () => ({ divisions: [{ slug: 'one', name: 'Division one' }] }) }));
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+vi.mock('../../../context/LeagueContext', () => {
+  const section = (key, label, enabled = true) => ({ key, label, enabled, navVisible: true, order: 0 });
+  const seasonScope = {
+    ready: true, division: 'one', divisionRecord: { name: 'Division one' }, season: { id: 's', slug: '2026', name: 'Season 2026' }, seasons: [],
+    sections: [section('news', 'Stories'), section('standings', 'The table'), section('fixtures', 'Games'), section('stats', 'Leaders'), section('fantasy', 'Fantasy', false), section('video', 'Video', false)],
+  };
+  return { useLeague: () => ({ seasonScope, setDivision: () => {}, setSeasonSlug: () => {} }) };
+});
+vi.mock('../../../lib/supabase', () => {
+  const query = { select: () => query, eq: () => query, is: () => query, in: () => Promise.resolve({ data: [], error: null }) };
+  return { supabase: { from: () => query, rpc: () => Promise.resolve({ data: null }) } };
+});
+
+const stats = { matchesPlayed: 1, won: 1, drawn: 0, lost: 0, goalsFor: 2, goalsAgainst: 0, goalDifference: 2, points: 3 };
+beforeEach(() => {
+  api.answers = {
+    '/standings': {
+      standings: [{ rank: 1, teamId: 'h', teamName: 'Reds', stats }],
+      bracketMatches: [{ id: 'm', date: '2026-11-30T12:00:00Z', status: 'scheduled', home_team_id: 'h', away_team_id: 'a', away: { name: 'Blues' } }],
+    },
+    '/teams': [{ id: 'h', name: 'Reds' }, { id: 'a', name: 'Blues' }],
+    '/schedule': [{ id: 'm', status: 'live', home_team: 'Reds', away_team: 'Blues', home_team_id: 'h', away_team_id: 'a', home_score: 0, away_score: 0 }],
+    '/players': [{ id: 'p', name: 'Ada', team_id: 'h' }],
+    '/leaderboard': { topScorers: [], topAssists: [] }, '/news': [], '/home/dashboard': {},
+  };
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+const open = (query = '') => render(<MemoryRouter initialEntries={[`/design${query}`]}><DesignFoundations /></MemoryRouter>);
+
+describe('review page', () => {
+  it('applies the chosen identity to the document, asks not to be indexed, and cleans up', () => {
+    const view = open();
+    expect(document.documentElement.dataset.identity).toBe('a');
+    expect(document.head.querySelector('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+    fireEvent.click(screen.getByRole('radio', { name: /Green on graphite/ }));
+    expect(document.documentElement.dataset.identity).toBe('b');
+    view.unmount();
+    expect(document.documentElement.dataset.identity).toBeUndefined();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it('previews a chosen width in a frame of that width, keeping the option', () => {
+    open('?identity=c&view=scorer');
+    fireEvent.change(screen.getByLabelText(/Width/), { target: { value: '768' } });
+    const frame = screen.getByTitle('Preview at 768 pixels wide');
+    expect(frame.style.width).toBe('768px');
+    expect(frame.getAttribute('src')).toMatch(/identity=c.*embed=1/);
+  });
+
+  it('shows only the sections the season enables, with their configured names', () => {
+    open('?view=division');
+    expect(screen.getByRole('heading', { name: 'Stories' })).toBeTruthy();
+    expect(screen.getByText('No news yet.')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'The table' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Fantasy' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Games' }));
+    expect(within(screen.getByRole('tabpanel', { name: 'Games' })).getByRole('link', { name: /^Reds v Blues/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Leaders' })).toBeTruthy();
+  });
+
+  it('records, then removes with a reason, an event in the scorer example without sending it', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    open('?view=scorer');
+    fireEvent.click(screen.getByRole('button', { name: 'Goal for Reds' }));
+    fireEvent.change(screen.getByLabelText('Player'), { target: { value: 'p' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    fireEvent.click(screen.getByRole('button', { name: /Ada/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    const confirm = screen.getByRole('button', { name: 'Remove event' });
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.change(screen.getByLabelText('Reason for removing'), { target: { value: 'Wrong player' } });
+    fireEvent.click(confirm);
+    expect(screen.getByText('Goals and cards you record appear here.')).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([['none', 'No live or scheduled match is assigned to you.'], ['denied', "You don't have scorer access to this match."], ['offline', /Offline · last updated/], ['success', 'Goal saved.']])(
+    'shows the scorer %s state', (state, text) => {
+      open(`?view=scorer&state=${state}`);
+      expect(screen.getByText(text)).toBeTruthy();
+    });
+});
+
+describe('example data', () => {
+  it('counts a red card as three and ranks the fewest points first', () => {
+    const ranked = fairPlay(['x', 'y'], [{ team_id: 'x', kind: 'red' }, { team_id: 'y', kind: 'yellow' }]);
+    expect(ranked.map((r) => [r.teamId, r.points])).toEqual([['y', 1], ['x', 3]]);
+  });
+
+  it('gives the live minute only to the match the dashboard reports', () => {
+    const clubs = teamIndex([{ id: 'h', name: 'Reds' }]);
+    const [match] = shapeMatches([{ id: 'm', status: 'live', home_team_id: 'h', away: { name: 'Blues' } }], clubs, { status: 'live', homeTeam: 'Reds', awayTeam: 'Blues', minute: "9'" });
+    expect(match).toMatchObject({ minute: "9'", home: { name: 'Reds' }, away: { name: 'Blues' } });
+  });
+
+  it('derives the score from the events', () => {
+    let state = initialScorer({ id: 'm', home_score: 1 });
+    state = applyScorerAction(state, { type: 'add', event: { kind: 'own_goal', side: 'away' } });
+    state = applyScorerAction(state, { type: 'add', event: { kind: 'yellow', side: 'home' } });
+    expect(scoreOf(state)).toEqual({ home: 1, away: 1 });
+    state = applyScorerAction(state, { type: 'remove', id: 1 });
+    expect(scoreOf(state)).toEqual({ home: 1, away: 0 });
+  });
+});

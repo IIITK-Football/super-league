@@ -26,6 +26,7 @@ import { Rules } from './pages/Rules';
 import { LeagueLanding } from './pages/LeagueLanding';
 import { TeamBuilder } from './pages/TeamBuilder';
 import { RoleWorkspace } from './pages/RoleWorkspace';
+import { DesignFoundations } from './pages/design/DesignFoundations';
 import { LEGACY_REDIRECTS, LegacyRedirect } from './routes/legacyRedirects';
 import { DivisionHomeRoute } from './pages/DivisionHomeRoute';
 import { SectionGate } from './pages/SectionGate';
@@ -95,6 +96,8 @@ function App() {
             {/* Admin Routes (No Standard Navbar) */}
             <Route path="/login" element={<Login />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            {/* Unlinked review page for the design system; the explicit route wins over "/:division". */}
+            <Route path="/design" element={<DesignFoundations />} />
             <Route path="/hq-login" element={<AdminLogin />} />
             {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
 
