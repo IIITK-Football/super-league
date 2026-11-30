@@ -26,7 +26,7 @@ export function Skeleton({ shape = 'row', count, delay = 300, label = 'Loading',
     <div role="status" aria-label={label} className={cn('font-body grid gap-1', className)}>
       {Array.from({ length: count ?? usual }, (_, i) => (
         <span key={i} data-testid="skeleton-box"
-          className={cn('block rounded-card bg-surface-card-2 motion-safe:animate-pulse', box, !due && 'invisible')} />
+          className={cn('block rounded-card bg-surface-row-hover motion-safe:animate-pulse', box, !due && 'invisible')} />
       ))}
     </div>
   );

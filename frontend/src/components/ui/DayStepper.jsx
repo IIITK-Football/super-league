@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { openingDay } from './matchDays';
 
-const arrow = 'grid size-target place-items-center rounded-pill text-fg hover:bg-surface-card disabled:text-fg-secondary disabled:opacity-40 disabled:hover:bg-transparent';
+const arrow = 'grid size-target place-items-center rounded-pill text-fg hover:bg-surface-row-hover disabled:text-fg-secondary disabled:opacity-40 disabled:hover:bg-transparent';
 
 // days: [{ label, note }]; value is the index of the shown day.
 export function DayStepper({ days, value, onChange, className }) {

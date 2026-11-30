@@ -22,7 +22,7 @@ Super League's own, not measurements of another organisation's site.
 | Neutral greys with no tint | cards, rules, secondary text, the light header |
 | White | text and table figures |
 | Warm gold `#f0b94a` (hover `#f6cb75`) | selected tab and division, primary button, key numbers, qualifying line, focus |
-| Quiet mint `#213a31` | hovered, selected and own rows and cards, with the gold rule |
+| Faint grey `#222222` | hovered, selected and own rows, cards and controls. Hover has no colour (mint and gold tints were rejected) |
 | Red `#ff4f45` | live dot, errors, removing |
 | Card yellow | the yellow card glyph only |
 

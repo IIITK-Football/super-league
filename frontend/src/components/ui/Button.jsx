@@ -7,8 +7,8 @@ import { cn } from '../../utils/cn';
 const VARIANTS = {
   // One primary action per area.
   primary: 'rounded-tray border border-accent bg-accent px-6 text-fg-on-accent hover:border-accent-hover hover:bg-accent-hover',
-  secondary: 'rounded-pill border border-rule bg-transparent px-5 text-fg hover:bg-surface-card',
-  danger: 'rounded-pill border border-danger bg-transparent px-5 text-fg hover:bg-surface-card',
+  secondary: 'rounded-pill border border-rule bg-transparent px-5 text-fg hover:bg-surface-row-hover',
+  danger: 'rounded-pill border border-danger bg-transparent px-5 text-fg hover:bg-surface-row-hover',
 };
 
 // A link when it has `href`, else a button. A disabled control keeps focus and says why (`reason`).

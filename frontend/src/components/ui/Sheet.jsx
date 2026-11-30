@@ -42,7 +42,7 @@ export function Sheet({ id, label, open, onClose, children, className }) {
       <div ref={panel} id={id} role="dialog" aria-modal="true" aria-label={label}
         className={cn('relative flex h-full w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-surface-sheet px-5 pb-10 pt-3 sm:max-w-[480px] sm:border-l sm:border-outline', className)}>
         <button type="button" data-sheet-close="true" aria-label="Close" onClick={onClose}
-          className="grid size-target shrink-0 place-items-center self-end rounded-pill text-fg hover:bg-surface-card">
+          className="grid size-target shrink-0 place-items-center self-end rounded-pill text-fg hover:bg-surface-row-hover">
           <X aria-hidden="true" className="size-6" />
         </button>
         {children}

@@ -22,7 +22,7 @@ const contrast = (a, b) => {
 };
 
 describe('the colour set', () => {
-  const COLOURED = ['accent', 'accent-hover', 'live', 'danger', 'card-yellow', 'fg-on-accent', 'surface-row-hover'];
+  const COLOURED = ['accent', 'accent-hover', 'live', 'danger', 'card-yellow', 'fg-on-accent'];
 
   it('has only neutral greys apart from the accent, red and the yellow card', () => {
     const names = Object.keys(vars).map((name) => name.replace('--color-', '')).filter((name) => !COLOURED.includes(name));
@@ -42,11 +42,11 @@ describe('the colour set', () => {
     expect(resolve('live')).toBe(resolve('danger'));
   });
 
-  it('hovers rows in mint, which keeps their text readable', () => {
-    const [r, g, b] = channels(resolve('surface-row-hover'));
-    expect(g).toBeGreaterThan(b);
-    expect(b).toBeGreaterThan(r);
-    expect(tokens).toContain('background-color: var(--color-surface-row-hover)');
+  it('hovers with a faint neutral lift and no accent rule', () => {
+    const utility = tokens.slice(tokens.indexOf('@utility row-hover'), tokens.indexOf('@utility sl-root'));
+    expect(utility).toContain('background-color: var(--color-surface-row-hover)');
+    expect(utility).not.toContain('--color-accent');
+    expect(luminance(resolve('surface-row-hover'))).toBeGreaterThan(luminance(resolve('surface-card')));
   });
 
   const SURFACES = ['surface-page', 'surface-sheet', 'surface-footer', 'surface-card', 'surface-card-2', 'surface-hover', 'surface-row-hover'];
