@@ -158,7 +158,7 @@ describe('Showcase', () => {
     expect(screen.queryByRole('button', { name: /video/ })).toBeNull();
   });
 
-  it('tries again after an interrupted play, and after a refusal starts at the reader\'s first touch or scroll', async () => {
+  it('tries again after an interrupted play, and after a refusal starts at the reader\'s first tap, click or key', async () => {
     motion(false);
     HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('interrupted'), { name: 'AbortError' }));
     render(<Showcase footage={footage} />);
@@ -168,19 +168,19 @@ describe('Showcase', () => {
     expect(video.hasAttribute('muted')).toBe(true);
     const asked = () => HTMLMediaElement.prototype.play.mock.calls.length;
     const before = asked();
-    fireEvent.touchStart(window);
+    fireEvent.touchEnd(window);
     expect(asked()).toBe(before); // nothing listens until a refusal
     HTMLMediaElement.prototype.play.mockRejectedValueOnce(Object.assign(new Error('refused'), { name: 'NotAllowedError' }));
     await act(async () => { fireEvent.canPlay(video); });
     expect(screen.queryByRole('button', { name: 'Play video' })).toBeNull(); // the opening stays clear
-    for (const gesture of [() => fireEvent.touchStart(window), () => fireEvent.scroll(window), () => fireEvent.click(document.body), () => fireEvent.pointerMove(window), () => fireEvent.mouseOver(document.body)]) {
+    for (const gesture of [() => fireEvent.touchEnd(window), () => fireEvent.click(document.body), () => fireEvent.keyDown(window)]) {
       const count = asked();
       gesture();
       expect(asked()).toBeGreaterThan(count);
     }
     fireEvent.playing(video);
     const playingAt = asked();
-    fireEvent.touchStart(window);
+    fireEvent.touchEnd(window);
     expect(asked()).toBe(playingAt);
   });
 

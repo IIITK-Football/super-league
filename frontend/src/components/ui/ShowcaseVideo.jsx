@@ -5,16 +5,16 @@ import { Pause, Play } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { nextStart } from './showcaseStart';
 
-// What counts as the reader doing something. Safari grants permission to play on a touch, click or key; hover and
-// scroll do not grant it by themselves, but cost nothing to try (and succeed where the browser allows it).
-const GESTURES = ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown', 'scroll', 'wheel', 'pointermove', 'mouseover'];
+// What Safari accepts as permission to play: a tap, a click or a key. Scrolling and hovering do not count, and no
+// page can change that.
+const GESTURES = ['touchend', 'pointerup', 'click', 'keydown'];
 
 // Data saver and reduced motion: the poster and a play button, never autoplay.
 const quiet = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.navigator.connection?.saveData);
 
 // The showcase footage: an HLS video, muted and looping, started at this visit's timestamp. It pauses while out of
 // view or in a hidden tab. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
-// reader's first touch or scroll. `onReady` fires once there is a picture to show (the first frame, or the poster).
+// reader's first tap, click or key. `onReady` fires once there is a picture to show (the first frame, or the poster).
 export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, controls, className }, ref) {
   const video = useRef(null);
   useImperativeHandle(ref, () => video.current);
