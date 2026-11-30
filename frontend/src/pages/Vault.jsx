@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
-import { EmptyState, ErrorState, PillTabs, Skeleton } from '../components/ui';
+import { EmptyState, ErrorState, NewsSlider, PillTabs, Skeleton } from '../components/ui';
 import { PageHead } from '../components/site/PageHead';
 import { NewsArticle } from '../components/NewsArticle';
 
@@ -18,10 +18,15 @@ export function Vault() {
   else if (failure) body = <ErrorState thing="the news" onRetry={refetch} />;
   else if (!stories.length) body = <EmptyState body="No articles found in this category." />;
   else {
+    const lead = category === 'Latest News' ? stories.slice(0, 5) : [];
+    const rest = stories.slice(lead.length);
     body = (
+      <div className="grid gap-8">
+        {lead.length > 0 && <NewsSlider stories={lead} />}
       <ul className="m-0 grid list-none gap-x-4 gap-y-8 p-0 sm:grid-cols-2 laptop:grid-cols-3">
-        {stories.map((story) => <li key={story.id}><Link to={`/article/${story.id}`} className="block h-full no-underline"><NewsArticle article={story} /></Link></li>)}
+        {rest.map((story) => <li key={story.id}><Link to={`/article/${story.id}`} className="block h-full no-underline"><NewsArticle article={story} /></Link></li>)}
       </ul>
+      </div>
     );
   }
   return (

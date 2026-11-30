@@ -1,44 +1,60 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useEffect } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
 import { useApi } from '../hooks/useApi';
-import { ErrorState, LeagueTable, Skeleton } from '../components/ui';
+import { Crest, ErrorState, LeagueTable, Skeleton } from '../components/ui';
 import { PageHead } from '../components/site/PageHead';
 import { DEFAULT_STANDINGS_CONFIG, STANDINGS_CONFIG } from '../data/standingsConfig';
 import { scopeQuery } from '../context/LeagueContext';
 
+const Logos = createContext(new Map());
 const score = (value) => (value === '' || value === undefined || value === null ? '' : value);
+// A shown score may carry penalties ("1 (4)"); the side with the greater score, then penalties, won.
+const ranked = (value) => String(value).match(/^(\d+)(?: \((\d+)\))?$/)?.slice(1).map((n) => Number(n ?? 0));
+export function winnerOf(note1, note2) {
+    const a = ranked(note1);
+    const b = ranked(note2);
+    if (!a || !b) return null;
+    const by = a[0] - b[0] || a[1] - b[1];
+    return by > 0 ? 0 : by < 0 ? 1 : null;
+}
 
-// One bracket tie: the two sides and their score or note. It opens its match once there is one.
+// One tie: both sides with their crests and score or note, the winner in gold. It opens its match once there is one.
 function MatchCard({ title, team1, team2, note1, note2, onClick }) {
+    const logos = useContext(Logos);
+    const won = winnerOf(note1, note2);
     return (
-        <button type="button" onClick={onClick} className="row-hover grid w-full gap-2 rounded-card bg-surface-card p-4 text-left">
-            <h3 className="m-0 text-label font-bold uppercase text-fg-secondary">{title}</h3>
+        <button type="button" onClick={onClick} className="row-hover grid w-full rounded-card bg-surface-card px-3 pb-1 pt-3 text-left">
+            <h3 className="m-0 pb-1 text-label font-bold uppercase text-fg-secondary">{title}</h3>
             {[[team1, note1], [team2, note2]].map(([team, note], side) => (
-                <span key={side} className="flex items-center justify-between gap-3 border-t border-row-line pt-2">
-                    <span className="truncate text-name font-bold text-fg">{team}</span>
-                    <span className="display-italic whitespace-nowrap text-xl text-accent">{score(note)}</span>
+                <span key={side} className="grid min-h-[44px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 border-t border-row-line">
+                    <Crest name={team} logoUrl={logos.get(team)} size={28} />
+                    <span className={`truncate text-name ${won === null || won === side ? 'font-bold text-fg' : 'text-fg-secondary'}`}>{team}</span>
+                    <span className={`display-italic whitespace-nowrap text-xl ${won === side ? 'text-accent' : 'text-fg-muted'}`}>{score(note)}</span>
                 </span>
             ))}
         </button>
     );
 }
 
+// Rounds side by side, each centred on the one before it and joined by a rule; on phones one round under another.
 function Bracket({ title, subtitle, columns, rounds }) {
+    const teams = useApi('/teams');
+    const logos = new Map((Array.isArray(teams.data?.data) ? teams.data.data : []).map((t) => [t.name, t.logo_url]));
     return (
-        <>
+        <Logos.Provider value={logos}>
             <PageHead title={title} season />
-            {subtitle && <p className="mt-0 mb-5 text-base text-fg-muted">{subtitle}</p>}
-            <div className={`grid items-start gap-4 sm:grid-cols-2 ${columns}`}>
-                {rounds.map(([name, ties]) => (
-                    <section key={name} className="grid gap-3">
-                        <h2 className="display m-0 text-card-title text-fg">{name}</h2>
-                        {ties}
-                    </section>
+            {subtitle && subtitle !== title && <p className="mt-0 mb-5 text-base text-fg-muted">{subtitle}</p>}
+            <ol className={`m-0 grid list-none items-stretch gap-6 p-0 ${columns}`}>
+                {rounds.map(([name, ties], at) => (
+                    <li key={name} className="grid min-w-0 grid-rows-[auto_1fr]">
+                        <h2 className="display m-0 border-b border-rule pb-3 text-card-title text-fg">{name}</h2>
+                        <div className={`relative flex flex-col justify-around gap-3 pt-3 ${at > 0 ? 'laptop:before:absolute laptop:before:-left-6 laptop:before:top-1/2 laptop:before:h-px laptop:before:w-6 laptop:before:bg-accent' : ''}`}>{ties}</div>
+                    </li>
                 ))}
-            </div>
-        </>
+            </ol>
+        </Logos.Provider>
     );
 }
 
@@ -94,7 +110,7 @@ export function WomensBracket({ matches = [], title, buttonText }) {
     const losers = getMatchData(6, "Loser of Semi 1", "Loser of Semi 2", "3rd", "");
 
     return (
-        <Bracket title={title} subtitle={buttonText} columns="laptop:grid-cols-4" rounds={[
+        <Bracket title={title} subtitle={buttonText} columns="sm:grid-cols-2 laptop:grid-cols-4" rounds={[
             ['Qualifiers', <><MatchCard title="Qualifier 1" {...q1} onClick={() => openMatch(0)} /><MatchCard title="Qualifier 2" {...q2} onClick={() => openMatch(1)} /></>],
             ['Eliminator', <MatchCard key="e" title="Eliminator 1" {...e1} onClick={() => openMatch(2)} />],
             ['Semifinals', <><MatchCard title="Semifinal 1" {...s1} onClick={() => openMatch(3)} /><MatchCard title="Semifinal 2" {...s2} onClick={() => openMatch(4)} /></>],
@@ -150,7 +166,7 @@ export function FreshersBracket({ matches = [], title, buttonText }) {
     const final = getMatchData(6, "Winner of Semi 1", "Winner of Semi 2", "Champ", "Runner Up");
 
     return (
-        <Bracket title={title} subtitle={buttonText} columns="laptop:grid-cols-3" rounds={[
+        <Bracket title={title} subtitle={buttonText} columns="sm:grid-cols-3" rounds={[
             ['Quarter Finals', <><MatchCard title="QF 1" {...qf1} onClick={() => openMatch(0)} /><MatchCard title="QF 2" {...qf2} onClick={() => openMatch(1)} /><MatchCard title="QF 3" {...qf3} onClick={() => openMatch(2)} /></>],
             ['Semifinals', <><MatchCard title="Semifinal 1" {...sf1} onClick={() => openMatch(3)} /><MatchCard title="Semifinal 2" {...sf2} onClick={() => openMatch(4)} /></>],
             ['Finals', <><MatchCard title="3rd Place Playoff" {...playoff} onClick={() => openMatch(5)} /><MatchCard title="Final" {...final} onClick={() => openMatch(6)} /></>],
