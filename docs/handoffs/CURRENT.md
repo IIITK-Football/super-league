@@ -26,12 +26,14 @@ handoff steps.
 
 ## Exact next step
 
-1. The owner approved pushing on 2026-11-30.
-2. Then the R10 walkthrough, `pnpm work attest SL-090 C1` (owner) and `pnpm work done SL-090`.
+1. Staging walkthrough passed on 2026-11-30 at `a1d3d88` (`docs/walkthroughs/evidence/SL-090-ui-staging.json`).
+2. The owner reviews `/design` and records C1: `pnpm work attest SL-090 C1 "<note>"`.
+3. Then `pnpm work done SL-090`, fill in the walkthrough, commit, run it again.
 
 ## Owner actions
 
-- Review `/design`.
+- Review `https://develop.super-league.pages.dev/design` (division, parts, scorer) at phone, tablet and desktop, including keyboard focus and reduced motion, and try the video on your iPhone. Then attest C1.
+- Decide whether to fix the old stylesheet that hides navigation on landscape screens up to 950px wide now (it belongs to the tablet navigation item).
 - Confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
 - Season setup release, still on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards.
 
