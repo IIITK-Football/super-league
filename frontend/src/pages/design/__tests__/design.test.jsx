@@ -87,6 +87,13 @@ describe('review page', () => {
     api.loading = false;
   });
 
+  it('shows team boards from the table while its clubs are still arriving', async () => {
+    api.answers['/teams'] = [];
+    open('?view=division');
+    fireEvent.click(screen.getByRole('tab', { name: 'Team stats' }));
+    expect((await screen.findAllByRole('link', { name: /Rank 1, Reds/ })).length).toBeGreaterThan(0);
+  });
+
   it('previews a chosen width in a frame of that width', () => {
     open('?view=scorer');
     fireEvent.change(screen.getByLabelText(/Width/), { target: { value: '768' } });

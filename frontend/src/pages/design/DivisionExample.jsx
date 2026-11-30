@@ -124,6 +124,8 @@ export function DivisionExample() {
   });
   const table = standings.data?.data?.standings ?? [];
   const played = table.filter((r) => r.stats.matchesPlayed > 0);
+  // While a division switches, the table can arrive before its clubs; the table's own name stands in.
+  const clubOf = (teamId) => clubs.byId.get(teamId) ?? { id: teamId, name: table.find((r) => r.teamId === teamId)?.teamName ?? '' };
 
   // The opening stays mounted while a division loads, so switching divisions never replays it.
   const missing = seasonScope.ready && (seasonScope.error || !divisionRecord);
@@ -181,12 +183,12 @@ export function DivisionExample() {
                 <Loaded request={standings} thing="the leaderboard" shape="row">{() => (
                   <div className="grid gap-4 sm:grid-cols-2 laptop:grid-cols-3">
                     <Leaderboard title="Goals scored" statLabel="goals" empty="No goals recorded yet."
-                      rows={[...played].sort((a, b) => b.stats.goalsFor - a.stats.goalsFor).slice(0, 5).map((r) => clubRow(clubs.byId.get(r.teamId), r.stats.goalsFor, `${r.stats.matchesPlayed} played`))} />
+                      rows={[...played].sort((a, b) => b.stats.goalsFor - a.stats.goalsFor).slice(0, 5).map((r) => clubRow(clubOf(r.teamId), r.stats.goalsFor, `${r.stats.matchesPlayed} played`))} />
                     <Leaderboard title="Fewest conceded" statLabel="conceded" empty="No completed matches yet."
-                      rows={[...played].sort((a, b) => a.stats.goalsAgainst - b.stats.goalsAgainst).slice(0, 5).map((r) => clubRow(clubs.byId.get(r.teamId), r.stats.goalsAgainst, `${r.stats.matchesPlayed} played`))} />
+                      rows={[...played].sort((a, b) => a.stats.goalsAgainst - b.stats.goalsAgainst).slice(0, 5).map((r) => clubRow(clubOf(r.teamId), r.stats.goalsAgainst, `${r.stats.matchesPlayed} played`))} />
                     {cards.error ? <ErrorState thing="the cards" onRetry={cards.refetch} /> : (
                       <Leaderboard title="Fair play" statLabel="penalty points" empty="No completed matches yet." className="sm:col-span-2 laptop:col-span-1"
-                        rows={fairPlay(played.map((r) => r.teamId), cards.rows).slice(0, 5).map((f) => clubRow(clubs.byId.get(f.teamId), f.points, `${f.yellow} yellow · ${f.red} red`))} />
+                        rows={fairPlay(played.map((r) => r.teamId), cards.rows).slice(0, 5).map((f) => clubRow(clubOf(f.teamId), f.points, `${f.yellow} yellow · ${f.red} red`))} />
                     )}
                   </div>
                 )}</Loaded>
