@@ -32,7 +32,7 @@ export function ResultCard({ match, href, onSelect, selected, className }) {
     </>
   );
   const classes = cn('font-body row-hover relative grid w-full gap-2 rounded-card bg-surface-card-2 px-4 py-4 text-fg no-underline laptop:min-h-[72px] laptop:content-center',
-    selected && 'bg-surface-hover shadow-[inset_0_-2px_var(--color-accent)]', className);
+    selected && 'bg-surface-row-hover shadow-[inset_0_-2px_var(--color-accent)]', className);
   if (onSelect) return <button type="button" className={classes} aria-expanded={Boolean(selected)} aria-label={label} onClick={onSelect}>{body}</button>;
   return <Link to={href || '#'} className={classes} aria-label={label}>{body}</Link>;
 }

@@ -22,7 +22,7 @@ const contrast = (a, b) => {
 };
 
 describe('the colour set', () => {
-  const COLOURED = ['accent', 'accent-hover', 'live', 'danger', 'card-yellow', 'fg-on-accent'];
+  const COLOURED = ['accent', 'accent-hover', 'live', 'danger', 'card-yellow', 'fg-on-accent', 'surface-row-hover'];
 
   it('has only neutral greys apart from the accent, red and the yellow card', () => {
     const names = Object.keys(vars).map((name) => name.replace('--color-', '')).filter((name) => !COLOURED.includes(name));
@@ -42,7 +42,14 @@ describe('the colour set', () => {
     expect(resolve('live')).toBe(resolve('danger'));
   });
 
-  const SURFACES = ['surface-page', 'surface-sheet', 'surface-footer', 'surface-card', 'surface-card-2', 'surface-hover'];
+  it('hovers rows in mint, which keeps their text readable', () => {
+    const [r, g, b] = channels(resolve('surface-row-hover'));
+    expect(g).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(r);
+    expect(tokens).toContain('background-color: var(--color-surface-row-hover)');
+  });
+
+  const SURFACES = ['surface-page', 'surface-sheet', 'surface-footer', 'surface-card', 'surface-card-2', 'surface-hover', 'surface-row-hover'];
   it.each([
     ...SURFACES.flatMap((s) => [['fg', s, 4.5], ['fg-muted', s, 4.5], ['accent', s, 4.5]]),
     ...SURFACES.slice(0, 5).map((s) => ['fg-secondary', s, 4.5]),

@@ -45,7 +45,7 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, href, empty 
             const marked = own || (!mine && row.rank === cut);
             return (
               <tr key={row.teamId} aria-current={own ? 'true' : undefined} data-cut={!mine && row.rank === cut ? 'true' : undefined}
-                className={cn('group row-hover h-[46px] shadow-[inset_0_-1px_var(--color-rule)]', marked && 'shadow-[inset_0_-2px_var(--color-accent)]', own && 'bg-surface-hover')}>
+                className={cn('group row-hover h-[46px] shadow-[inset_0_-1px_var(--color-rule)]', marked && 'shadow-[inset_0_-2px_var(--color-accent)]', own && 'bg-surface-row-hover')}>
                 <td className={cell}>{row.rank}</td>
                 <td className="px-1.5 text-left">
                   <Link to={href ? href(row) : '#'} className="flex min-h-target items-center gap-2 font-bold text-fg no-underline sm:font-semibold">
