@@ -6,19 +6,28 @@ handoff steps.
 
 ## Status
 
-- 2026-11-30: Claude stopped. Everything is committed and pushed to `develop`. SL-060, 091, 092, 095, 097 and 098 are done, on the owner's attestation of 2026-11-30.
-- Phases 0 to 4 are complete. Phase 5 still has items not started; see `pnpm work status`.
-- `main` is at `af61b3f` and was not touched. Nothing was done in production.
+- 2026-12-02: Claude stopped. Everything is committed and pushed to `develop` (head before this note: `7777b2d`). `main`
+  and production were not touched.
+- Owner design round after testing feedback, built outside a backlog item: black ground with an ice blue accent and a
+  violet selected division, bigger headings and leader figures that count up, no sideways scrolling on public pages,
+  leaders link to their player, the account cell goes straight to sign-in or the card editor with the other parts as
+  pills, and the full player view is back with a larger card. `docs/design/DESIGN.md` records the rules.
+- Tried and rejected: reworking the home opening scroll (restored as it was), other palettes and tints, slanted shapes,
+  wipe transitions and lines drawn by the scroll.
+- Players editing their own name, rating, attributes and play style stays in SL-104, in its order (owner, 2026-12-02).
 
 ## Exact next step
 
-The owner's pending steps, with expected results, are in [the redesign handoff](2026-11-30-redesign-owner-steps.md).
+Take the next item in `backlog/phases.md` order; SL-109 (optional division logos) was added in Phase 5. The scorer
+workspace is described in GitHub issue #198 for a contributor. A contributor pull request (#197, site revamp) is open:
+check it against `docs/design/DESIGN.md` before any of it is taken.
 
-Take the next item in `backlog/phases.md` order. The scorer workspace is described in GitHub issue #198 for a contributor; the older issues are closed. A contributor pull request (#197, site revamp) is open: check it against `docs/design/DESIGN.md` before any of it is taken.
+Not verified: CI and the staging deploy for the pushes of 2026-12-01 and 02, signed-in screens in a real browser, a real
+phone, a player with a portrait, play style or several seasons, the changed-file test mapping, and the real home video
+(`home-v2`). The owner's earlier pending steps are in [the redesign handoff](2026-11-30-redesign-owner-steps.md).
 
-Not verified, recorded in the walkthroughs: signed-in screens on staging (its bot check refuses automation), a real iPhone and tablet, and the real home video, which goes up as `home-v2`.
-
-Test accounts: `node scripts/test-accounts.mjs local|staging` writes passwords to `~/sl-test-accounts/`. Run local again after a database reset.
+Test accounts: `node scripts/test-accounts.mjs local|staging` writes passwords to `~/sl-test-accounts/`. Run local again
+after a database reset.
 
 ## What SL-090 left behind
 
@@ -28,7 +37,7 @@ Test accounts: `node scripts/test-accounts.mjs local|staging` writes passwords t
 
 ## Working with the owner on design (read before any visual work)
 
-- The reference is the owner's mockup (`~/repos/super-league-mockup-workshop/`): black, few colours, restraint, the project's own values. Approved: near-black cards, faint grey hover with a 1px gold line, gold `#f0b94a`, light grey header with a red selected division.
+- The reference is the owner's mockup (`~/repos/super-league-mockup-workshop/`): black, few colours, restraint, the project's own values. Current: near-black cards, faint grey hover with a 1px accent line, ice blue `#99d9d9`, light grey header with a violet selected division.
 - Rejected: invented palette, font and shape variants ("reek of AI"), a volt green, mint hover, tinted greys, filler explanatory copy, a glass play button, animated-image video placeholders.
 - What worked: rendering a few options onto the real page for the owner to pick, then changing only that.
 - Home video: one stitched HLS file stored sideways, on every division, opening at rotating dictator timestamps; never gated on a section switch. hls.js everywhere it is supported. Safari's own start button is enough in Low Power Mode.
