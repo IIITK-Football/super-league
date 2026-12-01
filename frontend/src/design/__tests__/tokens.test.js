@@ -32,22 +32,23 @@ describe('the colour set', () => {
     }
   });
 
-  it('has one warm gold accent, apart from the yellow card, and one red', () => {
+  it('has one electric cyan accent, apart from the yellow card, and one red', () => {
     for (const name of ['accent', 'accent-hover']) {
       const [r, g, b] = channels(resolve(name));
-      expect(r, name).toBeGreaterThan(g);
-      expect(g, name).toBeGreaterThan(b);
+      expect(b, name).toBeGreaterThan(g);
+      expect(g, name).toBeGreaterThan(r);
     }
+    expect(resolve('accent')).toBe('#00e5ff');
     expect(resolve('accent')).not.toBe(resolve('card-yellow'));
     expect(resolve('live')).toBe(resolve('danger'));
   });
 
-  it('marks the selected division in the system red, apart from the gold', () => {
+  it('marks the selected division in the system red, apart from the cyan', () => {
     expect(resolve('division')).toBe(resolve('live'));
     expect(resolve('division')).not.toBe(resolve('accent'));
   });
 
-  it('hovers with a faint neutral lift and a gold line below', () => {
+  it('hovers with a faint neutral lift and a cyan line below', () => {
     const utility = tokens.slice(tokens.indexOf('@utility row-hover'), tokens.indexOf('@utility sl-root'));
     expect(utility).toContain('background-color: var(--color-surface-row-hover)');
     expect(utility).toContain('box-shadow: inset 0 -1px var(--color-accent)');

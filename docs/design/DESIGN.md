@@ -23,8 +23,8 @@ Super League's own, not measurements of another organisation's site.
 | Near-black `#0b0b0b`, black sheets, darker footer | grounds |
 | Neutral greys with no tint | cards, rules, secondary text, the light header |
 | White | text and table figures |
-| Warm gold `#f0b94a` (hover `#f6cb75`) | selected tab and division, primary button, key numbers, qualifying line, focus |
-| Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px gold line below; its ground never takes a colour (mint was rejected) |
+| Electric cyan `#00e5ff` (hover `#5ceeff`) | selected tab and division, primary button, key numbers, qualifying line, focus |
+| Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px cyan line below; its ground never takes a colour (mint was rejected) |
 | Red `#ff4f45` | the selected division on the header (near-black text), live dot, errors, removing |
 | Card yellow | the yellow card glyph only |
 
@@ -65,7 +65,7 @@ Owner, 2026-11-30:
 - A player card shows the position's short form and the club's crest under the numbers; nothing around it repeats
   what the card already says.
 
-- A table row draws its rules and its gold hover line as borders: Safari does not paint a shadow on a row.
+- A table row draws its rules and its cyan hover line as borders: Safari does not paint a shadow on a row.
 - Check hover, rules and motion in Safari's engine as well as Chrome's.
 - Every home tab and section ends in a link to its page. Pictures zoom on hover: news slide and thumbnail, the
   spotlight player card and footer crests.
@@ -148,7 +148,7 @@ It always shows at the top of the page and while it holds keyboard focus. The li
 
 **Celebrations.** A goal arriving on a live match takes the screen for about three seconds (a tap ends it), once per
 goal: never for goals already there, never again for a correction. A decided season or final shows its champions on
-the standings page; the trophy and gold move only the first time. A finished match names its winner. All of it stays
+the standings page; the trophy and sparks move only the first time. A finished match names its winner. All of it stays
 still with reduced motion. A live match view rereads every 15 seconds.
 
 With reduced motion, transitions stop.
@@ -156,7 +156,7 @@ With reduced motion, transitions stop.
 ## Accessibility
 
 - Contrast is tested in `design/__tests__/tokens.test.js`: text at 4.5:1, the live dot at 3:1.
-- Focus is a 2px gold outline (dark on the light header).
+- Focus is a 2px cyan outline (dark on the light header).
 - Tabs: arrows, Home and End. News: left and right arrows. Sheets: focus moves in and stays, Escape closes and
   returns focus. Focusing the hidden showcase header docks it.
 - Colour-vision simulations (deuteranopia, protanopia, tritanopia, achromatopsia) were checked on 2026-11-30: form

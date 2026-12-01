@@ -6,7 +6,7 @@ import { hasCelebrated, markCelebrated } from './once';
 
 const SPARKS = Array.from({ length: 18 }, (_, i) => i);
 
-// The season's winner. The banner is always there once the season is decided; the trophy rises and the gold scatters
+// The season's winner. The banner is always there once the season is decided; the trophy rises and the sparks scatter
 // only the first time this viewer sees it, and not at all with reduced motion.
 export function Champion({ id, name, logoUrl, title = 'Champions' }) {
   const key = `champion:${id}`;

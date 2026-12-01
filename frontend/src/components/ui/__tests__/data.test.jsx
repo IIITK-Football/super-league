@@ -23,13 +23,13 @@ describe('LeagueTable', () => {
     expect(screen.getAllByText('+4')).toHaveLength(3);
   });
 
-  it('draws its rules and gold lines as borders, which every browser paints on a row', () => {
+  it('draws its rules and cyan lines as borders, which every browser paints on a row', () => {
     show(<LeagueTable rows={rows} cut={2} />);
     const [, first, cut] = screen.getAllByRole('row');
     expect(first.className).toContain('hover:border-accent');
     expect(cut.className).toContain('border-b-2');
     expect(`${first.className} ${cut.className}`).not.toContain('shadow-[');
-    expect(screen.getByText('The gold line marks the top 2.')).toBeTruthy();
+    expect(screen.getByText('The cyan line marks the top 2.')).toBeTruthy();
   });
 
   it("marks the viewer's club instead of the cut, drops columns when compact, and says when empty", () => {

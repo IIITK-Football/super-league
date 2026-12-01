@@ -35,7 +35,7 @@ it('credits an own goal to the other side, ends if the goal is removed, and neve
   expect(screen.queryByRole('status')).toBeNull();
 });
 
-it('names the champion every time and scatters the gold only the first', () => {
+it('names the champion every time and scatters the sparks only the first', () => {
   render(<Champion id="s1" name="Reds" />);
   expect(screen.getByRole('region', { name: 'Champions: Reds' })).toBeTruthy();
   expect(screen.getAllByTestId('spark').length).toBeGreaterThan(0);

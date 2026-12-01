@@ -66,7 +66,7 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = fals
           })}
         </tbody>
       </table>
-      {!mine && rows.length > cut && <p className="m-0 px-3 py-3 text-center text-note text-fg-secondary">The gold line marks the top {cut}.</p>}
+      {!mine && rows.length > cut && <p className="m-0 px-3 py-3 text-center text-note text-fg-secondary">The cyan line marks the top {cut}.</p>}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export function winnerOf(note1, note2) {
     return by > 0 ? 0 : by < 0 ? 1 : null;
 }
 
-// One tie: both sides with their crests and score or note, the winner in gold. It opens its match once there is one.
+// One tie: both sides with their crests and score or note, the winner in cyan. It opens its match once there is one.
 function MatchCard({ title, team1, team2, note1, note2, onClick }) {
     const logos = useContext(Logos);
     const won = winnerOf(note1, note2);
