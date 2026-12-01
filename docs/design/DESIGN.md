@@ -50,7 +50,12 @@ Owner, 2026-11-30:
   300 ms, and moves as one slow wave. Add a shape rather than using a plain box. Selects stay empty while their
   choices load; titles, pills and season pickers show at once.
 - Matches are listed one way everywhere: the match-day stepper over result cards (`MatchDays`).
-- An open player is one compact surface (`PlayerStage`): the card beside the name and numbers, never stacked tall.
+- An open player is one surface (`PlayerStage`): the card beside the name and numbers. In a squad it is the player in full
+  (owner, 2026-12-02), in one block no wider than 960px: a larger card (168px on phones, 280px on laptops) beside the
+  name, goals and assists, position, number and preferred foot; then the six attributes as tiles, the play style on one
+  line and every season with its career line, even after one season; under the card on phones, beside it on laptops.
+  Compact, with no boxes inside boxes; what is not set says so. Leader
+  boards and the timeline stay compact and lead there.
   Lists show a plain row (number, name, position, goals, assists) until it is opened; only the open one has a card.
 - No second link beside a thing that can be the link: an open leader's card, name and figure lead to that player on
   their club's squad. The account cell goes straight to its page: sign-in when

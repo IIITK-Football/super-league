@@ -17,7 +17,7 @@ export function Squad({ players, club, playerId }) {
   const shown = open === undefined ? asked ?? squad[0]?.id : open;
   // Brought into view once, when the squad has arrived.
   useEffect(() => {
-    if (asked) document.querySelector(`[data-expands="${expandKey(id, asked)}"]`)?.scrollIntoView?.({ block: 'center' });
+    if (asked) document.querySelector(`[data-expands="${expandKey(id, asked)}"]`)?.scrollIntoView?.({ block: 'start' });
   }, [asked, id]);
   if (!squad.length) return <EmptyState body="No players registered yet." />;
   const choose = (player, next) => expandInPlace(expandKey(id, player), () => setOpen(next));
@@ -28,9 +28,9 @@ export function Squad({ players, club, playerId }) {
       </div>
       <ul className="m-0 list-none p-0">
         {squad.map((player) => (
-          <li key={player.id} data-expands={expandKey(id, player.id)}>
+          <li key={player.id} data-expands={expandKey(id, player.id)} className="scroll-mt-20">
             {player.id === shown ? (
-              <PlayerStage player={player} position={player.position} club={club} label={`Close ${player.name}`} onClose={() => choose(player.id, null)}>
+              <PlayerStage player={player} position={player.position} club={club} label={`Close ${player.name}`} onClose={() => choose(player.id, null)} wide>
                 <PlayerProfile playerId={player.id} summary={player} />
               </PlayerStage>
             ) : (

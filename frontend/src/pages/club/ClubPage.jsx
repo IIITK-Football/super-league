@@ -37,7 +37,8 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
       <header className="stage flex items-center gap-4 rounded-card p-4 laptop:gap-6 laptop:p-6">
         <Crest name={team.name} logoUrl={team.logo_url} color={team.team_color} size={96} />
         <div className="min-w-0">
-          <h1 className="display-italic m-0 break-words text-h1 leading-none laptop:text-h1-lg">{team.name}</h1>
+          {/* A long club name stays whole beside the crest on a phone. */}
+          <h1 className="display-italic m-0 break-words text-xl leading-tight sm:text-h1 laptop:text-h1-lg">{team.name}</h1>
           <p className="m-0 mt-2 text-base text-fg-muted">
             {row && row.stats.matchesPlayed > 0 ? <><b className="text-fg">{ordinal(row.rank)}</b> · {row.stats.points} points · {row.stats.won}W {row.stats.drawn}D {row.stats.lost}L</> : 'No matches played yet'}
           </p>
