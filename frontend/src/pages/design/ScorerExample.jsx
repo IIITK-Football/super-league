@@ -68,7 +68,7 @@ export function ScorerExample() {
             <div key={side} className="grid justify-items-center gap-3 rounded-card bg-surface-card p-3 text-center">
               <Crest name={teamName(side)} size={44} />
               <p className="display m-0 grid min-h-[3em] content-center text-cell">{teamName(side)}</p>
-              <p aria-live="polite" className="display-italic m-0 text-stat leading-none text-fg">{score[side]}</p>
+              <p aria-live="polite" className="display-italic m-0 text-stat leading-none text-accent">{score[side]}</p>
               <Button variant="primary" className="h-14 w-full" {...blocked} onClick={() => openForm('goal', side)} aria-label={`Goal for ${teamName(side)}`}>Goal</Button>
               <div className="grid w-full grid-cols-3 gap-1">
                 <Button className="w-full px-1" {...blocked} onClick={() => openForm('own_goal', side)} aria-label={`Own goal for ${teamName(side)}`}>OG</Button>

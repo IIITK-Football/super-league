@@ -23,7 +23,7 @@ function Prediction({ prediction }) {
           </p>
         </div>
         {graded
-          ? <span className={`display-italic text-score ${points < 0 ? 'text-danger' : 'text-fg'}`}>{signed(points)}</span>
+          ? <span className={`display-italic text-score ${points < 0 ? 'text-danger' : 'text-accent'}`}>{signed(points)}</span>
           : <span className="text-label font-bold uppercase text-fg-secondary">Pending</span>}
       </div>
       {graded && prediction.breakdown?.length > 0 && (
@@ -33,7 +33,7 @@ function Prediction({ prediction }) {
             {prediction.breakdown.map((item, i) => (
               <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-row-line py-2 text-cell">
                 <span><b className="block">{item.label}</b><span className="text-fg-muted">{item.detail}</span></span>
-                <span className={`font-bold tabular-nums ${item.points < 0 ? 'text-danger' : item.points > 0 ? 'text-fg' : 'text-fg-secondary'}`}>{signed(item.points)}</span>
+                <span className={`font-bold tabular-nums ${item.points < 0 ? 'text-danger' : item.points > 0 ? 'text-accent' : 'text-fg-secondary'}`}>{signed(item.points)}</span>
               </li>
             ))}
           </ul>
@@ -65,7 +65,7 @@ export function History({ history }) {
     );
   }
   return (
-    <Panel title="Your history" action={graded.length > 0 && <p className="m-0 text-label font-bold uppercase text-fg-secondary">{graded.length} graded · <span className="text-fg">{total} points</span></p>}>
+    <Panel title="Your history" action={graded.length > 0 && <p className="m-0 text-label font-bold uppercase text-fg-secondary">{graded.length} graded · <span className="text-accent">{total} points</span></p>}>
       <PillTabs tabs={[{ key: 'pending', label: 'Pending' }, { key: 'graded', label: 'Graded' }]} value={tab} onChange={(v) => { setTab(v); setAll(false); }} label="Your predictions" idPrefix="history" className="mb-3 px-2" />
       <div role="tabpanel" id={`history-panel-${tab}`} aria-labelledby={`history-tab-${tab}`}>{body}</div>
     </Panel>

@@ -15,7 +15,7 @@ function Stage({ row, rank, player, label, onClose }) {
         <span className="display block text-label text-fg-secondary">{rank}</span>
         <b className="display block break-words text-xl">{row.title}</b>
         {row.sub && <span className="block text-label text-fg-muted">{row.sub}</span>}
-        <span className="display-italic block text-stat text-fg">{row.stat}</span>
+        <span className="display-italic block text-stat text-accent">{row.stat}</span>
       </div>
       {row.link && (
         <Link to={row.link.href} className="inline-flex min-h-target items-center gap-1 text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
@@ -67,7 +67,7 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, loadPlayer, e
                     <b className="block truncate text-name">{row.title}</b>
                     {row.sub && <span className="block truncate text-label text-fg-secondary group-hover:text-fg-muted">{row.sub}</span>}
                   </span>
-                  <span aria-hidden="true" className="display-italic text-right text-xl text-fg">{row.stat}</span>
+                  <span aria-hidden="true" className="display-italic text-right text-xl text-accent">{row.stat}</span>
                 </button>
               )}
             </li>

@@ -23,7 +23,7 @@ Super League's own, not measurements of another organisation's site.
 | Near-black `#0b0b0b`, black sheets, darker footer | grounds |
 | Neutral greys with no tint | cards, rules, secondary text, the light header |
 | White | text and table figures |
-| Electric cyan `#00e5ff` (hover `#5ceeff`) | selected tab and division, primary button, the live bar's score, qualifying line, focus. Never figures on a grey card: those are white (owner, 2026-12-01) |
+| Electric cyan `#00e5ff` (hover `#5ceeff`) | selected tab and division, primary button, key numbers, qualifying line, focus |
 | Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px cyan line below; its ground never takes a colour (mint was rejected) |
 | Red `#ff4f45` | the selected division on the header (near-black text), live dot, errors, removing |
 | Card yellow | the yellow card glyph only |

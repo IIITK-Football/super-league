@@ -40,7 +40,7 @@ export function Timeline({ events, home, away, seasonId }) {
         const middle = (
           <span className="grid content-center justify-items-center">
             <span className="display-italic text-base text-fg-secondary">{`${event.minute ?? '?'}'`}</span>
-            {!event.isCard && <span className="display-italic whitespace-nowrap text-xl text-fg">{event.runningHome} - {event.runningAway}</span>}
+            {!event.isCard && <span className="display-italic whitespace-nowrap text-xl text-accent">{event.runningHome} - {event.runningAway}</span>}
           </span>
         );
         const row = 'grid min-h-[64px] w-full grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] gap-2 px-2 py-2';
@@ -53,7 +53,7 @@ export function Timeline({ events, home, away, seasonId }) {
                 <p className="m-0 text-label font-bold uppercase text-fg-secondary">{`${event.minute ?? '?'}'`} · {what} · {team.name}</p>
                 <p className="display-italic m-0 break-words text-xl sm:text-h1">{event.playerName}</p>
                 {event.assistName && <p className="m-0 text-cell text-fg-muted">Assist: {event.assistName}</p>}
-                {!event.isCard && <p className="display-italic m-0 text-stat text-fg">{event.runningHome} - {event.runningAway}</p>}
+                {!event.isCard && <p className="display-italic m-0 text-stat text-accent">{event.runningHome} - {event.runningAway}</p>}
               </PlayerStage>
             ) : event.player_id ? (
               <button type="button" aria-expanded="false" onClick={() => choose(event, key)} className={cn(row, 'row-hover text-fg')}>{cells}</button>

@@ -157,7 +157,7 @@ export default function MatchTimeline() {
           {side(home)}
           {matchData.status === 'scheduled'
             ? <span className="display text-xl text-fg-secondary">vs</span>
-            : <span className="display-italic text-stat text-fg laptop:text-h1-lg">{matchData.home_score} - {matchData.away_score}</span>}
+            : <span className="display-italic text-stat text-accent laptop:text-h1-lg">{matchData.home_score} - {matchData.away_score}</span>}
           {side(away)}
         </div>
         {over && (

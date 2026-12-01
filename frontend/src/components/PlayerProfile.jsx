@@ -7,7 +7,7 @@ import { ErrorState } from './ui';
 
 const Figure = ({ label, value }) => (
   <div className="flex items-baseline gap-2">
-    <dd className="display-italic m-0 text-score leading-none text-fg sm:text-stat">{value}</dd>
+    <dd className="display-italic m-0 text-score leading-none text-accent sm:text-stat">{value}</dd>
     <dt className="text-label font-bold uppercase text-fg-secondary">{label}</dt>
   </div>
 );
@@ -90,7 +90,7 @@ export function SeasonHistory({ player }) {
           </tbody>
           {player.career && (
             <tfoot>
-              <tr className="font-bold text-fg">
+              <tr className="font-bold text-accent">
                 <td className={cell}>Career ({player.career.seasons} {player.career.seasons === 1 ? 'season' : 'seasons'})</td>
                 <td className={`hidden sm:table-cell ${cell}`} /><td className={narrow} /><td className={narrow} />
                 <td className={`${cell} text-right tabular-nums`}>{player.career.goals}</td>
