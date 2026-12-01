@@ -26,6 +26,8 @@ if [ "$1" = "status" ] && [ -n "$STATUS_AFTER_START" ] && [ ! -f "${dir}/started
   echo "not running" >&2; exit 1
 fi
 if [ "$1" = "status" ]; then
+  echo "WARN: INBUCKET_URL is deprecated and will be removed in v3, use MAILPIT_URL instead." >&2
+  echo "another warning" >&2
   ${statusUrl ? `printf '{\\n  "API_URL": "http://127.0.0.1:54321",\\n  "DB_URL": "${statusUrl}"\\n}\\n'` : 'echo "docker not running" >&2; exit 1'}
 fi
 exit 0
@@ -73,6 +75,12 @@ describe('local-db.sh', () => {
     const r = run(['status']);
     expect(r.status).toBe(0);
     expect(r.stdout).toContain('54322');
+  });
+
+  it("drops the CLI's INBUCKET_URL warning and keeps the rest of its messages", () => {
+    const r = run(['status']);
+    expect(r.stderr).not.toContain('INBUCKET_URL');
+    expect(r.stderr).toContain('another warning');
   });
 
   it('fails when the stack is unreachable and does not report success', () => {

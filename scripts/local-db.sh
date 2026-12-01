@@ -25,6 +25,12 @@ read -r -a SB <<< "${LOCAL_DB_SUPABASE_CMD:-pnpm exec supabase}"
 
 die() { echo "local-db: $*" >&2; exit 1; }
 
+# CLI 2.x warns about INBUCKET_URL on every status and start although this config uses [local_smtp] and nothing
+# here reads that name; the CLI offers no switch for it. Drop that one line, keep all other output and the exit code.
+quiet_sb() {
+  { "${SB[@]}" "$@" 2>&1 1>&3 | sed '/INBUCKET_URL is deprecated/d' >&2; } 3>&1
+}
+
 check_config() {
   local cfg="$BACKEND_DIR/supabase/config.toml"
   [ -f "$cfg" ] || die "missing $cfg"
@@ -65,7 +71,7 @@ google_env_defaults() {
 verify_target() {
   check_config
   local out url
-  out="$(cd "$BACKEND_DIR" && "${SB[@]}" status -o json)" \
+  out="$(cd "$BACKEND_DIR" && quiet_sb status -o json)" \
     || die "cannot read local Supabase status (is Docker and the stack running?). Not guessing a target."
   url="$(printf '%s' "$out" | grep -o '"DB_URL" *: *"[^"]*"' | head -n1 | sed -E 's/^"DB_URL" *: *"//; s/"$//')"
   [ -n "$url" ] || die "status output has no DB_URL"
@@ -94,10 +100,10 @@ case "$cmd" in
     verify_target ;;
   status)
     verify_target
-    (cd "$BACKEND_DIR" && "${SB[@]}" status -o pretty) ;;
+    (cd "$BACKEND_DIR" && quiet_sb status -o pretty) ;;
   start)
     check_config
-    if (cd "$BACKEND_DIR" && "${SB[@]}" status -o json > /dev/null); then
+    if (cd "$BACKEND_DIR" && quiet_sb status -o json > /dev/null); then
       verify_target
       echo "already running"
     else
@@ -106,7 +112,7 @@ case "$cmd" in
         die "port $EXPECTED_PORT is already in use by another process; stop it yourself. Not starting."
       fi
       google_env_defaults
-      (cd "$BACKEND_DIR" && "${SB[@]}" start)
+      (cd "$BACKEND_DIR" && quiet_sb start)
       verify_target
     fi ;;
   stop)
