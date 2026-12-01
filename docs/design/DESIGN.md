@@ -133,11 +133,8 @@ top of the page below creeps up 96px and sinks back; it returns every so often u
 Never sooner: the footage is watched first (owner, 2026-11-30).
 
 **The opening.** The footage fills the whole screen, including behind the browser's bars and a notch, with nothing on
-it. Scrolling brings the header down and, on phones, turns the footage upright. The change takes well over a screen of
-scrolling and plays at its own pace (at least 1.8s from start to end), and the page below is held under it until it
-docks, so a hard flick shows the whole transition and stops there. A rest part-way finishes the way the reader was
-going. Once it rests at the end it docks, one way, using the same elements, so nothing jumps (owner, 2026-12-01). A
-corner pause button appears once docked.
+it. Scrolling brings the header down and, on phones, turns the footage upright. Once the scroll rests there it docks,
+one way, using the same elements, so nothing jumps. A corner pause button appears once docked.
 
 **When it cannot autoplay.** Safari in Low Power Mode shows its own small start button, which is enough (owner): no
 custom button and no animated-image stand-in. A tap, click or key press also starts it; scrolling and hovering cannot.
