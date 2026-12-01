@@ -12,7 +12,7 @@ import { errorClass, fieldClass, fieldLabelClass, noticeClass, primaryClass, sec
 
 const panel = 'min-w-0 rounded-card bg-surface-card p-5';
 const Figure = ({ label, value }) => ( // eslint-disable-line react/prop-types
-  <div className="grid justify-items-end"><dt className="text-note font-bold uppercase text-fg-secondary">{label}</dt><dd className="display-italic m-0 text-stat leading-none text-accent">{value}</dd></div>
+  <div className="grid justify-items-end"><dt className="text-note font-bold uppercase text-fg-secondary">{label}</dt><dd className="display-italic m-0 text-stat leading-none text-fg">{value}</dd></div>
 );
 
 // Your account: who you are in the game, your nickname and clubs, your password and your player card.

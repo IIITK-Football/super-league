@@ -26,7 +26,7 @@ export function ResultCard({ match, href, onSelect, selected, className }) {
         {side(match.home)}
         {scheduled
           ? <span className="display text-label text-fg-secondary">vs</span>
-          : <span className="display-italic text-score text-accent">{match.homeScore} - {match.awayScore}</span>}
+          : <span className="display-italic text-score text-fg">{match.homeScore} - {match.awayScore}</span>}
         {side(match.away, true)}
       </span>
     </>

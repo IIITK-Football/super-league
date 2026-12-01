@@ -50,7 +50,7 @@ export function Predictor({ request, clubs, players, onSaved }) {
           {SCORING.map(([what, points]) => (
             <div key={what} className="contents">
               <dt className="border-t border-row-line py-2 text-cell text-fg-muted">{what}</dt>
-              <dd className="display-italic m-0 border-t border-row-line py-2 text-right text-xl text-accent">{points}</dd>
+              <dd className="display-italic m-0 border-t border-row-line py-2 text-right text-xl text-fg">{points}</dd>
             </div>
           ))}
         </dl>

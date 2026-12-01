@@ -35,8 +35,8 @@ export function Squad({ players, club }) {
                 <span aria-hidden="true" className="display text-center text-label text-fg-secondary">{player.jersey_number ?? '–'}</span>
                 <b aria-hidden="true" className="truncate text-name">{player.name}</b>
                 <span aria-hidden="true" className="text-label font-bold text-fg-secondary">{shortPosition(player.position) || '–'}</span>
-                <span aria-hidden="true" className="display-italic text-center text-base text-accent">{player.goals ?? 0}</span>
-                <span aria-hidden="true" className="display-italic text-center text-base text-accent">{player.assists ?? 0}</span>
+                <span aria-hidden="true" className="display-italic text-center text-base text-fg">{player.goals ?? 0}</span>
+                <span aria-hidden="true" className="display-italic text-center text-base text-fg">{player.assists ?? 0}</span>
               </button>
             )}
           </li>

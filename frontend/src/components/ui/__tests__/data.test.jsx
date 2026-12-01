@@ -85,6 +85,13 @@ describe('ResultCard', () => {
 });
 
 describe('Leaderboard and Spotlight', () => {
+  it('prints figures on a card in white, never in the accent', () => {
+    const view = show(<><Leaderboard title="Goals" statLabel="goals" rows={[{ key: 'a', title: 'Ada', stat: 9 }]} />
+      <Spotlight title="Assists" statLabel="assists" rows={[{ key: 'b', title: 'Bo', stat: 7, player: null }, { key: 'c', title: 'Cy', stat: 5 }]} /></>);
+    for (const figure of ['9', '7', '5']) expect(screen.getByText(figure).className).not.toContain('text-accent');
+    expect(view.container.querySelector('.text-accent')).toBeNull();
+  });
+
   const entries = [{ key: 'a', title: 'Ada', sub: 'Reds', stat: 6, href: '/p/a' }, { key: 'b', title: 'Bo', stat: 4 }];
 
   it('ranks the rows, links only those with an address, and says when empty', () => {

@@ -8,7 +8,7 @@ import { Panel } from './Panel';
 const Figure = ({ label, value }) => (
   <div className="grid justify-items-end">
     <dt className="text-note font-bold uppercase text-fg-secondary">{label}</dt>
-    <dd className="display-italic m-0 text-stat leading-none text-accent">{value}</dd>
+    <dd className="display-italic m-0 text-stat leading-none text-fg">{value}</dd>
   </div>
 );
 

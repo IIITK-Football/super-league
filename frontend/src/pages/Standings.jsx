@@ -21,7 +21,7 @@ export function winnerOf(note1, note2) {
     return by > 0 ? 0 : by < 0 ? 1 : null;
 }
 
-// One tie: both sides with their crests and score or note, the winner in cyan. It opens its match once there is one.
+// One tie: both sides with their crests and score or note, the winner brighter. It opens its match once there is one.
 function MatchCard({ title, team1, team2, note1, note2, onClick }) {
     const logos = useContext(Logos);
     const won = winnerOf(note1, note2);
@@ -32,7 +32,7 @@ function MatchCard({ title, team1, team2, note1, note2, onClick }) {
                 <span key={side} className="grid min-h-[44px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 border-t border-row-line">
                     <Crest name={team} logoUrl={logos.get(team)} size={28} />
                     <span className={`truncate text-name ${won === null || won === side ? 'font-bold text-fg' : 'text-fg-secondary'}`}>{team}</span>
-                    <span className={`display-italic whitespace-nowrap text-xl ${won === side ? 'text-accent' : 'text-fg-muted'}`}>{score(note)}</span>
+                    <span className={`display-italic whitespace-nowrap text-xl ${won === side ? 'text-fg' : 'text-fg-secondary'}`}>{score(note)}</span>
                 </span>
             ))}
         </button>

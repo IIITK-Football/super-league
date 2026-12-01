@@ -14,7 +14,7 @@ export function LeaderRow({ rank, title, sub, stat, statLabel, crest, href, mine
         <b className="block truncate text-name">{title}</b>
         {sub && <span className="block truncate text-label text-fg-secondary group-hover:text-fg-muted">{sub}</span>}
       </span>
-      <span aria-hidden="true" className={cn('display-italic text-right text-accent', rank === 1 ? 'text-score' : 'text-xl')}>{stat}</span>
+      <span aria-hidden="true" className={cn('display-italic text-right text-fg', rank === 1 ? 'text-score' : 'text-xl')}>{stat}</span>
     </>
   );
   // `mine` marks the viewer's own row, as the league table marks their club.
