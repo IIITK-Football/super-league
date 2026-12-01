@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewsSlider } from '../NewsSlider';
 import { Showcase } from '../Showcase';
 import { CUE } from '../ScrollCue';
-import { canLock, coverScale, settled, springStep } from '../showcaseMotion';
+import { canLock, coverScale, finishAt, glide, GLIDE_SECONDS, runwayFor, settled, springStep } from '../showcaseMotion';
 import { nextHeader } from '../headerScroll';
 import { rememberVisit, visitStart } from '../showcaseStart';
 
@@ -66,6 +66,29 @@ describe('showcase motion', () => {
     for (let i = 0; i < 180; i += 1) { turn = springStep(turn, 1, 1 / 60); highest = Math.max(highest, turn.x); }
     expect(settled(turn, 1)).toBe(true);
     expect(highest).toBeLessThanOrEqual(1.001);
+  });
+
+  it('takes well over a screen of scrolling, so a flick cannot skip it', () => {
+    expect(runwayFor(800)).toBeGreaterThan(800);
+  });
+
+  it('plays the opening through at its own pace even when the scroll jumps to the end', () => {
+    let shown = 0;
+    let frames = 0;
+    while (shown < 1 && frames < 600) { const next = glide(shown, 1, 1 / 60); expect(next).toBeGreaterThan(shown); shown = next; frames += 1; }
+    expect(shown).toBe(1);
+    expect(frames / 60).toBeGreaterThanOrEqual(GLIDE_SECONDS);
+    expect(frames / 60).toBeLessThan(GLIDE_SECONDS * 2);
+    expect(glide(1, 0, 10)).toBeGreaterThan(0.9); // a slow frame cannot throw it
+  });
+
+  it('finishes a half-way rest the way the reader was going', () => {
+    expect(finishAt(0.3, true)).toBe(1);
+    expect(finishAt(0.7, false)).toBe(0);
+    expect(finishAt(0.05, true)).toBe(0); // barely started
+    expect(finishAt(0.95, false)).toBe(1);
+    expect(finishAt(0, true)).toBeNull();
+    expect(finishAt(1, false)).toBeNull();
   });
 
   it('docks only at rest, past the runway', () => {
@@ -131,6 +154,33 @@ describe('Showcase', () => {
     motion(false);
     render(<Showcase footage={footage} header={<p>bar</p>} band={<p>Live now</p>} />);
     expect(screen.getByText('bar').parentElement.parentElement.style.transform).toMatch(/^translateY\(-100%\)$/);
+  });
+
+  it('holds the page under the footage until it docks, so scrolling cannot run into it', () => {
+    motion(false);
+    window.scrollTo = vi.fn();
+    render(<Showcase footage={footage} header={<button type="button">Menu</button>}>content</Showcase>);
+    expect(screen.getByText('content').className).toContain('fixed');
+    fireEvent.focus(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByText('content').className).toContain('relative');
+    expect(screen.getByText('content').style.transform).toBe('');
+    expect(screen.getByText('content').style.height).toBe('');
+  });
+
+  it('still docks when the video or its settings arrive after the scroll has stopped', () => {
+    motion(false);
+    vi.useFakeTimers();
+    window.scrollTo = vi.fn();
+    const view = render(<Showcase footage={footage} header={<p>bar</p>}>content</Showcase>);
+    window.scrollY = 5000;
+    fireEvent.scroll(window);
+    act(() => { vi.advanceTimersByTime(100); });
+    view.rerender(<Showcase footage={{ ...footage }} header={<p>bar</p>}>content</Showcase>);
+    expect(docked()).toBe('false'); // it carries on from where it was rather than jumping
+    act(() => { vi.advanceTimersByTime(6000); });
+    expect(docked()).toBe('true');
+    window.scrollY = 0;
+    vi.useRealTimers();
   });
 
   it('docks with the same elements, leaving only the header pinned', () => {
@@ -247,7 +297,7 @@ describe('scroll cue', () => {
     wait(CUE.again);
     expect(cue()).toBeTruthy();
     fireEvent.click(cue());
-    expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+    expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' }));
   });
 
   it('ends for good at the first scroll', () => {

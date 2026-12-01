@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { cn } from '../../utils/cn';
-import { canLock, clamp, coverScale, easeInOut, easeOut, settled, springStep } from './showcaseMotion';
+import { canLock, clamp, coverScale, easeInOut, finishAt, glide, runwayFor, settled, springStep } from './showcaseMotion';
 import { ShowcaseVideo } from './ShowcaseVideo';
 import { ScrollCue } from './ScrollCue';
 import { useHideOnScroll } from './useHideOnScroll';
@@ -28,10 +28,12 @@ function place(media, width, height, shift, theta, sideways) {
 }
 
 // The cinematic open. At rest the footage fills the screen; scrolling brings the `header` and the `band` under it
-// down from above while the content rises under the footage, and on phones the sideways footage turns upright. Past
-// that point the band and footage scroll away with the page; the header hides on the way down and returns on the way
-// up. Once the scroll rests there it
-// docks, one way: the same elements change layout and the scroll moves by the removed runway, so nothing moves.
+// down from above while the content rises under the footage, and on phones the sideways footage turns upright. The
+// scroll only sets how far the opening should be; what is shown follows at its own pace. Until it docks the content
+// is held in place outside the page, so the page ends with the opening and momentum cannot run on into it.
+// Once the scroll rests at the end it docks, one way: the same elements change layout and the page returns to its
+// top, so nothing moves. After that the band and footage scroll away with the page; the header hides on the way down
+// and returns on the way up.
 // Without footage, or with reduced motion, it starts docked. footage: { src (HLS), alt, sideways, timestamps (seconds) }.
 export function Showcase({ footage, header, band, children, className, startDocked = false }) {
   // `startDocked`: a visitor coming from another page gets the footage already turned and docked.
@@ -47,26 +49,34 @@ export function Showcase({ footage, header, band, children, className, startDock
   const content = useRef(null);
   const travel = useRef(0);
   const tall = useRef(0); // the height of the opening: the screen with the browser's bars retracted
+  const shown = useRef(null); // how far the opening is on screen, 0 to 1; kept if the effect restarts
   const { hidden, rebase } = useHideOnScroll(headerBox, bandBox);
 
   const dock = useCallback(() => {
-    const to = Math.max(0, window.scrollY - travel.current);
     flushSync(() => setLocked(true)); // the docked layout is applied before the scroll moves, in the same frame
-    window.scrollTo({ top: to, behavior: 'instant' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
     rebase();
   }, [rebase]);
 
   const openingHeight = useCallback(() => tall.current || window.innerHeight, []);
-  // Scrolls the opening through to where it docks.
+  // Takes the opening through to where it docks; the glide makes the movement.
   const proceed = useCallback(() => {
-    window.scrollTo({ top: section.current.offsetTop + travel.current, behavior: 'smooth' });
+    window.scrollTo({ top: section.current.offsetTop + travel.current, behavior: 'instant' });
   }, []);
+  // Reaching the held content with the keyboard docks first, so focus is never somewhere the page cannot scroll to.
+  const focusContent = useCallback((event) => {
+    const target = event.target;
+    if (!target.matches(':focus-visible')) return;
+    dock();
+    target.scrollIntoView?.({ block: 'nearest' });
+  }, [dock]);
 
   // The docked layout.
   useLayoutEffect(() => {
     if (!docked) return undefined;
     const lay = () => {
-      content.current.style.marginTop = '';
+      content.current.style.height = '';
+      content.current.style.transform = '';
       chrome.current.style.transform = '';
       bandBox.current.style.transform = '';
       if (!footage) return;
@@ -91,6 +101,8 @@ export function Showcase({ footage, header, band, children, className, startDock
     let idle = 0;
     let touching = false;
     let turning = true;
+    let seen = window.scrollY;
+    let down = true;
     const draw = (now) => {
       // A frame can run between docking and this effect's cleanup.
       if (!content.current || !frame.current) return;
@@ -101,38 +113,31 @@ export function Showcase({ footage, header, band, children, className, startDock
       tall.current = screen;
       const stack = headerBox.current.offsetHeight + bandBox.current.offsetHeight;
       const dockedBottom = stack + panelHeight(width, screen, stack);
-      travel.current = Math.max(1, screen - dockedBottom);
-      const runway = travel.current;
-      // The runway, and the content pulled up over it: at the end of the scroll the content meets the panel.
+      travel.current = runwayFor(screen);
       frame.current.style.height = `${screen}px`;
-      section.current.style.height = `${runway + screen}px`;
-      content.current.style.marginTop = `${-runway}px`;
-      const y = window.scrollY - section.current.offsetTop;
-      const p = clamp(y / runway);
-      const target = !footage.sideways ? 0 : width >= WIDE ? 1 : easeInOut(clamp(p / 0.86));
-      Object.assign(turn, springStep(turn, target, (now - (last || now)) / 1000));
+      section.current.style.height = `${travel.current + screen}px`;
+      content.current.style.height = `${screen}px`;
+      const goal = clamp((window.scrollY - section.current.offsetTop) / travel.current);
+      const dt = (now - (last || now)) / 1000;
       last = now;
-      const q = easeOut(p);
+      shown.current = shown.current === null ? goal : glide(shown.current, goal, dt);
+      const target = !footage.sideways ? 0 : width >= WIDE ? 1 : easeInOut(clamp(shown.current / 0.86));
+      Object.assign(turn, springStep(turn, target, dt));
+      const q = easeInOut(shown.current);
       const top = stack * q;
-      const edge = clamp(screen - y, dockedBottom, screen);
+      // At the end of the opening the content meets the docked panel.
+      const edge = screen - (screen - dockedBottom) * q;
+      content.current.style.transform = `translateY(${edge}px)`;
       const bottom = Math.min(screen, edge + UNDERLAP);
       place(media.current, width, Math.max(1, edge - top), (top + edge) / 2 - screen / 2, (-Math.PI / 2) * turn.x, footage.sideways);
       frame.current.style.clipPath = `inset(${top}px 0 ${screen - bottom}px 0)`;
       // A share of its own height, so it stays fully out of view however tall it becomes.
       chrome.current.style.transform = `translateY(${-100 * (1 - q)}%)`;
-      // Past the opening the band belongs to the page and scrolls away with it, under the header.
-      bandBox.current.style.transform = `translateY(${-Math.max(0, y - runway)}px)`;
-      turning = !settled(turn, target);
+      turning = shown.current !== goal || !settled(turn, target);
       raf = turning ? requestAnimationFrame(draw) : 0;
       if (!raf) last = 0;
     };
     const render = () => { if (!raf) raf = requestAnimationFrame(draw); };
-    // Scrolling moves the band at once; the next animation frame would trail the page by one frame.
-    const follow = () => {
-      if (!section.current) return;
-      const past = window.scrollY - section.current.offsetTop - travel.current;
-      bandBox.current.style.transform = `translateY(${-Math.max(0, past)}px)`;
-    };
     const rest = () => {
       clearTimeout(idle);
       idle = setTimeout(() => {
@@ -140,33 +145,39 @@ export function Showcase({ footage, header, band, children, className, startDock
         if (!canLock({ scrollY: y, travel: travel.current, touching, turning })) {
           if (touching) return;
           if (turning) { rest(); return; }
-          // At rest part-way through: finish in the nearer direction.
-          const p = y / travel.current;
-          if (p > 0.02 && p < 0.98) window.scrollTo({ top: section.current.offsetTop + (p < 0.5 ? 0 : travel.current), behavior: 'smooth' });
+          // At rest part-way through: finish the way the reader was going.
+          const end = finishAt(y / travel.current, down);
+          if (end !== null) window.scrollTo({ top: section.current.offsetTop + end * travel.current, behavior: 'instant' });
           return;
         }
         dock();
       }, 160);
     };
-    const onScroll = () => { follow(); render(); rest(); };
-    const down = () => { touching = true; };
+    const onScroll = () => {
+      if (window.scrollY !== seen) down = window.scrollY > seen;
+      seen = window.scrollY;
+      render();
+      rest();
+    };
+    const press = () => { touching = true; };
     const up = () => { touching = false; rest(); };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', render);
-    window.addEventListener('touchstart', down, { passive: true });
+    window.addEventListener('touchstart', press, { passive: true });
     window.addEventListener('touchend', up, { passive: true });
     // The live bar grows when its matches arrive; the layout follows without waiting for a scroll.
     const sizes = window.ResizeObserver ? new window.ResizeObserver(render) : null;
     sizes?.observe(chrome.current);
     draw(performance.now());
     render();
+    rest(); // the video can become ready after the scroll has already stopped
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(idle);
       sizes?.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', render);
-      window.removeEventListener('touchstart', down);
+      window.removeEventListener('touchstart', press);
       window.removeEventListener('touchend', up);
     };
   }, [docked, footage, ready, dock]);
@@ -195,7 +206,8 @@ export function Showcase({ footage, header, band, children, className, startDock
           </div>
         </div>
       )}
-      <div ref={content} className="relative z-(--z-content) bg-surface-page">{children}</div>
+      <div ref={content} onFocus={docked ? undefined : focusContent} style={docked ? undefined : { transform: 'translateY(100lvh)' }}
+        className={cn('z-(--z-content) bg-surface-page', docked ? 'relative' : 'fixed inset-x-0 top-0 h-lvh overflow-hidden')}>{children}</div>
       {!docked && ready && <ScrollCue content={content} screen={openingHeight} onGo={proceed} />}
     </div>
   );

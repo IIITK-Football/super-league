@@ -19,6 +19,28 @@ export function springStep({ x, v }, target, dt) {
 
 export const settled = ({ x, v }, target) => Math.abs(target - x) < 1e-3 && Math.abs(v) < 1e-2;
 
+// How far the reader scrolls for the opening: well over a screen, so one flick on a phone cannot jump past it.
+export const runwayFor = (screen) => Math.round(screen * 1.4);
+
+// The shortest time the whole opening takes on screen, however fast the scroll.
+export const GLIDE_SECONDS = 1.8;
+
+// One frame of the shown progress following the scrolled progress: eased, never faster than the opening's own pace.
+export function glide(shown, target, dt) {
+  const step = Math.min(1 / 30, Math.max(0, dt));
+  const gap = target - shown;
+  const most = step / GLIDE_SECONDS;
+  const move = Math.sign(gap) * Math.min(Math.abs(gap), most, Math.max(Math.abs(gap) * 5 * step, most / 5));
+  return Math.abs(target - shown - move) < 1e-3 ? target : shown + move;
+}
+
+// Where a rest part-way through finishes (0 or 1), following the reader's direction; null when already at an end.
+export function finishAt(progress, down) {
+  if (progress <= 0.02 || progress >= 0.98) return null;
+  if (down) return progress > 0.12 ? 1 : 0;
+  return progress < 0.88 ? 0 : 1;
+}
+
 // One way: dock only once the scroll has covered the runway, is at rest, no finger is down and the turn is done.
 export const canLock = ({ scrollY, travel, touching, turning }) => !touching && !turning && scrollY >= travel - 1;
 
