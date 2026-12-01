@@ -4,12 +4,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useLeague } from '../../context/LeagueContext';
 import { useDivisions } from '../../hooks/useDivisions';
 import { supabase } from '../../lib/supabase';
-import FutCard from '../players/FutCard';
-import { Button, RegionBar, Sheet, sectionLinks, sheetLink } from '../ui';
+import { RegionBar, Sheet, sectionLinks, sheetLink } from '../ui';
 import { workspaceLinks } from './siteLinks';
-
-// The signed-in account's own card, on their profile.
-const PLAYER_CARD = '/profile#player-card';
 
 function useMyPlayer(user) {
   const [player, setPlayer] = useState(null);
@@ -22,10 +18,10 @@ function useMyPlayer(user) {
   return user ? player : null;
 }
 
-// The site's only header (the divisions, the account and the menu) with its two sheets, and the season's section
+// The site's only header (the divisions, the account and the menu) with its menu sheet, and the season's section
 // links that the footer shares. `divisionHref` says where choosing a division leads on this page.
 export function useSiteHeader({ divisionHref, currentDivision } = {}) {
-  const { user, profile, roles } = useAuth();
+  const { user, roles } = useAuth();
   const { seasonScope } = useLeague();
   const { divisions } = useDivisions({ publicOnly: true });
   const { pathname } = useLocation();
@@ -36,7 +32,6 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const work = user ? workspaceLinks(roles) : [];
   const { division, season, sections } = seasonScope;
   const links = sectionLinks(sections, { division, season: season?.slug });
-  const fantasy = links.find((l) => l.key === 'fantasy');
   const header = (
     <RegionBar divisions={divisions.map((d) => ({ ...d, is_current: d.slug === currentDivision }))} currentSlug={division}
       account={user ? { player: mine } : null} open={sheet} onOpen={setSheet} divisionHref={divisionHref} />
@@ -55,28 +50,6 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
             <p className="m-0 text-label font-bold uppercase text-fg-secondary">Your workspaces</p>
             {work.map((l) => item(l.href, l.label))}
           </nav>
-        )}
-      </Sheet>
-      <Sheet id="sl-sheet-account" label="Account" open={sheet === 'account'} onClose={() => setSheet(null)}>
-        {user ? (
-          <div className="grid justify-items-start gap-4">
-            {mine && (
-              <Link to={PLAYER_CARD} onClick={() => setSheet(null)} aria-label="Open your player card" className="block transition-[scale] duration-600 ease-out-expo motion-safe:hover:scale-[1.04]">
-                <FutCard player={mine} size={150} />
-              </Link>
-            )}
-            <p className="display-italic m-0 text-h1">{profile?.nickname}</p>
-            <nav aria-label="Account" className="grid">
-              {item(PLAYER_CARD, 'Player card')}
-              {fantasy && item(fantasy.href, fantasy.label)}
-              {item('/profile', 'Profile')}
-              {work.map((l) => item(l.href, l.label))}
-            </nav>
-          </div>
-        ) : (
-          <div className="grid justify-items-start gap-4">
-            <Button variant="primary" href="/login" arrow>Sign in</Button>
-          </div>
         )}
       </Sheet>
     </>

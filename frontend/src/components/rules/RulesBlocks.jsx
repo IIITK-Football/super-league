@@ -44,8 +44,8 @@ function Block({ block }) {
     </section>;
     case 'table': return <section className={card}>
       {block.title && <h2 className={heading}>{block.title}</h2>}
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-cell text-fg-muted">
+      <div>
+        <table className="w-full border-collapse text-left text-cell text-fg-muted [overflow-wrap:anywhere]">
           <thead><tr>{(block.columns || []).map((column, i) => <th key={i} scope="col" className="border-b border-rule px-3 py-2 text-label font-bold uppercase text-fg-secondary">{column}</th>)}</tr></thead>
           <tbody>{(block.rows || []).map((row, r) => <tr key={r} className="border-b border-row-line">{row.map((cell, c) => <td key={c} className="px-3 py-2">{cell}</td>)}</tr>)}</tbody>
         </table>

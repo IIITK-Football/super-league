@@ -31,7 +31,7 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = fals
   const columns = compact ? [] : goals ? [...FULL.slice(0, 4), ...GOALS, FULL[4]] : FULL;
   const withForm = !compact && rows.some((row) => row.form?.length);
   return (
-    <div className={cn('font-body overflow-x-auto rounded-card bg-surface-card laptop:p-5', className)}>
+    <div className={cn('font-body rounded-card bg-surface-card laptop:p-5', className)}>
       <table className="w-full border-collapse text-cell text-fg">
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -52,10 +52,10 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = fals
                 // Rules are borders: Safari does not paint a shadow on a table row.
                 className={cn('group row-hover h-[46px] border-b border-rule hover:border-accent hover:shadow-none!', marked && 'border-b-2 border-accent', own && 'bg-surface-row-hover')}>
                 <td className={cell}>{row.rank}</td>
-                <td className="px-1.5 text-left">
-                  <Link to={href ? href(row) : '#'} className="flex min-h-target items-center gap-2 font-bold text-fg no-underline sm:font-semibold">
+                <td className="w-full max-w-0 px-1.5 text-left">
+                  <Link to={href ? href(row) : '#'} className="flex min-h-target min-w-0 items-center gap-2 font-bold text-fg no-underline sm:font-semibold">
                     <Crest name={row.teamName} logoUrl={row.logoUrl} size={26} />
-                    {row.shortName ? <><span className="sm:hidden" aria-hidden="true">{row.shortName}</span><span className="sr-only sm:not-sr-only">{row.teamName}</span></> : row.teamName}
+                    <span className="min-w-0 truncate">{row.shortName ? <><span className="sm:hidden" aria-hidden="true">{row.shortName}</span><span className="sr-only sm:not-sr-only">{row.teamName}</span></> : row.teamName}</span>
                   </Link>
                 </td>
                 {columns.map(([short, , read, extra]) => <td key={short} className={cn(cell, extra)}>{read(row.stats)}</td>)}
@@ -66,7 +66,7 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = fals
           })}
         </tbody>
       </table>
-      {!mine && rows.length > cut && <p className="m-0 px-3 py-3 text-center text-note text-fg-secondary">The cyan line marks the top {cut}.</p>}
+      {!mine && rows.length > cut && <p className="m-0 px-3 py-3 text-center text-note text-fg-secondary">The blue line marks the top {cut}.</p>}
     </div>
   );
 }

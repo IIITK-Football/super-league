@@ -7,8 +7,11 @@ import { useDivisions } from '../hooks/useDivisions';
 import { supabase } from '../lib/supabase';
 import { PasswordSettings } from '../components/PasswordSettings';
 import MyPlayerCard from '../components/players/MyPlayerCard';
-import { Crest } from '../components/ui';
-import { errorClass, fieldClass, fieldLabelClass, noticeClass, primaryClass, secondaryClass } from '../components/ui/controls';
+import { Link } from 'react-router-dom';
+import { useLeague } from '../context/LeagueContext';
+import { Crest, PillTabs, sectionLinks } from '../components/ui';
+import { workspaceLinks } from '../components/site/siteLinks';
+import { errorClass, fieldClass, fieldLabelClass, noticeClass, primaryClass } from '../components/ui/controls';
 
 const panel = 'min-w-0 rounded-card bg-surface-card p-5';
 const Figure = ({ label, value }) => ( // eslint-disable-line react/prop-types
@@ -19,7 +22,11 @@ const Figure = ({ label, value }) => ( // eslint-disable-line react/prop-types
 // The World Cup champion pick belongs to the archive at /wc.
 export function UserProfile() {
   const location = useLocation();
-  const { user, profile, setProfile, signOut } = useAuth();
+  const { user, profile, roles, setProfile, signOut } = useAuth();
+  const { seasonScope } = useLeague();
+  // The account cell leads to the card; `picked` is the reader's own choice since arriving.
+  const [picked, setPicked] = useState({ at: null, key: null });
+  const tab = picked.at === location.key ? picked.key : location.hash === '#player-card' ? 'card' : 'details';
   const navigate = useNavigate();
   const { data: board, loading: boardLoading } = useApi('/predictions/leaderboard');
   const ranking = board?.data?.overall || [];
@@ -80,6 +87,9 @@ export function UserProfile() {
   };
 
   if (!user) return null;
+  const fantasy = sectionLinks(seasonScope.sections, { division: seasonScope.division, season: seasonScope.season?.slug }).find((l) => l.key === 'fantasy');
+  const elsewhere = [...(fantasy ? [fantasy] : []), ...workspaceLinks(roles)];
+  const part = (key) => ({ role: 'tabpanel', id: `account-panel-${key}`, 'aria-labelledby': `account-tab-${key}`, hidden: tab !== key });
   const name = profile?.nickname || 'Unknown';
   const supported = divisions.filter((d) => savedFlairs[d.id]).map((d) => ({ division: d, team: (teamsByDivision[d.id] || []).find((t) => t.name === savedFlairs[d.id]) ?? { name: savedFlairs[d.id] } }));
 
@@ -99,7 +109,21 @@ export function UserProfile() {
         {!boardLoading && <dl className="m-0 ml-auto flex gap-6"><Figure label="Rank" value={at >= 0 ? at + 1 : '–'} /><Figure label="Fantasy points" value={at >= 0 ? ranking[at].total_points : 0} /></dl>}
       </header>
 
-      <div className="grid items-start gap-4 laptop:grid-cols-2">
+      <div className="flex flex-wrap gap-3">
+        <PillTabs tabs={[{ key: 'card', label: 'Player card' }, { key: 'details', label: 'Details' }, { key: 'password', label: 'Password' }]}
+          value={tab} onChange={(key) => setPicked({ at: location.key, key })} label="Your account" idPrefix="account" />
+        {elsewhere.length > 0 && (
+          <nav aria-label="Elsewhere" className="flex flex-wrap gap-3">
+            {elsewhere.map((l) => <Link key={l.label} to={l.href} className="display inline-flex min-h-target items-center rounded-pill border border-rule px-4 text-pill text-fg-secondary no-underline hover:text-fg laptop:text-base">{l.label}</Link>)}
+          </nav>
+        )}
+        <button type="button" onClick={() => { signOut(); navigate('/'); }} className="display inline-flex min-h-target items-center gap-2 rounded-pill border border-danger px-4 text-pill text-fg laptop:text-base">
+          <LogOut aria-hidden="true" className="size-4" />Log out
+        </button>
+      </div>
+      {/* Hidden rather than removed, so unsaved edits survive a change of pill. */}
+      <div {...part('card')}><div className={panel}><MyPlayerCard reveal={null} /></div></div>
+      <div {...part('details')}>
         <form onSubmit={save} className={`${panel} grid grid-cols-[minmax(0,1fr)] gap-3`}>
           <h2 className="display m-0 text-card-title">Your details</h2>
           <label className={`grid gap-2 ${fieldLabelClass}`}>Nickname
@@ -121,14 +145,8 @@ export function UserProfile() {
             {status.busy ? 'Saving...' : changed ? 'Save changes' : 'No changes'}
           </button>
         </form>
-        <div className={`${panel} grid gap-5`}>
-          <PasswordSettings />
-          <button type="button" onClick={() => { signOut(); navigate('/'); }} className={`${secondaryClass} justify-self-start border-danger`}>
-            <LogOut aria-hidden="true" className="size-4" />Log out
-          </button>
-        </div>
       </div>
-      <div className={panel}><MyPlayerCard reveal={location.hash === '#player-card' ? location.key : null} /></div>
+      <div {...part('password')}><div className={panel}><PasswordSettings /></div></div>
     </div>
   );
 }

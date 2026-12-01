@@ -29,16 +29,33 @@ describe('RegionBar', () => {
     expect([...link.querySelectorAll('span > span')].map((s) => s.className)).toEqual(['block leading-tight sm:inline', 'block leading-tight sm:inline']);
   });
 
-  it('toggles one sheet, and shows the player card only for a linked player', () => {
+  it('never scrolls sideways: divisions shrink, cut their code short, then wrap', () => {
+    show(<RegionBar divisions={[...divisions, { slug: 'a-very-long-division', name: 'Long' }]} currentSlug="super-league" account={null} open={null} onOpen={() => {}} />);
+    const nav = screen.getByRole('navigation', { name: 'Divisions' });
+    expect(nav.className).toContain('flex-wrap');
+    expect(nav.className).not.toMatch(/overflow-x|overflow-auto/);
+    const other = screen.getByRole('link', { name: 'Long' });
+    expect(other.className).toContain('basis-11');
+    expect(other.querySelector('span').className).toContain('truncate');
+  });
+
+  it('goes straight to sign-in from the account cell when signed out, with no sheet in between', () => {
+    show(<RegionBar divisions={divisions} currentSlug="wsl" account={null} open={null} onOpen={() => {}} />);
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login');
+    expect(screen.queryByRole('button', { name: /Account|player card/ })).toBeNull();
+  });
+
+  it('toggles the menu sheet, and sends a signed-in account to its card, or its profile without one', () => {
     const onOpen = vi.fn();
     const view = show(<RegionBar divisions={divisions} currentSlug="wsl" account={{}} open="menu" onOpen={onOpen} />);
     expect(view.container.querySelector('figure')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(onOpen).toHaveBeenLastCalledWith(null);
-    fireEvent.click(screen.getByRole('button', { name: 'Account' }));
-    expect(onOpen).toHaveBeenLastCalledWith('account');
+    expect(screen.getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('/profile');
     view.rerender(<MemoryRouter><RegionBar divisions={divisions} currentSlug="wsl" account={{ player: { first_name: 'Ada', attributes: {} } }} open={null} onOpen={onOpen} /></MemoryRouter>);
-    expect(view.container.querySelector('figure')).toBeTruthy();
+    const card = screen.getByRole('link', { name: 'Your player card' });
+    expect(card.getAttribute('href')).toBe('/profile#player-card');
+    expect(card.querySelector('figure')).toBeTruthy();
   });
 });
 
@@ -83,6 +100,12 @@ describe('NowBar', () => {
     expect(nowMatches([done, next])).toMatchObject({ kind: 'next', matches: [next] });
     expect(nowMatches([done])).toMatchObject({ kind: 'latest', matches: [done] });
     expect(nowMatches([]).kind).toBeNull();
+  });
+
+  it('stacks matches instead of scrolling them sideways, showing two', () => {
+    const view = show(<NowBar kind="live" matches={[live, { ...live, id: 'l2' }, { ...live, id: 'l3' }]} allHref="/matches" />);
+    expect(view.container.querySelector('ul').className).not.toMatch(/overflow|snap/);
+    expect([...view.container.querySelectorAll('li')].map((li) => li.className.split(' ').includes('hidden'))).toEqual([false, false, true]);
   });
 
   it('shows a dot only when live, greys it when stale, and hides without matches', () => {

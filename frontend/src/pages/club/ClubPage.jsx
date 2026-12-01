@@ -21,7 +21,7 @@ const leaderRows = (players, key, club) => [...players].filter((p) => p[key] > 0
   }));
 
 // One club's season: where it stands, what is next, the squad and who leads it.
-export function ClubPage({ team, players, standings, onBack }) {
+export function ClubPage({ team, players, standings, playerId, onBack }) {
   const { seasonScope, setSeasonSlug } = useLeague();
   const matches = useApi(`/teams/${team.id}/matches`);
   const club = { name: team.name, logoUrl: team.logo_url, color: team.team_color };
@@ -52,7 +52,7 @@ export function ClubPage({ team, players, standings, onBack }) {
       <div role="tabpanel" id={`club-panel-${tab}`} aria-labelledby={`club-tab-${tab}`} className="grid gap-4">
         {tab === 'squad' ? (
           <>
-            <Squad key={`${team.id}/${seasonScope.season?.id}`} players={players} club={club} />
+            <Squad key={`${team.id}/${seasonScope.season?.id}/${playerId}`} players={players} club={club} playerId={playerId} />
             <div className="grid items-start gap-4 laptop:grid-cols-2">
               <Spotlight title="Top scorers" titleAs="h2" statLabel="goals" empty="No goals recorded yet." rows={leaderRows(players, 'goals', club)} />
               <Spotlight title="Assists" titleAs="h2" statLabel="assists" empty="No assists recorded yet." rows={leaderRows(players, 'assists', club)} />

@@ -32,23 +32,23 @@ describe('the colour set', () => {
     }
   });
 
-  it('has one electric cyan accent, apart from the yellow card, and one red', () => {
+  it('has one ice blue accent, apart from the yellow card, and one red', () => {
     for (const name of ['accent', 'accent-hover']) {
       const [r, g, b] = channels(resolve(name));
-      expect(b, name).toBeGreaterThan(g);
+      expect(b, name).toBeGreaterThanOrEqual(g);
       expect(g, name).toBeGreaterThan(r);
     }
-    expect(resolve('accent')).toBe('#00e5ff');
+    expect(resolve('accent')).toBe('#99d9d9');
     expect(resolve('accent')).not.toBe(resolve('card-yellow'));
     expect(resolve('live')).toBe(resolve('danger'));
   });
 
-  it('marks the selected division in the system red, apart from the cyan', () => {
-    expect(resolve('division')).toBe(resolve('live'));
-    expect(resolve('division')).not.toBe(resolve('accent'));
+  it('marks the selected division in a violet used for nothing else', () => {
+    expect(resolve('division')).toBe('#b7a1ff');
+    for (const name of ['accent', 'accent-hover', 'live', 'danger', 'card-yellow']) expect(resolve(name)).not.toBe(resolve('division'));
   });
 
-  it('hovers with a faint neutral lift and a cyan line below', () => {
+  it('hovers with a faint neutral lift and a line in the accent below', () => {
     const utility = tokens.slice(tokens.indexOf('@utility row-hover'), tokens.indexOf('@utility sl-root'));
     expect(utility).toContain('background-color: var(--color-surface-row-hover)');
     expect(utility).toContain('box-shadow: inset 0 -1px var(--color-accent)');
@@ -65,6 +65,22 @@ describe('the colour set', () => {
   ])('%s on %s reaches %s:1', (fg, bg, min) => {
     expect(contrast(resolve(fg), resolve(bg))).toBeGreaterThanOrEqual(min);
   });
+});
+
+it('sets headings and the leading figure at broadcast scale, fluid between phone and laptop', () => {
+  expect(theme.match(/--text-h1:\s*([^;]+);/)[1]).toContain('clamp(2.25rem');
+  expect(theme).toMatch(/--text-h1-lg:\s*5rem;/);
+  expect(theme).toMatch(/--text-giant:\s*clamp\(/);
+  expect(read('../../utils/cn.js')).toContain("'giant'");
+});
+
+it('keeps plain shapes, with no slanted slabs and no line drawn by the scroll', () => {
+  expect(tokens).not.toMatch(/@utility slab|clip-path|view-transition|animation-timeline|rule-in|figure-in/);
+});
+
+it('names no type size like a colour, which would paint the text instead of sizing it', () => {
+  const sizes = [...theme.matchAll(/--text-([\w-]+):/g)].map((m) => m[1]);
+  expect(sizes.filter((name) => vars[`--color-${name}`])).toEqual([]);
 });
 
 it('is imported by the app stylesheet, loads its one face, and leaves Tailwind breakpoints and the sans face alone', () => {

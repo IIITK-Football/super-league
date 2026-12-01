@@ -1,4 +1,4 @@
-/* Super League design tokens. Black ground, neutral greys with no tint, white text, one electric cyan accent. No design colour comes from a crest or a photo. Red means
+/* Super League design tokens. Black ground, neutral greys with no tint, white text, one ice blue accent. No design colour comes from a crest or a photo. Red means
    live, an error or removing. Components use these names only. Additive: Tailwind's breakpoints and --font-sans are
    unchanged, so pages that do not use these look the same. */
 @theme static {
@@ -18,14 +18,14 @@
   --color-fg-muted: #cccccc;
   --color-fg-on-chrome: #0b0b0b;
   --color-fg-on-accent: #0b0b0b;
-  --color-accent: #00e5ff;
-  --color-accent-hover: #5ceeff;
+  --color-accent: #99d9d9;
+  --color-accent-hover: #bdeaea;
   --color-outline: #2c2c2c;
   --color-rule: #2a2a2a;
   --color-row-line: #2a2a2a;
-  /* The selected division on the light header: the system's red. A division's own colour
-     (divisions.primary_color) replaces these two on its tab. */
-  --color-division: var(--color-live);
+  /* The selected division on the light header: a soft violet used for nothing else (owner, 2026-12-01). A
+     division's own colour (divisions.primary_color) replaces these two on its tab. */
+  --color-division: #b7a1ff;
   --color-on-division: var(--color-fg-on-chrome);
   --color-live: #ff4f45;
   --color-danger: #ff4f45;
@@ -34,8 +34,11 @@
   --font-display: "Archivo", sans-serif;
   --font-body: "Archivo", sans-serif;
 
-  --text-h1: 1.75rem;
-  --text-h1-lg: 2.875rem;
+  /* Broadcast scale: headings, the live score and the leading figure are set big (owner, 2026-12-01). */
+  --text-h1: clamp(2.25rem, 10vw, 3.5rem);
+  --text-h1-lg: 5rem;
+  --text-giant: clamp(7rem, 34vw, 11rem);
+  --text-livescore: 2.25rem;
   --text-stat: 3rem;
   --text-score: 1.5rem;
   --text-card-title: 1.15rem;
@@ -95,7 +98,7 @@
     color-mix(in srgb, var(--club, #1f1f1f) 12%, #1b1b1b) 42%, var(--color-surface-card) 100%);
 }
 
-/* Every row that is a link: the faint lift with a 1px cyan line below. The ground never takes a colour. */
+/* Every row that is a link: the faint lift with a 1px accent line below. The ground never takes a colour. */
 @utility row-hover {
   transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear, border-color var(--duration-hover) linear;
   &:is(:hover, .is-hover) { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-accent); }

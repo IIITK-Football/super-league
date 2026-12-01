@@ -4,7 +4,7 @@ import { extendTailwindMerge } from 'tailwind-merge';
 // The design system's type sizes (design/tokens.css). Without them `text-score text-accent` reads as two colours and
 // the size is dropped.
 const twMerge = extendTailwindMerge({
-  extend: { theme: { text: ['h1', 'h1-lg', 'stat', 'score', 'card-title', 'name', 'cell', 'pill', 'label', 'note'] } },
+  extend: { theme: { text: ['h1', 'h1-lg', 'giant', 'livescore', 'stat', 'score', 'card-title', 'name', 'cell', 'pill', 'label', 'note'] } },
 });
 
 export function cn(...inputs) {

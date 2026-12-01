@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { EmptyState } from '../../components/ui';
 import PlayerStage from '../../components/players/PlayerStage';
 import PlayerProfile from '../../components/PlayerProfile';
@@ -9,11 +9,16 @@ import { squadOrder } from './squadGroups';
 
 // The squad as plain rows: number, name, position, goals and assists. The first player is open to begin with, and any
 // row opens in place into that player's card and numbers; one is open at a time.
-export function Squad({ players, club }) {
+export function Squad({ players, club, playerId }) {
   const id = useId();
   const squad = squadOrder(players);
   const [open, setOpen] = useState(undefined);
-  const shown = open === undefined ? squad[0]?.id : open;
+  const asked = squad.find((p) => p.id === playerId)?.id; // a link to one player opens theirs
+  const shown = open === undefined ? asked ?? squad[0]?.id : open;
+  // Brought into view once, when the squad has arrived.
+  useEffect(() => {
+    if (asked) document.querySelector(`[data-expands="${expandKey(id, asked)}"]`)?.scrollIntoView?.({ block: 'center' });
+  }, [asked, id]);
   if (!squad.length) return <EmptyState body="No players registered yet." />;
   const choose = (player, next) => expandInPlace(expandKey(id, player), () => setOpen(next));
   return (

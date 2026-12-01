@@ -6,7 +6,8 @@ import { Crest, EmptyState, ErrorState, Skeleton } from '../components/ui';
 import { PageHead } from '../components/site/PageHead';
 import { ClubPage } from './club/ClubPage';
 
-// The season's clubs; ?team=<id> opens one, so a club can be linked to and the browser's back button works.
+// The season's clubs; ?team=<id> opens one (and &player=<id> a player in its squad), so both can be linked to and the
+// browser's back button works.
 export function Teams() {
   const { seasonScope } = useLeague();
   const [params, setParams] = useSearchParams();
@@ -19,11 +20,12 @@ export function Teams() {
   const open = (id) => setParams((current) => {
     const next = new URLSearchParams(current);
     if (id) next.set('team', id); else next.delete('team');
+    next.delete('player');
     return next;
   });
 
   if (selected) {
-    return <ClubPage key={selected.id} team={selected} players={players.filter((p) => p.team_id === selected.id)} standings={standings.data?.data?.standings} onBack={() => open(null)} />;
+    return <ClubPage key={selected.id} team={selected} players={players.filter((p) => p.team_id === selected.id)} standings={standings.data?.data?.standings} playerId={params.get('player')} onBack={() => open(null)} />;
   }
 
   let body;

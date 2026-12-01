@@ -21,17 +21,18 @@ export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSin
       <h2 id={heading} className="display-italic m-0 flex items-center gap-2 text-pill text-accent sm:text-base">
         {kind === 'live' && <LiveDot stale={Boolean(staleSince)} />}{HEADINGS[kind](dayLabel(matches[0].date))}
       </h2>
-      <ul className="order-3 col-span-2 m-0 flex snap-x snap-mandatory list-none gap-2 overflow-x-auto p-0 sm:order-none sm:col-span-1">
-        {matches.map((match) => {
+      <ul className="order-3 col-span-2 m-0 grid min-w-0 list-none gap-1 p-0 sm:order-none sm:col-span-1 sm:grid-cols-2">
+        {matches.map((match, index) => {
           const { live, scheduled, time, label } = matchSummary(match);
           return (
-            <li key={match.id} className={cn('shrink-0 snap-start sm:w-[400px] sm:border-l sm:border-outline', matches.length > 1 ? 'w-[calc(100%-48px)]' : 'w-full')}>
+            // Two at most, so the bar stays short; the rest are one tap away under All fixtures.
+            <li key={match.id} className={cn('min-w-0 sm:border-l sm:border-outline', matches.length === 1 && 'sm:col-span-2', index > 1 && 'hidden')}>
               <Link to={matchHref(match)} aria-label={label} className="row-hover grid min-h-target grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-card px-2 py-1 text-fg no-underline">
                 <span className="flex min-w-0 items-center justify-end gap-2">
                   <b className="display truncate text-cell">{match.home.shortName || match.home.name}</b><Crest {...match.home} size={28} />
                 </span>
                 <span className="grid justify-items-center">
-                  <b className={cn('display-italic', scheduled ? 'text-lg text-fg' : 'text-score text-accent')}>{scheduled ? time : `${match.homeScore}–${match.awayScore}`}</b>
+                  <b className={cn('display-italic', scheduled ? 'text-lg text-fg' : 'text-livescore leading-none text-accent')}>{scheduled ? time : `${match.homeScore}–${match.awayScore}`}</b>
                   <small className="text-note font-bold uppercase text-fg-secondary">{scheduled ? dayLabel(match.date) : live ? time.replace('Live ', '') : 'FT'}</small>
                 </span>
                 <span className="flex min-w-0 items-center gap-2">

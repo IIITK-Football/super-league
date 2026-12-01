@@ -27,7 +27,8 @@ export function PlayerBoards({ leaders, seasonId, clubs, clubHref, limit = 5, mo
     return {
       key: p.id, title: p.name, sub: p.club, stat: p[key],
       club: { name: p.club, logoUrl: club?.logoUrl, color: club?.color },
-      link: club && clubHref ? { href: clubHref(club.id), label: 'Club' } : undefined,
+      // The player, open on their club's squad.
+      href: club && clubHref ? `${clubHref(club.id)}&player=${p.id}` : undefined,
       crest: <Crest name={p.club} logoUrl={club?.logoUrl} color={club?.color} size={35} />,
     };
   });

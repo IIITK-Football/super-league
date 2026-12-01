@@ -23,15 +23,17 @@ Super League's own, not measurements of another organisation's site.
 | Near-black `#0b0b0b`, black sheets, darker footer | grounds |
 | Neutral greys with no tint | cards, rules, secondary text, the light header |
 | White | text and table figures |
-| Electric cyan `#00e5ff` (hover `#5ceeff`) | selected tab and division, primary button, key numbers, qualifying line, focus |
-| Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px cyan line below; its ground never takes a colour (mint was rejected) |
-| Red `#ff4f45` | the selected division on the header (near-black text), live dot, errors, removing |
+| Ice blue `#99d9d9` (hover `#bdeaea`) | selected tab, primary button, key numbers, qualifying line, focus |
+| Soft violet `#b7a1ff` | the selected division on the header (near-black text), and nothing else |
+| Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px accent line below; its ground never takes a colour (mint was rejected) |
+| Red `#ff4f45` | live dot, errors, removing |
 | Card yellow | the yellow card glyph only |
 
 No other colour. **No design colour comes from a crest or a photo:** layout and hierarchy must read with plain
 initials circles, and a leader card looks the same whatever the club. Crests only identify a club. A division's
 `primary_color` still colours its own header tab, as stored. The header follows the mockup closely (owner,
-2026-11-30): a full-width light grey bar, black rules and a solid red selected tab.
+2026-11-30): a full-width light grey bar, black rules and a solid selected tab, violet since 2026-12-01.
+The accents were chosen after the Seattle Kraken's ice blue, on the same black ground (owner, 2026-12-01).
 Colour never carries meaning alone: form shows W, D or L (a win is bold), goal difference is signed, live says
 "Live".
 
@@ -50,8 +52,14 @@ Owner, 2026-11-30:
 - Matches are listed one way everywhere: the match-day stepper over result cards (`MatchDays`).
 - An open player is one compact surface (`PlayerStage`): the card beside the name and numbers, never stacked tall.
   Lists show a plain row (number, name, position, goals, assists) until it is opened; only the open one has a card.
+- No second link beside a thing that can be the link: an open leader's card, name and figure lead to that player on
+  their club's squad. The account cell goes straight to its page: sign-in when
+  signed out, otherwise the player card editor (or the profile without a linked player). Everything else on the account
+  page is a pill: Player card, Details, Password, Fantasy, the workspaces and Log out (owner, 2026-12-01).
 - Pills wrap onto the next line; they never scroll sideways. A long set of sections is not pills at all.
-- A signed-in account finds the workspaces its roles open in the menu on every page, and in the account sheet.
+- Nothing on a public page scrolls sideways: the header's divisions narrow and wrap, the live bar stacks two matches,
+  and long names in tables and match rows are cut short (owner, 2026-12-01).
+- A signed-in account finds the workspaces its roles open in the menu on every page, and as pills on its account page.
 - Workspaces share `WorkspaceShell`: the light bar and one column. Several sections are grouped rows: a rail on
   laptops, a menu button in the bar (opening the same list) on phones. A menu is a hamburger, not a dropdown arrow.
 - Every player shown in a list opens in place the same way: squad rows, the rows of every goals and assists
@@ -65,7 +73,7 @@ Owner, 2026-11-30:
 - A player card shows the position's short form and the club's crest under the numbers; nothing around it repeats
   what the card already says.
 
-- A table row draws its rules and its cyan hover line as borders: Safari does not paint a shadow on a row.
+- A table row draws its rules and its accent hover line as borders: Safari does not paint a shadow on a row.
 - Check hover, rules and motion in Safari's engine as well as Chrome's.
 - Every home tab and section ends in a link to its page. Pictures zoom on hover: news slide and thumbnail, the
   spotlight player card and footer crests.
@@ -151,12 +159,16 @@ goal: never for goals already there, never again for a correction. A decided sea
 the standings page; the trophy and sparks move only the first time. A finished match names its winner. All of it stays
 still with reduced motion. A live match view rereads every 15 seconds.
 
+**Broadcast scale** (owner, 2026-12-01). Section headings, the live score and the leader's figure are set big. The
+leader's figure counts up the first time it is scrolled into view; an effect never moves text over other text. Shapes stay plain:
+slanted slabs and wiping transitions were tried and rejected, as were lines drawn by the scroll.
+
 With reduced motion, transitions stop.
 
 ## Accessibility
 
 - Contrast is tested in `design/__tests__/tokens.test.js`: text at 4.5:1, the live dot at 3:1.
-- Focus is a 2px cyan outline (dark on the light header).
+- Focus is a 2px accent outline (dark on the light header).
 - Tabs: arrows, Home and End. News: left and right arrows. Sheets: focus moves in and stays, Escape closes and
   returns focus. Focusing the hidden showcase header docks it.
 - Colour-vision simulations (deuteranopia, protanopia, tritanopia, achromatopsia) were checked on 2026-11-30: form

@@ -15,6 +15,14 @@ const stats = { matchesPlayed: 3, won: 2, drawn: 1, lost: 0, goalDifference: 4, 
 const rows = [1, 2, 3].map((rank) => ({ rank, teamId: `t${rank}`, teamName: `Club ${rank}`, shortName: `C${rank}`, stats }));
 
 describe('LeagueTable', () => {
+  it('cuts a long club name short rather than running into the figures or scrolling sideways', () => {
+    const view = show(<LeagueTable rows={rows} cut={2} />);
+    const name = screen.getByRole('link', { name: /Club 1/ });
+    expect(name.closest('td').className).toContain('max-w-0');
+    expect(name.querySelector('.truncate')).toBeTruthy();
+    expect(view.container.firstChild.className).not.toContain('overflow-x');
+  });
+
   it('marks the last qualifying row and links each club', () => {
     show(<LeagueTable rows={rows} cut={2} href={(r) => `/teams/${r.teamId}`} />);
     expect(screen.getByRole('link', { name: /Club 2/ }).closest('tr').dataset.cut).toBe('true');
@@ -23,13 +31,13 @@ describe('LeagueTable', () => {
     expect(screen.getAllByText('+4')).toHaveLength(3);
   });
 
-  it('draws its rules and cyan lines as borders, which every browser paints on a row', () => {
+  it('draws its rules and accent lines as borders, which every browser paints on a row', () => {
     show(<LeagueTable rows={rows} cut={2} />);
     const [, first, cut] = screen.getAllByRole('row');
     expect(first.className).toContain('hover:border-accent');
     expect(cut.className).toContain('border-b-2');
     expect(`${first.className} ${cut.className}`).not.toContain('shadow-[');
-    expect(screen.getByText('The cyan line marks the top 2.')).toBeTruthy();
+    expect(screen.getByText('The blue line marks the top 2.')).toBeTruthy();
   });
 
   it("marks the viewer's club instead of the cut, drops columns when compact, and says when empty", () => {
@@ -85,6 +93,13 @@ describe('ResultCard', () => {
 });
 
 describe('Leaderboard and Spotlight', () => {
+  it("shows the open player's figure at broadcast size, with what it counts", () => {
+    show(<Spotlight title="Goals" statLabel="goals" rows={[{ key: 'a', title: 'Ada', stat: 9, player: null }, { key: 'b', title: 'Bo', stat: 4 }]} />);
+    expect(screen.getByText('9').className).toContain('text-giant');
+    expect(screen.getByText('goals')).toBeTruthy();
+    expect(screen.getByText('4').className).not.toContain('text-giant');
+  });
+
   const entries = [{ key: 'a', title: 'Ada', sub: 'Reds', stat: 6, href: '/p/a' }, { key: 'b', title: 'Bo', stat: 4 }];
 
   it('ranks the rows, links only those with an address, and says when empty', () => {
@@ -99,7 +114,7 @@ describe('Leaderboard and Spotlight', () => {
   it('starts with the leader open on a neutral stage, and opens any other row in place, one at a time', async () => {
     const player = { first_name: 'Ada', attributes: {} };
     const loadPlayer = vi.fn(async () => ({ first_name: 'Bo', attributes: {} }));
-    const view = show(<Spotlight title="Goals" statLabel="goals" loadPlayer={loadPlayer} rows={[{ ...entries[0], player, color: '#a00' }, { ...entries[1], link: { href: '/club', label: 'Club' } }]} />);
+    const view = show(<Spotlight title="Goals" statLabel="goals" loadPlayer={loadPlayer} rows={[{ ...entries[0], href: undefined, player, color: '#a00' }, entries[1]]} />);
     const lead = screen.getByRole('button', { name: 'Rank 1, Ada, Reds, 6 goals' });
     expect(lead.getAttribute('aria-expanded')).toBe('true');
     expect(lead.getAttribute('style')).toBeNull(); // the club's colour does not colour the card
@@ -110,11 +125,21 @@ describe('Leaderboard and Spotlight', () => {
     expect(await screen.findByRole('figure', { name: 'FUT card: Bo', hidden: true })).toBeTruthy();
     expect(loadPlayer).toHaveBeenCalledWith('b');
     expect(screen.queryByRole('figure', { name: 'FUT card: Ada', hidden: true })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Club' }).getAttribute('href')).toBe('/club');
     fireEvent.click(screen.getByRole('button', { name: 'Rank 2, Bo, 4 goals' }));
     expect(view.container.querySelector('figure')).toBeNull();
     view.rerender(<MemoryRouter><Spotlight title="Goals" rows={[]} empty="No goals recorded yet." /></MemoryRouter>);
     expect(screen.getByText('No goals recorded yet.')).toBeTruthy();
+  });
+
+  it('goes to the open player from the card, name or figure, with no second link beside them', () => {
+    show(<Spotlight title="Goals" statLabel="goals" rows={[{ key: 'a', title: 'Ada', sub: 'Reds', stat: 6, player: { first_name: 'Ada', attributes: {} }, href: '/teams?team=r&player=a' }]} />);
+    const links = screen.getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/teams?team=r&player=a', '/teams?team=r&player=a']);
+    expect(links[0].getAttribute('aria-label')).toBe('Open Ada');
+    expect(links[0].querySelector('figure')).toBeTruthy();
+    expect(links[1].textContent).toContain('Ada');
+    expect(links[1].getAttribute('tabindex')).toBe('-1'); // one stop for the keyboard
+    expect(screen.queryByText('Club')).toBeNull();
   });
 });
 
