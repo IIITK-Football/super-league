@@ -12,10 +12,10 @@ handoff steps.
 - **SL-034 done (`1e964df`):** `api-services` and `config` passed. Reused the recorded rollback, active-flow parity, and post-move staging routing. The owner confirmed production was already routed and working and directed close-out. The walkthrough records the early Vercel retirement.
 - **SL-082 done (`acdfb3f`):** local Vite, Worker, and seeded Supabase smoke passed. Loaded 68 synthetic media objects and passed all seven home playback checks. `tooling` and `config` passed on a clean tracked tree.
 - **SL-081 done (a9139eb):** the owner applied Contributor review, ruleset 28560252. GitHub verified one code-owner approval, stale review dismissal and Kevin-only bypass on develop, and write access or higher for all three owners. The tooling group passed.
-- **SL-101:** PR #199 deployed `4c53abe` to production on 2026-12-02. Database deploy `46859965274` passed backup and restore verification and applied four migrations without seeding after owner approval. The full `main` CI rerun `46859965368` passed. The owner confirmed production is running and verified the read-only counts and synthetic division check. Local pgTAP on the preserved database still fails in `001_seed_fixtures`, `004_divisions_seasons`, and `026_division_lifecycle`. `tooling` passed with `psql` on PATH.
+- **SL-101 done (a2ce5aa):** PR #199 deployed `4c53abe` on 2026-12-02. Verified pre-migration backup and restore, four migrations without seeding, and green main CI. The owner confirmed the production counts, seed-separation check, and standalone backup. The local database and tooling groups passed after a guarded reset, then the six local test accounts were recreated.
 - Local Supabase checked on port 54322, with `home-v3` restored from the local synthetic fixture script. Backlog validation passed. Staging and production were not exercised this session. There are no tracked files in flight.
 
-**Exact next step:** for SL-101, collect the standalone production backup result and obtain a clean local pgTAP run. Record the owner evidence through `pnpm work attest`, then close with `pnpm work done`. The owner confirmed SL-112 remains paused. Phase 6 is gated and backlog order is unchanged.
+**Exact next step:** SL-112 remains paused at the owner’s request. It is the sole open Phase 5 item and the phase gate still blocks SL-045. Backlog order is unchanged.
 
 ## Prior checkpoint (2026-12-02: Claude stopped, handing to Codex)
 
