@@ -41,6 +41,11 @@ Trophy; varied generated art; real slugs gone from the API, scripts and seed; a 
 divisions beside the new ones. **Owner:** run `~/sl-owner-steps/staging-rebuild.md`, then I run the staging checks and `pnpm work done SL-111`.
 Never reuse a video folder name (browsers cache segments for a year): take the next `home-vN`.
 
+**SL-111 is done** (staging rebuilt; the one-click `rebuild_staging` option in the Database deploy workflow wipes and reseeds staging). **SL-112 (Test mode
+account switcher for local and staging) is planned and started, not built:** the plan is `docs/plans/SL-112.md` (dev-only Worker routes
+`GET /api/dev/personas` and `POST /api/dev/session` gated by `SL_DEV_LOGIN`, environment and Supabase project; a Test mode pill in the site;
+pure scorer and editor seed accounts). The owner paused it on 2026-12-02 ("we will do later"); no code was written.
+
 **Next:** the rest of Phase 5 in `backlog/phases.md` (SL-095, SL-091, SL-097, SL-092 need the owner's references first).
 
 ## Exact next step
