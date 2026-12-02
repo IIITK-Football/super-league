@@ -47,5 +47,5 @@ when a binding is missing. It never serves the buckets the app writes to or `bac
   a binding. Share media is handled with the media fixtures and sharing work, not here.
 - Stored `players.image_url` and similar values keep their public URLs; they move only with the D-06 copy, verify,
   rewrite order.
-- Local and staging buckets are empty until the local media fixtures and the authorized staging population: the home
-  video shows its poster, and icons and share images are missing, there until then.
+- Local and staging media are synthetic and come from `scripts/media-fixtures.mjs` (home video, share images; locally also
+  portraits, logos, news images and icons). Stored `players.image_url` and similar values in the seed are generated SVGs.
