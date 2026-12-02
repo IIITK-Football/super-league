@@ -46,7 +46,8 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
     (ARRAY['#1f2937','#451a03','#b45309','#111827','#7c2d12','#0f172a','#92400e','#030712'])[slot]))
 $f$;
 
--- Four crest styles (a band, a chevron, a split and a ring), chosen by the team's initials, over its own colour.
+-- Four crest styles (a band, a chevron, a split and a ring), chosen by the team's code, over its own colour; the code
+-- shrinks so a long one still fits inside the shield.
 CREATE FUNCTION pg_temp.crest_art(label text, color text)
 RETURNS text LANGUAGE sql IMMUTABLE AS $f$
   SELECT pg_temp.svg_uri(format(
@@ -54,7 +55,7 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
     || '<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>'
     || '<path d="M50 5 89 17v33c0 25-16 39-39 47C27 89 11 75 11 50V17z" fill="%1$s"/><g clip-path="url(#c)">%2$s<rect width="100" height="100" fill="url(#s)"/></g>'
     || '<path d="M50 5 89 17v33c0 25-16 39-39 47C27 89 11 75 11 50V17z" fill="none" stroke="#fff" stroke-width="3"/>'
-    || '<text x="50" y="58" font-family="sans-serif" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">%3$s</text></svg>',
+    || '<text x="50" y="%4$s" font-family="sans-serif" font-size="%5$s" font-weight="800" fill="#fff" text-anchor="middle">%3$s</text></svg>',
     color,
     (ARRAY[
       '<rect x="40" y="0" width="20" height="100" fill="#fff" fill-opacity=".22"/>',
@@ -62,7 +63,10 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
       '<path d="M50 0h50v100z" fill="#000" fill-opacity=".2"/>',
       '<circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="6"/>'
     ])[(abs(hashtext(label)) % 4) + 1],
-    label))
+    label,
+    -- The code shrinks to fit the shield: three letters at full size, ten at about a third of it, always inside the shield.
+    (50 + least(26, 92.0 / greatest(char_length(label), 1)) * 0.38)::numeric(6,1),
+    least(26, 92.0 / greatest(char_length(label), 1))::numeric(6,1)))
 $f$;
 
 -- Eight news cover designs (jersey, floodlights, ball, stripes, arcs, scoreboard, trophy, net) over eight colour pairs; no text.
