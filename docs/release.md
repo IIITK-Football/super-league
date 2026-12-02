@@ -219,7 +219,7 @@ Migrations `20261202000000_match_events` and `20261202000001_retire_legacy_match
 - **Staging evidence, 2026-11-27:** season lifecycle and published rules passed their real application walkthroughs. See [season lifecycle](walkthroughs/SL-040.md#ui-walkthrough-r10) and [versioned rules](walkthroughs/SL-044.md#ui-walkthrough-r10) for their served commits and scenarios.
 - **Production, 2026-12-02:** [PR #199](https://github.com/IIITK-Football/super-league/pull/199) merged at 10:19 UTC as `4c53abe`. Cloudflare Pages and the production Worker builds passed.
 - The [database deploy](https://github.com/IIITK-Football/super-league/actions/runs/46859965274) completed at 10:45 UTC. The pre-migration backup and restore test passed, `@kevinmatheuu` approved `Database Production`, and the production job applied all four migrations below without seeding.
-- The first post-merge CI attempt could not bind a port for its local test database. The [rerun](https://github.com/IIITK-Football/super-league/actions/runs/46859965368) passed the full gate. The owner confirmed the production site is running. The detailed production row counts and scheduled-backup follow-up remain open in SL-101.
+- The first post-merge CI attempt could not bind a port for its local test database. The [rerun](https://github.com/IIITK-Football/super-league/actions/runs/46859965368) passed the full gate. The owner confirmed the production site is running and that the read-only production counts and synthetic division check returned the expected results. The standalone backup follow-up remains open in SL-101.
 
 ### Migrations (after `20261205000003`)
 | Migration | What it does | Rollback |
