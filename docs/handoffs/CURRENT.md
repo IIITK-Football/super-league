@@ -4,115 +4,118 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Status
+## Status (2026-12-02: Claude stopped, handing to Codex)
 
-- 2026-12-02: Claude stopped. Everything is committed and pushed to `develop` (head before this note: `7777b2d`). `main`
-  and production were not touched.
-- Owner design round after testing feedback, built outside a backlog item: black ground with an ice blue accent and a
-  violet selected division, bigger headings and leader figures that count up, no sideways scrolling on public pages,
-  leaders link to their player, the account cell goes straight to sign-in or the card editor with the other parts as
-  pills, and the full player view is back with a larger card. `docs/design/DESIGN.md` records the rules.
-- Tried and rejected: reworking the home opening scroll (restored as it was), other palettes and tints, slanted shapes,
-  wipe transitions and lines drawn by the scroll.
-- Players editing their own name, rating, attributes and play style stays in SL-104, in its order (owner, 2026-12-02).
+Everything below is committed and pushed to `develop`. `main` and production were not touched. `pnpm work status`: Phase 5 is
+open only for SL-034, SL-081, SL-082, SL-101 (close-outs) and SL-112 (paused).
 
-## SL-071 and SL-110 done (2026-12-02)
+**Done this session**
+- **SL-071** media storage: every bucket the site serves is read through an R2 binding (`R2_VIDEO`, `R2_PLAYSTYLES`, `R2_SCREENSHOT`,
+  `R2_FRESHER`); `backup` is deliberately unbound; no bucket host in code or the frontend. Inventory in `docs/storage.md`. Also fixed a
+  500 when a team whose stored short name predates the 2 to 5 character rule changed its logo.
+- **SL-110** one backend: handlers `api/src/handlers/*.ts`, shared code `api/src/lib`, tests `api/test/<group>/` (flat API tests in
+  `api/test/api-services/`), the Supabase project at `supabase/` (project id stays `backend`: it names the Docker containers and
+  volumes), `backend/` removed. Run the Supabase CLI and `pnpm db:*` from the repository root. Staging-check secrets are
+  `.env.staging.local` at the root (template `.env.example`).
+- **SL-111** fictional seed: divisions Harbor League (`harbor-league`, league), Ridge Cup, Summit Trophy; real slugs gone from the
+  API, scripts, seed and non-test frontend code (scan test). The one exception is the bracket presentation in `ScheduleMatches.jsx`
+  and `standingsConfig.js` until SL-054. The default division is the first public division by sort order; a stored division that no
+  longer exists falls back to it. The legacy video stream names and the `freshers`-named upload route are gone (`/admin/player-image`).
+- **SL-106** synthetic media: `scripts/media-fixtures.mjs local|staging [--apply]` draws images and a football-scene home video in code
+  (no AI generation, no production media), stored as a portrait file turned on its side, as the page expects. Folder `home-v3` in both
+  environments. Walkthrough `scripts/ui-walkthrough/home-video.mjs`.
+- **SL-109** division logo: dictator-only `POST/DELETE /api/admin/divisions/:id/logo`, a Logo section in Divisions & seasons, PNG only.
+  Walkthrough `scripts/ui-walkthrough/division-logo.mjs` passes on local and staging.
+- **Seed art:** varied generated SVG news covers, transparent portrait cut-outs, crests (the code shrinks to fit), reused by index.
+- **Workflow option:** Database deploy has a manual `rebuild_staging` input (develop only, staging job only) that wipes, re-migrates
+  and reseeds staging. The seed only inserts, so a changed seed reaches existing rows only through a rebuild.
+- **Local dev address:** Vite now binds `127.0.0.1:5173` (the documented address); `localhost` works too.
+- A home-page API test used to blank `home_settings`; it now restores what it found. The seed sets the home video to `home-v3`, so a
+  reset or rebuild keeps it.
 
-**SL-071:** media is read through bindings only (video, play-style icons, share images, older portraits; `backup` unbound), no bucket
-host in code. Staging and local hold only synthetic content (owner rule): `sl-staging-playstyles` has the 34 icons; `sl-staging-screenshot`
-and `-fresher-images` are empty on purpose; **`sl-staging-intro` already holds a `home-v1` video (4.9 MB segment) that was not placed
-this session. If it is a production clip, SL-106 replaces it with a synthetic one.**
+**Paused:** SL-112, a Test mode role switcher (owner: "we will do later"). Planned and marked started, **no code written**. Plan:
+`docs/plans/SL-112.md` (dev-only Worker routes `GET /api/dev/personas` and `POST /api/dev/session` gated by `SL_DEV_LOGIN`, the
+environment and the Supabase project; a Test mode pill; pure scorer and editor seed accounts; production refused by config and a
+deploy check).
 
-**SL-110:** one backend. Handlers are `api/src/handlers/*.ts`, shared code `api/src/lib`, tests `api/test/<group>/` (flat API tests are in
-`api/test/api-services/`), the Supabase project is `supabase/` at the root, and `backend/` is gone. Run the Supabase CLI and
-`pnpm db:*` from the repository root. The staging-check secrets file is now `.env.staging.local` at the root (template `.env.example`).
-The Supabase `project_id` stays `backend` (container and volume names). API suite 1060, frontend 429, pgTAP 637. Local DB was reset
-once (guarded) and the six test accounts recreated (`~/sl-test-accounts/local.txt`; they make pgTAP's "no passwords" test fail until the
-next reset, as before).
+## Local and staging state
 
-**Owner:** the checkout still has git-ignored leftovers in `backend/` (`.env.local`, `node_modules`, `.next`, `tsconfig.tsbuildinfo`);
-delete after checking. The Codex worktree needs `git merge --ff-only develop`, then to move its `supabase/.env` and
-`.env.staging.local`. `tests/gate-exemptions.json` has stale `backend/*` entries (owner-protected; left alone).
-
-**SL-111 and SL-106 (2026-12-02):** SL-106 is done: synthetic media for local and staging (`scripts/media-fixtures.mjs`, folder `home-v3` in both,
-walkthrough `scripts/ui-walkthrough/home-video.mjs`). SL-111 is built and pushed (fictional seed divisions Harbor League, Ridge Cup, Summit
-Trophy; varied generated art; real slugs gone from the API, scripts and seed; a scan test; the bracket presentation in `ScheduleMatches.jsx` and
-`standingsConfig.js` is the one exception until SL-054) but **not done**: the seed only inserts, so staging still holds the old real-named
-divisions beside the new ones. **Owner:** run `~/sl-owner-steps/staging-rebuild.md`, then I run the staging checks and `pnpm work done SL-111`.
-Never reuse a video folder name (browsers cache segments for a year): take the next `home-vN`.
-
-**SL-111 is done** (staging rebuilt; the one-click `rebuild_staging` option in the Database deploy workflow wipes and reseeds staging). **SL-112 (Test mode
-account switcher for local and staging) is planned and started, not built:** the plan is `docs/plans/SL-112.md` (dev-only Worker routes
-`GET /api/dev/personas` and `POST /api/dev/session` gated by `SL_DEV_LOGIN`, environment and Supabase project; a Test mode pill in the site;
-pure scorer and editor seed accounts). The owner paused it on 2026-12-02 ("we will do later"); no code was written.
-
-**Next:** the rest of Phase 5 in `backlog/phases.md` (SL-095, SL-091, SL-097, SL-092 need the owner's references first).
+- **Local:** Supabase on 54322 was reset last and the six test accounts recreated (`~/sl-test-accounts/local.txt`). Those accounts make
+  2 or 3 pgTAP assertions fail (no passwords, role counts) until the next reset: to run pgTAP green, `bash scripts/local-db.sh reset --yes`,
+  `bash scripts/local-db.sh test`, then `node scripts/test-accounts.mjs local`. Local R2 (under `api/.wrangler`) holds the fixtures. The
+  Worker (8787) and Vite (5173) were started from Claude's session and may be gone: `pnpm --dir api dev`, `pnpm dev:frontend`.
+- **Staging:** rebuilt and reseeded; only the three fictional divisions; home page plays `home-v3` (checked 7/7); test accounts in
+  `~/sl-test-accounts/staging.txt`. It still has the seed from before the crest-size fix and the home-video seed line: the next rebuild
+  (Actions, Database deploy, Run workflow, tick `rebuild_staging`) brings them, then `node scripts/test-accounts.mjs staging`.
+- Never reuse a video folder name (browsers cache segments for a year): the next clip takes the next `home-vN`.
 
 ## Exact next step
 
-Start SL-111, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
-workspace is described in GitHub issue #198 for a contributor. A contributor pull request (#197, site revamp) is open:
-check it against `docs/design/DESIGN.md` before any of it is taken.
+Take the next open item in `backlog/phases.md`: the Phase 5 close-outs **SL-034** (retire the Next.js backend after verified parity;
+much is done by SL-110, verify and close), **SL-082** (reconcile contributor setup after the cutover: check `CONTRIBUTING.md`, the
+READMEs and `docs/local-development.md` against the new layout), **SL-081** (CODEOWNERS and branch review requirements: the GitHub side
+is the owner's) and **SL-101** (data migration and staged release: production steps are the owner's). Then Phase 6: SL-045, SL-050,
+SL-054. SL-112 only when the owner says so.
 
-Not verified: CI and the staging deploy for the pushes of 2026-12-01 and 02, signed-in screens in a real browser, a real
-phone, a player with a portrait, play style or several seasons, the changed-file test mapping, and the real home video
-(`home-v3`). The owner's earlier pending steps are in [the redesign handoff](2026-11-30-redesign-owner-steps.md).
+Workflow reminders: `pnpm work start SL-xxx` edits the item file, so **commit that before `pnpm work done`**; if `pnpm work check` says
+the evidence was not recorded on a clean tree, commit and run `pnpm work rerecord SL-xxx`. The walkthrough rule lines must be exactly
+`pass` or `n/a: reason`. Stage files by name (`git add -A` on `.github` would sweep in the untracked `agents`, `hooks`, `skills`).
 
-Test accounts: `node scripts/test-accounts.mjs local|staging` writes passwords to `~/sl-test-accounts/`. Run local again
-after a database reset.
+**Not verified:** CI results for the latest pushes (the owner prefers no polling), the home intro motion on a real device after the
+video became a portrait file (the owner asked whether the first rotate-then-settle is gone), crests and logos in Safari, signed-in
+screens on a real phone, and the real designers' division logos. Public season pages and the season setup release are unchanged
+(production untouched).
 
-## What SL-090 left behind
+## Owner preferences (this session)
 
-- `frontend/src/design/tokens.css` (the one token set), `frontend/src/components/ui/` (primitives), `/design` (public, unlinked, noindex review page: division page on real data, parts, example scorer). Existing pages are **not** restyled; each adopts the system in its own item.
-- Rules: [`docs/design/DESIGN.md`](../design/DESIGN.md), [`PRODUCT.md`](../design/PRODUCT.md), [`sbb-research.md`](../design/sbb-research.md). Walkthrough: [`docs/walkthroughs/SL-090.md`](../walkthroughs/SL-090.md).
-- Verified: 374 frontend tests (20 local-only skipped, not rerun), the site build, the changed-file mapping against `9fd7a7f`, and Chromium walkthroughs locally (`7d50b20`) and on staging (`a1d3d88`). Later commits change documents and records only.
-
-## Working with the owner on design (read before any visual work)
-
-- The reference is the owner's mockup (`~/repos/super-league-mockup-workshop/`): black, few colours, restraint, the project's own values. Current: near-black cards, faint grey hover with a 1px accent line, ice blue `#99d9d9`, light grey header with a violet selected division.
-- Rejected: invented palette, font and shape variants ("reek of AI"), a volt green, mint hover, tinted greys, filler explanatory copy, a glass play button, animated-image video placeholders.
-- What worked: rendering a few options onto the real page for the owner to pick, then changing only that.
-- Home video: one stitched HLS file stored sideways, on every division, opening at rotating dictator timestamps; never gated on a section switch. hls.js everywhere it is supported. Safari's own start button is enough in Low Power Mode.
-
-## Carry into later items
-
-- **SL-050 (scorer).** The `/design` scorer is appearance only and gets own goals and cards wrong. An unfinished rewrite built to `POST /admin/matches/live` is in `git stash` on the owner's machine ("design: scorer rebuilt to the live match API", one failing test: the label "Scorer" matches two elements). Rules: one-tap goal with scorer and assist added later; an own goal is recorded on the player's own team and counts for the other; assists only on goals and never the scorer; a card needs a player; minute 0 to 150, added time 0 to 30; the event version on corrections and a reason on removal; clock, half time and penalties.
-- **SL-060 (home video).** Built; the placeholder clip is in `pages/home/footage.js` until a video is published.
-- **SL-098 (tablet navigation).** Cause found: `frontend/src/pages/KnockoutBracket.css` hides every `nav` on landscape screens up to 950px wide, including the new division bar.
-- A new type size must also be added to `frontend/src/utils/cn.js`. `useApi` reports `failure`, not `error`.
+- No AI image or video generation; assets drawn or encoded by code are fine. Keep output short, work inline, no subagents, no CI polling.
+- Staging and local hold only synthetic content: no production media, no real league or team names (only the play-style icons are shared).
+- Do not repeat long scripted iterations on media; ask before heavy rework.
 
 ## Owner actions
 
-- Try the home video on an iPhone; real Safari was never verified by the agent.
-- Confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
-- Season setup release, on your go-ahead only: follow “Next release” in [`docs/release.md`](../release.md). Public season pages are unavailable between the deploy and the production migrations. Confirm `NODE_VERSION` is 24 in Cloudflare first, and check Dependabot's first run afterwards. GitHub reports many dependency alerts on `main`; check them after the release.
+- Optional: a staging rebuild (above) for the crest and home-video seed changes.
+- Delete the git-ignored leftovers in `backend/` (`.env.local`, `node_modules`, `.next`, `tsconfig.tsbuildinfo`) after checking `.env.local`.
+- `tests/gate-exemptions.json` still lists exemptions for files that no longer exist (owner-protected; left alone).
+- Try the home video on an iPhone; confirm fair-play weighting (yellow 1, red 3) before a product page uses it.
+- Season setup release, on your go-ahead only: follow "Next release" in [`docs/release.md`](../release.md). Check Dependabot and the many dependency alerts on `main` after it.
+
+## Codex worktree
+
+`../super-league-codex` (`codex/work`). It was at `9fd7a7f`, an ancestor of `develop`, so syncing is a fast-forward. It held a stray
+uncommitted edit (an editor command pasted into the `CONTRIBUTING.md` heading), which the sync step set aside in a git stash
+(`git stash list` in that worktree to recover or drop it). The repository layout changed, so move any git-ignored files it kept:
+`backend/supabase/.env` to `supabase/.env`, `backend/.env.staging.local` to `.env.staging.local`, then `pnpm install`.
+
+## What SL-090 left behind
+
+- `frontend/src/design/tokens.css` (the one token set), `frontend/src/components/ui/` (primitives), `/design` (public, unlinked, noindex review page). Rules: [`docs/design/DESIGN.md`](../design/DESIGN.md), [`PRODUCT.md`](../design/PRODUCT.md), [`sbb-research.md`](../design/sbb-research.md). Walkthrough: [`docs/walkthroughs/SL-090.md`](../walkthroughs/SL-090.md).
+
+## Working with the owner on design (read before any visual work)
+
+- The reference is the owner's mockup (`~/repos/super-league-mockup-workshop/`): black, few colours, restraint. Current: near-black cards, faint grey hover with a 1px accent line, ice blue `#99d9d9`, light grey header with a violet selected division.
+- Rejected: invented palette, font and shape variants, a volt green, mint hover, tinted greys, filler explanatory copy, a glass play button, animated-image video placeholders, reworked opening scroll, slants and wipes.
+- What worked: rendering a few options onto the real page for the owner to pick, then changing only that. Check 320 to 390 px for sideways scroll or overlap before reporting.
+- Home video: one stitched HLS file stored as a portrait file holding a sideways scene (the page turns it -90 degrees), on every division, opening at rotating dictator timestamps. hls.js everywhere it is supported.
+
+## Carry into later items
+
+- **SL-050 (scorer).** The `/design` scorer is appearance only and gets own goals and cards wrong. An unfinished rewrite built to `POST /admin/matches/live` may be in `git stash` on the owner's machine ("design: scorer rebuilt to the live match API"). Rules: one-tap goal with scorer and assist added later; an own goal is recorded on the player's own team and counts for the other; assists only on goals and never the scorer; a card needs a player; minute 0 to 150, added time 0 to 30; the event version on corrections and a reason on removal; clock, half time and penalties. GitHub issue #198 describes the workspace for a contributor.
+- **SL-054 (brackets).** Replaces the slug-keyed bracket presentation that SL-111 left as its one exception.
+- A new type size must also be added to `frontend/src/utils/cn.js`. `useApi` reports `failure`, not `error`; `fetchApi` now sends file uploads without a JSON content type.
 
 ## Held back on purpose
 
-- **Supabase CLI stays on 2.x** (2.122.1). Version 3 `init` writes `config.jsonc`, but the restore test in `scripts/backup/database-backup.sh` edits `config.toml`; `db push` also targets the local stack by default and needs `--remote` and `--yes`, and the project guard does not know `--remote`. An upgrade needs the backup script, `db-deploy.yml` and the guard changed together, with the restore test proven in CI.
+- **Supabase CLI stays on 2.x** (2.122.1): version 3 changes `init` and `db push` defaults that the backup script, `db-deploy.yml` and the guard depend on.
 - **ESLint stays on 9**: `eslint-plugin-react` supports no later major.
-- A staging browser connection stall from the owner's machine made the `divisions` walkthrough slow at times; it allows 40 s on staging (cause unconfirmed, not the app).
-
-## Local toolchain and database
-
-Node 24.15 or later (`.nvmrc`) and pnpm 12; Docker through `colima start`. Local Supabase on 54322 was left running; the Worker, Vite and mockup servers were stopped. To review the app: `bash scripts/local-db.sh start`, `pnpm --dir api dev`, then `pnpm dev:frontend`.
+- A staging browser connection stall from the owner's machine can make scripts slow or fail once; the fixture upload retries.
 
 ## In flight
 
-Untracked `.github/agents`, `.github/hooks`, `.github/skills`, `.pnpm-store/` and `supabase/` predate this work and were left alone. The Codex worktree has not been synced since; start with `git merge --ff-only develop`.
-
-## Contributor prototypes to read when their item comes up
-
-- #185 → SL-050 phone scorer.
-- #186 → SL-053 lineups.
-- #187 → SL-090 design system (done; reference only).
+Untracked `.github/agents`, `.github/hooks`, `.github/skills` and `.pnpm-store/` predate this work and were left alone. A contributor pull request (#197, site revamp) is open: check it against `docs/design/DESIGN.md` before any of it is taken. Contributor prototypes: #185 for SL-050, #186 for SL-053, #187 (design system, done).
 
 ## Remaining order
 
-Reordered by the owner on 2026-11-30 (see `backlog/phases.md`).
-
-1. Phase 5: SL-098, SL-071, SL-106, SL-060, SL-095, SL-091, SL-097, SL-092; close-outs SL-034, SL-081, SL-082, SL-101.
+1. Phase 5: SL-034, SL-081, SL-082, SL-101; SL-112 paused.
 2. Phase 6: SL-045, SL-050, SL-054. Phase 7: SL-053, SL-104, SL-043. Phase 8: SL-061.
 3. Phase 9: SL-099. Phase 10: extensions, deferred items, SL-102 last.
-
-The visual work in SL-095, SL-091 and SL-097 needs the owner's references and real media first.
