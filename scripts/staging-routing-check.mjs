@@ -45,8 +45,8 @@ export function judge(answers, { previous = false } = {}) {
 
 async function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const envFile = join(root, 'backend/.env.staging.local');
-  if (!existsSync(envFile)) throw new Error('backend/.env.staging.local is missing');
+  const envFile = join(root, '.env.staging.local');
+  if (!existsSync(envFile)) throw new Error('.env.staging.local is missing');
   const env = loadEnvText(readFileSync(envFile, 'utf8'));
   const site = (process.env.STAGING_SITE_URL || 'https://develop.super-league.pages.dev').replace(/\/+$/, '');
   const problems = [...verifyTarget(env), ...verifySite(site)];
@@ -83,10 +83,10 @@ async function main() {
     const answers = {
       version: await get('/version.json'),
       health: await get('/api/health'),
-      standings: await get('/api/standings?division=super-league'),
-      history: await get('/api/predictions/history?division=super-league', { headers: bearer }),
-      historyAnon: await get('/api/predictions/history?division=super-league'),
-      write: await get('/api/admin/matches', { method: 'POST', headers: { ...bearer, ...json }, body: JSON.stringify({ division: 'super-league' }) }),
+      standings: await get('/api/standings?division=harbor-league'),
+      history: await get('/api/predictions/history?division=harbor-league', { headers: bearer }),
+      historyAnon: await get('/api/predictions/history?division=harbor-league'),
+      write: await get('/api/admin/matches', { method: 'POST', headers: { ...bearer, ...json }, body: JSON.stringify({ division: 'harbor-league' }) }),
       writeAnon: await get('/api/admin/matches', { method: 'POST', headers: json, body: '{}' }),
       errors: [
         await get('/api/no-such-route'),

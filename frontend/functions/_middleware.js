@@ -109,7 +109,8 @@ export async function onRequest(context) {
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return response;
 
-    const IMAGE_BASE = "https://pub-5fcbf3326b604a8284068a24252f1585.r2.dev";
+    // Share images are served by the Worker from its screenshot bucket binding, on the site's own origin.
+    const IMAGE_BASE = `${url.origin}/api/media/screenshot`;
 
     let currentTags = {
         title: "Super League - IIIT Kottayam",

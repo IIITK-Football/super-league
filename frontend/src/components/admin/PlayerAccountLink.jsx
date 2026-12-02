@@ -3,6 +3,7 @@ import { Link2Off, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import AccountPicker from './AccountPicker';
 import { ghostButton, labelClass } from './adminStyles';
+import { Skeleton } from '../ui/states';
 
 // The account of one player identity, for a dictator (Teams & Rosters). A linked player's email is their account's
 // verified Auth email, shown read-only; an unlinked player has none. The dictator finds a verified account by its email
@@ -44,21 +45,21 @@ export default function PlayerAccountLink({ player, status, statusError, onChang
     done(err, `${name} is no longer linked to an account.`);
   };
 
-  return <div role="group" aria-label="Player account" className="space-y-2 rounded-lg border border-white/10 p-3">
+  return <div role="group" aria-label="Player account" className="space-y-2 rounded-input border border-rule p-3">
     <p className={labelClass}>Account and email</p>
-    {statusError ? <p role="alert" className="text-xs text-red-300">The link status could not be loaded ({statusError}).</p>
-      : !status ? <p className="text-xs text-zinc-500"><Loader2 size={12} className="inline animate-spin" /> Loading the account link...</p>
+    {statusError ? <p role="alert" className="text-xs text-danger">The link status could not be loaded ({statusError}).</p>
+      : !status ? <Skeleton shape="field" count={1} label="Loading the account link" />
         : status.linked
           ? <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-white">Linked to <span className="font-bold">{status.email}</span> <span className="text-xs text-zinc-500">(the player&apos;s email; read-only)</span></span>
+            <span className="text-fg">Linked to <span className="font-bold">{status.email}</span> <span className="text-xs text-fg-secondary">(the player&apos;s email; read-only)</span></span>
             <button type="button" onClick={unlink} disabled={busy === 'unlink'} className={ghostButton}>{busy === 'unlink' ? <Loader2 size={13} className="animate-spin" /> : <Link2Off size={13} />} Unlink</button>
           </div>
           : <div className="space-y-2">
-            <p className="text-sm text-zinc-400">Not linked to an account, so this player has no email{status.has_key ? ' (a matching email is waiting in Account matching)' : ''}.</p>
+            <p className="text-sm text-fg-secondary">Not linked to an account, so this player has no email{status.has_key ? ' (a matching email is waiting in Account matching)' : ''}.</p>
             <AccountPicker label="Link a verified account" idPrefix="Link" onPick={link}
               pickLabel={() => (busy === 'link' ? 'Linking...' : 'Link')} canPick={(a) => !a.linked_player_id} />
           </div>}
-    {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
-    {message && <p role="status" className="text-xs text-emerald-300">{message}</p>}
+    {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+    {message && <p role="status" className="text-xs text-fg">{message}</p>}
   </div>;
 }

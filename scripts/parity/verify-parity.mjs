@@ -25,7 +25,7 @@ const log = (line) => process.stderr.write(`${line}\n`);
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 
 async function localTarget() {
-  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: join(REPO, 'backend') });
+  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: REPO });
   if (r.status !== 0) throw new Error('local Supabase is not running (pnpm db:start).');
   const status = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
   const problems = localProblems(status, readFileSync(join(REPO, 'api/.dev.vars'), 'utf8'));
@@ -50,8 +50,8 @@ async function localTarget() {
 }
 
 async function stagingTarget() {
-  const envFile = join(REPO, 'backend/.env.staging.local');
-  if (!existsSync(envFile)) throw new Error('backend/.env.staging.local is missing');
+  const envFile = join(REPO, '.env.staging.local');
+  if (!existsSync(envFile)) throw new Error('.env.staging.local is missing');
   const env = loadEnvText(readFileSync(envFile, 'utf8'));
   const site = (process.env.STAGING_SITE_URL || 'https://develop.super-league.pages.dev').replace(/\/+$/, '');
   const problems = [...verifyTarget(env), ...verifySite(site)];
@@ -108,21 +108,21 @@ async function main() {
     const health = await site('/api/health');
     C('G1', 'GET /health', 'health answers for the target', health.status === 200 && health.body?.environment === target.environment, health.body);
     const version = await site('/version.json');
-    const dash = await site('/api/home/dashboard?division=super-league');
-    C('G1', 'GET /home/dashboard', 'dashboard: scoped aggregate with its consumed keys', dash.status === 200 && dash.body?.data?.scope?.division?.slug === 'super-league'
+    const dash = await site('/api/home/dashboard?division=harbor-league');
+    C('G1', 'GET /home/dashboard', 'dashboard: scoped aggregate with its consumed keys', dash.status === 200 && dash.body?.data?.scope?.division?.slug === 'harbor-league'
       && ['standings', 'news', 'fantasyTop'].every((k) => Array.isArray(dash.body.data[k])) && ['topScorer', 'topAssist', 'liveMatch'].every((k) => k in dash.body.data), { status: dash.status });
     const dashMissing = await site('/api/home/dashboard?division=no-such-division');
     C('G1', 'GET /home/dashboard', 'dashboard: unknown division is 404 JSON', dashMissing.status === 404 && dashMissing.body?.success === false);
     const anon = db.as(null);
-    const divs = await anon('/rest/v1/divisions?select=id,slug&slug=eq.super-league');
+    const divs = await anon('/rest/v1/divisions?select=id,slug&slug=eq.harbor-league');
     const seas = await anon(`/rest/v1/seasons?select=id&division_id=eq.${season.division_id}&is_current=eq.true`);
     C('G1', 'direct divisions+seasons', 'a visitor reads the division and its current season', divs.status === 200 && divs.data?.length === 1 && seas.data?.[0]?.id === season.id);
 
     // ---- G2 Fixtures, results, standings ----------------------------------------------------------------------------
     log('G2');
-    const sched = await site('/api/schedule?division=super-league&limit=100');
+    const sched = await site('/api/schedule?division=harbor-league&limit=100');
     C('G2', 'GET /schedule', 'schedule lists the upcoming fixture with paging', sched.status === 200 && sched.body?.data?.some((m) => m.id === match.id) && sched.body?.meta !== undefined, { status: sched.status });
-    const table = await site('/api/standings?division=super-league');
+    const table = await site('/api/standings?division=harbor-league');
     C('G2', 'GET /standings', 'standings include the season entries and the bracket input', table.status === 200 && table.body?.data?.standings?.some((t) => t.teamId === home.id) && Array.isArray(table.body?.data?.bracketMatches), { status: table.status });
     const teamMatches = await site(`/api/teams/${home.id}/matches`);
     C('G2', 'GET /teams/:team_id/matches', "a team's fixtures include its match", teamMatches.status === 200 && JSON.stringify(teamMatches.body?.data ?? '').includes(match.id), { status: teamMatches.status });
@@ -132,16 +132,16 @@ async function main() {
 
     // ---- G3 Teams and players ---------------------------------------------------------------------------------------
     log('G3');
-    const seasonTeams = await site('/api/teams?division=super-league');
+    const seasonTeams = await site('/api/teams?division=harbor-league');
     const allTeams = await site('/api/teams?all=1');
     C('G3', 'GET /teams', 'season teams and the all-teams mode include the entered team', seasonTeams.status === 200 && seasonTeams.body?.data?.some((t) => t.id === home.id) && allTeams.body?.data?.some((t) => t.id === home.id), { status: seasonTeams.status });
-    const roster = await site(`/api/players?division=super-league&team_id=${home.id}`);
+    const roster = await site(`/api/players?division=harbor-league&team_id=${home.id}`);
     C('G3', 'GET /players', 'the season roster lists the rostered player', roster.status === 200 && JSON.stringify(roster.body?.data ?? '').includes(linked.data), { status: roster.status });
     const card = await site(`/api/players/${linked.data}`);
     const cardBad = await site('/api/players/not-a-uuid');
     const cardUnknown = await site('/api/players/00000000-0000-4000-8000-000000000000');
     C('G3', 'GET /players/:player_id', 'a player card answers; malformed and unknown ids are 404', card.status === 200 && cardBad.status === 404 && cardUnknown.status === 404, { card: card.status, malformed: cardBad.status, unknown: cardUnknown.status });
-    const lb = await site('/api/leaderboard?division=super-league');
+    const lb = await site('/api/leaderboard?division=harbor-league');
     C('G3', 'GET /leaderboard', 'season scorers and assisters', lb.status === 200 && Array.isArray(lb.body?.data?.topScorers) && Array.isArray(lb.body?.data?.topAssists));
     const de1 = await anon(`/rest/v1/team_entries?select=id&id=eq.${homeEntry.id}`);
     const dr = await anon(`/rest/v1/roster_memberships?select=id&team_entry_id=eq.${homeEntry.id}`);
@@ -205,15 +205,15 @@ async function main() {
       && eventAudit.some((a) => a.actor_id === who.scorer.id) && lClose.status === 200 && closed?.status === 'completed',
       { anon: lAnon.status, unassigned: lLoose.status, captain: lCaptain.status, scorer: lScorer.status, close: lClose.status, status: closed?.status });
 
-    const listD = await site('/api/admin/matches?division=super-league', { token: who.dictator.token });
-    const listS = await site('/api/admin/matches?division=super-league', { token: who.scorer.token });
-    const listN = await site('/api/admin/matches?division=super-league', { token: who.normal.token });
-    const listA = await site('/api/admin/matches?division=super-league');
+    const listD = await site('/api/admin/matches?division=harbor-league', { token: who.dictator.token });
+    const listS = await site('/api/admin/matches?division=harbor-league', { token: who.scorer.token });
+    const listN = await site('/api/admin/matches?division=harbor-league', { token: who.normal.token });
+    const listA = await site('/api/admin/matches?division=harbor-league');
     C('G6', 'GET /admin/matches', 'dictator sees the season; the scorer only their match; a normal user none; a visitor 401',
       listD.status === 200 && listD.body?.data?.some((m) => m.id === match.id) && listS.status === 200 && listS.body?.data?.length === 1 && listS.body.data[0].id === match.id
       && listN.status === 200 && listN.body?.data?.length === 0 && listA.status === 401, { dictator: listD.body?.data?.length, scorer: listS.body?.data?.length, normal: listN.body?.data?.length, anon: listA.status });
 
-    const newMatch = { division: 'super-league', home_team_id: home.id, away_team_id: away.id, date: new Date(Date.now() + 5 * 86400000).toISOString(), venue: 'Parity Field' };
+    const newMatch = { division: 'harbor-league', home_team_id: home.id, away_team_id: away.id, date: new Date(Date.now() + 5 * 86400000).toISOString(), venue: 'Parity Field' };
     const seasonCount = () => db.count('matches', `season_id=eq.${season.id}`);
     const before = await seasonCount();
     const cNormal = await site('/api/admin/matches', { token: who.normal.token, method: 'POST', json: newMatch });
@@ -281,10 +281,10 @@ async function main() {
       await restoreGraded(db, gradedBefore, made.matches);
     }
     C('G5', 'POST /admin/predictions/regrade-all', 'a dictator regrades all; a normal user 403', rgNormal.status === 403 && rgDict.status === 200, { normal: rgNormal.status, dictator: rgDict.status, restored: gradedBefore.length });
-    const hist = await site('/api/predictions/history?division=super-league', { token: who.normal.token });
-    const histAnon = await site('/api/predictions/history?division=super-league');
+    const hist = await site('/api/predictions/history?division=harbor-league', { token: who.normal.token });
+    const histAnon = await site('/api/predictions/history?division=harbor-league');
     C('G5', 'GET /predictions/history', 'the fan sees their graded prediction; a visitor 401', hist.status === 200 && JSON.stringify(hist.body?.data ?? '').includes(match.id) && histAnon.status === 401, { status: hist.status, anon: histAnon.status });
-    const plb = await site('/api/predictions/leaderboard?division=super-league');
+    const plb = await site('/api/predictions/leaderboard?division=harbor-league');
     C('G5', 'GET /predictions/leaderboard', 'the season fantasy leaderboard', plb.status === 200 && Array.isArray(plb.body?.data?.overall), { status: plb.status });
 
     // ---- G7 Editorial ----------------------------------------------------------------------------------------------------
@@ -310,10 +310,10 @@ async function main() {
     const niEditor = await upload('/api/admin/newsletter/image', who.editor.token, { image: file(64, 'news.png') });
     const niNormal = await upload('/api/admin/newsletter/image', who.normal.token, { image: file(64, 'news.png') });
     C('G8', 'POST /admin/newsletter/image', 'an editor uploads a news image that is served; a normal user 403', niEditor.status === 200 && await servesPng(niEditor.body?.publicUrl) && niNormal.status === 403, { editor: niEditor.status, normal: niNormal.status });
-    const piCaptain = await upload('/api/admin/freshers/player-image', who.captain.token, { membership_id: homePlace.id, image: file(500, 'portrait.png') });
-    const piOther = await upload('/api/admin/freshers/player-image', who.captain.token, { membership_id: awayPlace.id, image: file(500, 'portrait.png') });
-    const piNormal = await upload('/api/admin/freshers/player-image', who.normal.token, { membership_id: homePlace.id, image: file(500, 'portrait.png') });
-    C('G8', 'POST /admin/freshers/player-image', "the captain uploads their player's portrait; another team's and a normal user are refused", piCaptain.status === 200 && await servesPng(piCaptain.body?.imageUrl) && piOther.status === 403 && piNormal.status === 403,
+    const piCaptain = await upload('/api/admin/player-image', who.captain.token, { membership_id: homePlace.id, image: file(500, 'portrait.png') });
+    const piOther = await upload('/api/admin/player-image', who.captain.token, { membership_id: awayPlace.id, image: file(500, 'portrait.png') });
+    const piNormal = await upload('/api/admin/player-image', who.normal.token, { membership_id: homePlace.id, image: file(500, 'portrait.png') });
+    C('G8', 'POST /admin/player-image', "the captain uploads their player's portrait; another team's and a normal user are refused", piCaptain.status === 200 && await servesPng(piCaptain.body?.imageUrl) && piOther.status === 403 && piNormal.status === 403,
       { captain: piCaptain.status, otherTeam: piOther.status, normal: piNormal.status });
     const logo = await brand(who.captain.token, '#123456', { logo: file(256, 'logo.png') });
     C('G8', 'POST /captain/team-branding (logo)', 'the captain uploads a 256x256 team logo that is served', logo.status === 200 && await servesPng(logo.body?.data?.logo_url), { status: logo.status });

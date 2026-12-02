@@ -1,14 +1,14 @@
 // The Super League API as one Hono application (D-05: one modular Worker on the Pages origin, no gateway).
-// It mounts the runtime-neutral handlers from backend/app/api and applies what the Next middleware applied:
-// - reads: a per-device rate limit;
+// It mounts the runtime-neutral handlers from ./handlers and applies the request rules in front of them:
+// - reads: a per-device rate limit (video files have their own, larger one);
 // - writes (POST, PUT, PATCH, DELETE): a valid Supabase session token, checked before any handler runs, then a
-//   per-account rate limit. PATCH is now included (the Next middleware missed it).
+//   per-account rate limit. PATCH is now included (the earlier middleware missed it).
 // Same origin only: the browser reaches this through the Pages /api function, so no CORS policy is served.
 import { Hono } from 'hono';
 import { routes, type RouteModule } from './routes';
-import { checkRateLimit } from '../../backend/lib/rate-limit';
-import { boundBucket, isMediaPurpose } from '../../backend/lib/storage';
-import { bearerToken, publicClient, serverTiming, withTiming } from '../../backend/lib/supabase/clients';
+import { checkRateLimit } from './lib/rate-limit';
+import { boundBucket, isMediaPurpose } from './lib/storage';
+import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
 
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
 const MUTATIONS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -91,7 +91,10 @@ export function createApp() {
     const method = c.req.method;
     if (!MUTATIONS.has(method)) {
       const device = `public_${c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? '127.0.0.1'}_${c.req.header('user-agent') ?? 'unknown-device'}`;
-      if (!checkRateLimit(device, 60, 60_000).success) return fail(429, 'Too Many Requests');
+      // Video arrives as many small files (one every few seconds, per quality), so it has its own, larger allowance
+      // and never uses up the one for pages and data.
+      const media = c.req.path.startsWith('/api/media/');
+      if (!checkRateLimit(media ? `media_${device}` : device, media ? 600 : 60, 60_000).success) return fail(429, 'Too Many Requests');
       return next();
     }
     const userId = await sessionUserId(c.req.header('authorization'));

@@ -1,0 +1,48 @@
+{
+  "head": "b3f2faa1639ebe033b1779cb272c58fd5c75f213",
+  "tree": "3be70ae5042f0b8e1afac97ab9f9ef25438ea2b0",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-11-30T12:09:14.673Z",
+  "groups": [
+    {
+      "name": "match-operations",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "backend",
+          "cmd": "pnpm exec vitest run --no-file-parallelism tests/match-operations",
+          "exit": 0,
+          "ms": 7082
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/admin/__tests__/LiveController.test.jsx",
+          "exit": 0,
+          "ms": 1464
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 11000
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "match-operations",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-097",
+  "base": "fef73909358d8451df72c23b5006a3cb4d9e15a0"
+}

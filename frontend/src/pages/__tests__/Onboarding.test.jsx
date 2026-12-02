@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 async function submit() {
-  render(<Onboarding />);
+  render(<Onboarding worldCup />);
   await screen.findByRole('option', { name: 'Brazil' });
   fireEvent.change(screen.getByPlaceholderText('e.g. MasterPredictor99'), { target: { value: 'Ace' } });
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Brazil' } });
@@ -62,5 +62,17 @@ describe('onboarding save', () => {
     updatedRows = [];
     await submit();
     expect(calls.inserts).toEqual([{ id: 'u1', nickname: 'Ace', wc_team_flair: 'Brazil' }]);
+  });
+});
+
+describe('first visit outside the World Cup', () => {
+  it('asks only for a nickname and never sends a champion pick', async () => {
+    render(<Onboarding />);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText('e.g. MasterPredictor99'), { target: { value: 'Ace' } });
+    fireEvent.click(screen.getByText('Enter The League'));
+    await waitFor(() => expect(setProfile).toHaveBeenCalled());
+    expect(calls.fetches).toEqual([]);
+    expect(calls.updates).toEqual([{ values: { nickname: 'Ace' }, col: 'id', id: 'u1' }]);
   });
 });

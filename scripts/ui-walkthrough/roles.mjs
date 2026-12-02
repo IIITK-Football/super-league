@@ -15,7 +15,7 @@ const req = createRequire(resolve(root, 'frontend/package.json'));
 const { chromium } = req('playwright');
 const { createClient } = req('@supabase/supabase-js');
 const shots = process.argv[2] ?? '/tmp';
-const status = JSON.parse(execSync('pnpm exec supabase status -o json 2>/dev/null', { cwd: resolve(root, 'backend') }).toString().replace(/^[^{]*/, ''));
+const status = JSON.parse(execSync('pnpm exec supabase status -o json 2>/dev/null', { cwd: root }).toString().replace(/^[^{]*/, ''));
 if (status.API_URL !== 'http://127.0.0.1:54321') throw new Error('not the local stack');
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(status.API_URL, status.SECRET_KEY, opts);
@@ -46,9 +46,9 @@ async function page(browser, who) {
 }
 const shot = (p, n) => p.screenshot({ path: `${shots}/${n}.png` });
 
-const division = must(await admin.from('divisions').insert({ slug: tag, name: `UIW ${tag}` }).select('id').single()).id;
+const division = must(await admin.from('divisions').insert({ visibility: 'public', slug: tag, name: `UIW ${tag}` }).select('id').single()).id;
 made.divisions.push(division);
-const season = must(await admin.from('seasons').insert({ division_id: division, slug: '2026', name: `UIW ${tag} 2026`, is_current: true }).select('id').single()).id;
+const season = must(await admin.from('seasons').insert({ visibility: 'public', division_id: division, slug: '2026', name: `UIW ${tag} 2026`, is_current: true }).select('id').single()).id;
 const teams = must(await admin.from('teams').insert([{ name: `${tag} Reds`, logo_url: 'data:image/png;base64,AA==', team_color: '#112233' }, { name: `${tag} Blues` }]).select('id'));
 made.teams.push(...teams.map((t) => t.id));
 const entries = must(await admin.from('team_entries').insert(teams.map((t) => ({ team_id: t.id, season_id: season }))).select('id, team_id'));

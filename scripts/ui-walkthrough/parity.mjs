@@ -27,7 +27,7 @@ const targetName = process.argv[process.argv.indexOf('--target') + 1];
 const shots = process.argv.find((a, i) => i > 1 && !a.startsWith('--') && a !== targetName) ?? join(REPO, '..', `sl-parity-shots-${targetName}`);
 
 async function localTarget() {
-  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: join(REPO, 'backend') });
+  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: REPO });
   if (r.status !== 0) throw new Error('local Supabase is not running (pnpm db:start).');
   const status = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
   const problems = localProblems(status, readFileSync(join(REPO, 'api/.dev.vars'), 'utf8'));
@@ -54,8 +54,8 @@ async function localTarget() {
 }
 
 async function stagingTarget() {
-  const envFile = join(REPO, 'backend/.env.staging.local');
-  if (!existsSync(envFile)) throw new Error('backend/.env.staging.local is missing');
+  const envFile = join(REPO, '.env.staging.local');
+  if (!existsSync(envFile)) throw new Error('.env.staging.local is missing');
   const env = loadEnvText(readFileSync(envFile, 'utf8'));
   const site = (process.env.STAGING_SITE_URL || 'https://develop.super-league.pages.dev').replace(/\/+$/, '');
   const problems = [...verifyTarget(env), ...verifySite(site)];
@@ -123,11 +123,11 @@ async function main() {
     // G1, G2, G3, G7 public screens, as a visitor
     const v = await open(null);
     await step('G1', 'division home loads its dashboard', v, async () => {
-      await go(v, '/super-league');
+      await go(v, '/harbor-league');
       await v.waitForResponse((r) => r.url().includes('/api/home/dashboard') && r.status() === 200, { timeout: 30000 });
     });
     await step('G2', 'standings list the entered teams', v, async () => {
-      await go(v, '/standings/super-league');
+      await go(v, '/standings/harbor-league');
       await v.getByText(`${tag} Home`).first().waitFor({ timeout: 30000 });
     });
     await step('G2', 'matches list the fixture', v, async () => {

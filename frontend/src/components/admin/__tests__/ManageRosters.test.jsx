@@ -209,7 +209,7 @@ describe('validation and messages', () => {
 describe('choosing a division, season and team', () => {
   it('shows loading, then each level only after the previous choice, with empty states', async () => {
     render(<ManageRosters />);
-    expect(screen.getByRole('option', { name: /loading divisions/i })).toBeTruthy();
+    expect(screen.getByLabelText('Division').getAttribute('aria-busy')).toBe('true'); // an empty box, no words
     await waitFor(() => expect(screen.getByRole('option', { name: 'WSL' })).toBeTruthy());
     expect(screen.getByLabelText('Season').disabled).toBe(true);
     pick('Division', 'd2');

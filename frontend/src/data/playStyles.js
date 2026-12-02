@@ -1,4 +1,8 @@
-const IMAGE_BASE = 'https://pub-44b1a3890e2b40c4836f3a3c8e18f090.r2.dev';
+import { API_BASE_URL } from '../lib/api';
+
+// Icons are read-only files in the play-styles bucket, served by the Worker from its R2_PLAYSTYLES binding at the
+// same origin as the site (/api/media/playstyles/<file>). No bucket host is configured or written here.
+export const playStyleImageUrl = (image) => `${API_BASE_URL}/media/playstyles/${encodeURIComponent(image)}`;
 
 export const PLAY_STYLES = [
   { id: 'acrobatic', name: 'Acrobatic', image: 'acrobatic.png', description: 'Improves volley accuracy and unlocks acrobatic volley animations.' },
@@ -35,6 +39,6 @@ export const PLAY_STYLES = [
   { id: 'technical', name: 'Technical', image: 'technical.png', description: 'Improves controlled sprint speed and precision on wide dribbling turns.' },
   { id: 'tiki-taka', name: 'Tiki Taka', image: 'tikitaka.png', description: 'Improves short ground passes and difficult first-time passes.' },
   { id: 'trickster', name: 'Trickster', image: 'trickster.png', description: 'Unlocks unique flick skill moves and increases agility while strafe dribbling.' },
-].map((style) => ({ ...style, imageUrl: `${IMAGE_BASE}/${encodeURIComponent(style.image)}` }));
+].map((style) => ({ ...style, imageUrl: playStyleImageUrl(style.image) }));
 
 export const getPlayStyle = (id) => PLAY_STYLES.find((style) => style.id === id) || null;

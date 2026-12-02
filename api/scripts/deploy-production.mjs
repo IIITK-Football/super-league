@@ -13,7 +13,7 @@ import { readConfig } from './deploy-staging.mjs';
 
 export const PRODUCTION_WORKER = 'super-league-api';
 export const PRODUCTION_BRANCH = 'main';
-export const PRODUCTION_BUCKETS = { R2_NEWS: 'news-images', R2_PLAYERS: 'player-images', R2_LOGOS: 'team-logos' };
+export const PRODUCTION_BUCKETS = { R2_NEWS: 'news-images', R2_PLAYERS: 'player-images', R2_LOGOS: 'team-logos', R2_VIDEO: 'intro', R2_PLAYSTYLES: 'playstyles', R2_SCREENSHOT: 'screenshot', R2_FRESHER: 'fresher-images' };
 
 const apiDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,7 +30,7 @@ export function productionProblems(env, config) {
   if (JSON.stringify(bound, Object.keys(bound).sort()) !== JSON.stringify(PRODUCTION_BUCKETS, Object.keys(PRODUCTION_BUCKETS).sort())) {
     problems.push(`env.production.r2_buckets must bind exactly ${Object.entries(PRODUCTION_BUCKETS).map(([k, v]) => `${k} -> ${v}`).join(', ')}.`);
   }
-  for (const name of ['MEDIA_BASE_NEWS', 'MEDIA_BASE_PLAYERS', 'MEDIA_BASE_LOGOS', 'MEDIA_BASE_VIDEO']) {
+  for (const name of ['MEDIA_BASE_NEWS', 'MEDIA_BASE_PLAYERS', 'MEDIA_BASE_LOGOS']) {
     let url = null;
     try {
       url = new URL(prod?.vars?.[name] ?? '');

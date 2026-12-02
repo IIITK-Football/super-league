@@ -1,0 +1,11 @@
+{
+  "id": "SL-109",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-02T08:43:22.197Z",
+      "note": "2026-12-02: browser walkthrough scripts/ui-walkthrough/division-logo.mjs passes 6/6 locally (Worker and site from the working tree) and on staging (served commit a009e36): dictator sees no-logo state, chooses a synthetic PNG, previews, saves under a server key; a visitor sees it in the region bar and the image loads; replace deletes the old file (404); remove leaves the name with no image; a normal user's upload is refused 403. API integration tests cover allowed and denied roles, invalid files, replace and remove ordering, and cleanup on a failed save. Synthetic logos only; the real WSL logo is the owner's production step."
+    }
+  ]
+}

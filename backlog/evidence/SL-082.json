@@ -1,0 +1,54 @@
+{
+  "head": "1e964df4ad870a11fd44b7b5d2106dcd8e3260c5",
+  "tree": "6c14bbe693cb521fb14fc8e6f3ff5cc11aba023b",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-02T09:41:32.379Z",
+  "groups": [
+    {
+      "name": "tooling",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/tooling",
+          "exit": 0,
+          "ms": 48432
+        }
+      ]
+    },
+    {
+      "name": "config",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/config",
+          "exit": 0,
+          "ms": 891
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/lib",
+          "exit": 0,
+          "ms": 847
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 654
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "tooling",
+    "config"
+  ],
+  "commandChecks": {},
+  "id": "SL-082",
+  "base": "db54ea3c9e5208059260595d516a9215eb6a80fc"
+}

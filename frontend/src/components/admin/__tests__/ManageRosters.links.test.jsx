@@ -29,7 +29,7 @@ describe('the player account panel', () => {
   it('shows loading, then the linked email (read-only) with an Unlink that asks first and sends only the player', async () => {
     const onChanged = vi.fn();
     const { rerender } = render(<PlayerAccountLink player={player} status={null} onChanged={onChanged} />);
-    expect(screen.getByText(/Loading the account link/)).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading the account link' })).toBeTruthy();
     rerender(<PlayerAccountLink player={player} status={{ linked: true, email: 'ada@iiitkottayam.ac.in' }} onChanged={onChanged} />);
     expect(screen.getByText(/Linked to/).textContent).toMatch(/ada@iiitkottayam.ac.in.*read-only/);
     expect(screen.queryByRole('textbox')).toBeNull();

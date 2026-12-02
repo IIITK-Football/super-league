@@ -9,10 +9,8 @@ vi.mock('../../context/LeagueContext', () => ({
   useLeague: () => ({ setView: vi.fn(), division: 'wsl', seasonScope: { season: { id: 's-2027' } } }),
 }));
 
-// The loading animation (Lottie) needs a canvas, which jsdom does not have.
-vi.mock('../Loader', () => ({ Loader: ({ text }) => <p>{text}</p> }));
-
 import PlayerProfile, { SeasonHistory } from '../PlayerProfile';
+import PlayerStage from '../players/PlayerStage';
 
 const player = {
   id: 'p1', name: 'Ada Striker', first_name: 'Ada', last_name: 'Striker', overall_rating: 72, attributes: {},
@@ -25,15 +23,57 @@ const player = {
 };
 
 beforeEach(() => {
-  sessionStorage.clear();
-  sessionStorage.setItem('selectedPlayer', JSON.stringify({ id: 'p1' }));
   globalThis.fetch = vi.fn(async () => ({ json: async () => ({ success: true, data: player }) }));
 });
 afterEach(cleanup);
 
+describe('the opened player', () => {
+  const one = { ...player, attributes: { stats: { Pace: { total: 81 } }, bio: { preferredFoot: 'Left' } }, seasons: [player.seasons[0]], career: { seasons: 1, goals: 1, assists: 0 } };
+  const answer = (data) => { globalThis.fetch = vi.fn(async () => ({ json: async () => ({ success: true, data }) })); };
+
+  it('shows the preferred foot, all six attributes and the career, even after one season', async () => {
+    answer(one);
+    render(<PlayerProfile playerId="p1" />);
+    const history = await screen.findByRole('region', { name: 'Season history' });
+    expect(history.textContent).toContain('Career (1 season)');
+    expect(screen.getByText('Preferred foot').nextSibling.textContent).toBe('Left');
+    const stats = within(screen.getByRole('list', { name: 'Attributes' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(stats).toEqual(['Pace81', 'Shooting—', 'Passing—', 'Dribbling—', 'Defending—', 'Physicality—']);
+  });
+
+  it('says what is not set rather than leaving it out', async () => {
+    answer({ ...one, attributes: {} });
+    render(<PlayerProfile playerId="p1" />);
+    await screen.findByRole('region', { name: 'Season history' });
+    expect(screen.getByText('Preferred foot').nextSibling.textContent).toBe('Not set');
+    expect(screen.getByRole('heading', { name: 'Play style' }).nextSibling.textContent).toBe('Not set');
+  });
+
+  it('sets the details out under headed sections, like a player page', async () => {
+    answer(one);
+    render(<PlayerProfile playerId="p1" />);
+    await screen.findByRole('region', { name: 'Season history' });
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Core attributes', 'Play style', 'Season history']);
+    expect(screen.getByText('Position').nextSibling.textContent).toBe('CF');
+  });
+
+  it('shows the card large when the stage is for one player in full', () => {
+    const view = render(<PlayerStage wide player={player} label="Close Ada" onClose={() => {}}><p>more</p></PlayerStage>);
+    expect(view.container.querySelector('button [data-card]').className).toContain('laptop:w-[280px]');
+    // One compact block, not the width of the page: the card beside the player on every screen.
+    expect(view.container.firstChild.className).toContain('max-w-[960px]');
+    expect(view.container.firstChild.className).toContain('grid-cols-[auto_minmax(0,1fr)]');
+  });
+
+  it('keeps every history column on a phone', () => {
+    const view = render(<SeasonHistory player={player} />);
+    expect(view.container.querySelector('th.hidden, td.hidden')).toBeNull();
+  });
+});
+
 describe('player season history', () => {
   it('asks for the season being browsed', async () => {
-    render(<PlayerProfile />);
+    render(<PlayerProfile playerId="p1" />);
     await screen.findByRole('region', { name: 'Season history' });
     expect(globalThis.fetch.mock.calls[0][0]).toMatch(/\/players\/p1\?season_id=s-2027$/);
   });

@@ -7,11 +7,12 @@ import { API_BASE_URL } from '../lib/api';
  * Automatically injects the Supabase JWT Authorization header.
  * 
  * @param {string} endpoint The API route (e.g., "/matches")
- * @returns {object} { data, error, loading, refetch }
+ * @returns {object} { data, failure, loading, refetch }
  */
 export function useApi(endpoint) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState(null);
   const { seasonScope } = useLeague();
   // An endpoint that names its own division (admin tools) is sent as written. Otherwise the request is scoped to
   // the selected division and season, once the division's seasons are known (so it is not sent twice).
@@ -23,6 +24,7 @@ export function useApi(endpoint) {
     
     try {
       setLoading(true);
+      setFailure(null);
       const { data: { session } } = await supabase.auth.getSession();
       
       const headers = session?.access_token ? { 'Authorization': `Bearer ${session.access_token}` } : {};
@@ -33,8 +35,12 @@ export function useApi(endpoint) {
       const response = await fetch(url, { headers });
       const result = await response.json();
       setData(result);
+      if (!response.ok || result?.success === false) {
+        setFailure(new Error(result?.message || `API Request Failed: ${response.status}`));
+      }
     } catch (err) {
       console.error("API Error:", err);
+      setFailure(err);
     } finally {
       setLoading(false);
     }
@@ -44,7 +50,9 @@ export function useApi(endpoint) {
     fetchData();
   }, [fetchData]);
 
-  return { data, loading, refetch: fetchData };
+  // Named `failure`, not `error`: pages that read an `error` field keep their behaviour until they adopt the
+  // design system's error states.
+  return { data, failure, loading, refetch: fetchData };
 }
 /**
  * A utility function for mutations (POST, PUT, DELETE) to the backend API.
@@ -56,9 +64,11 @@ export function useApi(endpoint) {
 export const fetchApi = async (endpoint, options = {}) => {
   const { data: { session } } = await supabase.auth.getSession();
   
-  const headers = { 
-    'Content-Type': 'application/json',
-    ...options.headers 
+  // A file upload (FormData) leaves the content type to the browser so the multipart boundary is kept.
+  const isUpload = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const headers = {
+    ...(isUpload ? {} : { 'Content-Type': 'application/json' }),
+    ...options.headers,
   };
   
   if (session?.access_token) {
@@ -71,7 +81,10 @@ export const fetchApi = async (endpoint, options = {}) => {
   });
   
   if (!response.ok) {
-    throw new Error(`API Request Failed: ${response.status}`);
+    const failure = await response.json().catch(() => null);
+    const error = new Error(failure?.message || failure?.error || `API Request Failed: ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
   
   return response.json();

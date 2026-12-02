@@ -1,0 +1,11 @@
+{
+  "id": "SL-097",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-11-30T12:07:59.839Z",
+      "note": "Owner attested in session on 2026-11-30 (\"I attest finish this off\"). Reduced motion not checked on a device."
+    }
+  ]
+}

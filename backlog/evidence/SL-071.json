@@ -1,0 +1,74 @@
+{
+  "head": "7f55a93ee31f5e0ff48eae6067f8258d57063a2c",
+  "tree": "f378d6c571f599a14123357a37583481b724b2cb",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-02T05:44:36.406Z",
+  "groups": [
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 610
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 20620
+        }
+      ]
+    },
+    {
+      "name": "config",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/config",
+          "exit": 0,
+          "ms": 1234
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/lib",
+          "exit": 0,
+          "ms": 1098
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 576
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 11022
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "api-services",
+    "config",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-071",
+  "base": "dead652"
+}

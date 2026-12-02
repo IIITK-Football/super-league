@@ -51,7 +51,7 @@ artifact and no URL or password is printed.
 3. **`production`** (environment Database Production) needs `verify` and `production-backup`, so GitHub asks for the reviewer's approval only after a verified backup exists.
 4. **After approval,** its step **Confirm the pre-migration backup** (`scripts/backup/confirm-backup.sh`) runs before it links to the project. It downloads the same object again, checks the sha256 and the manifest (production, pre-migration, restore test passed), and requires the backup to be **at most 6 hours old**. It then prints **Production migration permitted: yes**. Anything else fails the job before `supabase link` and `db push`.
 
-No input, variable or `continue-on-error` skips any of this (asserted by `backend/tests/tooling/production-backup-gate.test.ts`).
+No input, variable or `continue-on-error` skips any of this (asserted by `api/test/tooling/production-backup-gate.test.ts`).
 If the approval comes more than 6 hours after the backup, run the workflow again for a fresh backup.
 
 ## Configuration

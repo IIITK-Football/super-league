@@ -6,7 +6,7 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/supabase/**"
+        "supabase/**"
       ],
       "run": [
         {
@@ -19,26 +19,25 @@
         }
       ],
       "covers": [
-        "backend/supabase/migrations/**",
-        "backend/supabase/seed.sql"
+        "supabase/migrations/**",
+        "supabase/seed.sql"
       ],
       "testPaths": [
-        "backend/supabase/tests/**"
+        "supabase/tests/**"
       ]
     },
     "config": {
-      "description": "Environment examples and startup validation for frontend and backend; type check of the backend",
+      "description": "Environment examples and startup validation for the frontend and the API Worker; type check of the API",
       "owner": "platform",
       "paths": [
         "**/.env.example",
-        "backend/**/*.ts",
-        "backend/app/**",
-        "backend/instrumentation.ts",
-        "backend/lib/env.ts",
-        "backend/lib/supabase/**",
-        "backend/middleware.ts",
-        "backend/supabase/config.toml",
-        "backend/tsconfig.json",
+        "api/**/*.ts",
+        "api/src/handlers/**",
+        "api/src/lib/env.ts",
+        "api/src/lib/supabase/**",
+        "supabase/config.toml",
+        "api/tsconfig.json",
+        "api/.dev.vars.example",
         "frontend/.dev.vars.example",
         "frontend/functions/**",
         "frontend/scripts/build-version.js",
@@ -48,13 +47,13 @@
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
-            "tests/config"
+            "test/config"
           ]
         },
         {
@@ -68,7 +67,7 @@
           ]
         },
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
@@ -79,20 +78,19 @@
       ],
       "covers": [
         "**/.env.example",
-        "backend/lib/env.ts",
-        "backend/instrumentation.ts",
+        "api/src/lib/env.ts",
         "frontend/src/lib/env.js",
         "frontend/src/lib/supabase.js",
-        "backend/supabase/config.toml",
+        "supabase/config.toml",
         "frontend/functions/**",
+        "api/.dev.vars.example",
         "frontend/.dev.vars.example",
-        "backend/lib/supabase/**",
-        "backend/middleware.ts",
+        "api/src/lib/supabase/**",
         "frontend/scripts/build-version.js",
         "frontend/scripts/check-bundle.mjs"
       ],
       "testPaths": [
-        "backend/tests/config/**",
+        "api/test/config/**",
         "frontend/src/lib/__tests__/**"
       ]
     },
@@ -102,6 +100,7 @@
       "paths": [
         ".claude/settings.json",
         ".github/actions/**",
+        ".github/dependabot.yml",
         ".githooks/**",
         ".github/workflows/**",
         ".gitmessage",
@@ -117,19 +116,20 @@
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
-            "tests/tooling"
+            "test/tooling"
           ]
         }
       ],
       "covers": [
         ".claude/settings.json",
         ".github/actions/**",
+        ".github/dependabot.yml",
         ".githooks/**",
         ".github/workflows/**",
         ".gitmessage",
@@ -143,7 +143,7 @@
         ".github/CODEOWNERS"
       ],
       "testPaths": [
-        "backend/tests/tooling/**"
+        "api/test/tooling/**"
       ]
     },
     "auth-identity": {
@@ -151,11 +151,10 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/lib/auth/**",
-        "backend/tests/auth/**",
-        "backend/app/api/auth/**",
-        "backend/supabase/config.toml",
-        "backend/supabase/migrations/*auth*",
+        "api/src/lib/auth/**",
+        "api/test/auth/**",
+        "supabase/config.toml",
+        "supabase/migrations/*auth*",
         "frontend/src/lib/authApi.js",
         "frontend/src/lib/authRules.js",
         "frontend/src/lib/__tests__/auth*",
@@ -173,13 +172,13 @@
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
-            "tests/auth"
+            "test/auth"
           ]
         },
         {
@@ -199,10 +198,10 @@
         }
       ],
       "covers": [
-        "backend/lib/auth/**",
-        "backend/app/api/auth/**",
-        "backend/app/api/admin/newsletter/**",
-        "backend/supabase/migrations/*auth*",
+        "api/src/lib/auth/**",
+        "api/src/handlers/admin-newsletter-image.ts",
+        "api/src/handlers/admin-newsletter.ts",
+        "supabase/migrations/*auth*",
         "frontend/src/lib/authApi.js",
         "frontend/src/lib/authRules.js",
         "frontend/src/context/AuthContext.jsx",
@@ -214,7 +213,7 @@
         "frontend/src/pages/AdminLogin.jsx"
       ],
       "testPaths": [
-        "backend/tests/auth/**",
+        "api/test/auth/**",
         "frontend/src/lib/__tests__/auth*",
         "frontend/src/pages/__tests__/**",
         "frontend/src/components/__tests__/**"
@@ -225,43 +224,47 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/tests/divisions/**",
-        "backend/supabase/migrations/*division*",
-        "backend/supabase/migrations/*current_season*",
+        "api/src/handlers/home-settings.ts",
+        "api/src/handlers/admin-home.ts",
+        "api/src/lib/standings.ts",
+        "api/src/lib/homeVideo.ts",
+        "supabase/migrations/*home*",
+        "api/test/divisions/**",
+        "supabase/migrations/*division*",
+        "supabase/migrations/*current_season*",
         "frontend/src/components/admin/ManageDivisions.jsx",
         "frontend/src/components/admin/__tests__/ManageDivisions.local.test.jsx",
-        "backend/lib/scope.ts",
-        "backend/lib/errorHandler.ts",
-        "backend/app/api/home/dashboard/**",
-        "backend/app/api/standings/**",
-        "backend/app/api/teams/**",
-        "backend/app/api/leaderboard/**",
-        "backend/app/api/legends/**",
-        "backend/app/api/predictions/leaderboard/**",
-        "backend/app/api/admin/matches/route.ts",
-        "backend/app/api/admin/teams/**",
-        "backend/app/api/admin/stats/**",
-        "backend/app/api/captain/team-branding/**",
-        "backend/app/api/polls/**",
-        "backend/supabase/migrations/*flairs*",
-        "backend/supabase/migrations/*legacy*",
-        "backend/app/api/schedule/**",
-        "backend/app/api/predictions/history/**",
-        "backend/app/api/players/**",
-        "backend/app/api/admin/predictions/grade/**",
-        "backend/app/api/admin/predictions/regrade-all/**",
-        "backend/supabase/migrations/*fantasy*"
+        "api/src/lib/scope.ts",
+        "api/src/lib/errorHandler.ts",
+        "api/src/handlers/home-dashboard.ts",
+        "api/src/handlers/standings.ts",
+        "api/src/handlers/teams-matches.ts",
+        "api/src/handlers/teams.ts",
+        "api/src/handlers/leaderboard.ts",
+        "api/src/handlers/predictions-leaderboard.ts",
+        "api/src/handlers/admin-matches.ts",
+        "api/src/handlers/captain-team-branding.ts",
+        "supabase/migrations/*flairs*",
+        "supabase/migrations/*legacy*",
+        "api/src/handlers/schedule.ts",
+        "api/src/handlers/predictions-history.ts",
+        "api/src/handlers/players-by-id.ts",
+        "api/src/handlers/players.ts",
+        "api/src/handlers/admin-predictions-grade.ts",
+        "api/src/handlers/admin-predictions-regrade-all.ts",
+        "supabase/migrations/*fantasy*",
+        "api/src/handlers/admin-division-logo.ts"
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
             "--no-file-parallelism",
-            "tests/divisions"
+            "test/divisions"
           ]
         },
         {
@@ -278,33 +281,37 @@
         }
       ],
       "covers": [
-        "backend/supabase/migrations/*division*",
-        "backend/supabase/migrations/*current_season*",
+        "api/src/handlers/home-settings.ts",
+        "api/src/handlers/admin-home.ts",
+        "api/src/lib/standings.ts",
+        "api/src/lib/homeVideo.ts",
+        "supabase/migrations/*home*",
+        "supabase/migrations/*division*",
+        "supabase/migrations/*current_season*",
         "frontend/src/components/admin/ManageDivisions.jsx",
-        "backend/lib/scope.ts",
-        "backend/lib/errorHandler.ts",
-        "backend/app/api/home/dashboard/**",
-        "backend/app/api/standings/**",
-        "backend/app/api/teams/**",
-        "backend/app/api/leaderboard/**",
-        "backend/app/api/legends/**",
-        "backend/app/api/predictions/leaderboard/**",
-        "backend/app/api/admin/matches/route.ts",
-        "backend/app/api/admin/teams/**",
-        "backend/app/api/admin/stats/**",
-        "backend/app/api/captain/team-branding/**",
-        "backend/app/api/polls/**",
-        "backend/supabase/migrations/*flairs*",
-        "backend/supabase/migrations/*legacy*",
-        "backend/app/api/schedule/**",
-        "backend/app/api/predictions/history/**",
-        "backend/app/api/players/**",
-        "backend/app/api/admin/predictions/grade/**",
-        "backend/app/api/admin/predictions/regrade-all/**",
-        "backend/supabase/migrations/*fantasy*"
+        "api/src/lib/scope.ts",
+        "api/src/lib/errorHandler.ts",
+        "api/src/handlers/home-dashboard.ts",
+        "api/src/handlers/standings.ts",
+        "api/src/handlers/teams-matches.ts",
+        "api/src/handlers/teams.ts",
+        "api/src/handlers/leaderboard.ts",
+        "api/src/handlers/predictions-leaderboard.ts",
+        "api/src/handlers/admin-matches.ts",
+        "api/src/handlers/captain-team-branding.ts",
+        "supabase/migrations/*flairs*",
+        "supabase/migrations/*legacy*",
+        "api/src/handlers/schedule.ts",
+        "api/src/handlers/predictions-history.ts",
+        "api/src/handlers/players-by-id.ts",
+        "api/src/handlers/players.ts",
+        "api/src/handlers/admin-predictions-grade.ts",
+        "api/src/handlers/admin-predictions-regrade-all.ts",
+        "supabase/migrations/*fantasy*",
+        "api/src/handlers/admin-division-logo.ts"
       ],
       "testPaths": [
-        "backend/tests/divisions/**",
+        "api/test/divisions/**",
         "frontend/src/components/admin/__tests__/ManageDivisions.local.test.jsx"
       ]
     },
@@ -313,16 +320,16 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/tests/rosters/**",
-        "backend/supabase/migrations/*roster*",
-        "backend/supabase/rehearsal/**",
-        "backend/app/api/players/**",
-        "backend/app/api/leaderboard/**",
-        "backend/app/api/legends/**",
-        "backend/app/api/home/dashboard/**",
-        "backend/app/api/admin/matches/live/**",
-        "backend/lib/roster/**",
-        "backend/app/api/admin/freshers/**",
+        "api/test/rosters/**",
+        "supabase/migrations/*roster*",
+        "supabase/rehearsal/**",
+        "api/src/handlers/players-by-id.ts",
+        "api/src/handlers/players.ts",
+        "api/src/handlers/leaderboard.ts",
+        "api/src/handlers/home-dashboard.ts",
+        "api/src/handlers/admin-matches-live.ts",
+        "api/src/lib/roster/**",
+        "api/src/handlers/admin-player-image.ts",
         "frontend/src/components/admin/ManageRosters.jsx",
         "frontend/src/components/admin/__tests__/ManageRosters.local.test.jsx",
         "frontend/src/pages/TeamBuilder.jsx",
@@ -331,14 +338,14 @@
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
             "--no-file-parallelism",
-            "tests/rosters"
+            "test/rosters"
           ]
         },
         {
@@ -356,21 +363,21 @@
         }
       ],
       "covers": [
-        "backend/supabase/migrations/*roster*",
-        "backend/supabase/rehearsal/**",
-        "backend/app/api/players/**",
-        "backend/app/api/leaderboard/**",
-        "backend/app/api/legends/**",
-        "backend/app/api/home/dashboard/**",
-        "backend/app/api/admin/matches/live/**",
-        "backend/lib/roster/**",
-        "backend/app/api/admin/freshers/**",
+        "supabase/migrations/*roster*",
+        "supabase/rehearsal/**",
+        "api/src/handlers/players-by-id.ts",
+        "api/src/handlers/players.ts",
+        "api/src/handlers/leaderboard.ts",
+        "api/src/handlers/home-dashboard.ts",
+        "api/src/handlers/admin-matches-live.ts",
+        "api/src/lib/roster/**",
+        "api/src/handlers/admin-player-image.ts",
         "frontend/src/components/admin/ManageRosters.jsx",
         "frontend/src/pages/TeamBuilder.jsx",
         "frontend/src/lib/rosterPlayerUpdate.js"
       ],
       "testPaths": [
-        "backend/tests/rosters/**",
+        "api/test/rosters/**",
         "frontend/src/components/admin/__tests__/ManageRosters.local.test.jsx",
         "frontend/src/pages/__tests__/TeamBuilder.local.test.jsx"
       ]
@@ -380,21 +387,21 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/tests/audit/**",
-        "backend/supabase/migrations/*audit*",
+        "api/test/audit/**",
+        "supabase/migrations/*audit*",
         "frontend/src/components/admin/AuditHistory.jsx",
         "frontend/src/components/admin/__tests__/AuditHistory.local.test.jsx"
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
             "--no-file-parallelism",
-            "tests/audit"
+            "test/audit"
           ]
         },
         {
@@ -411,11 +418,11 @@
         }
       ],
       "covers": [
-        "backend/supabase/migrations/*audit*",
+        "supabase/migrations/*audit*",
         "frontend/src/components/admin/AuditHistory.jsx"
       ],
       "testPaths": [
-        "backend/tests/audit/**",
+        "api/test/audit/**",
         "frontend/src/components/admin/__tests__/AuditHistory.local.test.jsx"
       ]
     },
@@ -424,16 +431,18 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/tests/roles/**",
-        "backend/lib/auth/roles.ts",
-        "backend/lib/errorHandler.ts",
-        "backend/supabase/migrations/*roles*",
-        "backend/supabase/migrations/*registrations*",
-        "backend/supabase/seed.sql",
-        "backend/app/api/admin/matches/**",
-        "backend/app/api/admin/newsletter/**",
-        "backend/app/api/admin/freshers/**",
-        "backend/app/api/captain/**",
+        "api/test/roles/**",
+        "api/src/lib/auth/roles.ts",
+        "api/src/lib/errorHandler.ts",
+        "supabase/migrations/*roles*",
+        "supabase/migrations/*registrations*",
+        "supabase/seed.sql",
+        "api/src/handlers/admin-matches-live.ts",
+        "api/src/handlers/admin-matches.ts",
+        "api/src/handlers/admin-newsletter-image.ts",
+        "api/src/handlers/admin-newsletter.ts",
+        "api/src/handlers/admin-player-image.ts",
+        "api/src/handlers/captain-team-branding.ts",
         "frontend/src/context/AuthContext.jsx",
         "frontend/src/pages/AdminDashboard.jsx",
         "frontend/src/pages/RoleWorkspace.jsx",
@@ -447,14 +456,14 @@
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
             "--no-file-parallelism",
-            "tests/roles"
+            "test/roles"
           ]
         },
         {
@@ -471,20 +480,22 @@
         }
       ],
       "covers": [
-        "backend/lib/auth/roles.ts",
-        "backend/supabase/migrations/*roles*",
-        "backend/supabase/migrations/*registrations*",
-        "backend/app/api/admin/matches/**",
-        "backend/app/api/admin/newsletter/**",
-        "backend/app/api/admin/freshers/**",
-        "backend/app/api/captain/**",
+        "api/src/lib/auth/roles.ts",
+        "supabase/migrations/*roles*",
+        "supabase/migrations/*registrations*",
+        "api/src/handlers/admin-matches-live.ts",
+        "api/src/handlers/admin-matches.ts",
+        "api/src/handlers/admin-newsletter-image.ts",
+        "api/src/handlers/admin-newsletter.ts",
+        "api/src/handlers/admin-player-image.ts",
+        "api/src/handlers/captain-team-branding.ts",
         "frontend/src/components/admin/ManageRoles.jsx",
         "frontend/src/components/admin/ManageCaptains.jsx",
         "frontend/src/components/admin/ManageScorers.jsx"
       ],
       "testPaths": [
-        "backend/tests/roles/**",
-        "backend/tests/tooling/role-migration-guard.test.ts",
+        "api/test/roles/**",
+        "api/test/tooling/role-migration-guard.test.ts",
         "frontend/src/components/admin/__tests__/ManageRoles.local.test.jsx"
       ]
     },
@@ -494,9 +505,8 @@
       "requiresLocalDb": true,
       "paths": [
         "api/**",
-        "backend/app/api/**",
-        "backend/index.js",
-        "backend/lib/**"
+        "api/src/handlers/**",
+        "api/src/lib/**"
       ],
       "run": [
         {
@@ -514,22 +524,38 @@
             "pnpm",
             "exec",
             "vitest",
-            "run"
+            "run",
+            "test/api-services"
           ]
         }
       ],
       "covers": [
-        "api/**",
-        "backend/lib/http.ts",
-        "backend/lib/storage.ts",
-        "backend/app/api/media/**",
-        "backend/app/api/admin/newsletter/image/**",
-        "backend/app/api/wc/flair/**",
-        "backend/app/api/news/**",
-        "backend/app/api/wc/**"
+        "api/src/lib/http.ts",
+        "api/src/lib/rate-limit.ts",
+        "api/src/lib/storage.ts",
+        "api/src/handlers/media.ts",
+        "api/src/handlers/admin-newsletter-image.ts",
+        "api/src/handlers/wc-flair.ts",
+        "api/src/handlers/news.ts",
+        "api/src/handlers/wc-leaderboard.ts",
+        "api/src/handlers/wc-players.ts",
+        "api/src/handlers/wc-predictions-awards.ts",
+        "api/src/handlers/wc-predictions-groups.ts",
+        "api/src/handlers/wc-predictions-knockouts-generate.ts",
+        "api/src/handlers/wc-predictions-knockouts.ts",
+        "api/src/handlers/wc-predictions-knockouts-submit.ts",
+        "api/src/handlers/wc-teams.ts",
+        "api/src/lib/wc/**",
+        "api/src/*.ts",
+        "api/scripts/**",
+        "api/package.json",
+        "api/wrangler.jsonc",
+        "api/tsconfig.json",
+        "api/vitest.config.ts"
       ],
       "testPaths": [
-        "api/test/**"
+        "api/test/api-services/**",
+        "api/test/handler.ts"
       ]
     },
     "match-operations": {
@@ -537,13 +563,13 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/app/api/matches/**",
-        "backend/app/api/admin/matches/**",
-        "backend/app/api/standings/**",
-        "backend/lib/matchEvents.ts",
-        "backend/tests/match-operations/**",
-        "backend/supabase/migrations/*match_events*",
-        "backend/supabase/rehearsal/*match_events*",
+        "api/src/handlers/admin-matches-live.ts",
+        "api/src/handlers/admin-matches.ts",
+        "api/src/handlers/standings.ts",
+        "api/src/lib/matchEvents.ts",
+        "api/test/match-operations/**",
+        "supabase/migrations/*match_events*",
+        "supabase/rehearsal/*match_events*",
         "scripts/rehearse-match-events.mjs",
         "frontend/src/components/admin/LiveController.jsx",
         "frontend/src/components/MatchTimeline.jsx",
@@ -551,14 +577,14 @@
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
             "--no-file-parallelism",
-            "tests/match-operations"
+            "test/match-operations"
           ]
         },
         {
@@ -573,18 +599,18 @@
         }
       ],
       "covers": [
-        "backend/app/api/matches/**",
-        "backend/app/api/admin/matches/**",
-        "backend/app/api/standings/**",
-        "backend/lib/matchEvents.ts",
-        "backend/supabase/migrations/*match_events*",
-        "backend/supabase/rehearsal/*match_events*",
+        "api/src/handlers/admin-matches-live.ts",
+        "api/src/handlers/admin-matches.ts",
+        "api/src/handlers/standings.ts",
+        "api/src/lib/matchEvents.ts",
+        "supabase/migrations/*match_events*",
+        "supabase/rehearsal/*match_events*",
         "scripts/rehearse-match-events.mjs",
         "frontend/src/components/admin/LiveController.jsx",
         "frontend/src/components/MatchTimeline.jsx"
       ],
       "testPaths": [
-        "backend/tests/match-operations/**",
+        "api/test/match-operations/**",
         "frontend/src/components/admin/__tests__/LiveController*.test.jsx"
       ]
     },
@@ -593,36 +619,51 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/app/api/leaderboard/**",
-        "backend/app/api/predictions/**",
-        "backend/app/api/admin/predictions/**",
-        "backend/app/api/wc/**",
-        "backend/lib/grading.ts",
-        "backend/tests/fantasy/**",
+        "api/src/handlers/leaderboard.ts",
+        "api/src/handlers/predictions-by-match.ts",
+        "api/src/handlers/predictions-history.ts",
+        "api/src/handlers/predictions-leaderboard.ts",
+        "api/src/handlers/admin-predictions-grade.ts",
+        "api/src/handlers/admin-predictions-regrade-all.ts",
+        "api/src/handlers/wc-flair.ts",
+        "api/src/handlers/wc-leaderboard.ts",
+        "api/src/handlers/wc-players.ts",
+        "api/src/handlers/wc-predictions-awards.ts",
+        "api/src/handlers/wc-predictions-groups.ts",
+        "api/src/handlers/wc-predictions-knockouts-generate.ts",
+        "api/src/handlers/wc-predictions-knockouts.ts",
+        "api/src/handlers/wc-predictions-knockouts-submit.ts",
+        "api/src/handlers/wc-teams.ts",
+        "api/src/lib/wc/**",
+        "api/src/lib/grading.ts",
+        "api/test/fantasy/**",
         "frontend/src/components/admin/GradePredictions.jsx",
         "worldcup2026_current_group_standings.json"
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
             "--no-file-parallelism",
-            "tests/fantasy"
+            "test/fantasy"
           ]
         }
       ],
       "covers": [
-        "backend/app/api/admin/predictions/**",
-        "backend/app/api/predictions/**",
-        "backend/lib/grading.ts",
+        "api/src/handlers/admin-predictions-grade.ts",
+        "api/src/handlers/admin-predictions-regrade-all.ts",
+        "api/src/handlers/predictions-by-match.ts",
+        "api/src/handlers/predictions-history.ts",
+        "api/src/handlers/predictions-leaderboard.ts",
+        "api/src/lib/grading.ts",
         "frontend/src/components/admin/GradePredictions.jsx"
       ],
       "testPaths": [
-        "backend/tests/fantasy/**"
+        "api/test/fantasy/**"
       ]
     },
     "frontend-components": {
@@ -662,7 +703,7 @@
       "pendingFor": "SL-099",
       "scheduledOnly": true,
       "paths": [
-        "backend/app/**",
+        "api/src/handlers/**",
         "frontend/**"
       ],
       "run": []
@@ -672,23 +713,23 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
-        "backend/tests/player-accounts/**",
-        "backend/supabase/migrations/*account_linked*",
-        "backend/app/api/profile/**",
-        "backend/tests/local-fixtures.ts",
+        "api/test/player-accounts/**",
+        "supabase/migrations/*account_linked*",
+        "api/src/handlers/profile-player-portrait.ts",
+        "api/test/local-fixtures.ts",
         "frontend/src/components/admin/__tests__/ManageRosters.links.local.test.jsx",
         "frontend/src/pages/__tests__/UserProfile.player.local.test.jsx"
       ],
       "run": [
         {
-          "cwd": "backend",
+          "cwd": "api",
           "cmd": [
             "pnpm",
             "exec",
             "vitest",
             "run",
             "--no-file-parallelism",
-            "tests/player-accounts"
+            "test/player-accounts"
           ]
         },
         {
@@ -707,13 +748,13 @@
         }
       ],
       "covers": [
-        "backend/supabase/migrations/*account_linked*",
-        "backend/app/api/profile/**",
-        "backend/tests/local-fixtures.ts",
+        "supabase/migrations/*account_linked*",
+        "api/src/handlers/profile-player-portrait.ts",
+        "api/test/local-fixtures.ts",
         "frontend/src/pages/UserProfile.jsx"
       ],
       "testPaths": [
-        "backend/tests/player-accounts/**",
+        "api/test/player-accounts/**",
         "frontend/src/components/admin/__tests__/ManageRosters.links.local.test.jsx",
         "frontend/src/pages/__tests__/UserProfile.player.local.test.jsx"
       ]
@@ -722,13 +763,10 @@
   "allGroupsTriggers": [
     ".npmrc",
     ".nvmrc",
-    "backend/eslint.config.mjs",
-    "backend/next.config.ts",
-    "backend/package.json",
-    "backend/pnpm-lock.yaml",
-    "backend/postcss.config.mjs",
-    "backend/tsconfig.json",
-    "backend/vitest.config.ts",
+    "api/package.json",
+    "api/pnpm-lock.yaml",
+    "api/tsconfig.json",
+    "api/vitest.config.ts",
     "frontend/eslint.config.js",
     "frontend/package.json",
     "frontend/pnpm-lock.yaml",

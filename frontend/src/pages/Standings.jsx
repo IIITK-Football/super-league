@@ -1,29 +1,75 @@
-import { useEffect } from 'react';
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+import { createContext, useContext, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
 import { useApi } from '../hooks/useApi';
-import { GlassPanel } from '../components/GlassPanel';
-import { FormGuide } from '../components/FormGuide';
-import { Loader } from '../components/Loader';
+import { Crest, ErrorState, LeagueTable, Skeleton } from '../components/ui';
+import { PageHead } from '../components/site/PageHead';
+import { Champion } from '../components/celebrate/Champion';
 import { DEFAULT_STANDINGS_CONFIG, STANDINGS_CONFIG } from '../data/standingsConfig';
 import { scopeQuery } from '../context/LeagueContext';
 
+const Logos = createContext(new Map());
+const score = (value) => (value === '' || value === undefined || value === null ? '' : value);
+// A shown score may carry penalties ("1 (4)"); the side with the greater score, then penalties, won.
+const ranked = (value) => String(value).match(/^(\d+)(?: \((\d+)\))?$/)?.slice(1).map((n) => Number(n ?? 0));
+export function winnerOf(note1, note2) {
+    const a = ranked(note1);
+    const b = ranked(note2);
+    if (!a || !b) return null;
+    const by = a[0] - b[0] || a[1] - b[1];
+    return by > 0 ? 0 : by < 0 ? 1 : null;
+}
+
+// One tie: both sides with their crests and score or note, the winner in cyan. It opens its match once there is one.
 function MatchCard({ title, team1, team2, note1, note2, onClick }) {
+    const logos = useContext(Logos);
+    const won = winnerOf(note1, note2);
     return (
-        <button type="button" onClick={onClick} className="w-full text-left bg-white/[0.03] border border-white/10 p-4 rounded-2xl relative overflow-hidden group hover:bg-white/10 transition-all backdrop-blur-md">
-            <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-white/40 to-transparent"></div>
-            <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 mb-3">{title}</h3>
-            <div className="space-y-2">
-                <div className="flex justify-between items-center bg-black/40 rounded-lg p-2 px-3 border border-white/5">
-                    <span className="font-bold text-white text-sm truncate mr-2">{team1}</span>
-                    <span className="text-xs font-black text-white uppercase tracking-widest whitespace-nowrap">{note1}</span>
-                </div>
-                <div className="flex justify-between items-center bg-black/40 rounded-lg p-2 px-3 border border-white/5">
-                    <span className="font-bold text-white text-sm truncate mr-2">{team2}</span>
-                    <span className="text-xs font-black text-white uppercase tracking-widest whitespace-nowrap">{note2}</span>
-                </div>
-            </div>
+        <button type="button" onClick={onClick} className="row-hover grid w-full rounded-card bg-surface-card px-3 pb-1 pt-3 text-left">
+            <h3 className="m-0 pb-1 text-label font-bold uppercase text-fg-secondary">{title}</h3>
+            {[[team1, note1], [team2, note2]].map(([team, note], side) => (
+                <span key={side} className="grid min-h-[44px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 border-t border-row-line">
+                    <Crest name={team} logoUrl={logos.get(team)} size={28} />
+                    <span className={`truncate text-name ${won === null || won === side ? 'font-bold text-fg' : 'text-fg-secondary'}`}>{team}</span>
+                    <span className={`display-italic whitespace-nowrap text-xl ${won === side ? 'text-accent' : 'text-fg-muted'}`}>{score(note)}</span>
+                </span>
+            ))}
         </button>
+    );
+}
+
+// The competition's winner, once the final (the seventh bracket match in both formats) has been played.
+function FinalWinner({ match, logos }) {
+    if (match?.status !== 'completed') return null;
+    const side = winnerOf(
+        match.home_penalties == null ? match.home_score : `${match.home_score} (${match.home_penalties})`,
+        match.away_penalties == null ? match.away_score : `${match.away_score} (${match.away_penalties})`,
+    );
+    if (side === null) return null;
+    const team = [match.home, match.away][side];
+    const name = Array.isArray(team) ? team[0]?.name : team?.name;
+    return name ? <Champion key={match.id} id={match.id} name={name} logoUrl={logos.get(name)} /> : null;
+}
+
+// Rounds side by side, each centred on the one before it and joined by a rule; on phones one round under another.
+function Bracket({ title, subtitle, columns, rounds, final }) {
+    const teams = useApi('/teams');
+    const logos = new Map((Array.isArray(teams.data?.data) ? teams.data.data : []).map((t) => [t.name, t.logo_url]));
+    return (
+        <Logos.Provider value={logos}>
+            <PageHead title={title} season />
+            {subtitle && subtitle !== title && <p className="mt-0 mb-5 text-base text-fg-muted">{subtitle}</p>}
+            <FinalWinner match={final} logos={logos} />
+            <ol className={`m-0 grid list-none items-stretch gap-6 p-0 ${columns}`}>
+                {rounds.map(([name, ties], at) => (
+                    <li key={name} className="grid min-w-0 grid-rows-[auto_1fr]">
+                        <h2 className="display m-0 border-b border-rule pb-3 text-card-title text-fg">{name}</h2>
+                        <div className={`relative flex flex-col justify-around gap-3 pt-3 ${at > 0 ? 'laptop:before:absolute laptop:before:-left-6 laptop:before:top-1/2 laptop:before:h-px laptop:before:w-6 laptop:before:bg-accent' : ''}`}>{ties}</div>
+                    </li>
+                ))}
+            </ol>
+        </Logos.Provider>
     );
 }
 
@@ -79,39 +125,12 @@ export function WomensBracket({ matches = [], title, buttonText }) {
     const losers = getMatchData(6, "Loser of Semi 1", "Loser of Semi 2", "3rd", "");
 
     return (
-        <div className="space-y-12 animate-in fade-in duration-700 pb-12">
-            <div className="text-center space-y-4">
-                <h2 className="text-4xl sm:text-5xl font-black tracking-tighter uppercase text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-500">
-                    {title}
-                </h2>
-                <p className="text-zinc-400 font-medium tracking-widest uppercase">
-                    {buttonText}
-                </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-                <div className="space-y-6">
-                    <h3 className="text-center font-black text-zinc-500 uppercase tracking-widest text-sm border-b border-white/10 pb-4">1. Qualifiers</h3>
-                    <MatchCard title="Qualifier 1" {...q1} onClick={() => openMatch(0)} />
-                    <MatchCard title="Qualifier 2" {...q2} onClick={() => openMatch(1)} />
-                </div>
-                <div className="space-y-6">
-                    <h3 className="text-center font-black text-zinc-500 uppercase tracking-widest text-sm border-b border-white/10 pb-4">2. Eliminator</h3>
-                    <div className="hidden lg:block h-[112px]"></div>
-                    <MatchCard title="Eliminator 1" {...e1} onClick={() => openMatch(2)} />
-                </div>
-                <div className="space-y-6">
-                    <h3 className="text-center font-black text-zinc-500 uppercase tracking-widest text-sm border-b border-white/10 pb-4">3. Semifinals</h3>
-                    <MatchCard title="Semifinal 1" {...s1} onClick={() => openMatch(3)} />
-                    <MatchCard title="Semifinal 2" {...s2} onClick={() => openMatch(4)} />
-                </div>
-                <div className="space-y-6">
-                    <h3 className="text-center font-black text-zinc-500 uppercase tracking-widest text-sm border-b border-white/10 pb-4">4. Finals</h3>
-                    <MatchCard title="Loser's Final" {...final} onClick={() => openMatch(5)} />
-                    <MatchCard title="Final" {...losers} onClick={() => openMatch(6)} />
-                </div>
-            </div>
-        </div>
+        <Bracket title={title} subtitle={buttonText} final={matches[6]} columns="sm:grid-cols-2 laptop:grid-cols-4" rounds={[
+            ['Qualifiers', <><MatchCard title="Qualifier 1" {...q1} onClick={() => openMatch(0)} /><MatchCard title="Qualifier 2" {...q2} onClick={() => openMatch(1)} /></>],
+            ['Eliminator', <MatchCard key="e" title="Eliminator 1" {...e1} onClick={() => openMatch(2)} />],
+            ['Semifinals', <><MatchCard title="Semifinal 1" {...s1} onClick={() => openMatch(3)} /><MatchCard title="Semifinal 2" {...s2} onClick={() => openMatch(4)} /></>],
+            ['Finals', <><MatchCard title="Loser's Final" {...final} onClick={() => openMatch(5)} /><MatchCard title="Final" {...losers} onClick={() => openMatch(6)} /></>],
+        ]} />
     );
 }
 
@@ -162,45 +181,18 @@ export function FreshersBracket({ matches = [], title, buttonText }) {
     const final = getMatchData(6, "Winner of Semi 1", "Winner of Semi 2", "Champ", "Runner Up");
 
     return (
-        <div className="space-y-12 animate-in fade-in duration-700 pb-12">
-            <div className="text-center space-y-4">
-                <h2 className="text-4xl sm:text-5xl font-black tracking-tighter uppercase text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-500">
-                    {title}
-                </h2>
-                <p className="text-zinc-400 font-medium tracking-widest uppercase">
-                    {buttonText}
-                </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
-                <div className="space-y-6">
-                    <h3 className="text-center font-black text-zinc-500 uppercase tracking-widest text-sm border-b border-white/10 pb-4">1. Quarter Finals</h3>
-                    <MatchCard title="QF 1" {...qf1} onClick={() => openMatch(0)} />
-                    <MatchCard title="QF 2" {...qf2} onClick={() => openMatch(1)} />
-                    <MatchCard title="QF 3" {...qf3} onClick={() => openMatch(2)} />
-                </div>
-                <div className="space-y-6">
-                    <h3 className="text-center font-black text-zinc-500 uppercase tracking-widest text-sm border-b border-white/10 pb-4">2. Semifinals</h3>
-                    <div className="hidden md:block h-[56px]"></div>
-                    <MatchCard title="Semifinal 1" {...sf1} onClick={() => openMatch(3)} />
-                    <MatchCard title="Semifinal 2" {...sf2} onClick={() => openMatch(4)} />
-                </div>
-                <div className="space-y-6">
-                    <h3 className="text-center font-black text-zinc-500 uppercase tracking-widest text-sm border-b border-white/10 pb-4">3. Finals</h3>
-                    <div className="hidden md:block h-[56px]"></div>
-                    <MatchCard title="3rd Place Playoff" {...playoff} onClick={() => openMatch(5)} />
-                    <MatchCard title="Final" {...final} onClick={() => openMatch(6)} />
-                </div>
-            </div>
-        </div>
+        <Bracket title={title} subtitle={buttonText} final={matches[6]} columns="sm:grid-cols-3" rounds={[
+            ['Quarter Finals', <><MatchCard title="QF 1" {...qf1} onClick={() => openMatch(0)} /><MatchCard title="QF 2" {...qf2} onClick={() => openMatch(1)} /><MatchCard title="QF 3" {...qf3} onClick={() => openMatch(2)} /></>],
+            ['Semifinals', <><MatchCard title="Semifinal 1" {...sf1} onClick={() => openMatch(3)} /><MatchCard title="Semifinal 2" {...sf2} onClick={() => openMatch(4)} /></>],
+            ['Finals', <><MatchCard title="3rd Place Playoff" {...playoff} onClick={() => openMatch(5)} /><MatchCard title="Final" {...final} onClick={() => openMatch(6)} /></>],
+        ]} />
     );
 }
 
 export function Standings() {
     const { division: divisionParam } = useParams();
-    const navigate = useNavigate();
-    const { setDivision, seasonScope } = useLeague();
-    const division = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(divisionParam || '') ? divisionParam : 'super-league';
+    const { setDivision, seasonScope, division: siteDivision } = useLeague();
+    const division = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(divisionParam || '') ? divisionParam : siteDivision;
     const config = STANDINGS_CONFIG[division] || DEFAULT_STANDINGS_CONFIG;
 
     useEffect(() => {
@@ -209,7 +201,7 @@ export function Standings() {
 
     // The selected season of this division (its current season unless another was chosen).
     const endpoint = seasonScope.ready && seasonScope.division === division ? `/standings?${scopeQuery(seasonScope)}` : null;
-    const { data: apiResponse, loading, error } = useApi(endpoint);
+    const { data: apiResponse, loading, failure, refetch } = useApi(endpoint);
 
     const bracketMatches = apiResponse?.data?.bracketMatches || [];
 
@@ -221,100 +213,20 @@ export function Standings() {
         return <WomensBracket matches={bracketMatches} title={config.title} buttonText={config.buttonText} />;
     }
 
-    if (loading) {
-        return <Loader text="Loading Live Standings..." />;
-    }
-
-    if (error) {
-        return (
-            <div className="flex justify-center items-center h-64">
-                <span className="text-red-500/80 font-black tracking-widest uppercase text-sm">
-                    Database Connection Failed
-                </span>
-            </div>
-        );
-    }
-
     const standings = apiResponse?.data?.standings || [];
+    // The league's winner is known once its season is completed.
+    const leader = seasonScope.season?.status === 'completed' ? standings[0] : null;
+    let body;
+    if (loading) body = <Skeleton shape="table" label="Loading the table" />;
+    else if (failure) body = <ErrorState thing="the table" onRetry={refetch} />;
+    else body = <LeagueTable goals rows={standings} href={() => `/teams?${scopeQuery(seasonScope)}`} />;
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-12">
-            <div className="flex items-end justify-between px-2">
-                <div>
-                    <h2 className="text-3xl sm:text-4xl font-black tracking-tighter uppercase">{config.title}</h2>
-                    <p className="text-zinc-400 mt-1 font-medium">League leader wins the championship. Top 2 clubs qualify for next edition.</p>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => navigate(`/standings/${division}`)}
-                    className="hidden sm:block border border-white/15 px-4 py-2 text-xs font-black uppercase tracking-widest text-zinc-300 hover:border-white/40 hover:text-white transition-colors"
-                >
-                    {config.buttonText}
-                </button>
-            </div>
-
-            <GlassPanel className="overflow-x-auto relative">
-                <div className="min-w-[900px] w-full">
-                    <div className="grid grid-cols-[3rem_2.5fr_3rem_3rem_3rem_3rem_3rem_3rem_3rem_4rem_10rem] gap-2 p-4 border-b border-white/10 text-[11px] sm:text-xs font-bold tracking-wider text-zinc-500 bg-black/60 uppercase">
-                        <div className="text-center">Rank</div>
-                        <div>Club</div>
-                        <div className="text-center">MP</div>
-                        <div className="text-center">W</div>
-                        <div className="text-center">D</div>
-                        <div className="text-center">L</div>
-                        <div className="text-center">GF</div>
-                        <div className="text-center">GA</div>
-                        <div className="text-center text-zinc-300">GD</div>
-                        <div className="text-center text-white">Pts</div>
-                        <div className="pl-4">Form</div>
-                    </div>
-
-                    <div className="flex flex-col">
-                        {standings.map((team, idx) => {
-                            const promotes = idx < 4;
-                            return (
-                                <div
-                                    key={team.teamId}
-                                    className={`
-                    grid grid-cols-[3rem_2.5fr_3rem_3rem_3rem_3rem_3rem_3rem_3rem_4rem_10rem] gap-2 p-4 items-center 
-                    ${idx !== standings.length - 1 ? 'border-b border-white/5' : ''} 
-                    hover:bg-white/5 transition-colors
-                    ${promotes ? 'bg-white/[0.02]' : ''}
-                  `}
-                                >
-                                    <div className="font-mono text-[16px] sm:text-xl font-bold text-center text-zinc-400">{team.rank}</div>
-
-                                    <div className="font-bold text-[15px] sm:text-lg flex items-center gap-2 sm:gap-3 min-w-0 pr-4">
-                                        {team.logoUrl && <img src={team.logoUrl} className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" alt={team.teamName} />}
-                                        <span className="truncate" title={team.teamName}>{team.teamName}</span>
-                                    </div>
-
-                                    <div className="text-center text-zinc-400">{team.stats?.matchesPlayed || 0}</div>
-                                    <div className="text-center text-zinc-400">{team.stats?.won || 0}</div>
-                                    <div className="text-center text-zinc-400">{team.stats?.drawn || 0}</div>
-                                    <div className="text-center text-zinc-400">{team.stats?.lost || 0}</div>
-                                    <div className="text-center text-zinc-400">{team.stats?.goalsFor || 0}</div>
-                                    <div className="text-center text-zinc-400">{team.stats?.goalsAgainst || 0}</div>
-
-                                    <div className="text-center font-mono text-zinc-300">
-                                        {team.stats?.goalDifference > 0 ? `+${team.stats?.goalDifference}` : (team.stats?.goalDifference || 0)}
-                                    </div>
-
-                                    <div className="text-center font-black text-2xl">{team.stats?.points || 0}</div>
-
-                                    <div className="pl-4 hidden sm:block">
-                                        {/* Slice (-5) works perfectly now because the oldest matches are first in the array! */}
-                                        <FormGuide form={(team.form || []).slice(-5)} />
-                                    </div>
-                                    <div className="pl-4 block sm:hidden text-xs tracking-widest text-zinc-400">
-                                        {(team.form || []).slice(-5).join('')}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            </GlassPanel>
-        </div>
+        <>
+            <PageHead title={config.title} season />
+            <p className="mt-0 mb-5 text-base text-fg-muted">League leader wins the championship. Top 2 clubs qualify for next edition.</p>
+            {leader && !loading && !failure && <Champion key={seasonScope.season.id} id={seasonScope.season.id} name={leader.teamName} logoUrl={leader.logoUrl} />}
+            {body}
+        </>
     );
 }

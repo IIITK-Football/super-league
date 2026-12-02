@@ -1,17 +1,15 @@
 {
   "name": "super-league",
   "private": true,
-  "packageManager": "pnpm@10.30.0",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=22.19",
-    "pnpm": ">=10"
+    "node": ">=24.15",
+    "pnpm": ">=12"
   },
   "scripts": {
     "install:all": "pnpm install --frozen-lockfile",
     "dev:frontend": "pnpm --filter ./frontend dev",
-    "dev:backend": "pnpm --filter ./backend dev",
     "build:frontend": "pnpm --filter ./frontend build",
-    "build:backend": "pnpm --filter ./backend build",
     "lint": "pnpm -r lint",
     "db:check": "bash scripts/local-db.sh check",
     "db:start": "bash scripts/local-db.sh start",
@@ -32,6 +30,6 @@
     "work": "node scripts/work/cli.mjs"
   },
   "devDependencies": {
-    "supabase": "^2.119.0"
+    "supabase": "^2.122.1"
   }
 }

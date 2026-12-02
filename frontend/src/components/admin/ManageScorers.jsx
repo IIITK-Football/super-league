@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Activity, Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
+import { primaryClass } from '../ui/controls';
+import { Skeleton } from '../ui/states';
 
 // Scorers. A scorer holds the scorer grant and an assignment scoped to one season (every match of it) or one match, with
 // an optional expiry. The dictator assigns and revokes here through the dictator-only database functions
@@ -9,8 +11,8 @@ import { useLatestSearch } from '../../hooks/useLatestSearch';
 // the person's directory label (verified email, name as context; never a profile email or raw id). Assigning someone
 // who captains a team in that season or match shows a warning: a captain scores their own team's match only with an
 // explicit assignment, and the warning makes that deliberate.
-const inputClass = 'w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-sm text-white outline-none focus:border-[#d9ff4a]/60';
-const labelClass = 'text-[10px] font-black uppercase tracking-widest text-zinc-500';
+const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-3 py-2 text-sm text-fg outline-none focus:border-accent';
+const labelClass = 'text-note display tracking-normal text-fg-secondary';
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'No expiry');
 const named = (m) => `${m.home?.name ?? 'Home'} vs ${m.away?.name ?? 'Away'}`;
 
@@ -120,30 +122,30 @@ export default function ManageScorers() {
 
   const options = search.results;
   return <div className="space-y-6 p-6">
-    <div><h2 className="flex items-center gap-2 text-xl font-black uppercase tracking-tight"><Activity size={20} /> Scorers</h2><p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">Assign a scorer to a season or to one match. Scorers use Live Matches only; they cannot change fixtures, teams, rosters, roles or news.</p></div>
-    {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-    {message && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+    <div><h2 className="sr-only"><Activity size={20} /> Scorers</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Assign a scorer to a season or to one match. Scorers use Live Matches only; they cannot change fixtures, teams, rosters, roles or news.</p></div>
+    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
     <section aria-label="Assignments" className="space-y-3">
-      {state.status === 'loading' && <p className="flex items-center gap-2 text-zinc-500"><Loader2 size={14} className="animate-spin" /> Loading assignments...</p>}
-      {state.status === 'error' && <p role="alert" className="text-sm text-red-300">Assignments could not be loaded ({state.error}). <button type="button" onClick={load} className="underline">Try again</button></p>}
-      {state.status === 'ready' && !state.rows.length && <p className="text-zinc-500">No scorers are assigned yet.</p>}
-      {state.status === 'ready' && state.rows.length > 0 && <ul aria-label="Scorer assignments" className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
-        {state.rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 bg-black/30 p-4">
+      {state.status === 'loading' && <Skeleton shape="row" count={2} label="Loading assignments" />}
+      {state.status === 'error' && <p role="alert" className="text-sm text-danger">Assignments could not be loaded ({state.error}). <button type="button" onClick={load} className="underline">Try again</button></p>}
+      {state.status === 'ready' && !state.rows.length && <p className="text-fg-secondary">No scorers are assigned yet.</p>}
+      {state.status === 'ready' && state.rows.length > 0 && <ul aria-label="Scorer assignments" className="divide-y divide-rule overflow-hidden rounded-card border border-rule">
+        {state.rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 bg-surface-card p-4">
           <div className="min-w-0">
-            <p className="break-words font-bold text-white">{state.labels[row.user_id] || 'An account that is no longer available'}</p>
-            <p className="text-xs text-zinc-400">
+            <p className="break-words font-bold text-fg">{state.labels[row.user_id] || 'An account that is no longer available'}</p>
+            <p className="text-xs text-fg-secondary">
               {row.match ? `${named(row.match)} (${row.match.season?.name ?? 'match'})` : `Every match of ${row.season?.division?.name ?? ''} ${row.season?.name ?? 'the season'}`}
-              {' · '}{row.expires_at && new Date(row.expires_at) < new Date() ? <span className="text-amber-300">Expired {when(row.expires_at)}</span> : when(row.expires_at)}
+              {' · '}{row.expires_at && new Date(row.expires_at) < new Date() ? <span className="text-accent">Expired {when(row.expires_at)}</span> : when(row.expires_at)}
             </p>
           </div>
-          <button type="button" onClick={() => revoke(row)} disabled={busy !== ''} className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-red-400 disabled:opacity-40"><Trash2 size={13} /> Revoke</button>
+          <button type="button" onClick={() => revoke(row)} disabled={busy !== ''} className="flex items-center gap-1 rounded-input border border-danger px-3 py-2 text-note display tracking-wider text-danger disabled:opacity-40"><Trash2 size={13} /> Revoke</button>
         </li>)}
       </ul>}
     </section>
 
-    <section aria-label="Assign a scorer" className="space-y-4 rounded-2xl border border-white/10 bg-white/[.03] p-5">
-      <h3 className="text-sm font-black uppercase tracking-widest text-zinc-300">Assign a scorer</h3>
+    <section aria-label="Assign a scorer" className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
+      <h3 className="display m-0 text-card-title">Assign a scorer</h3>
       <div className="grid gap-3 md:grid-cols-2">
         <label className={labelClass}>Find an account
           <input type="search" aria-label="Find scorer" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email" className={`${inputClass} mt-1 normal-case tracking-normal`} />
@@ -154,11 +156,11 @@ export default function ManageScorers() {
             {options.map((a) => <option key={a.user_id} value={a.user_id}>{a.label}</option>)}
           </select>
         </label>
-        <p aria-live="polite" className="text-xs text-zinc-500 md:col-span-2">
+        <p aria-live="polite" className="text-xs text-fg-secondary md:col-span-2">
           {search.status === 'idle' && query.trim() && 'Type at least two letters.'}
-          {search.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Searching...</span>}
+          {search.status === 'loading' && <Skeleton shape="field" count={1} label="Searching accounts" />}
           {search.status === 'ready' && (options.length ? `${options.length} account${options.length === 1 ? '' : 's'} found` : 'No account matches.')}
-          {search.status === 'error' && <span role="alert" className="text-red-300">Search failed ({search.error}). <button type="button" onClick={search.retry} className="underline">Try again</button></span>}
+          {search.status === 'error' && <span role="alert" className="text-danger">Search failed ({search.error}). <button type="button" onClick={search.retry} className="underline">Try again</button></span>}
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-4">
@@ -184,8 +186,8 @@ export default function ManageScorers() {
           <input type="datetime-local" aria-label="Expires" value={expires} onChange={(e) => setExpires(e.target.value)} className={`${inputClass} mt-1`} />
         </label>
       </div>
-      {captainWarning && <p role="note" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{captainWarning}</p>}
-      <button type="button" onClick={assign} disabled={busy !== '' || !picked.id || !seasonId} className="flex items-center gap-2 rounded-lg bg-[#d9ff4a] px-3 py-2 text-xs font-black uppercase text-black disabled:opacity-40">
+      {captainWarning && <p role="note" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-accent">{captainWarning}</p>}
+      <button type="button" onClick={assign} disabled={busy !== '' || !picked.id || !seasonId} className={primaryClass}>
         {busy === 'assign' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Assign scorer
       </button>
     </section>

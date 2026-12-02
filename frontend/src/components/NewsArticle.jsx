@@ -1,38 +1,15 @@
-import { GlassPanel } from './GlassPanel';
-import { useLeague } from '../context/LeagueContext';
-
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+// One story in a list: its picture, category, headline and summary.
 export function NewsArticle({ article }) {
-  const { setView, setSelectedArticle } = useLeague();
-
-  // Support both DB field names (title/image_url) and legacy aliases
-  const headline = article.headline || article.title;
-  const imgUrl = article.imgUrl || article.image_url;
-
+  const image = article.image_url || article.imgUrl;
   return (
-    <GlassPanel 
-      className="overflow-hidden group cursor-pointer transition-all duration-300 hover:border-white/30 active:scale-[0.98] flex flex-col h-full"
-      onClick={() => {
-        setSelectedArticle(article);
-        setView('article');
-      }}
-    >
-      {/* Image Section */}
-      {imgUrl && (
-        <div className="relative h-48 sm:h-56 overflow-hidden shrink-0">
-          <img 
-            src={imgUrl}
-            alt={headline}
-            className="w-full h-full object-cover md:grayscale opacity-100 md:opacity-80 md:group-hover:grayscale-0 md:group-hover:opacity-100 md:group-hover:scale-105 transition-all duration-700 ease-out"
-          />
-        </div>
-      )}
-      
-      {/* Headline Only Section */}
-      <div className="p-5 sm:p-6 flex-1 flex flex-col justify-center">
-        <h4 className="text-lg sm:text-xl font-black text-white leading-tight group-hover:text-zinc-200 transition-colors uppercase tracking-tight line-clamp-3">
-          {headline}
-        </h4>
-      </div>
-    </GlassPanel>
+    <article className="group grid h-full content-start gap-2">
+      <span className="block aspect-[2/1] overflow-hidden rounded-card bg-surface-card">
+        {image && <img src={image} alt="" loading="lazy" className="size-full object-cover transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.06]" />}
+      </span>
+      <span className="text-note font-bold uppercase text-fg-secondary">{article.category || 'Official Editorial'}{article.date ? ` · ${new Date(article.date).toLocaleDateString()}` : ''}</span>
+      <h3 className="display-italic m-0 text-balance text-xl text-fg group-hover:text-accent">{article.title || article.headline}</h3>
+      {(article.summary || article.snippet) && <p className="m-0 line-clamp-2 text-cell text-fg-muted">{article.summary || article.snippet}</p>}
+    </article>
   );
 }

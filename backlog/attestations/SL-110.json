@@ -1,0 +1,11 @@
+{
+  "id": "SL-110",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-02T05:48:33.189Z",
+      "note": "2026-12-02: no tracked file in backend/ and no import of it (scan tests); handlers, libs and tests in api/, Supabase project in supabase/; API suite 1060 = former API 134 + backend 925 + 1 regression test, frontend 429, tsc clean, pgTAP 637 pass from supabase/ after a guarded local reset; Database deploy workflow succeeded on develop with the new paths; staging Worker a5356b7 media check 8/8 and routing check pass; local project_id kept so containers and data survive."
+    }
+  ]
+}

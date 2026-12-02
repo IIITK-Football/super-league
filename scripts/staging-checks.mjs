@@ -3,7 +3,7 @@
 //
 //   node scripts/staging-checks.mjs
 //
-// Reads backend/.env.staging.local (git-ignored): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY,
+// Reads .env.staging.local (git-ignored): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY,
 // ALLOW_REMOTE_SUPABASE=true. It REFUSES any other project (production, local, unknown) before making a request. Accounts
 // are created through the admin API already confirmed, so no email is sent; sessions are obtained from generated links
 // (never emailed). Every synthetic account and row is removed at the end, even if a check fails or a request throws.
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probeAll } from './verify-rpc-closed.mjs';
 
-// The seed's legacy player without an account waits for this synthetic address (backend/supabase/seed.sql).
+// The seed's legacy player without an account waits for this synthetic address (supabase/seed.sql).
 export const AUTO_LINK_EMAIL = 'auto.link.fixture@iiitkottayam.ac.in';
 export const STAGING_REF = 'yecozsiccsfwphlmxozt';
 const DOMAIN = 'iiitkottayam.ac.in';
@@ -95,18 +95,18 @@ export async function runChecks({ env, fetchImpl = fetch, log = console.log }) {
   };
   // Roles are independent grants; a normal account holds none ('default' means no grant).
   const setRole = async (id, role) => (role === 'default' ? { ok: true } : admin('/rest/v1/user_roles?on_conflict=user_id,role', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', body: { user_id: id, role } }));
-  // Synthetic registrations join the current Freshers season (registrations belong to a season, not a division string).
+  // Synthetic registrations join the current Summit Trophy season (registrations belong to a season, not a division string).
   let freshersSeason = null;
   const currentFreshersSeason = async () => {
     if (freshersSeason) return freshersSeason;
-    const division = await admin('/rest/v1/divisions?slug=eq.freshers&select=id');
+    const division = await admin('/rest/v1/divisions?slug=eq.summit-trophy&select=id');
     const divisionId = division.data?.[0]?.id;
     const season = divisionId ? await admin(`/rest/v1/seasons?division_id=eq.${divisionId}&is_current=eq.true&select=id`) : null;
     freshersSeason = season?.data?.[0]?.id ?? null;
-    if (!freshersSeason) throw new Error('the Freshers division has no current season on this project');
+    if (!freshersSeason) throw new Error('the Summit Trophy division has no current season on this project');
     return freshersSeason;
   };
-  // A synthetic team in the current Freshers season: the team, its season entry, the captain's registration and one
+  // A synthetic team in the current Summit Trophy season: the team, its season entry, the captain's registration and one
   // player on the season roster (a roster place). Names carry the run's prefix so cleanup can find them.
   // Players are created as the app creates them: for a verified synthetic account, by the run's dictator.
   let dictatorToken = null;
@@ -244,7 +244,7 @@ export async function runChecks({ env, fetchImpl = fetch, log = console.log }) {
     const divisions = await admin('/rest/v1/divisions?select=slug');
     const current = await admin('/rest/v1/seasons?is_current=eq.true&select=division_id');
     const slugs = (divisions.data ?? []).map((d) => d.slug);
-    const legacyOk = ['super-league', 'wsl', 'freshers'].every((x) => slugs.includes(x)) && (current.data ?? []).length >= 3;
+    const legacyOk = ['harbor-league', 'ridge-cup', 'summit-trophy'].every((x) => slugs.includes(x)) && (current.data ?? []).length >= 3;
     record('Legacy divisions are ordinary division records with a current season each', legacyOk ? 'PASS' : 'FAIL', `${slugs.length} divisions, ${(current.data ?? []).length} current seasons`);
 
     const managerToken = dictatorToken;
@@ -253,7 +253,7 @@ export async function runChecks({ env, fetchImpl = fetch, log = console.log }) {
     const division = await asUser(managerToken)('/rest/v1/divisions', { method: 'POST', prefer: 'return=representation', body: { slug: tag, name: 'SL Check Division', visibility: 'hidden' } });
     const divisionId = division.data?.[0]?.id;
     const seasons = divisionId
-      ? await asUser(managerToken)('/rest/v1/seasons?select=id,slug', { method: 'POST', prefer: 'return=representation', body: [{ division_id: divisionId, slug: '2026', name: '2026', is_current: true }, { division_id: divisionId, slug: '2027', name: '2027', is_current: false }] }) // PostgREST requires every row of a bulk insert to have the same keys
+      ? await asUser(managerToken)('/rest/v1/seasons?select=id,slug', { method: 'POST', prefer: 'return=representation', body: [{ division_id: divisionId, slug: '2026', name: '2026', visibility: 'public', is_current: true }, { division_id: divisionId, slug: '2027', name: '2027', visibility: 'public', is_current: false }] }) // PostgREST requires every row of a bulk insert to have the same keys
       : division;
     const seasonsCreated = divisionId && seasons.ok && (seasons.data ?? []).length === 2;
     record('A new hidden division with two coexisting seasons is created through the Data API, with no schema change', seasonsCreated ? 'PASS' : 'FAIL', seasonsCreated ? 'created' : message(seasons));
@@ -460,9 +460,9 @@ export async function runChecks({ env, fetchImpl = fetch, log = console.log }) {
 
 async function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const file = join(root, 'backend/.env.staging.local');
+  const file = join(root, '.env.staging.local');
   if (!existsSync(file)) {
-    console.error('backend/.env.staging.local is missing (see docs/release.md). Nothing was run.');
+    console.error('.env.staging.local is missing (see docs/release.md). Nothing was run.');
     return 2;
   }
   const env = loadEnvText(readFileSync(file, 'utf8'));

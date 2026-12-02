@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ImagePlus, Loader2, Save, Shield, UploadCloud, Users, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ImagePlus, Loader2, Save, Shield, UploadCloud, Users, X } from 'lucide-react';
+import { WorkspaceShell } from '../components/site/WorkspaceShell';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { getPlayStyle, PLAY_STYLES } from '../data/playStyles';
@@ -8,7 +8,7 @@ import { CARD_STATS, FEET, applyCardDraft, cardDraft } from '../lib/playerCard';
 import { API_BASE_URL } from '../lib/api';
 import { rosterPlayerRpcArgs } from '../lib/rosterPlayerUpdate';
 import './TeamBuilder.css';
-import './TeamBranding.css';
+import { PageSkeleton } from '../components/ui/states';
 
 const API_URL = API_BASE_URL;
 const positions = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'CF', 'ST'];
@@ -403,7 +403,7 @@ export function TeamBuilder() {
             formData.append('image', file, 'portrait.png');
 
             const { data: { session } } = await supabase.auth.getSession();
-            const response = await fetch(`${API_URL}/admin/freshers/player-image`, {
+            const response = await fetch(`${API_URL}/admin/player-image`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { Authorization: `Bearer ${session?.access_token}` },
@@ -461,19 +461,19 @@ export function TeamBuilder() {
         }
     };
 
-    if (loading) return <div className="min-h-screen bg-black" />;
+    if (loading) return <WorkspaceShell title="Team builder"><PageSkeleton label="Loading your team" /></WorkspaceShell>;
 
     const dictatorPicker = isDictator && <div className="team-builder-grid" aria-label="Choose a team">
         <label>Division<select aria-label="Division" value={divisionId} onChange={(event) => chooseDivision(event.target.value)}>
             <option value="">{divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
             {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select></label>
-        <label>Season<select aria-label="Season" value={seasonId} disabled={!divisionId || picking.seasons} onChange={(event) => chooseSeason(event.target.value)}>
-            <option value="">{picking.seasons ? 'Loading seasons...' : divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season'}</option>
+        <label>Season<select aria-busy={picking.seasons} aria-label="Season" value={seasonId} disabled={!divisionId || picking.seasons} onChange={(event) => chooseSeason(event.target.value)}>
+            <option value="">{picking.seasons ? '' : divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season'}</option>
             {seasons.map((x) => <option key={x.id} value={x.id}>{x.name}{x.is_current ? ' (current)' : ''}</option>)}
         </select></label>
-        <label>Team<select aria-label="Team" value={teamId} disabled={!seasonId || picking.teams} onChange={(event) => chooseTeam(event.target.value)}>
-            <option value="">{picking.teams ? 'Loading teams...' : seasonId && !teams.length ? 'No teams in this season' : 'Choose a team'}</option>
+        <label>Team<select aria-busy={picking.teams} aria-label="Team" value={teamId} disabled={!seasonId || picking.teams} onChange={(event) => chooseTeam(event.target.value)}>
+            <option value="">{picking.teams ? '' : seasonId && !teams.length ? 'No teams in this season' : 'Choose a team'}</option>
             {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select></label>
     </div>;
@@ -482,15 +482,13 @@ export function TeamBuilder() {
     </select></label>;
     const workspace = isDictator ? 'Dictator workspace' : 'Captain workspace';
 
-    if (!registration) return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    if (!registration) return <WorkspaceShell title="Team builder"><div className="team-builder">
         {isDictator
             ? <div className="team-builder-shell"><div className="team-builder-heading"><Users size={28} /><p>{workspace}</p><h1>Choose a<br /><em>team.</em></h1><span>Pick a division, season and team to manage its roster.</span></div>{dictatorPicker}{error && <p role="alert" className="team-builder-error">{error}</p>}</div>
             : <div className="team-builder-empty"><Users size={32} /><p>{workspace}</p><h1>No squad<br /><em>assigned.</em></h1><span>A dictator will assign your team and roster here.</span>{error && <p className="team-builder-error">{error}</p>}</div>}
-    </main>;
+    </div></WorkspaceShell>;
 
-    if ((!registration.team?.logo_url || !registration.team?.team_color) && !isDictator && registration.registrationId && !readOnly) return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    if ((!registration.team?.logo_url || !registration.team?.team_color) && !isDictator && registration.registrationId && !readOnly) return <WorkspaceShell title="Team builder"><div className="team-builder">
         <div className="team-builder-shell">
             <div className="team-builder-heading"><Shield size={28} /><p>Captain workspace / {registration.season?.division?.name} {registration.season?.name}</p><h1>Brand your<br /><em>team.</em></h1><span>Set your team identity before entering the Team Builder.</span></div>
             <form onSubmit={handleBrandingSubmit} className="team-builder-form team-builder-brand-form">
@@ -514,7 +512,7 @@ export function TeamBuilder() {
                 </button>
             </form>
         </div>
-    </main>;
+    </div></WorkspaceShell>;
 
     // The team details dialog, shared by the lineup view and the roster-pending view (a captain preparing a season
     // with no roster yet still edits the team's name, short name, logo and colour).
@@ -522,7 +520,7 @@ export function TeamBuilder() {
         <div className="team-builder-modal-backdrop" onClick={() => !savingBranding && setBrandingModalOpen(false)}>
             <div className="team-builder-modal-card" onClick={(e) => e.stopPropagation()}>
                 <div className="team-builder-modal-head">
-                    <h2><Shield size={18} className="text-[#d9ff4a]" /> Team details</h2>
+                    <h2><Shield size={18} className="text-accent" /> Team details</h2>
                     <button type="button" onClick={() => !savingBranding && setBrandingModalOpen(false)} aria-label="Close modal">
                         <X size={20} />
                     </button>
@@ -585,7 +583,7 @@ export function TeamBuilder() {
                         </button>
                         <button
                             type="button"
-                            className="px-4 py-2 border border-[#303536] bg-[#191c1d] hover:bg-[#252a2b] text-zinc-300 rounded text-xs font-bold uppercase tracking-wider transition-colors"
+                            className="px-4 py-2 border border-[#303536] bg-surface-card hover:bg-surface-row-hover text-fg-muted rounded text-xs font-bold uppercase tracking-wider transition-colors"
                             onClick={() => setBrandingModalOpen(false)}
                             disabled={savingBranding}
                         >
@@ -597,20 +595,16 @@ export function TeamBuilder() {
         </div>
     );
 
-    if (!players.length) return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    if (!players.length) return <WorkspaceShell title="Team builder"><div className="team-builder">
         {dictatorPicker}{captainPicker}
-        <div className="team-builder-empty"><Shield size={32} /><p>{teamLabel(registration)}</p>{rosterLoading
-            ? <><h1>Loading<br /><em>roster.</em></h1><span>Loading the roster...</span></>
-            : error
+        {rosterLoading ? <PageSkeleton label="Loading the roster" /> : <div className="team-builder-empty"><Shield size={32} /><p>{teamLabel(registration)}</p>{error
             ? <><h1>Roster<br /><em>unavailable.</em></h1><span role="alert" className="team-builder-error">The roster could not be loaded: {error}</span></>
-            : <><h1>Roster<br /><em>pending.</em></h1><span>{isDictator ? 'No players on this roster yet. Add them in Teams & Rosters.' : 'Your dictator is forming the player roster.'}</span></>}</div>
+            : <><h1>Roster<br /><em>pending.</em></h1><span>{isDictator ? 'No players on this roster yet. Add them in Teams & Rosters.' : 'Your dictator is forming the player roster.'}</span></>}</div>}
         {registration.registrationId && !readOnly && <button type="button" className="team-builder-identity-edit-btn" onClick={() => { setBrandingModalOpen(true); setBrandingError(''); setBrandingSuccess(''); setTeamLogoFile(null); }}><Shield size={14} /> Edit team details</button>}
         {brandingModal}
-    </main>;
+    </div></WorkspaceShell>;
 
-    return <main className="team-builder">
-        <Link to="/" className="team-builder-back"><ArrowLeft size={16} /> Back to tournaments</Link>
+    return <WorkspaceShell title="Team builder"><div className="team-builder">
         <div className="team-builder-shell team-builder-shell-wide">
             <div className="team-builder-heading">
                 <Users size={28} />
@@ -618,7 +612,7 @@ export function TeamBuilder() {
                 <h1>Set your<br /><em>lineup.</em></h1>
                 <span>Set positions, ratings, and images for {teamLabel(registration)}.</span>
 
-                <div className="team-builder-identity-badge" style={{ borderLeftColor: registration.team?.team_color || '#d9ff4a' }}>
+                <div className="team-builder-identity-badge" style={{ borderColor: registration.team?.team_color || 'var(--color-accent)' }}>
                     {registration.team?.logo_url ? (
                         <img src={registration.team.logo_url} alt={`${teamLabel(registration)} logo`} />
                     ) : (
@@ -653,7 +647,6 @@ export function TeamBuilder() {
                     <div className="team-builder-card-head"><div><p>{currentPlayer?.fullName}</p><span>{currentPlayer?.jerseyNumber ? `#${currentPlayer.jerseyNumber}` : 'No jersey number yet'}{currentPlayer?.position ? ` · ${currentPlayer.position}` : ''}</span></div></div>
                     <div className="team-builder-form-tabs"><button type="button" onClick={() => setActiveTab('basic')} className={activeTab === 'basic' ? 'is-active' : ''}>Position & Details</button><button type="button" onClick={() => setActiveTab('bio')} className={activeTab === 'bio' ? 'is-active' : ''}>Bio & Playstyle</button><button type="button" onClick={() => setActiveTab('stats')} className={activeTab === 'stats' ? 'is-active' : ''}>Attributes</button></div>
                     {activeTab === 'basic' && <div className="team-builder-grid team-builder-basic">
-                        <label>Player<select value={activePlayer} onChange={(event) => setActivePlayer(Number(event.target.value))}>{players.map((player, index) => <option key={player.id} value={index}>{player.fullName}</option>)}</select></label>
                         <label>Position (Mandatory)<select value={currentPlayer.position} onChange={(event) => updatePlayer('position', event.target.value)}><option value="">Choose position</option>{positions.map((position) => <option key={position}>{position}</option>)}</select></label>
                         <label>Jersey number<input type="number" min="0" max="99" value={currentPlayer.jerseyNumber} onChange={(event) => updatePlayer('jerseyNumber', event.target.value)} /></label>
                         <label>Overall rating<input type="number" min="1" max="99" placeholder="Not set" value={currentPlayer.overallRating} onChange={(event) => updatePlayer('overallRating', event.target.value)} /></label>
@@ -662,17 +655,17 @@ export function TeamBuilder() {
                             <label className="block">Player Image (Mandatory for Captain)</label>
                             <div className="flex items-center gap-4">
                                 {currentPlayer.imageUrl ? (
-                                    <img src={currentPlayer.imageUrl} alt={currentPlayer.fullName} className="w-16 h-16 rounded-lg object-cover border border-[#d9ff4a]" />
+                                    <img src={currentPlayer.imageUrl} alt={currentPlayer.fullName} className="w-16 h-16 rounded-input object-cover border border-accent" />
                                 ) : (
-                                    <div className="w-16 h-16 rounded-lg bg-white/5 border border-dashed border-white/20 flex items-center justify-center text-zinc-500 text-xs">No image</div>
+                                    <div className="w-16 h-16 rounded-input bg-surface-card border border-dashed border-rule flex items-center justify-center text-fg-secondary text-xs">No image</div>
                                 )}
-                                <label className="flex-1 cursor-pointer flex items-center gap-2 px-4 py-3 bg-[#191c1d] border border-[#303536] hover:border-[#d9ff4a] rounded-lg text-xs font-bold text-zinc-300 uppercase tracking-wider transition-colors">
-                                    {uploadingImage ? <Loader2 size={16} className="animate-spin text-[#d9ff4a]" /> : <ImagePlus size={16} className="text-[#d9ff4a]" />}
-                                    <span>{uploadingImage ? 'Uploading to Cloudflare...' : (currentPlayer.imageUrl ? 'Change Image' : 'Upload Image')}</span>
+                                <label className="flex-1 cursor-pointer flex items-center gap-2 px-4 py-3 bg-surface-card border border-[#303536] hover:border-accent rounded-input text-xs font-bold text-fg-muted uppercase tracking-wider transition-colors">
+                                    {uploadingImage ? <Loader2 size={16} className="animate-spin text-accent" /> : <ImagePlus size={16} className="text-accent" />}
+                                    <span>{uploadingImage ? 'Uploading' : (currentPlayer.imageUrl ? 'Change Image' : 'Upload Image')}</span>
                                     <input type="file" accept="image/png" onChange={handleImageUpload} disabled={uploadingImage} hidden />
                                 </label>
                             </div>
-                            <span className="text-[10px] text-zinc-500">Must be a PNG format file with exact 500 × 500 resolution</span>
+                            <span className="text-note text-fg-secondary">Must be a PNG format file with exact 500 × 500 resolution</span>
                         </div>
                     </div>}
                     {activeTab === 'bio' && <div className="team-builder-grid"><label>Preferred foot<select value={currentPlayer.preferredFoot} onChange={(event) => updatePlayer('preferredFoot', event.target.value)}><option value="">Not set</option>{FEET.map((foot) => <option key={foot}>{foot}</option>)}</select></label><PlayStylePicker value={currentPlayer.playStyleId} onChange={(value) => updatePlayer('playStyleId', value)} /></div>}
@@ -685,5 +678,5 @@ export function TeamBuilder() {
         </div>
 
         {brandingModal}
-    </main>;
+    </div></WorkspaceShell>;
 }

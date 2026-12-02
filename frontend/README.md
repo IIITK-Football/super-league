@@ -1,8 +1,5 @@
-# React + Vite
+# Super League frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React and Vite app runs on Cloudflare Pages. Pages Functions forward same-origin `/api` requests to the Hono Worker in `api/` through the `API` binding. Vite proxies those requests to the local Worker during development.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Follow the [Contributing Guide](../CONTRIBUTING.md) to set up local Supabase, the environment files, and the Worker. From the repository root, `pnpm dev:frontend` serves the site at `http://127.0.0.1:5173`, `pnpm build:frontend` builds it, and `pnpm --dir frontend lint` runs ESLint. Run `pnpm test` for affected test groups or see [Testing](../docs/testing.md) for individual groups.

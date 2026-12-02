@@ -1,0 +1,82 @@
+{
+  "item": "SL-090",
+  "target": "local",
+  "servedCommit": "7d50b20fe43da58b17005b6fe24d0ff62e033916",
+  "browser": "Chromium",
+  "steps": [
+    {
+      "scenario": "phone: home opening",
+      "outcomes": [
+        "HLS video plays full screen with nothing on it",
+        "Docks on scroll; header hides going down and returns going up"
+      ]
+    },
+    {
+      "scenario": "phone: division page",
+      "outcomes": [
+        "Table matches the API (8 clubs, names and points)",
+        "Fixtures, player and team tabs load without errors or sideways scrolling"
+      ]
+    },
+    {
+      "scenario": "phone: header",
+      "outcomes": [
+        "Switches division",
+        "Menu and signed-out account sheets open and close with Escape"
+      ]
+    },
+    {
+      "scenario": "phone: parts",
+      "outcomes": [
+        "Every primitive group shown; not indexed; no sideways scrolling"
+      ]
+    },
+    {
+      "scenario": "phone: scorer example",
+      "outcomes": [
+        "Records on screen only; no request is sent",
+        "Loading, no match, denied, offline and saved states shown"
+      ]
+    },
+    {
+      "scenario": "laptop: home opening",
+      "outcomes": [
+        "HLS video plays full screen with nothing on it",
+        "Docks on scroll; header hides going down and returns going up"
+      ]
+    },
+    {
+      "scenario": "laptop: division page",
+      "outcomes": [
+        "Table matches the API (8 clubs, names and points)",
+        "Fixtures, player and team tabs load without errors or sideways scrolling"
+      ]
+    },
+    {
+      "scenario": "laptop: header",
+      "outcomes": [
+        "Switches division",
+        "Menu and signed-out account sheets open and close with Escape"
+      ]
+    },
+    {
+      "scenario": "laptop: parts",
+      "outcomes": [
+        "Every primitive group shown; not indexed; no sideways scrolling"
+      ]
+    },
+    {
+      "scenario": "laptop: scorer example",
+      "outcomes": [
+        "Records on screen only; no request is sent",
+        "Loading, no match, denied, offline and saved states shown"
+      ]
+    },
+    {
+      "scenario": "reduced motion",
+      "outcomes": [
+        "Starts docked, paused, with a play button"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "SL-071",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-02T05:13:06.918Z",
+      "note": "2026-12-02 staging (Worker 6f82913): staging-media-check 8/8 (portrait, logo, news uploads on server keys, normal account refused); icons 200 through R2_PLAYSTYLES, traversal, backup and nested paths 404; video route 200/206/416/404 from R2_VIDEO, playlist rewritten same-origin; no MEDIA_BASE_VIDEO or bucket host in code (scan tests). Icons have no fallback by design: they come from the binding."
+    }
+  ]
+}

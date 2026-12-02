@@ -1,0 +1,11 @@
+{
+  "id": "SL-090",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-11-30T04:41:50.339Z",
+      "note": "Owner, 2026-11-30: 'Its all enough we will not waste more time on sl090', after reviewing /design during the session. Chromium walkthroughs passed locally and on staging; the agent has no record of a separate owner check of tablet width, keyboard focus or reduced motion, and the scorer example is appearance only."
+    }
+  ]
+}

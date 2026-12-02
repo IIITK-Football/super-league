@@ -11,7 +11,7 @@
 // Targets (skipped unless one is chosen):
 //   SL_LOCAL_SUPABASE=1     this repository's local stack only (127.0.0.1:54321); run by the rosters test group
 //   SL_UI_TARGET=staging    the staging project only, with the same guards and synthetic sl-check- records as
-//                           scripts/staging-checks.mjs (reads backend/.env.staging.local; refuses any other project)
+//                           scripts/staging-checks.mjs (reads .env.staging.local; refuses any other project)
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -40,14 +40,14 @@ import ManageRosters from '../ManageRosters';
 
 function connection() {
   if (TARGET === 'local') {
-    const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: join(ROOT, 'backend') });
+    const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: ROOT });
     if (r.status !== 0) throw new Error('Local Supabase is not running. Start it with: pnpm db:start');
     const out = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
     if (out.API_URL !== 'http://127.0.0.1:54321') throw new Error('Refusing to run: the API is not the local stack on 127.0.0.1:54321');
     return { url: out.API_URL, publishable: out.PUBLISHABLE_KEY, secret: out.SECRET_KEY };
   }
-  const file = join(ROOT, 'backend/.env.staging.local');
-  if (!existsSync(file)) throw new Error('backend/.env.staging.local is missing (see docs/release.md)');
+  const file = join(ROOT, '.env.staging.local');
+  if (!existsSync(file)) throw new Error('.env.staging.local is missing (see docs/release.md)');
   const env = loadEnvText(readFileSync(file, 'utf8'));
   const problems = verifyTarget(env);
   if (problems.length) throw new Error(`refusing to run: ${problems.join('; ')}`);
@@ -93,9 +93,9 @@ async function verifiedAccount(label) {
 }
 
 async function fixtures(dictatorClient) {
-  made.division = must(await admin.from('divisions').insert({ slug: tag, name: `SL Check ${tag}` }).select('id').single()).id;
+  made.division = must(await admin.from('divisions').insert({ visibility: 'public', slug: tag, name: `SL Check ${tag}` }).select('id').single()).id;
   for (const [key, slug, current] of [['now', '2026', true], ['old', '2025', false]]) {
-    made.seasons[key] = must(await admin.from('seasons').insert({ division_id: made.division, slug, name: `${tag} ${slug}`, is_current: current, sort_order: current ? 2 : 1 }).select('id').single()).id;
+    made.seasons[key] = must(await admin.from('seasons').insert({ visibility: 'public', division_id: made.division, slug, name: `${tag} ${slug}`, is_current: current, sort_order: current ? 2 : 1 }).select('id').single()).id;
   }
   for (const name of ['Alpha', 'Beta', 'Gamma']) made.teams[name] = must(await admin.from('teams').insert({ name: `${tag} ${name}` }).select('id').single()).id;
   for (const [team, season] of [['Alpha', 'now'], ['Beta', 'now'], ['Gamma', 'old']]) {

@@ -78,7 +78,7 @@
       "reason": "static assets"
     },
     {
-      "glob": "backend/supabase/migrations_legacy/**",
+      "glob": "supabase/migrations_legacy/**",
       "reason": "frozen legacy migration history, never executed (the baseline replaced it)"
     },
     {

@@ -11,6 +11,8 @@ import PlayerAccountLink from './PlayerAccountLink';
 import AccountMatches from './AccountMatches';
 import ManualLink from './ManualLink';
 import AccountPicker from './AccountPicker';
+import { fieldClass } from '../ui/controls';
+import { Skeleton } from '../ui/states';
 
 // Dictator flow for season teams and rosters: division -> season -> team entry, then that team's players.
 // A player is one reusable identity (the FUT card: name, portrait, rating, attributes); a roster place puts the
@@ -75,7 +77,7 @@ function playerFields(value, onChange, idPrefix) {
 function cardFields(value, onChange, idPrefix) {
   const card = value.card || blankCardDraft();
   const setCard = (next) => onChange({ ...value, card: { ...card, ...next } });
-  return <fieldset className="space-y-3 rounded-lg border border-white/10 p-3 md:col-span-4">
+  return <fieldset className="space-y-3 rounded-input border border-rule p-3 md:col-span-4">
     <legend className={`${labelClass} px-1`}>FUT card (every season)</legend>
     <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
       {CARD_STATS.map(({ key, short }) => <label key={key} className={labelClass}>{short}
@@ -101,7 +103,7 @@ function cardFields(value, onChange, idPrefix) {
 // This season's place (not part of the card): jersey, position and team, from the form being edited.
 function seasonPlace(value, teamName) {
   const jersey = value.jersey_number === '' || value.jersey_number == null ? 'No jersey' : `#${value.jersey_number}`;
-  return <p aria-label="This season's place" className="text-xs text-zinc-400"><span className={labelClass}>This season</span><br />{jersey} · {value.position || 'No position'} · {teamName}</p>;
+  return <p aria-label="This season's place" className="text-xs text-fg-secondary"><span className={labelClass}>This season</span><br />{jersey} · {value.position || 'No position'} · {teamName}</p>;
 }
 
 // What the card preview shows for a form: the draft values over the stored card, and the picture to show.
@@ -356,7 +358,7 @@ export default function ManageRosters() {
       form.append('membership_id', membershipId);
       form.append('image', file, `${playerId}.png`);
       const { data: { session } } = await supabase.auth.getSession();
-      const response = await fetch(`${API_BASE_URL}/admin/freshers/player-image`, {
+      const response = await fetch(`${API_BASE_URL}/admin/player-image`, {
         method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${session?.access_token}` }, body: form,
       });
       const result = await response.json().catch(() => ({}));
@@ -442,35 +444,35 @@ export default function ManageRosters() {
 
   return <div className="space-y-6 p-6">
     <div>
-      <h2 className="flex items-center gap-2 text-xl font-black uppercase tracking-tight"><Users size={20} /> Teams &amp; rosters</h2>
-      <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">Choose a division, season and team, then manage that season&apos;s roster. A player keeps one card across seasons.</p>
+      <h2 className="sr-only"><Users size={20} /> Teams &amp; rosters</h2>
+      <p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Choose a division, season and team, then manage that season&apos;s roster. A player keeps one card across seasons.</p>
     </div>
 
-    {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
-    {message && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
+    {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
-    <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.03] p-5 md:grid-cols-3">
+    <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-3">
       <label className={labelClass}>Division
-        <select aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} disabled={loading.divisions} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{loading.divisions ? 'Loading divisions...' : divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
+        <select aria-busy={loading.divisions} aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} disabled={loading.divisions} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+          <option value="">{loading.divisions ? '' : divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
           {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </label>
       <label className={labelClass}>Season
-        <select aria-label="Season" value={seasonId} onChange={(e) => chooseSeason(e.target.value)} disabled={!divisionId || loading.seasons} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{loading.seasons ? 'Loading seasons...' : !divisionId ? 'Choose a division first' : seasons.length ? 'Choose a season' : 'This division has no seasons'}</option>
+        <select aria-busy={loading.seasons} aria-label="Season" value={seasonId} onChange={(e) => chooseSeason(e.target.value)} disabled={!divisionId || loading.seasons} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+          <option value="">{loading.seasons ? '' : !divisionId ? 'Choose a division first' : seasons.length ? 'Choose a season' : 'This division has no seasons'}</option>
           {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}{s.is_current ? ' (current)' : ''}</option>)}
         </select>
       </label>
       <label className={labelClass}>Team
-        <select aria-label="Team" value={entryId} onChange={(e) => chooseEntry(e.target.value)} disabled={!seasonId || loading.entries} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{loading.entries ? 'Loading teams...' : !seasonId ? 'Choose a season first' : entries.length ? 'Choose a team' : 'No teams in this season yet'}</option>
+        <select aria-busy={loading.entries} aria-label="Team" value={entryId} onChange={(e) => chooseEntry(e.target.value)} disabled={!seasonId || loading.entries} className={`${inputClass} mt-1 normal-case tracking-normal`}>
+          <option value="">{loading.entries ? '' : !seasonId ? 'Choose a season first' : entries.length ? 'Choose a team' : 'No teams in this season yet'}</option>
           {entries.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
       </label>
     </div>
 
-    {seasonId && !loading.entries && <section aria-label="Teams in this season" className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 md:grid-cols-2">
+    {seasonId && !loading.entries && <section aria-label="Teams in this season" className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-2">
       <div className="flex items-end gap-2">
         <label className={`${labelClass} flex-1`}>Add an existing team to {season?.name}
           <select aria-label="Existing team" value={teamToAdd} onChange={(e) => setTeamToAdd(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
@@ -488,10 +490,10 @@ export default function ManageRosters() {
       </div>
     </section>}
 
-    {entryId && <section aria-label={`Roster of ${entry?.name}`} className="space-y-4 rounded-2xl border border-white/10 bg-white/[.02] p-5">
-      <h3 className="text-sm font-black uppercase tracking-wider text-zinc-300">Roster of {entry?.name} · {season?.name}</h3>
-      {loading.roster ? <p className="text-zinc-500">Loading players...</p> : !roster.length
-        ? <p className="text-zinc-500">No players on this roster yet. Add an existing player or create one below.</p>
+    {entryId && <section aria-label={`Roster of ${entry?.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
+      <h3 className="display m-0 text-card-title">Roster of {entry?.name} · {season?.name}</h3>
+      {loading.roster ? <Skeleton shape="row" count={3} label="Loading players" /> : !roster.length
+        ? <p className="text-fg-secondary">No players on this roster yet. Add an existing player or create one below.</p>
         : <label className={labelClass}>Player
           <select aria-label="Player" value={selectedPlace} onChange={(e) => choosePlace(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
             <option value="">Choose a player to edit ({roster.length} on the roster)</option>
@@ -499,7 +501,7 @@ export default function ManageRosters() {
           </select>
         </label>}
 
-      {place && editing && <div aria-label="Edit player" className="space-y-3 rounded-xl border border-[#d9ff4a]/30 p-4">
+      {place && editing && <div aria-label="Edit player" className="space-y-3 rounded-card border border-accent p-4">
         <div className="flex flex-wrap items-start gap-3">
           <FutCard details player={previewPlayer(editing, place.player?.image_url)} portrait={portraits.edit?.membershipId === place.id ? portraits.edit : undefined} />
           {seasonPlace(editing, entry?.name)}
@@ -521,53 +523,53 @@ export default function ManageRosters() {
             {entries.filter((e) => e.id !== entryId).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
           <button type="button" onClick={movePlayer} disabled={busy === `move-${place.id}` || !moveTo} className={ghostButton}><ArrowRightLeft size={13} /> Move</button>
-          <button type="button" onClick={removeFromRoster} disabled={busy === `remove-${place.id}`} className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-red-400 disabled:opacity-40"><UserMinus size={13} /> Remove from roster</button>
-          <button type="button" onClick={deletePlayer} disabled={busy === `delete-${place.id}`} className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-red-400 disabled:opacity-40"><Trash2 size={13} /> Delete player</button>
+          <button type="button" onClick={removeFromRoster} disabled={busy === `remove-${place.id}`} className="flex items-center gap-1 rounded-input border border-danger px-3 py-2 text-note display tracking-wider text-danger disabled:opacity-40"><UserMinus size={13} /> Remove from roster</button>
+          <button type="button" onClick={deletePlayer} disabled={busy === `delete-${place.id}`} className="flex items-center gap-1 rounded-input border border-danger px-3 py-2 text-note display tracking-wider text-danger disabled:opacity-40"><Trash2 size={13} /> Delete player</button>
         </div>
       </div>}
 
       <div role="search" aria-label="Find an existing player" className="space-y-2">
         <label className={`${labelClass} block`}>Add an existing player (plays in another season or division)
-          <span className="mt-1 flex items-center gap-2 rounded-lg border border-white/10 bg-black/50 px-3 focus-within:border-[#d9ff4a]/60">
-            <Search size={14} className="text-zinc-500" aria-hidden="true" />
+          <span className="mt-1 flex items-center gap-2 rounded-input border border-rule bg-surface-card px-3 focus-within:border-accent">
+            <Search size={14} className="text-fg-secondary" aria-hidden="true" />
             <input type="search" aria-label="Search players" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="First and/or last name"
-              className="w-full bg-transparent py-2 text-sm normal-case tracking-normal text-white outline-none" />
+              className={`${fieldClass} w-full`} />
           </span>
         </label>
-        <p aria-live="polite" className="text-xs text-zinc-500">
+        <p aria-live="polite" className="text-xs text-fg-secondary">
           {playerSearch.status === 'idle' && search.trim() && 'Type at least two letters of the name.'}
-          {playerSearch.status === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Searching players...</span>}
+          {playerSearch.status === 'loading' && <Skeleton shape="field" count={1} label="Searching players" />}
           {playerSearch.status === 'ready' && (playerSearch.results.length
             ? `${playerSearch.results.length} player${playerSearch.results.length === 1 ? '' : 's'} found${playerSearch.results.length === 20 ? ' (the first 20; add more of the name to narrow)' : ''}`
             : `No player matches “${search.trim()}”. Create them below.`)}
         </p>
-        {playerSearch.status === 'error' && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">
+        {playerSearch.status === 'error' && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">
           The player search failed ({playerSearch.error}). <button type="button" onClick={playerSearch.retry} className="underline">Try again</button>
         </p>}
         {playerSearch.status === 'ready' && playerSearch.results.length > 0 && <ul aria-label="Matching players" className="space-y-1">{playerSearch.results.map((p) => {
           const name = `${p.first_name} ${p.last_name}`.trim();
           const context = p.last_team ? `${p.last_team} · ${p.last_season} (${p.last_division})${p.last_jersey != null ? ` · #${p.last_jersey}` : ''}` : 'Not on a roster yet';
-          return <li key={p.player_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-black/30 px-3 py-2 text-sm">
-            <span><span className="font-bold text-white">{name}</span> <span className="text-zinc-500">· OVR {p.overall_rating ?? '—'}</span>
-              <span className="block text-xs text-zinc-500">Latest: {context}</span></span>
+          return <li key={p.player_id} className="flex flex-wrap items-center justify-between gap-2 rounded-input border border-rule bg-surface-card px-3 py-2 text-sm">
+            <span><span className="font-bold text-fg">{name}</span> <span className="text-fg-secondary">· OVR {p.overall_rating ?? '—'}</span>
+              <span className="block text-xs text-fg-secondary">Latest: {context}</span></span>
             {p.in_season
-              ? <span className="text-xs text-zinc-500">Already in this season</span>
+              ? <span className="text-xs text-fg-secondary">Already in this season</span>
               : !p.linked
-                ? <span className="text-xs text-amber-300">Not linked to an account: link first</span>
+                ? <span className="text-xs text-accent">Not linked to an account: link first</span>
               : <button type="button" onClick={() => addExistingPlayer(p)} disabled={busy === `add-${p.player_id}`} aria-label={`Add ${name} to ${entry?.name}`} className={ghostButton}><Plus size={13} /> Add to {entry?.name}</button>}
           </li>;
         })}</ul>}
       </div>
 
-      <form noValidate onSubmit={createPlayer} aria-label="New player" className="space-y-3 rounded-xl border border-white/10 p-4">
-        <p className="text-xs font-black uppercase tracking-wider text-zinc-400">New player on {entry?.name}</p>
+      <form noValidate onSubmit={createPlayer} aria-label="New player" className="space-y-3 rounded-card border border-rule p-4">
+        <p className="text-xs display tracking-wider text-fg-secondary">New player on {entry?.name}</p>
         {!newAccount
           ? <AccountPicker label="1. The new player's verified account" idPrefix="New player" onPick={(acc) => { setNewAccount(acc); setError(''); setMessage(''); }}
             pickLabel={(acc) => (acc.linked_player_id || acc.key_player_id ? 'Use their player' : 'Choose')} />
-          : <p className="flex flex-wrap items-center gap-2 text-sm text-white">Account: <span className="font-bold">{newAccount.email}</span>
+          : <p className="flex flex-wrap items-center gap-2 text-sm text-fg">Account: <span className="font-bold">{newAccount.email}</span>
             <button type="button" onClick={() => setNewAccount(null)} className={ghostButton}>Change</button></p>}
-        {newAccount && (newAccount.linked_player_id || newAccount.key_player_id) && <div role="group" aria-label="Existing player for this account" className="space-y-2 rounded-lg border border-amber-400/30 p-3 text-sm">
-          <p className="text-zinc-200">{newAccount.linked_player_id
+        {newAccount && (newAccount.linked_player_id || newAccount.key_player_id) && <div role="group" aria-label="Existing player for this account" className="space-y-2 rounded-input border border-accent p-3 text-sm">
+          <p className="text-fg-muted">{newAccount.linked_player_id
             ? `This account already has a player: ${newAccount.linked_player_name}${newAccount.linked_player_place ? ` (${newAccount.linked_player_place})` : ''}. A person has one player in every season, so add that player instead of creating another.`
             : `${newAccount.key_player_name}${newAccount.key_player_place ? ` (${newAccount.key_player_place})` : ''} is waiting for this account (the same email). Link that player and add them instead of creating another.`}</p>
           <button type="button" onClick={() => addAccountPlayer(newAccount)} disabled={busy === 'add-account-player'} className={primaryButton}>
@@ -587,13 +589,13 @@ export default function ManageRosters() {
                 }} />
               </label>
               {portraits.new?.status === 'local' && <button type="button" onClick={() => setPortrait('new', null)} className={ghostButton}>Remove picture</button>}
-              <p className="text-[10px] text-zinc-500">The picture uploads when the player is created.</p>
+              <p className="text-note text-fg-secondary">The picture uploads when the player is created.</p>
             </div>
           </div>
           {playerFields(newPlayer, setNewPlayer, 'New')}
           <button type="submit" disabled={busy === 'create-player'} className={primaryButton}>{busy === 'create-player' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Create player</button>
         </>}
-        {portraits.new?.status === 'failed' && <div role="group" aria-label="New player portrait" className="flex flex-wrap items-center gap-2 rounded-lg border border-red-500/20 p-2 text-xs text-red-300">
+        {portraits.new?.status === 'failed' && <div role="group" aria-label="New player portrait" className="flex flex-wrap items-center gap-2 rounded-input border border-danger p-2 text-xs text-danger">
           The portrait for {portraits.new.name} is not saved.
           {portraits.new.membershipId && <button type="button" onClick={() => uploadNewPortrait(portraits.new).then((ok) => ok && (report(null, `Portrait saved for ${portraits.new.name}.`), loadRoster(entryId)))} disabled={busy === 'new-portrait'} className={ghostButton}>Retry portrait upload</button>}
           <button type="button" onClick={() => setPortrait('new', null)} className={ghostButton}>Discard picture</button>
@@ -604,7 +606,7 @@ export default function ManageRosters() {
     <AccountMatches onChanged={() => entryId && loadRoster(entryId)} />
     <ManualLink onChanged={() => entryId && loadRoster(entryId)} />
 
-    {!divisionId && !loading.divisions && divisions.length > 0 && <p className="text-zinc-500">Choose a division to see its seasons and teams.</p>}
-    <p className="text-[10px] text-zinc-600">Players who have scored or assisted in a season keep their place on that season&apos;s roster, and a player who has played is never deleted.</p>
+    {!divisionId && !loading.divisions && divisions.length > 0 && <p className="text-fg-secondary">Choose a division to see its seasons and teams.</p>}
+    <p className="text-note text-fg-secondary">Players who have scored or assisted in a season keep their place on that season&apos;s roster, and a player who has played is never deleted.</p>
   </div>;
 }

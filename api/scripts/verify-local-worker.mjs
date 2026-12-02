@@ -32,7 +32,7 @@ const fail = (message) => {
 
 // 1. The target must be this repository's local stack, in both the status call and the Worker's own settings.
 function localTarget() {
-  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: join(REPO, 'backend') });
+  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: REPO });
   if (r.status !== 0) fail('local Supabase is not running (pnpm db:start).');
   const out = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
   if (out.API_URL !== 'http://127.0.0.1:54321' || !out.DB_URL?.includes('127.0.0.1:54322')) fail('the Supabase target is not the local stack on 54321/54322.');

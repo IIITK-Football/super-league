@@ -10,11 +10,11 @@ before the approved release (`docs/release.md`).
 | Git repository | `IIITK-Football/super-league` |
 | Branch (production branch of this Worker) | `develop` |
 | Builds for non-production branches | **Off** (no preview uploads from other branches) |
-| Root directory | `/` (repository root: the Worker bundles shared handlers from `backend/`, so the whole workspace is installed) |
+| Root directory | `/` (repository root: the Worker's handlers and shared code are in `api/`, and the whole workspace is installed) |
 | Build command | *(empty)* |
 | Deploy command | `node api/scripts/deploy-staging.mjs` |
-| Build watch paths | include `api/*`, `backend/app/api/*`, `backend/lib/*` |
-| Build variables | `NODE_VERSION=22` |
+| Build watch paths | include `api/*`, `api/src/handlers/*`, `api/src/lib/*` |
+| Build variables | `NODE_VERSION=24` |
 
 Workers Builds installs dependencies at the root from `pnpm-lock.yaml` (pnpm comes from `packageManager` in
 `package.json`). The deploy command (`api/scripts/deploy-staging.mjs`) refuses unless it runs inside Workers Builds

@@ -3,6 +3,7 @@
 // statistics page, the fantasy schedule, players and leaderboard all follow the season chosen for the division
 // (here WSL 2027, remembered for the division after it was chosen on the homepage or typed as /wsl/2027).
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/supabase', () => ({
@@ -12,6 +13,8 @@ vi.mock('../../lib/supabase', () => ({
       const b = {
         select: () => b,
         eq: () => b,
+        is: () => b,
+        in: () => b,
         maybeSingle: async () => ({ data: table === 'divisions' ? { id: 'd-wsl', slug: 'wsl', name: 'WSL' } : null, error: null }),
         then: (resolve) => resolve(table === 'seasons'
           ? { data: [
@@ -52,13 +55,14 @@ afterEach(() => {
 });
 
 describe('season-scoped pages', () => {
-  it('the statistics page asks for the chosen season and names it', async () => {
-    render(<LeagueProvider><Leaderboard /></LeagueProvider>);
+  it('the statistics page asks for the chosen season and shows it in the picker', async () => {
+    render(<MemoryRouter><LeagueProvider><Leaderboard /></LeagueProvider></MemoryRouter>);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const url = queries().find((u) => u.pathname.endsWith('/leaderboard'));
     expect(url.searchParams.get('division')).toBe('wsl');
     expect(url.searchParams.get('season')).toBe('2027');
-    expect(await screen.findByText(/WSL 2027 Player Stats/i)).toBeTruthy();
+    expect((await screen.findByLabelText('Season')).value).toBe('2027');
+    expect(screen.getByRole('tab', { name: 'Player stats' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('fantasy schedule, players and leaderboard requests carry the chosen season', async () => {

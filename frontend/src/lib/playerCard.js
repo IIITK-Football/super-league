@@ -18,6 +18,14 @@ export const CARD_STATS = [
   { key: 'Physicality', short: 'PHY' },
 ];
 export const FEET = ['Right', 'Left', 'Both'];
+
+// The card shows a position's short form only: a written position ("Goalkeeper") becomes its code, a code stays.
+const LINE_CODES = { GOALKEEPER: 'GK', DEFENDER: 'DEF', MIDFIELDER: 'MID', FORWARD: 'FWD', ATTACKER: 'FWD' };
+export function shortPosition(position) {
+  const text = String(position ?? '').trim().toUpperCase();
+  if (!text || text === 'UNASSIGNED') return '';
+  return LINE_CODES[text.replace(/S$/, '')] ?? text.slice(0, 3);
+}
 const STAT_KEYS = CARD_STATS.map((s) => s.key);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);

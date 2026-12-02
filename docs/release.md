@@ -7,9 +7,23 @@ Database changes reach the hosted projects only through GitHub Actions (`.github
 | `develop` | staging (`super-league-staging`) | `Database Preview` | migrations (`db push`), then the seed and its checks (`scripts/preview-seed.sh`) | **yes**, the existing synthetic seed, refreshed on every run |
 | `main` | production (the original project) | `Database Production` | migrations only, after a required reviewer approves | **never** |
 
-The GitHub environments named `Preview` and `Production` are owned by the Vercel integration and are deliberately **not** used here, so Vercel's deployment tracking and this workflow's secrets and protection rules never mix. Do not create an environment called `staging`.
+The GitHub environments named `Preview` and `Production` are leftovers of the retired Vercel project and are **not** used here; the owner may delete them. Do not create an environment called `staging`.
 
 Both jobs first prove the migrations and seed on an empty **local** database (the `database` test group). The `verify` job also runs the seed a **second time** and fails if any row count changes, then runs the Preview checks, all on that local database. Each environment has its own project reference and secrets. The workflow only runs when migrations, the seed or the workflow itself change, and never on pull requests.
+
+## Checklist for every release
+
+Record the deployed commits and staging and production dates separately in this file. Link the migration rehearsal,
+the counts and role checks the owner reviewed, and the verified backup and restore result. Record the owner approval
+and post-release results when the production release runs.
+
+1. The slice's local and staging checks pass.
+2. Its migration is rehearsed on the isolated production-shaped clone (restored from a verified backup, ports 563xx only), and the owner reviews counts, totals and role reports. A rehearsal writes nothing to the backup source, staging or production.
+3. The release pull request is merged with a merge commit.
+4. The verified pre-migration backup is confirmed, then the owner approves `Database Production`.
+5. Read-only post-release checks: counts and references pass, seeded fixtures stay out of production, retention artifacts stay intact and access-controlled.
+
+Every production migration is forward-only or has an approved rollback.
 
 ## One-time setup (owner)
 
@@ -23,7 +37,7 @@ Both jobs first prove the migrations and seed on an empty **local** database (th
 ### GitHub (Settings)
 1. **Environments → New environment `Database Preview`:** deployment branches = selected branches → `develop`. Secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (staging values); variable `SUPABASE_PROJECT_REF` (staging reference).
 2. **Environments → New environment `Database Production`:** deployment branches = selected branches → `main`; **Required reviewers** = you; the same three names with **production** values.
-   (The existing `Preview` and `Production` environments are Vercel's: leave them alone. Moving the values from them into the two new environments is up to you; deleting the copies in Vercel's environments afterwards is optional.)
+   (The leftover `Preview` and `Production` environments of the retired Vercel project are not used; move any value you still need into the two new environments before deleting them.)
 3. **Secrets and variables → Actions → Variables:** repository variable `PRODUCTION_PROJECT_REF` (the production reference). The staging job refuses to run if its reference equals this.
 4. Put **no** Supabase secret at repository level, so a `develop` run can never read production's.
 5. Actions → General: workflow permissions "Read repository contents"; require approval for outside contributors' workflow runs. Recommended: protect `main` (pull request and CI checks required).
@@ -31,7 +45,6 @@ Both jobs first prove the migrations and seed on an empty **local** database (th
 ### Your laptop
 Move the CLI link from production to staging, then production credentials are no longer needed locally:
 ```bash
-cd backend
 pnpm exec supabase login
 pnpm exec supabase unlink
 pnpm exec supabase link --project-ref <staging reference>   # asks for the staging database password
@@ -73,7 +86,7 @@ Production was created from the legacy migrations by hand. **It has no migration
    pnpm exec supabase migration repair --status reverted <version> --db-url "$PRODUCTION_DB_URL"
    pnpm exec supabase migration list --db-url "$PRODUCTION_DB_URL"   # local and remote columns now match, except 20261117000000 and 20261118000000
    ```
-   Do not use `db pull` to bring old migrations into the repository: they would run on staging and collide with the baseline. The legacy files stay in `backend/supabase/migrations_legacy/`.
+   Do not use `db pull` to bring old migrations into the repository: they would run on staging and collide with the baseline. The legacy files stay in `supabase/migrations_legacy/`.
 5. `20261117000000_auth_college_domain_and_new_user_triggers.sql` and `20261118000000_restrict_captain_update_team_member.sql` are then the only pending production migrations, applied by the workflow (see "Migrations in this release").
 
 ### Comparison outcomes
@@ -140,7 +153,7 @@ The repository work is finished and tested locally. The steps below need you (Gi
 Actions → *Database deploy* → Run workflow on `develop` or `main`. It defaults to a **dry run** that only prints pending migrations; untick the box to apply.
 
 ## Preview seed, refresh and reports
-After the migrations, the `staging` job runs, in order: `scripts/preview-seed.sh seed` (the existing `backend/supabase/seed.sql`, in its own transaction), `scripts/preview-seed.sh verify` (read-only checks: `scripts/sql/verify-preview.sql` and `scripts/sql/verify-captain-rpc.sql`, any `false` fails the job), and a public API probe (`scripts/verify-rpc-closed.mjs`, skipped and reported as skipped unless the `PREVIEW_PUBLISHABLE_KEY` variable is set in `Database Preview`; the publishable key is public by design). The script refuses unless the project reference differs from production's, equals the linked project, and the connection address is that project's pooler. The database password only reaches `psql` as `PGPASSWORD`.
+After the migrations, the `staging` job runs, in order: `scripts/preview-seed.sh seed` (the existing `supabase/seed.sql`, in its own transaction), `scripts/preview-seed.sh verify` (read-only checks: `scripts/sql/verify-preview.sql` and `scripts/sql/verify-captain-rpc.sql`, any `false` fails the job), and a public API probe (`scripts/verify-rpc-closed.mjs`, skipped and reported as skipped unless the `PREVIEW_PUBLISHABLE_KEY` variable is set in `Database Preview`; the publishable key is public by design). The script refuses unless the project reference differs from production's, equals the linked project, and the connection address is that project's pooler. The database password only reaches `psql` as `PGPASSWORD`.
 
 - **Reading the result:** the run's summary shows `Seed: PASSED`, a row count per table, every check as PASS or FAIL, `Verification: PASSED (n checks)` and the probe result.
 - **Refreshing fixtures:** run the workflow again on `develop` (push, or Run workflow with dry run unticked). Rows are never duplicated (fixed ids). Time-dependent match state is refreshed: the live matches and upcoming fixtures re-anchor to the run time, and fixture match scores are restored. Everything else keeps `ON CONFLICT DO NOTHING`, so a tester's edits to teams, players and so on survive. The local seed behaves the same way.
@@ -200,3 +213,44 @@ Migrations `20261202000000_match_events` and `20261202000001_retire_legacy_match
 - Local edge-case rehearsal: `pnpm db:rehearse-match-events --yes` (assist equal to the scorer, own goal with assist, non-numeric minute, score-only matches, JSON-only goal; and a blocker case, more goal rows than the score, which stops the migration with nothing changed).
 
 **Release steps** (the owner): merge with a merge commit; wait for the verified pre-migration backup; approve `Database Production`; then read `match_event_migration_report` grouped by finding in the production SQL Editor and compare with the numbers above (they can differ if matches changed since the backup).
+
+## Next release: season setup, versioned rules and the toolchain
+
+Prepared 2026-11-27 from `develop`. On 2026-12-02, GitHub `main` was still at `af61b3f` and did not contain the four migrations below. The release remains pending.
+
+### Migrations (after `20261205000003`)
+| Migration | What it does | Rollback |
+|---|---|---|
+| `20261206000000_division_season_lifecycle` | New divisions and seasons start hidden, current-season rules, section labels, the lifecycle functions and `section_flags` | Forward-only; additive for existing rows |
+| `20261207000000_season_rules_versions` | Rules drafts and immutable versions; turns the rules the site shows today into version 1 and fails on any mismatch | Forward-only; older code ignores the tables |
+| `20261207000001_retire_rules_md` | Drops `seasons.rules_md` after checking every text has a version | Add the column again and fill it from version 1 |
+| `20261208000000_home_settings` | The home page settings and carousel order, written by dictators and audited | Forward-only and additive; until it is applied the home page shows its built-in video and the latest news |
+
+### Public pages are unavailable between the deploy and the migrations
+- The **new** Worker reads `section_flags`, so season pages fail until `20261206000000` is applied.
+- The **current** site reads `rules_md`, so it breaks once `20261207000001` is applied.
+
+Merging deploys the site and Worker at once, while the migrations wait for the backup and your approval. Pick a quiet time, and approve `Database Production` as soon as the backup passes and the new site and Worker builds are green.
+
+### Steps (owner)
+1. Before merging: confirm `NODE_VERSION` is `24` for the Pages project and production Worker. Confirm the production Worker build starts at the repository root, runs `node api/scripts/deploy-production.mjs`, and is watched for changes under `api/`. Confirm the production Pages `API` binding targets `super-league-api`.
+2. Open the pull request from `develop` into `main`; the `gate` runs every test group. Merge it with a merge commit.
+3. Wait for the verified production backup and the green Pages and Worker builds, then approve `Database Production`. Cancel any older waiting production run.
+4. Check the public home, a season's matches, standings and rules for each division, and `/dictator` → Divisions & seasons → Rules. Check that home video, play-style icons, and share images use the production media bindings. A new production home starts with the built-in clip until the owner selects a production video. `home-v3` from the synthetic seed is for local and staging.
+5. Run **Actions → Database backup** (production) once more: it is the first run of the scheduled backup on the new toolchain.
+
+The pre-migration backup is also the first run on Node 24, pnpm 12 and the new action versions. If it fails, no migration runs: stop and fix forward.
+
+### Also in this release
+The Next.js runtime is removed, dependencies and tools are updated, and `.github/dependabot.yml` starts working once it is on `main`.
+
+## Rebuilding staging
+
+Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
+reach rows that already exist. To rebuild it: GitHub, Actions, **Database deploy**, **Run workflow**, branch `develop`, tick
+`rebuild_staging` (it applies even if `dry_run` is left on). The staging job drops and re-applies the staging schema (`supabase db reset --linked
+--no-seed`), then runs the guarded seed and its checks. The step runs only in the staging job, only for a manual run of
+`develop`, and only after the production refusal and the linked-project check; production is never reset or seeded. Afterwards
+run `node scripts/test-accounts.mjs staging` (accounts are wiped) and `node scripts/media-fixtures.mjs staging --apply` (points the
+home page at the uploaded video again; the media itself stays in R2).
+

@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const state = { roles: ['dictator'] };
+vi.mock('../../lib/supabase', () => ({ supabase: {} }));
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1' }, roles: state.roles, hasRole: (r) => Boolean(state.roles?.includes(r)), signOut: vi.fn() }),
 }));
@@ -45,14 +46,14 @@ describe('AdminDashboard by role', () => {
     state.roles = ['scorer'];
     render(<AdminDashboard />);
     expect(await screen.findByText('live panel')).toBeTruthy();
-    expect(tabNames()).toEqual(['live matches']);
+    expect(tabNames()).toEqual([]); // one section needs no navigation, and no management button exists
   });
 
-  it('gives a scorer who is also a captain or editor the same single tab: no role implies another', async () => {
+  it('gives a scorer who is also a captain or editor the same single workspace: no role implies another', async () => {
     state.roles = ['scorer', 'captain', 'editor'];
     render(<AdminDashboard />);
     await screen.findByText('live panel');
-    expect(tabNames()).toEqual(['live matches']);
+    expect(tabNames()).toEqual([]); // one section needs no navigation, and no management button exists
   });
 
   it('gives a captain, an editor and a normal user no dashboard at all', async () => {
@@ -74,7 +75,7 @@ describe('AdminDashboard by role', () => {
   it('shows a waiting state until the grants are known, never the forbidden page first', () => {
     state.roles = null;
     render(<AdminDashboard />);
-    expect(screen.getByText(/verifying clearance/i)).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Verifying clearance' })).toBeTruthy();
     expect(screen.queryByText(/403 forbidden/i)).toBeNull();
   });
 

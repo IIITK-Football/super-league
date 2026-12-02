@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Guarded helper for this repository's project-local Supabase stack (SL-013).
 #
-# Target: project_id "backend", database 127.0.0.1:54322 (see backend/supabase/config.toml).
+# Target: project_id "backend", database 127.0.0.1:54322 (see supabase/config.toml). The id stays "backend" although the
+# folder is gone: it names the local containers and volumes, so renaming it would orphan existing local data.
 # It never uses hosted-project flags, never forwards arbitrary arguments, never touches other
 # Docker projects (for example the separate superLeagueBackup stack on 55322), and fails fast.
 #
@@ -20,13 +21,19 @@ EXPECTED_PORT="54322"
 EXPECTED_HOST="127.0.0.1"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKEND_DIR="${LOCAL_DB_BACKEND_DIR:-$ROOT/backend}"
+PROJECT_DIR="${LOCAL_DB_PROJECT_DIR:-$ROOT}"
 read -r -a SB <<< "${LOCAL_DB_SUPABASE_CMD:-pnpm exec supabase}"
 
 die() { echo "local-db: $*" >&2; exit 1; }
 
+# CLI 2.x warns about INBUCKET_URL on every status and start although this config uses [local_smtp] and nothing
+# here reads that name; the CLI offers no switch for it. Drop that one line, keep all other output and the exit code.
+quiet_sb() {
+  { "${SB[@]}" "$@" 2>&1 1>&3 | sed '/INBUCKET_URL is deprecated/d' >&2; } 3>&1
+}
+
 check_config() {
-  local cfg="$BACKEND_DIR/supabase/config.toml"
+  local cfg="$PROJECT_DIR/supabase/config.toml"
   [ -f "$cfg" ] || die "missing $cfg"
   local project port
   project="$(sed -nE 's/^project_id *= *"([^"]*)".*/\1/p' "$cfg" | head -n1)"
@@ -41,14 +48,14 @@ check_config() {
 # id and the user lands on Google's "Error 401: invalid_client" page; switched off, the button shows
 # the app's "Google sign-in is not set up" message and email/password sign-in keeps working. Real
 # credentials (both id and secret) come from the process environment or the git-ignored
-# backend/supabase/.env, are never overridden, and leave the provider on.
+# supabase/.env, are never overridden, and leave the provider on.
 #
 # config.toml also enables Cloudflare Turnstile for password sign-in. Locally it defaults to
 # Cloudflare's published always-pass TEST secret (a public documentation value, not a secret), so
 # the stack works out of the box with the matching test site key. A real secret is read from the
-# environment or backend/supabase/.env and is never overridden.
+# environment or supabase/.env and is never overridden.
 google_env_defaults() {
-  local var envfile="$BACKEND_DIR/supabase/.env"
+  local var envfile="$PROJECT_DIR/supabase/.env"
   for var in SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET; do
     if [ -n "${!var:-}" ]; then continue; fi
     if [ -f "$envfile" ] && grep -Eq "^${var}=.+" "$envfile"; then continue; fi
@@ -65,7 +72,7 @@ google_env_defaults() {
 verify_target() {
   check_config
   local out url
-  out="$(cd "$BACKEND_DIR" && "${SB[@]}" status -o json)" \
+  out="$(cd "$PROJECT_DIR" && quiet_sb status -o json)" \
     || die "cannot read local Supabase status (is Docker and the stack running?). Not guessing a target."
   url="$(printf '%s' "$out" | grep -o '"DB_URL" *: *"[^"]*"' | head -n1 | sed -E 's/^"DB_URL" *: *"//; s/"$//')"
   [ -n "$url" ] || die "status output has no DB_URL"
@@ -94,10 +101,10 @@ case "$cmd" in
     verify_target ;;
   status)
     verify_target
-    (cd "$BACKEND_DIR" && "${SB[@]}" status -o pretty) ;;
+    (cd "$PROJECT_DIR" && quiet_sb status -o pretty) ;;
   start)
     check_config
-    if (cd "$BACKEND_DIR" && "${SB[@]}" status -o json > /dev/null); then
+    if (cd "$PROJECT_DIR" && quiet_sb status -o json > /dev/null); then
       verify_target
       echo "already running"
     else
@@ -106,12 +113,12 @@ case "$cmd" in
         die "port $EXPECTED_PORT is already in use by another process; stop it yourself. Not starting."
       fi
       google_env_defaults
-      (cd "$BACKEND_DIR" && "${SB[@]}" start)
+      (cd "$PROJECT_DIR" && quiet_sb start)
       verify_target
     fi ;;
   stop)
     check_config
-    (cd "$BACKEND_DIR" && "${SB[@]}" stop) ;;
+    (cd "$PROJECT_DIR" && "${SB[@]}" stop) ;;
   reset)
     # reset [--yes] [--version <14-digit migration timestamp>] [--no-seed]
     # --version stops after that migration and --no-seed skips the seed: used by migration rehearsals, which load
@@ -125,7 +132,7 @@ case "$cmd" in
           [ "$#" -ge 2 ] || die "--version needs a migration timestamp"
           [[ "$2" =~ ^[0-9]{14}$ ]] || die "--version must be a 14-digit migration timestamp, not '$2'"
           found=""
-          for f in "$BACKEND_DIR/supabase/migrations/$2"_*.sql; do [ -f "$f" ] && found="$f"; done
+          for f in "$PROJECT_DIR/supabase/migrations/$2"_*.sql; do [ -f "$f" ] && found="$f"; done
           [ -n "$found" ] || die "no migration $2 in supabase/migrations"
           version="$2"; shift ;;
         *) die "unexpected argument '$1'" ;;
@@ -135,18 +142,18 @@ case "$cmd" in
     verify_target
     confirm_reset "$yes"
     if [ -n "$version" ] && [ "$seed" = "no" ]; then
-      (cd "$BACKEND_DIR" && "${SB[@]}" db reset --local --version "$version" --no-seed)
+      (cd "$PROJECT_DIR" && "${SB[@]}" db reset --local --version "$version" --no-seed)
     elif [ -n "$version" ]; then
-      (cd "$BACKEND_DIR" && "${SB[@]}" db reset --local --version "$version")
+      (cd "$PROJECT_DIR" && "${SB[@]}" db reset --local --version "$version")
     elif [ "$seed" = "no" ]; then
-      (cd "$BACKEND_DIR" && "${SB[@]}" db reset --local --no-seed)
+      (cd "$PROJECT_DIR" && "${SB[@]}" db reset --local --no-seed)
     else
-      (cd "$BACKEND_DIR" && "${SB[@]}" db reset --local)
+      (cd "$PROJECT_DIR" && "${SB[@]}" db reset --local)
     fi ;;
   test)
     [ "$#" -eq 0 ] || die "unexpected arguments"
     verify_target
-    (cd "$BACKEND_DIR" && "${SB[@]}" test db --local) ;;
+    (cd "$PROJECT_DIR" && "${SB[@]}" test db --local) ;;
   psql)
     [ "$#" -eq 0 ] || die "unexpected arguments"
     verify_target

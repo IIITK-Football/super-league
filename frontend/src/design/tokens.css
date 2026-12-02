@@ -1,0 +1,115 @@
+/* Super League design tokens. Black ground, neutral greys with no tint, white text, one ice blue accent. No design colour comes from a crest or a photo. Red means
+   live, an error or removing. Components use these names only. Additive: Tailwind's breakpoints and --font-sans are
+   unchanged, so pages that do not use these look the same. */
+@theme static {
+  --color-surface-page: #0b0b0b;
+  --color-surface-sheet: #000000;
+  --color-surface-footer: #050505;
+  --color-surface-card: #141414;
+  --color-surface-card-2: #141414;
+  --color-surface-hover: #323232;
+  /* Hovered, selected and own rows, cards and controls: a faint lift, no colour. */
+  --color-surface-row-hover: #222222;
+  --color-surface-input: #323232;
+  --color-surface-chrome: #ececec;
+  --color-surface-chrome-hover: #dbdbdb;
+  --color-fg: #ffffff;
+  --color-fg-secondary: #a6a6a6;
+  --color-fg-muted: #cccccc;
+  --color-fg-on-chrome: #0b0b0b;
+  --color-fg-on-accent: #0b0b0b;
+  --color-accent: #99d9d9;
+  --color-accent-hover: #bdeaea;
+  --color-outline: #2c2c2c;
+  --color-rule: #2a2a2a;
+  --color-row-line: #2a2a2a;
+  /* The selected division on the light header: a soft violet used for nothing else (owner, 2026-12-01). A
+     division's own colour (divisions.primary_color) replaces these two on its tab. */
+  --color-division: #b7a1ff;
+  --color-on-division: var(--color-fg-on-chrome);
+  --color-live: #ff4f45;
+  --color-danger: #ff4f45;
+  --color-card-yellow: #ffd21f;
+
+  --font-display: "Archivo", sans-serif;
+  --font-body: "Archivo", sans-serif;
+
+  /* Broadcast scale: headings, the live score and the leading figure are set big (owner, 2026-12-01). */
+  --text-h1: clamp(2.25rem, 10vw, 3.5rem);
+  --text-h1-lg: 5rem;
+  --text-giant: clamp(7rem, 34vw, 11rem);
+  --text-livescore: 2.25rem;
+  --text-stat: 3rem;
+  --text-score: 1.5rem;
+  --text-card-title: 1.15rem;
+  --text-name: 1rem;
+  --text-cell: 0.9375rem;
+  --text-pill: 0.8125rem;
+  --text-label: 0.8125rem;
+  --text-note: 0.75rem;
+
+  --radius-card: 6px;
+  --radius-pill: 999px;
+  --radius-tray: 10px;
+  --radius-input: 8px;
+
+  --spacing-gutter: 16px;
+  --spacing-gutter-md: 24px;
+  --spacing-gutter-lg: 40px;
+  --spacing-target: 44px;
+  --spacing-chrome: 52px;
+  --spacing-nowbar: 80px;
+
+  --breakpoint-laptop: 60rem;
+  --container-content: 75rem;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-hover: 100ms;
+  --duration-zoom: 600ms;
+  --duration-fade: 700ms;
+
+  --z-content: 2;
+  --z-nowbar: 3;
+  --z-sheet: 19;
+  --z-chrome: 20;
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: 108%;
+  font-weight: 780;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+@utility display-italic {
+  font-family: var(--font-display);
+  font-stretch: 108%;
+  font-weight: 780;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+/* The stage a player stands on: a neutral pool of light that sinks into the card around it. */
+@utility stage {
+  /* A club may tint the light with --club (its team colour); without one the stage is neutral. */
+  background: radial-gradient(90% 150% at 18% 12%, color-mix(in srgb, var(--club, #343434) 30%, #2b2b2b) 0%,
+    color-mix(in srgb, var(--club, #1f1f1f) 12%, #1b1b1b) 42%, var(--color-surface-card) 100%);
+}
+
+/* Every row that is a link: the faint lift with a 1px accent line below. The ground never takes a colour. */
+@utility row-hover {
+  transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear, border-color var(--duration-hover) linear;
+  &:is(:hover, .is-hover) { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-accent); }
+}
+
+/* The root of every design-system surface: face, selection, caret and numerals come from the system. */
+@utility sl-root {
+  font-family: var(--font-body);
+  color: var(--color-fg);
+  caret-color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  & ::selection { background: var(--color-accent); color: var(--color-fg-on-accent); }
+  & :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}

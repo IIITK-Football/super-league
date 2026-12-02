@@ -36,7 +36,7 @@ A release breaks the site or the API on staging (or, with the owner's approval, 
 
 ## Notes
 
-- Workers Builds deploys the staging Worker only when `api/`, `backend/app/api/` or `backend/lib/` change (build watch paths, `docs/worker-staging.md`). A docs-only push therefore moves the site to a new commit and leaves the Worker on its last code release. That is a normal pair, because the `/api` contract is unchanged.
+- Workers Builds deploys the staging Worker only when `api/`, `api/src/handlers/` or `api/src/lib/` change (build watch paths, `docs/worker-staging.md`). A docs-only push therefore moves the site to a new commit and leaves the Worker on its last code release. That is a normal pair, because the `/api` contract is unchanged.
 
 - Database migrations are forward-only and are not rolled back with the code (see `docs/release.md`). A release whose code needs a new migration is compatible with the previous code only if that migration is additive. Every migration in Phase 3 is additive (new functions only).
 - `wrangler.jsonc` is the source of truth for Worker settings, so the next deploy from `develop` replaces whatever the rollback restored.

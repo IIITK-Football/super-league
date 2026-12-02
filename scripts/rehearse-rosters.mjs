@@ -4,7 +4,7 @@
 //      verifies the target is this project's database on 127.0.0.1:54322 and requires --yes);
 //   2. load the seed as it was before them (from Git) and a legacy edge-case fixture;
 //   3. apply each newer migration in its own transaction with psql, as the deploy would;
-//   4. check the result with backend/supabase/rehearsal/rosters.test.sql;
+//   4. check the result with supabase/rehearsal/rosters.test.sql;
 //   5. repeat with an ambiguous fixture and expect the migration to stop with nothing changed;
 //   6. reset the local database normally (all migrations and the current seed).
 // Destructive for local data, so it is an explicit command and never part of a routine test group.
@@ -14,9 +14,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BACKEND = join(ROOT, 'backend');
-const MIGRATIONS = join(BACKEND, 'supabase/migrations');
-const REHEARSAL = join(BACKEND, 'supabase/rehearsal');
+const PROJECT = ROOT;
+const MIGRATIONS = join(PROJECT, 'supabase/migrations');
+const REHEARSAL = join(PROJECT, 'supabase/rehearsal');
 // The last migration and the last commit before the roster work.
 export const LEGACY_VERSION = '20261123000000';
 export const LEGACY_REF = 'ae183ff2928e60639e45f03ebd45cde01d3e749d';
@@ -75,7 +75,7 @@ export function main(argv) {
     console.log(`dry run predicted ${linked} linked and ${created} created members, no blockers`);
     const err = applyNewer();
     if (err) throw new Error(`migration ${err.file} failed:\n${err.error}`);
-    const t = run('pnpm', ['exec', 'supabase', 'test', 'db', '--local', 'supabase/rehearsal/rosters.test.sql'], { cwd: BACKEND });
+    const t = run('pnpm', ['exec', 'supabase', 'test', 'db', '--local', 'supabase/rehearsal/rosters.test.sql'], { cwd: PROJECT });
     if (t.status !== 0 || /Result: FAIL|not ok/.test(t.stdout)) throw new Error('the rehearsal assertions failed');
 
     console.log('\n== Rehearsal 2: an ambiguous Freshers member must stop the migration');
