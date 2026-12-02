@@ -14,6 +14,9 @@ INSERT INTO public.newsletter (id, title, summary) VALUES
   ('c2800000-0000-4000-8000-0000000000a2', 'Two', 'Two');
 
 SELECT is((SELECT count(*) FROM public.home_settings), 1::bigint, 'there is one settings row');
+-- The synthetic seed points the home page at its fixture video, so the tests compare with the starting value.
+CREATE TEMP TABLE _home_before AS SELECT video_version FROM public.home_settings;
+GRANT SELECT ON _home_before TO authenticated;
 
 SET LOCAL ROLE anon;
 SELECT lives_ok('SELECT * FROM public.home_settings', 'everyone reads the settings');
@@ -25,7 +28,7 @@ SELECT set_config('request.jwt.claim.sub', 'c2800000-0000-4000-8000-000000000002
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.save_home_settings(NULL, 1, '{0}', '{}')$$, '42501', NULL, 'an editor cannot change the home page');
 UPDATE public.home_settings SET video_version = 7;
-SELECT is((SELECT video_version FROM public.home_settings), NULL, 'a direct write by an editor changes nothing');
+SELECT is((SELECT video_version FROM public.home_settings), (SELECT video_version FROM _home_before), 'a direct write by an editor changes nothing');
 SELECT throws_ok($$INSERT INTO public.home_carousel_items VALUES ('c2800000-0000-4000-8000-0000000000a1', 1)$$, '42501', NULL,
   'an editor cannot add carousel items');
 RESET ROLE;
