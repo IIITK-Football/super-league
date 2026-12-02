@@ -216,7 +216,7 @@ Migrations `20261202000000_match_events` and `20261202000001_retire_legacy_match
 
 ## Next release: season setup, versioned rules and the toolchain
 
-Prepared 2026-11-27 from `develop`; `main` is at `af61b3f`. Nothing here has run in production.
+Prepared 2026-11-27 from `develop`. On 2026-12-02, GitHub `main` was still at `af61b3f` and did not contain the four migrations below. The release remains pending.
 
 ### Migrations (after `20261205000003`)
 | Migration | What it does | Rollback |
@@ -233,10 +233,10 @@ Prepared 2026-11-27 from `develop`; `main` is at `af61b3f`. Nothing here has run
 Merging deploys the site and Worker at once, while the migrations wait for the backup and your approval. Pick a quiet time, and approve `Database Production` as soon as the backup passes and the new site and Worker builds are green.
 
 ### Steps (owner)
-1. Before merging: in Cloudflare, `NODE_VERSION` is `24` wherever it is set for the Pages project and the production Worker.
+1. Before merging: confirm `NODE_VERSION` is `24` for the Pages project and production Worker. Confirm the production Worker build starts at the repository root, runs `node api/scripts/deploy-production.mjs`, and is watched for changes under `api/`. Confirm the production Pages `API` binding targets `super-league-api`.
 2. Open the pull request from `develop` into `main`; the `gate` runs every test group. Merge it with a merge commit.
 3. Wait for the verified production backup and the green Pages and Worker builds, then approve `Database Production`. Cancel any older waiting production run.
-4. Check the public home, a season's matches, standings and rules for each division, and `/dictator` → Divisions & seasons → Rules.
+4. Check the public home, a season's matches, standings and rules for each division, and `/dictator` → Divisions & seasons → Rules. Check that home video, play-style icons, and share images use the production media bindings. A new production home starts with the built-in clip until the owner selects a production video. `home-v3` from the synthetic seed is for local and staging.
 5. Run **Actions → Database backup** (production) once more: it is the first run of the scheduled backup on the new toolchain.
 
 The pre-migration backup is also the first run on Node 24, pnpm 12 and the new action versions. If it fails, no migration runs: stop and fix forward.
