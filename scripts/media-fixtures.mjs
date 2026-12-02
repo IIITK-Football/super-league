@@ -251,7 +251,17 @@ async function buildVideo(outDir, folder) {
 }
 
 // ---- Uploads and settings ----
-const wrangler = (args) => run('pnpm', ['--dir', 'api', 'exec', 'wrangler', ...args], { cwd: root, maxBuffer: 1 << 24 });
+// Retries a few times: the connection to Cloudflare from a laptop stalls now and then.
+async function wrangler(args) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await run('pnpm', ['--dir', 'api', 'exec', 'wrangler', ...args], { cwd: root, maxBuffer: 1 << 24 });
+    } catch (error) {
+      if (attempt === 4) throw error;
+      await new Promise((resolve) => { setTimeout(resolve, 2000 * attempt); });
+    }
+  }
+}
 
 async function pool(items, size, worker) {
   let next = 0;
