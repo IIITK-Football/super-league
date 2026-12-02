@@ -1,9 +1,9 @@
 {
-  "head": "b1e1922fe7b8bdbaeacddb19c74eeb515b4d0b90",
-  "tree": "27e1e8b3b1a7223c9cc07f82d1e7829e6ed5c1e0",
-  "clean": false,
+  "head": "cc3fc17dfbf7ad5d965ef330d5b007c5b820e4da",
+  "tree": "f8e712762f5c40bdaf0f2b6f2e7ff951e3e677bd",
+  "clean": true,
   "dryRun": false,
-  "at": "2026-12-02T07:05:17.338Z",
+  "at": "2026-12-02T07:06:12.097Z",
   "groups": [
     {
       "name": "api-services",
@@ -14,13 +14,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 741
+          "ms": 658
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 22187
+          "ms": 21323
         }
       ]
     },
@@ -33,19 +33,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/config",
           "exit": 0,
-          "ms": 1210
+          "ms": 1224
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/lib",
           "exit": 0,
-          "ms": 1180
+          "ms": 1017
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 629
+          "ms": 617
         }
       ]
     },
@@ -58,7 +58,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 12464
+          "ms": 11808
         }
       ]
     }
