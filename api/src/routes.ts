@@ -1,5 +1,5 @@
 // The API surface the Worker serves: every route the frontend still calls, mapped to its runtime-neutral handler
-// module in backend/app/api. Modules are imported lazily, so a route's code (and any configuration it reads) loads
+// module in api/src/handlers. Modules are imported lazily, so a route's code (and any configuration it reads) loads
 // only when that route is called.
 //
 // The finished World Cup's test, matches, champion-predictors, sync/*

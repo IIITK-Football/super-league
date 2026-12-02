@@ -1,9 +1,8 @@
 # Local seed fixtures (SL-011)
 
-The seed (`backend/supabase/seed.sql`) is applied automatically by `supabase db reset --local` after the baseline migration. It targets only this project's local database (`127.0.0.1:54322`); see [`local-development.md`](local-development.md).
+The seed (`supabase/seed.sql`) is applied automatically by `supabase db reset --local` after the baseline migration. It targets only this project's local database (`127.0.0.1:54322`); see [`local-development.md`](local-development.md).
 
 ```bash
-cd backend
 pnpm exec supabase status            # confirm 127.0.0.1:54322 first
 pnpm exec supabase db reset --local  # migrations + seed (replaces local rows)
 pnpm exec supabase test db --local   # runs tests/database/*.test.sql (pgTAP)

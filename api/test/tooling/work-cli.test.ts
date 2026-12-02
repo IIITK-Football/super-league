@@ -26,7 +26,7 @@ function item(id: string, o: { status?: string; phase?: number; legacy?: boolean
   const checks = [
     '  - id: C1',
     '    text: "It works"',
-    '    verify: test:backend/tests/tooling/example.test.ts',
+    '    verify: test:api/test/tooling/example.test.ts',
     ...(o.manual ? ['  - id: C2', '    text: "Owner confirms"', '    verify: manual:owner'] : []),
   ];
   write(
@@ -43,10 +43,10 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'work-'));
   out = [];
   err = [];
-  write('tests/groups.json', JSON.stringify({ groups: { tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['backend/tests/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] } } }));
+  write('tests/groups.json', JSON.stringify({ groups: { tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['api/test/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] } } }));
   write('backlog/decisions.json', JSON.stringify({ decisions: [] }));
   write('backlog/rules.json', JSON.stringify({ rules: [] }));
-  write('backend/tests/tooling/example.test.ts', '//\n');
+  write('api/test/tooling/example.test.ts', '//\n');
   write('docs/plans/SL-100.md', PLAN);
 });
 

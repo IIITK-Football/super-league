@@ -53,7 +53,7 @@ function run(mode: string, env: Record<string, string | undefined> = {}, opts: P
     encoding: 'utf8',
     env: {
       PATH: process.env.PATH,
-      PREVIEW_BACKEND_DIR: backend,
+      PREVIEW_PROJECT_DIR: backend,
       PREVIEW_PSQL: psql,
       GITHUB_STEP_SUMMARY: summary,
       SUPABASE_PROJECT_REF: STG,

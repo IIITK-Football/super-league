@@ -16,7 +16,7 @@ describe('rehearse-rosters', () => {
   });
 
   it('the legacy version exists, and the roster migrations come after it', () => {
-    const files = readdirSync(join(root, 'backend/supabase/migrations'));
+    const files = readdirSync(join(root, 'supabase/migrations'));
     expect(files.some((f: string) => f.startsWith(`${LEGACY_VERSION}_`))).toBe(true);
     expect(newerMigrations(files)).toContain('20261124000000_player_identity_rosters.sql');
   });
@@ -24,7 +24,7 @@ describe('rehearse-rosters', () => {
   it('starts from a commit, and its fixtures and assertions exist', () => {
     expect(LEGACY_REF).toMatch(/^[0-9a-f]{40}$/);
     for (const f of ['legacy_rosters_fixture.sql', 'legacy_rosters_ambiguous.sql', 'rosters.test.sql']) {
-      expect(existsSync(join(root, 'backend/supabase/rehearsal', f)), f).toBe(true);
+      expect(existsSync(join(root, 'supabase/rehearsal', f)), f).toBe(true);
     }
   });
 

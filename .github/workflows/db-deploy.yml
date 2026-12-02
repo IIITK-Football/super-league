@@ -24,8 +24,8 @@ on:
   push:
     branches: [develop, main]
     paths:
-      - 'backend/supabase/migrations/**'
-      - 'backend/supabase/seed.sql'
+      - 'supabase/migrations/**'
+      - 'supabase/seed.sql'
       - 'scripts/preview-seed.sh'
       - 'scripts/sql/verify-preview.sql'
       - 'scripts/sql/verify-captain-rpc.sql'
@@ -56,7 +56,7 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             frontend/pnpm-lock.yaml
-            backend/pnpm-lock.yaml
+            api/pnpm-lock.yaml
 
       - name: Install (frozen lockfiles)
         run: pnpm install --frozen-lockfile
@@ -75,7 +75,7 @@ jobs:
             psql "$URL" -X -Atc "SELECT (SELECT count(*) FROM public.matches) || ',' || (SELECT count(*) FROM public.teams) || ',' || (SELECT count(*) FROM public.players) || ',' || (SELECT count(*) FROM public.match_events) || ',' || (SELECT count(*) FROM public.predictions) || ',' || (SELECT count(*) FROM public.wc_predictions) || ',' || (SELECT count(*) FROM auth.users)"
           }
           before="$(counts)"
-          psql "$URL" -X -q -v ON_ERROR_STOP=1 -f backend/supabase/seed.sql
+          psql "$URL" -X -q -v ON_ERROR_STOP=1 -f supabase/seed.sql
           after="$(counts)"
           echo "before the rerun: $before"
           echo "after the rerun:  $after"
@@ -112,7 +112,7 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             frontend/pnpm-lock.yaml
-            backend/pnpm-lock.yaml
+            api/pnpm-lock.yaml
 
       - name: Install (frozen lockfiles)
         run: pnpm install --frozen-lockfile
@@ -125,11 +125,9 @@ jobs:
           [ "$SUPABASE_PROJECT_REF" != "$PRODUCTION_PROJECT_REF" ] || { echo "The staging reference equals the production reference; refusing to continue"; exit 1; }
 
       - name: Link to the staging project
-        working-directory: backend
         run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       - name: Verify the linked project
-        working-directory: backend
         run: |
           set -euo pipefail
           linked="$(cat supabase/.temp/project-ref)"
@@ -137,7 +135,6 @@ jobs:
           [ "$linked" != "$PRODUCTION_PROJECT_REF" ] || { echo "Linked to production from the staging job; refusing to continue"; exit 1; }
 
       - name: Preview pending migrations
-        working-directory: backend
         run: |
           set -euo pipefail
           pnpm exec supabase db push --dry-run 2>&1 | tee dry-run.txt
@@ -145,7 +142,6 @@ jobs:
 
       - name: Apply migrations
         if: github.event_name == 'push' || inputs.dry_run == false
-        working-directory: backend
         run: pnpm exec supabase db push
 
       # The synthetic seed is applied by a guarded script, not by a flag on the migration push: it re-checks
@@ -242,7 +238,7 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             frontend/pnpm-lock.yaml
-            backend/pnpm-lock.yaml
+            api/pnpm-lock.yaml
 
       - name: Install (frozen lockfiles)
         run: pnpm install --frozen-lockfile
@@ -265,25 +261,21 @@ jobs:
         run: bash scripts/backup/confirm-backup.sh
 
       - name: Link to the production project
-        working-directory: backend
         run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       - name: Verify the linked project
-        working-directory: backend
         run: |
           set -euo pipefail
           linked="$(cat supabase/.temp/project-ref)"
           [ "$linked" = "$PRODUCTION_PROJECT_REF" ] || { echo "The linked project is not the production project; refusing to continue"; exit 1; }
 
       - name: Preview pending migrations
-        working-directory: backend
         run: |
           set -euo pipefail
           pnpm exec supabase db push --dry-run 2>&1 | tee dry-run.txt
           { echo '### Production: pending migrations'; echo '```'; cat dry-run.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Refuse to replay the baseline migration
-        working-directory: backend
         run: |
           set -euo pipefail
           # The production database was built by hand and had no migration history, so the baseline
@@ -297,5 +289,4 @@ jobs:
 
       - name: Apply migrations (no seed, no out-of-order migrations)
         if: github.event_name == 'push' || inputs.dry_run == false
-        working-directory: backend
         run: pnpm exec supabase db push

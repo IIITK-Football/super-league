@@ -17,7 +17,7 @@ const POOLER = `postgresql://postgres.${PROD}:${PASSWORD}@aws-1-ap-southeast-2.p
 const DIRECT = `postgresql://postgres:${PASSWORD}@db.${PROD}.supabase.co:5432/postgres`;
 
 // Every repository migration after the baseline is pending on production until the first production deploy.
-const LATER = readdirSync(join(root, 'backend/supabase/migrations')).filter((f) => f.endsWith('.sql'))
+const LATER = readdirSync(join(root, 'supabase/migrations')).filter((f) => f.endsWith('.sql'))
   .map((f) => f.split('_')[0]).filter((v) => !['20261106000000', '20261106180125'].includes(v)).sort();
 const LIST_GOOD = [
   '        Local        |       Remote        | Time (UTC)',

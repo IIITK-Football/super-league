@@ -62,7 +62,7 @@ describe('validateCommitMessage', () => {
 describe('checkStagedFiles', () => {
   it('blocks env files other than examples', () => {
     expect(checkStagedFiles(['backend/.env.local', 'frontend/.env', 'a/.env.production'])).toHaveLength(3);
-    expect(checkStagedFiles(['backend/.env.example', 'src/env.js'])).toEqual([]);
+    expect(checkStagedFiles(['.env.example', 'src/env.js'])).toEqual([]);
   });
 
   it('blocks key and credential files', () => {

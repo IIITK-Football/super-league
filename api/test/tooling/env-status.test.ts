@@ -48,8 +48,8 @@ describe('envStatus', () => {
   });
 
   it('lists the names of other variables a file defines (never their values), to spot a naming mix-up', () => {
-    write('backend/.env.staging.local', `STAGING_SUPABASE_URL=https://example.test\nSTAGING_SECRET=${SECRET}\nSUPABASE_URL=x\n`);
-    const r = (envStatus(root) as any[]).find((t: { file: string }) => t.file === 'backend/.env.staging.local');
+    write('.env.staging.local', `STAGING_SUPABASE_URL=https://example.test\nSTAGING_SECRET=${SECRET}\nSUPABASE_URL=x\n`);
+    const r = (envStatus(root) as any[]).find((t: { file: string }) => t.file === '.env.staging.local');
     expect(r.others.sort()).toEqual(['STAGING_SECRET', 'STAGING_SUPABASE_URL']);
     expect(formatStatus(envStatus(root))).toMatch(/other names: .*STAGING_SECRET/);
     expect(formatStatus(envStatus(root))).not.toContain(SECRET);
@@ -57,7 +57,7 @@ describe('envStatus', () => {
 
   it('never returns or prints a value, in the data or in the formatted report', () => {
     write('api/.dev.vars', `SUPABASE_SECRET_KEY=${SECRET}\nSUPABASE_PUBLISHABLE_KEY=${KEY}\n`);
-    write('backend/.env.staging.local', `SUPABASE_SECRET_KEY=${SECRET}\n`);
+    write('.env.staging.local', `SUPABASE_SECRET_KEY=${SECRET}\n`);
     const data = envStatus(root);
     expect(JSON.stringify(data)).not.toContain(SECRET);
     expect(JSON.stringify(data)).not.toContain(KEY);
@@ -73,8 +73,8 @@ describe('envStatus', () => {
     // The Next dev server is no longer how the API runs locally.
     expect(files).not.toContain('backend/.env.local');
     expect(files).toContain('frontend/.env.local');
-    expect(files).toContain('backend/supabase/.env');
-    expect(files).toContain('backend/.env.staging.local');
+    expect(files).toContain('supabase/.env');
+    expect(files).toContain('.env.staging.local');
     expect(JSON.stringify(TARGETS)).not.toMatch(/obkxfepdpdufxawhzaen|55322|superLeagueBackup|\.env\.production/i);
   });
 });

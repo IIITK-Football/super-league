@@ -91,7 +91,7 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             frontend/pnpm-lock.yaml
-            backend/pnpm-lock.yaml
+            api/pnpm-lock.yaml
 
       - name: Install (frozen lockfiles)
         run: pnpm install --frozen-lockfile

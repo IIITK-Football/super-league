@@ -16,7 +16,7 @@ Code: `frontend/src/lib/authApi.js` (actions), `authRules.js` (domain and passwo
 ## Where the college-domain rule is enforced
 
 1. **Frontend**: clear message before any request (`COLLEGE_EMAIL_MESSAGE`).
-2. **Backend login route** (`backend/app/api/auth/login`): rejects other domains before contacting Supabase (`backend/lib/auth/collegeEmail.ts`).
+2. **Backend login route** (`api/src/handlers/auth/login`): rejects other domains before contacting Supabase (`api/src/lib/auth/collegeEmail.ts`).
 3. **Supabase Auth database triggers** (migration `20261117000000_auth_college_domain_and_new_user_triggers.sql`): `ensure_domain_lock` (new accounts) and `ensure_domain_lock_on_email_change` on `auth.users`. This covers every path: Google, password sign-up, admin API, email change. The same migration restores the profile and default-role triggers that a fresh local database was missing.
 
 ## Local development
@@ -24,9 +24,9 @@ Code: `frontend/src/lib/authApi.js` (actions), `authRules.js` (domain and passwo
 - Email and password work with no Google setup. Start the stack with `pnpm db:start` and open the app at `http://127.0.0.1:5173`.
 - Local email (confirmation and reset) goes only to the local Mailpit at <http://127.0.0.1:54324>. No SMTP is configured locally, so nothing leaves your machine.
 - New password accounts must confirm their email (click the link in Mailpit). Minimum password length is 8.
-- **Google locally (optional):** create a Web OAuth client in Google Cloud with the authorised redirect URI `http://127.0.0.1:54321/auth/v1/callback`, copy `backend/supabase/.env.example` to `backend/supabase/.env` (git-ignored) and fill in the client ID and secret, then restart with `pnpm db:stop && pnpm db:start`. Without credentials `pnpm db:start` passes placeholders so the stack still starts; the Google button then shows that Google is not set up.
-- **Turnstile locally:** `pnpm db:start` supplies Cloudflare's published always-pass *test* secret and `frontend/.env.example` has the matching *test* site key, so the widget works out of the box and always passes. To try a real widget, put a real secret in `backend/supabase/.env` (`SUPABASE_AUTH_CAPTCHA_SECRET`) and a real site key in `frontend/.env.local`. Never commit real values.
-- Config changes in `backend/supabase/config.toml` (confirmations, redirect URLs, Google provider, Turnstile, rate limit) take effect when the local stack is restarted.
+- **Google locally (optional):** create a Web OAuth client in Google Cloud with the authorised redirect URI `http://127.0.0.1:54321/auth/v1/callback`, copy `supabase/.env.example` to `supabase/.env` (git-ignored) and fill in the client ID and secret, then restart with `pnpm db:stop && pnpm db:start`. Without credentials `pnpm db:start` passes placeholders so the stack still starts; the Google button then shows that Google is not set up.
+- **Turnstile locally:** `pnpm db:start` supplies Cloudflare's published always-pass *test* secret and `frontend/.env.example` has the matching *test* site key, so the widget works out of the box and always passes. To try a real widget, put a real secret in `supabase/.env` (`SUPABASE_AUTH_CAPTCHA_SECRET`) and a real site key in `frontend/.env.local`. Never commit real values.
+- Config changes in `supabase/config.toml` (confirmations, redirect URLs, Google provider, Turnstile, rate limit) take effect when the local stack is restarted.
 
 ## Bot protection (Cloudflare Turnstile)
 
@@ -53,14 +53,14 @@ Google sign-in is a browser-to-Supabase flow: the browser calls the project's Au
 | Supabase project | local stack, `http://127.0.0.1:54321` | `super-league-staging` | the original project |
 | App address | `http://127.0.0.1:5173` | `https://develop.super-league.pages.dev` | `https://super-league.pages.dev` |
 | Site URL and redirect URLs | `config.toml` (`site_url`, `additional_redirect_urls`) | Dashboard → Authentication → URL Configuration: Site URL and `https://develop.super-league.pages.dev/**` | Dashboard, as in the section below |
-| Google client | a local-only client; id and secret in git-ignored `backend/supabase/.env` | a separate non-production client, set in Dashboard → Providers → Google | the production client (unchanged) |
+| Google client | a local-only client; id and secret in git-ignored `supabase/.env` | a separate non-production client, set in Dashboard → Providers → Google | the production client (unchanged) |
 | Google "Authorised redirect URI" | `http://127.0.0.1:54321/auth/v1/callback` | `https://<staging-ref>.supabase.co/auth/v1/callback` | `https://<production-ref>.supabase.co/auth/v1/callback` |
 | Frontend points at it via | `frontend/.env.local` | Cloudflare Pages **Preview** build variables | Cloudflare Pages **Production** build variables |
 
 `node scripts/check-google-oauth.mjs <project-url>` shows, read-only and without printing any credential, whether Google is enabled on a project, the *shape* of its client id, and whether the callback belongs to that project.
 
 ### Troubleshooting Google sign-in
-- **Google shows `Error 401: invalid_client` ("OAuth client was not found")**: the project sent Google a client id Google does not know. Locally this means `backend/supabase/.env` has no real `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `_SECRET`. `pnpm db:start` now switches Google off in that case (the button says it is not set up); add both values to enable it. On a hosted project, check Providers → Google has that environment's own client id and secret.
+- **Google shows `Error 401: invalid_client` ("OAuth client was not found")**: the project sent Google a client id Google does not know. Locally this means `supabase/.env` has no real `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `_SECRET`. `pnpm db:start` now switches Google off in that case (the button says it is not set up); add both values to enable it. On a hosted project, check Providers → Google has that environment's own client id and secret.
 - **After Google you land on `http://localhost:3000/?error=invalid_request&error_code=bad_oauth_state`**: Auth could not find the sign-in attempt (it was already used, expired, or handled by another project), so it fell back to the project's **Site URL**, which is still the default `http://localhost:3000`. Set the project's Site URL and redirect URLs (above), make sure the frontend build points at that same project, and retry once in a fresh tab without using back, refresh or a second click. Supabase dashboard → Logs → Auth shows the `bad_oauth_state` entry.
 
 ## Production: dashboard changes for the owner to apply

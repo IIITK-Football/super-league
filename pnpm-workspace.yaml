@@ -2,7 +2,6 @@
 # independently deployable dependency graphs.
 packages:
   - frontend
-  - backend
   - api
 
 sharedWorkspaceLockfile: false

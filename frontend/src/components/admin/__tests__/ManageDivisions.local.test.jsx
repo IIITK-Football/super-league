@@ -26,7 +26,7 @@ vi.mock('../../../lib/supabase', () => ({
 import ManageDivisions from '../ManageDivisions';
 
 function connection() {
-  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: join(ROOT, 'backend') });
+  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: ROOT });
   if (r.status !== 0) throw new Error('Local Supabase is not running.');
   const out = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
   if (out.API_URL !== 'http://127.0.0.1:54321') throw new Error('Expected local Supabase API on port 54321');

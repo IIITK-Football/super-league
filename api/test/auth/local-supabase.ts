@@ -2,8 +2,8 @@
 import { spawnSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-// The folder holding the Supabase project (config.toml), where the CLI is run.
-const SUPABASE_DIR = `${__dirname}/../../../backend`;
+// The repository root, where the Supabase CLI finds supabase/config.toml.
+const SUPABASE_DIR = `${__dirname}/../../..`;
 
 export const MAILPIT = 'http://127.0.0.1:54324';
 

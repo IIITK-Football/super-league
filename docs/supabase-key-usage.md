@@ -1,6 +1,6 @@
 # Supabase key usage audit
 
-Where each Supabase API key is used and why. The list of files using the **secret key** is enforced by `backend/tests/config/supabase-key-usage.test.ts`: adding a file there is a deliberate, reviewed step. Moving to publishable and secret keys changes **no privilege**; Row Level Security still decides what the publishable key can do.
+Where each Supabase API key is used and why. The list of files using the **secret key** is enforced by `api/test/config/supabase-key-usage.test.ts`: adding a file there is a deliberate, reviewed step. Moving to publishable and secret keys changes **no privilege**; Row Level Security still decides what the publishable key can do.
 
 ## Publishable key (low privilege)
 - **Browser** (`frontend/src/lib/supabase.js`): the only Supabase client in the frontend. Safe to expose; protected by RLS.
@@ -19,7 +19,7 @@ Fantasy grading no longer uses the secret key (2026-11-26, SL-032). `admin/predi
 
 `captain/team-branding` no longer uses the secret key (2026-11-26): it reads and writes through `team_details_for_edit` and `captain_update_team_details` as the caller, which check for a dictator or a writable captain assignment, so the audit history names the person.
 
-Every server client is built by `backend/lib/supabase/clients.ts` (`publicClient`, `requestClient`/`userClient`, `jobClient`); `jobClient` is the only reader of the secret key, and the files that call it are the list above (tested).
+Every server client is built by `api/src/lib/supabase/clients.ts` (`publicClient`, `requestClient`/`userClient`, `jobClient`); `jobClient` is the only reader of the secret key, and the files that call it are the list above (tested).
 
 The Worker and the flair handler require an authenticated caller for
 `PATCH /api/wc/flair`. The handler updates the caller under RLS with the

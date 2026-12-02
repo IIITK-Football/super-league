@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const config = readFileSync(join(__dirname, '../../../backend/supabase/config.toml'), 'utf8');
+const config = readFileSync(join(__dirname, '../../../supabase/config.toml'), 'utf8');
 const section = (name: string) => {
   const start = config.indexOf(`\n[${name}]`);
   if (start < 0) return '';

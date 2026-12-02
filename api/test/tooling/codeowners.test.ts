@@ -38,7 +38,7 @@ describe('CODEOWNERS', () => {
 
   it.each([
     ['api/src/handlers/news.ts', [OWNER, BACKEND]],
-    ['backend/supabase/migrations/20261203000000_security_hardening.sql', [OWNER, BACKEND]],
+    ['supabase/migrations/20261203000000_security_hardening.sql', [OWNER, BACKEND]],
     ['api/src/app.ts', [OWNER, BACKEND]],
     ['frontend/src/pages/Home.jsx', [OWNER, FRONTEND]],
     ['frontend/functions/api/[[path]].js', [OWNER, FRONTEND]],

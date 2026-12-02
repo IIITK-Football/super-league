@@ -35,7 +35,7 @@ function item(id: string, status: string, extra: { manual?: boolean; command?: b
   const checks = [
     '  - id: C1',
     '    text: "It works"',
-    '    verify: test:backend/tests/tooling/example.test.ts',
+    '    verify: test:api/test/tooling/example.test.ts',
     ...(extra.manual ? ['  - id: C2', '    text: "Owner confirms"', '    verify: manual:owner'] : []),
     ...(extra.command ? ['  - id: C3', '    text: "Probe passes"', '    verify: command:node probe.mjs'] : []),
   ];
@@ -67,11 +67,11 @@ beforeEach(() => {
   commandExit = 0;
   ranGroups = [];
   git('init', '-q', '-b', 'develop');
-  write('tests/groups.json', JSON.stringify({ groups: { tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['backend/tests/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] } } }));
+  write('tests/groups.json', JSON.stringify({ groups: { tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['api/test/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] } } }));
   write('tests/gate-exemptions.json', JSON.stringify({ exemptions: [{ glob: '**/*.md', reason: 'docs' }, { glob: 'backlog/**', reason: 'records' }] }));
   write('backlog/decisions.json', JSON.stringify({ decisions: [] }));
   write('backlog/rules.json', JSON.stringify({ rules: RULES }));
-  write('backend/tests/tooling/example.test.ts', '//\n');
+  write('api/test/tooling/example.test.ts', '//\n');
   write('README.md', 'x\n');
   commit('chore: start');
   item('SL-100', 'in-progress');
@@ -190,7 +190,7 @@ describe('work done', () => {
   });
 
   it('refuses when a tracked, non-exempt file has uncommitted changes', () => {
-    write('backend/tests/tooling/example.test.ts', '// changed\n');
+    write('api/test/tooling/example.test.ts', '// changed\n');
     expect(cli('done', 'SL-100', '--base', 'HEAD~1')).toBe(1);
     expect(said()).toMatch(/uncommitted changes/);
     expect(ranGroups).toEqual([]);

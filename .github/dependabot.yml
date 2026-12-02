@@ -3,7 +3,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: ['/', '/frontend', '/backend', '/api']
+    directories: ['/', '/frontend', '/api']
     target-branch: develop
     schedule:
       interval: weekly

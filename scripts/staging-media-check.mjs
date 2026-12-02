@@ -4,7 +4,7 @@
 //
 //   node scripts/staging-media-check.mjs
 //
-// - Supabase: reads backend/.env.staging.local (git-ignored) and refuses any project but staging (verifyTarget from
+// - Supabase: reads .env.staging.local (git-ignored) and refuses any project but staging (verifyTarget from
 //   staging-checks.mjs). Synthetic accounts are created through the admin API and removed at the end.
 // - Cloudflare Access: a service token from the macOS Keychain (services sl-staging-access-client-id and
 //   sl-staging-access-client-secret) or from the environment (CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET).
@@ -82,8 +82,8 @@ export function isStagingMediaUrl(raw) {
 
 async function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const envFile = join(root, 'backend/.env.staging.local');
-  if (!existsSync(envFile)) throw new Error('backend/.env.staging.local is missing');
+  const envFile = join(root, '.env.staging.local');
+  if (!existsSync(envFile)) throw new Error('.env.staging.local is missing');
   const env = loadEnvText(readFileSync(envFile, 'utf8'));
   const problems = [...verifyTarget(env), ...verifySite(process.env.STAGING_SITE_URL || `https://develop.${PRODUCTION_SITE}`)];
   if (problems.length) throw new Error(`refusing to run: ${problems.join('; ')}`);

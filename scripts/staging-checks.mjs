@@ -3,7 +3,7 @@
 //
 //   node scripts/staging-checks.mjs
 //
-// Reads backend/.env.staging.local (git-ignored): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY,
+// Reads .env.staging.local (git-ignored): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY,
 // ALLOW_REMOTE_SUPABASE=true. It REFUSES any other project (production, local, unknown) before making a request. Accounts
 // are created through the admin API already confirmed, so no email is sent; sessions are obtained from generated links
 // (never emailed). Every synthetic account and row is removed at the end, even if a check fails or a request throws.
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probeAll } from './verify-rpc-closed.mjs';
 
-// The seed's legacy player without an account waits for this synthetic address (backend/supabase/seed.sql).
+// The seed's legacy player without an account waits for this synthetic address (supabase/seed.sql).
 export const AUTO_LINK_EMAIL = 'auto.link.fixture@iiitkottayam.ac.in';
 export const STAGING_REF = 'yecozsiccsfwphlmxozt';
 const DOMAIN = 'iiitkottayam.ac.in';
@@ -460,9 +460,9 @@ export async function runChecks({ env, fetchImpl = fetch, log = console.log }) {
 
 async function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const file = join(root, 'backend/.env.staging.local');
+  const file = join(root, '.env.staging.local');
   if (!existsSync(file)) {
-    console.error('backend/.env.staging.local is missing (see docs/release.md). Nothing was run.');
+    console.error('.env.staging.local is missing (see docs/release.md). Nothing was run.');
     return 2;
   }
   const env = loadEnvText(readFileSync(file, 'utf8'));

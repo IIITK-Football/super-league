@@ -19,7 +19,7 @@ plan: docs/plans/SL-018.md
 checks:
   - id: C1
     text: "Anonymous callers cannot execute the function"
-    verify: test:backend/supabase/tests/database/003_captain_update_team_member.test.sql
+    verify: test:supabase/tests/database/003_captain_update_team_member.test.sql
   - id: C2
     text: "Owner applies the migration to production"
     verify: manual:owner
@@ -40,7 +40,7 @@ describe('parseItem', () => {
     expect(meta.decisions).toEqual(['D-01', 'D-02']);
     expect(meta.groups).toEqual(['database', 'auth-identity']);
     expect(meta.checks).toEqual([
-      { id: 'C1', text: 'Anonymous callers cannot execute the function', verify: 'test:backend/supabase/tests/database/003_captain_update_team_member.test.sql' },
+      { id: 'C1', text: 'Anonymous callers cannot execute the function', verify: 'test:supabase/tests/database/003_captain_update_team_member.test.sql' },
       { id: 'C2', text: 'Owner applies the migration to production', verify: 'manual:owner' },
     ]);
     expect(body).toBe('**Issue:** body text stays exactly as written.\n\n- bullet\n');

@@ -126,7 +126,7 @@ describe('this repository', () => {
   });
 
   it('this very change set would be judged by the real rules (sanity: a lone route edit is rejected)', () => {
-    const { errors } = checkStrict(['backend/app/api/matches/route.ts'], groups, ex);
+    const { errors } = checkStrict(['api/src/handlers/matches/route.ts'], groups, ex);
     expect(errors.length).toBeGreaterThan(0);
   });
 });
@@ -135,9 +135,9 @@ describe('command line', () => {
   const run = (...args: string[]) => spawnSync('node', [join(root, 'scripts/test-groups.mjs'), ...args], { cwd: root, encoding: 'utf8' });
 
   it('check rejects an uncovered change with a non-zero exit and names the file', () => {
-    const r = run('check', '--files', 'backend/app/api/matches/route.ts');
+    const r = run('check', '--files', 'api/src/handlers/matches/route.ts');
     expect(r.status).toBe(1);
-    expect(r.stdout + r.stderr).toMatch(/backend\/app\/api\/matches\/route\.ts/);
+    expect(r.stdout + r.stderr).toMatch(/api\/src\/handlers\/matches\/route\.ts/);
   });
 
   it('check accepts a documentation-only change', () => {
@@ -152,7 +152,7 @@ describe('command line', () => {
   });
 
   it('affected --strict stops before running anything when the strict check fails', () => {
-    const r = run('affected', '--strict', '--files', 'backend/app/api/matches/route.ts', '--dry-run');
+    const r = run('affected', '--strict', '--files', 'api/src/handlers/matches/route.ts', '--dry-run');
     expect(r.status).toBe(1);
     expect(r.stdout).not.toMatch(/Test groups/);
   });

@@ -28,7 +28,7 @@ const commit = (m: string) => {
 };
 
 function item(id: string, status: string, manual = false) {
-  const checks = ['  - id: C1', '    text: "It works"', '    verify: test:backend/tests/tooling/example.test.ts', ...(manual ? ['  - id: C2', '    text: "Owner confirms"', '    verify: manual:owner'] : [])];
+  const checks = ['  - id: C1', '    text: "It works"', '    verify: test:api/test/tooling/example.test.ts', ...(manual ? ['  - id: C2', '    text: "Owner confirms"', '    verify: manual:owner'] : [])];
   write(`backlog/items/${id}.md`, ['---', `id: ${id}`, 'title: "Thing"', 'phase: 1', `status: ${status}`, 'legacy: true', 'dependsOn: []', 'decisions: []', 'groups: [tooling]', 'checks:', ...checks, '---', 'body', ''].join('\n'));
 }
 
@@ -54,11 +54,11 @@ beforeEach(() => {
   groupResult = 'passed';
   ranGroups = [];
   git('init', '-q', '-b', 'develop');
-  write('tests/groups.json', JSON.stringify({ groups: { tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['backend/tests/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] } } }));
+  write('tests/groups.json', JSON.stringify({ groups: { tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['api/test/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] } } }));
   write('tests/gate-exemptions.json', JSON.stringify({ exemptions: [{ glob: '**/*.md', reason: 'docs' }, { glob: 'backlog/**', reason: 'records' }] }));
   write('backlog/decisions.json', JSON.stringify({ decisions: [] }));
   write('backlog/rules.json', JSON.stringify({ rules: [{ id: 'R1', text: 'rule one', enforcement: 'attest' }] }));
-  write('backend/tests/tooling/example.test.ts', '//\n');
+  write('api/test/tooling/example.test.ts', '//\n');
   write('README.md', 'x\n');
   commit('chore: start');
 });

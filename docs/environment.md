@@ -28,12 +28,12 @@ New keys are **not JWTs**: never send one as `Authorization: Bearer`. supabase-j
 | `R2_VIDEO` | `api/wrangler.jsonc` `r2_buckets` per environment | Home video bucket, only read: `intro` in production, `sl-staging-intro` in staging. `/api/media` reads it through the binding alone (no public host, 503 when the binding is missing). The owner uploads versioned `home-v<N>` folders; there is no poster image. |
 | `MEDIA_BASE_NEWS`, `MEDIA_BASE_PLAYERS`, `MEDIA_BASE_LOGOS` | `api/wrangler.jsonc` vars per environment | Public base URL of each bucket, used to build the stored image URLs (locally `/api/local-media/<purpose>`) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | `frontend/.dev.vars` (only for `wrangler pages dev`), Pages **Functions** variables (hosted) | Share-preview lookup in `frontend/functions/_middleware.js` |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOW_REMOTE_SUPABASE` | `backend/.env.staging.local` (maintainers) | Scripted staging checks (`scripts/staging-checks.mjs`, `scripts/staging-media-check.mjs`); they refuse any project but staging |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID/_SECRET`, `SUPABASE_AUTH_CAPTCHA_SECRET` | `backend/supabase/.env` (local Auth config) | Local Google sign-in and Turnstile secret. Without **both** Google values, `pnpm db:start` switches local Google sign-in off (the button says it is not set up) rather than sending users to a Google `invalid_client` error |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOW_REMOTE_SUPABASE` | `.env.staging.local` (maintainers) | Scripted staging checks (`scripts/staging-checks.mjs`, `scripts/staging-media-check.mjs`); they refuse any project but staging |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID/_SECRET`, `SUPABASE_AUTH_CAPTCHA_SECRET` | `supabase/.env` (local Auth config) | Local Google sign-in and Turnstile secret. Without **both** Google values, `pnpm db:start` switches local Google sign-in off (the button says it is not set up) rather than sending users to a Google `invalid_client` error |
 
 Bucket inventory, access policy and callers: [`storage.md`](storage.md).
 
-Examples: [`frontend/.env.example`](../frontend/.env.example) (browser), [`api/.dev.vars.example`](../api/.dev.vars.example) (API Worker), [`frontend/.dev.vars.example`](../frontend/.dev.vars.example) (Pages Functions, optional), [`backend/.env.example`](../backend/.env.example) (staging-check template), [`backend/supabase/.env.example`](../backend/supabase/.env.example) (local Auth).
+Examples: [`frontend/.env.example`](../frontend/.env.example) (browser), [`api/.dev.vars.example`](../api/.dev.vars.example) (API Worker), [`frontend/.dev.vars.example`](../frontend/.dev.vars.example) (Pages Functions, optional), [`.env.example`](../.env.example) (staging-check template), [`supabase/.env.example`](../supabase/.env.example) (local Auth).
 
 ## Not API keys: migration credentials (GitHub Actions only)
 
@@ -43,7 +43,7 @@ Examples: [`frontend/.env.example`](../frontend/.env.example) (browser), [`api/.
 
 | | Local | Staging | Production |
 |---|---|---|---|
-| Source of keys | `pnpm exec supabase status -o env` (backend/) prints the local publishable and secret keys | Dashboard of the staging project: Project Settings -> API Keys | Dashboard of the production project: Project Settings -> API Keys |
+| Source of keys | `pnpm exec supabase status -o env` (repository root) prints the local publishable and secret keys | Dashboard of the staging project: Project Settings -> API Keys | Dashboard of the production project: Project Settings -> API Keys |
 | Frontend | `frontend/.env.local` | Pages Preview build variables (`VITE_API_URL` unset) | Pages Production build variables (`VITE_API_URL` unset) |
 | API Worker | `api/.dev.vars` + top-level `api/wrangler.jsonc` | Worker `super-league-api-staging`: Secrets + `env.staging` in `wrangler.jsonc`, deployed by Workers Builds from `develop` | Worker `super-league-api`: Secrets + `env.production`, deployed by Workers Builds from `main` |
 | Pages Function | `frontend/.dev.vars` (optional) | Pages Functions variables | Pages Functions variables |
@@ -52,6 +52,6 @@ Put values only in git-ignored files or host settings. Use a **separate named se
 
 ## Safeguards
 - The frontend Vite config fails the build if any `VITE_` name looks private, and `node frontend/scripts/check-bundle.mjs` scans the built files for secret-key formats.
-- Backend startup validation (`backend/lib/env.ts`) names missing or renamed variables and rejects secrets under public prefixes.
+- Backend startup validation (`api/src/lib/env.ts`) names missing or renamed variables and rejects secrets under public prefixes.
 - A test lists every backend file allowed to use the secret key, so new elevated usage needs a deliberate, reviewed change.
 - The pre-commit hook blocks secret-looking additions.

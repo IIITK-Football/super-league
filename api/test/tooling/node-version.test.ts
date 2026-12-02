@@ -45,7 +45,7 @@ describe('Node version', () => {
     expect(lowestMajor(rootPkg.engines?.node)).toBeGreaterThanOrEqual(nvmrcMajor);
   });
 
-  it.each(['frontend', 'backend', 'api'])('.nvmrc satisfies the Node floor of the installed %s dependencies', (workspace) => {
+  it.each(['frontend', 'api'])('.nvmrc satisfies the Node floor of the installed %s dependencies', (workspace) => {
     const tooLow = installedFloors(workspace).filter((p) => p.floor > nvmrcMajor);
     expect(tooLow.map((p) => `${p.name} needs node ${p.range}`)).toEqual([]);
   });

@@ -56,7 +56,7 @@ function run(args: string[], opts: { url?: string | null; port?: string; project
     env: {
       PATH: process.env.PATH,
       LOCAL_DB_SUPABASE_CMD: fakeCli(url),
-      LOCAL_DB_BACKEND_DIR: backend,
+      LOCAL_DB_PROJECT_DIR: backend,
       LOCAL_DB_SKIP_PORT_CHECK: '1',
       ...opts.env,
     } as unknown as NodeJS.ProcessEnv,

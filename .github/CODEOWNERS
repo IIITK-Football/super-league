@@ -2,9 +2,9 @@
 # Root shared files (package.json, tests/, docs/, backlog/, scripts/) and every gate-defining file stay owner-only.
 *                          @kevinmatheuu
 
-# Backend: the shared route handlers and database (Ebin), and the API Worker that serves them.
-/backend/                  @kevinmatheuu @ebinthomas06
+# Backend: the API Worker with its handlers and tests, and the Supabase project (Ebin).
 /api/                      @kevinmatheuu @ebinthomas06
+/supabase/                 @kevinmatheuu @ebinthomas06
 
 # Frontend: the React app and its Pages Functions (Abhinav).
 /frontend/                 @kevinmatheuu @AbhiKamp

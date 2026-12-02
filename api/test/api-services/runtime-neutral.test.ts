@@ -1,5 +1,6 @@
 // Group: api-services. The handlers the Worker serves are plain Web handlers: nothing in them, or in the shared code,
 // depends on the retired Next.js runtime (its packages, route settings or app files).
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { expect, it } from 'vitest';
@@ -17,6 +18,10 @@ it('no handler or shared module uses Next.js', () => {
     .map((file) => relative(api, file));
   expect(offenders).toEqual([]);
   for (const gone of ['middleware.ts', 'next.config.ts', 'next-env.d.ts', 'src/app/layout.tsx']) expect(existsSync(join(api, gone)), gone).toBe(false);
+});
+
+it('has no tracked file left in the retired backend folder', () => {
+  expect(execFileSync('git', ['ls-files', 'backend'], { cwd: resolve(api, '..'), encoding: 'utf8' }).trim()).toBe('');
 });
 
 it('every handler file is mounted', async () => {

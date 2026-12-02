@@ -46,7 +46,7 @@ function item(id: string, extra: Record<string, unknown> = {}, body = 'body\n') 
   write(`backlog/items/${id}.md`, `${lines.join('\n')}\n${body}`);
 }
 
-const checks = [{ id: 'C1', text: 'It works', verify: 'test:backend/tests/tooling/example.test.ts' }];
+const checks = [{ id: 'C1', text: 'It works', verify: 'test:api/test/tooling/example.test.ts' }];
 const ready = (id: string, extra: Record<string, unknown> = {}) => item(id, { groups: ['tooling'], checks, plan: `docs/plans/${id}.md`, ...extra });
 const approve = (id: string, planText = PLAN) =>
   write(`backlog/approvals/${id}.json`, JSON.stringify({ id, planSha256: createHash('sha256').update(planText).digest('hex'), approvedBy: 'Owner', approvedAt: '2026-11-17T00:00:00Z' }));
@@ -55,13 +55,13 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'backlog-'));
   write('tests/groups.json', JSON.stringify({
     groups: {
-      tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['backend/tests/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] },
+      tooling: { description: 't', owner: 'platform', paths: ['x/**'], covers: ['x/**'], testPaths: ['api/test/tooling/**'], run: [{ cwd: '.', cmd: ['true'] }] },
       later: { description: 'l', owner: 'backend', status: 'pending', pendingFor: 'SL-9', paths: ['y/**'], run: [] },
     },
   }));
   write('backlog/decisions.json', JSON.stringify({ decisions: [{ id: 'D-01', question: 'q', status: 'open', items: [] }, { id: 'D-02', question: 'q', status: 'resolved', resolution: 'docs/decisions/D-02.md', items: [] }] }));
   write('backlog/rules.json', JSON.stringify({ rules: [{ id: 'R1', text: 'rule', enforcement: 'attest' }] }));
-  write('backend/tests/tooling/example.test.ts', '// test\n');
+  write('api/test/tooling/example.test.ts', '// test\n');
   write('docs/plans/SL-100.md', PLAN);
 });
 
@@ -205,12 +205,12 @@ describe('Definition of Ready', () => {
   });
 
   it('rejects a test check whose file does not exist or is not a test of the item\'s groups', () => {
-    ready('SL-100', { checks: [{ id: 'C1', text: 'a', verify: 'test:backend/tests/tooling/missing.test.ts' }, { id: 'C2', text: 'b', verify: 'test:frontend/x.test.js' }] });
+    ready('SL-100', { checks: [{ id: 'C1', text: 'a', verify: 'test:api/test/tooling/missing.test.ts' }, { id: 'C2', text: 'b', verify: 'test:frontend/x.test.js' }] });
     approve('SL-100');
     write('frontend/x.test.js', '//\n');
     const bl = backlog.loadBacklog(root);
     const out = backlog.readyProblems(bl.items.get('SL-100'), bl, { root }).join('\n');
-    expect(out).toMatch(/C1: test file backend\/tests\/tooling\/missing\.test\.ts does not exist/);
+    expect(out).toMatch(/C1: test file api\/test\/tooling\/missing\.test\.ts does not exist/);
     expect(out).toMatch(/C2: .* is not a test of this item's groups/);
   });
 

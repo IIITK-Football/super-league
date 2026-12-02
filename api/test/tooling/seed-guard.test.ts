@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const LOCAL_DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const seed = readFileSync(join(__dirname, '../../../backend/supabase/seed.sql'), 'utf8');
+const seed = readFileSync(join(__dirname, '../../../supabase/seed.sql'), 'utf8');
 
 function guardBlock(): string {
   const start = seed.indexOf('-- seed-guard:start');

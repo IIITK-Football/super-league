@@ -36,11 +36,11 @@ Changing a dependency manifest or lockfile selects every non-scheduled group. Do
 
 ## Test data
 
-Database tests use the deterministic local seed (`backend/supabase/seed.sql`, see [local-seed.md](local-seed.md)) inside a rolled-back transaction. Unit tests use isolated in-memory fixtures; none contact hosted Supabase or R2.
+Database tests use the deterministic local seed (`supabase/seed.sql`, see [local-seed.md](local-seed.md)) inside a rolled-back transaction. Unit tests use isolated in-memory fixtures; none contact hosted Supabase or R2.
 
 ## Adding tests
 
-- Backend/Workers unit tests: `backend/tests/<group>/*.test.ts` (Vitest). Frontend: `frontend/src/**/__tests__/*.test.js`. Database: `backend/supabase/tests/database/*.test.sql` (pgTAP).
+- Backend/Workers unit tests: `api/test/<group>/*.test.ts` (Vitest). Frontend: `frontend/src/**/__tests__/*.test.js`. Database: `supabase/tests/database/*.test.sql` (pgTAP).
 - If a new area needs its own group, add it to `tests/groups.json` with an owner and path triggers; `tests/groups.json` is validated by the `tooling` group.
 
 ## Strict rules (no change can go untested)

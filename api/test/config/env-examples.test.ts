@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const root = join(__dirname, '../../..');
-const files = ['frontend/.env.example', 'frontend/.dev.vars.example', 'api/.dev.vars.example', 'backend/.env.example', 'backend/supabase/.env.example'];
+const files = ['frontend/.env.example', 'frontend/.dev.vars.example', 'api/.dev.vars.example', '.env.example', 'supabase/.env.example'];
 
 describe.each(files)('%s', (rel) => {
   const path = join(root, rel);
@@ -63,7 +63,7 @@ describe('where each Supabase key may be configured', () => {
   });
 
   it('only the server-side examples (the API Worker and the staging-check template) hold the secret key, without a public prefix', () => {
-    for (const rel of ['api/.dev.vars.example', 'backend/.env.example']) {
+    for (const rel of ['api/.dev.vars.example', '.env.example']) {
       const text = read(rel);
       expect(text, rel).toMatch(/^SUPABASE_PUBLISHABLE_KEY=$/m);
       expect(text, rel).toMatch(/^SUPABASE_SECRET_KEY=$/m);

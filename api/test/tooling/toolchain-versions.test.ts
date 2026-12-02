@@ -24,13 +24,13 @@ describe('toolchain versions', () => {
     // Install scripts run only for the packages listed here, and no release-age exception is committed.
     expect(read('pnpm-workspace.yaml')).toMatch(/^allowBuilds:\n {2}esbuild: true\n {2}workerd: true$/m);
     expect(read('pnpm-workspace.yaml')).not.toContain('minimumReleaseAgeExclude');
-    for (const dir of ['frontend', 'backend', 'api']) expect(existsSync(join(repo, dir, 'pnpm-lock.yaml')), dir).toBe(true);
+    for (const dir of ['frontend', 'api']) expect(existsSync(join(repo, dir, 'pnpm-lock.yaml')), dir).toBe(true);
   });
 
   it('Dependabot updates go to develop, grouped, and leave the held-back majors alone', () => {
     const config = read('.github/dependabot.yml');
     expect(config.match(/^ {4}target-branch: develop$/gm)).toHaveLength(2);
-    expect(config).toContain("directories: ['/', '/frontend', '/backend', '/api']");
+    expect(config).toContain("directories: ['/', '/frontend', '/api']");
     expect(config.match(/^ {4}groups:$/gm)).toHaveLength(2);
     // Subjects like "chore: bump the minor group across 4 directories with 12 updates" fit the 72-character rule.
     expect(config.match(/^ {6}prefix: (chore|ci)$/gm)).toHaveLength(2);

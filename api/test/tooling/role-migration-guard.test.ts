@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const LOCAL_DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const migration = readFileSync(join(__dirname, '../../../backend/supabase/migrations/20261201000000_roles_and_assignments.sql'), 'utf8');
+const migration = readFileSync(join(__dirname, '../../../supabase/migrations/20261201000000_roles_and_assignments.sql'), 'utf8');
 
 function guardBlock(): string {
   const start = migration.indexOf('-- role-migration-guard:start');

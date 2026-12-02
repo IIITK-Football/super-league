@@ -15,7 +15,7 @@ const req = createRequire(resolve(root, 'frontend/package.json'));
 const { chromium } = req('playwright');
 const { createClient } = req('@supabase/supabase-js');
 const shots = process.argv[2] ?? '/tmp';
-const status = JSON.parse(execSync('pnpm exec supabase status -o json 2>/dev/null', { cwd: resolve(root, 'backend') }).toString().replace(/^[^{]*/, ''));
+const status = JSON.parse(execSync('pnpm exec supabase status -o json 2>/dev/null', { cwd: root }).toString().replace(/^[^{]*/, ''));
 if (status.API_URL !== 'http://127.0.0.1:54321') throw new Error('not the local stack');
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(status.API_URL, status.SECRET_KEY, opts);

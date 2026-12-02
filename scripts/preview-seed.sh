@@ -2,7 +2,7 @@
 # Seeds and verifies the Preview (staging) Supabase project. Called ONLY by the "staging" job of
 # .github/workflows/db-deploy.yml (develop branch, GitHub environment "Database Preview").
 #
-#   scripts/preview-seed.sh seed     run backend/supabase/seed.sql (the existing synthetic seed) once
+#   scripts/preview-seed.sh seed     run supabase/seed.sql (the existing synthetic seed) once
 #   scripts/preview-seed.sh verify   run the read-only checks and fail on any false row
 #
 # Safety: refuses unless the project reference is set, differs from the production reference, and equals the
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKEND_DIR="${PREVIEW_BACKEND_DIR:-$ROOT/backend}"
+PROJECT_DIR="${PREVIEW_PROJECT_DIR:-$ROOT}"
 PSQL="${PREVIEW_PSQL:-psql}"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 MODE="${1:-}"
@@ -28,13 +28,13 @@ command -v "$PSQL" > /dev/null || die "psql is not installed"
 [ "$SUPABASE_PROJECT_REF" != "$PRODUCTION_PROJECT_REF" ] || die "the staging reference equals the production reference; refusing to continue"
 [ -n "${SUPABASE_DB_PASSWORD:-}" ] || die "SUPABASE_DB_PASSWORD is not set"
 
-LINKED_FILE="$BACKEND_DIR/supabase/.temp/project-ref"
+LINKED_FILE="$PROJECT_DIR/supabase/.temp/project-ref"
 [ -f "$LINKED_FILE" ] || die "no linked project found (run supabase link first)"
 LINKED="$(cat "$LINKED_FILE")"
 [ "$LINKED" = "$SUPABASE_PROJECT_REF" ] || die "the linked project is not this environment's staging project; refusing to continue"
 [ "$LINKED" != "$PRODUCTION_PROJECT_REF" ] || die "linked to production; refusing to continue"
 
-POOLER_FILE="$BACKEND_DIR/supabase/.temp/pooler-url"
+POOLER_FILE="$PROJECT_DIR/supabase/.temp/pooler-url"
 [ -f "$POOLER_FILE" ] || die "no pooler address for the linked project"
 URL="$(tr -d '\n\r ' < "$POOLER_FILE")"
 case "$URL" in
@@ -50,7 +50,7 @@ if [ "$MODE" = "seed" ]; then
   say '### Preview: synthetic seed'
   # seed.sql runs in its own transaction and refuses a database with real accounts. A rerun refreshes the
   # time-dependent match state and never duplicates rows.
-  if "$PSQL" "$URL" -X -q -v ON_ERROR_STOP=1 -f "$BACKEND_DIR/supabase/seed.sql"; then
+  if "$PSQL" "$URL" -X -q -v ON_ERROR_STOP=1 -f "$PROJECT_DIR/supabase/seed.sql"; then
     say 'Seed: PASSED'
     say ''
     say '| Table | Rows |'

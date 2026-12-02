@@ -62,7 +62,7 @@ describe('db-deploy workflow', () => {
   });
 
   it('runs when the seed, the Preview scripts or the checks change', () => {
-    for (const p of ['backend/supabase/seed.sql', 'scripts/preview-seed.sh', 'scripts/sql/verify-preview.sql']) {
+    for (const p of ['supabase/seed.sql', 'scripts/preview-seed.sh', 'scripts/sql/verify-preview.sql']) {
       expect(header, p).toContain(p);
     }
   });

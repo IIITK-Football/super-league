@@ -215,7 +215,7 @@ web3 = 30
 # Cloudflare Turnstile protects password sign-in, sign-up and reset: Supabase Auth verifies the
 # token the browser sends. The secret comes from the environment (never commit a real one). With
 # `pnpm db:start` it defaults to Cloudflare's always-pass TEST secret; put a real one in the
-# git-ignored backend/supabase/.env as SUPABASE_AUTH_CAPTCHA_SECRET. Google sign-in is unaffected.
+# git-ignored supabase/.env as SUPABASE_AUTH_CAPTCHA_SECRET. Google sign-in is unaffected.
 [auth.captcha]
 enabled = true
 provider = "turnstile"
@@ -326,7 +326,7 @@ max_frequency = "5s"
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
 # Google sign-in. Credentials come from the environment (never commit them): put
-# SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID / _SECRET in the git-ignored backend/supabase/.env and
+# SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID / _SECRET in the git-ignored supabase/.env and
 # start the stack with `pnpm db:start`. Authorised redirect URI for the Google OAuth client:
 #   http://127.0.0.1:54321/auth/v1/callback
 # Without both values, `pnpm db:start` starts the stack with Google switched off

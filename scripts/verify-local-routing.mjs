@@ -70,7 +70,7 @@ async function waitFor(url, proc, timeoutMs = 90_000) {
 }
 
 async function main() {
-  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: join(REPO, 'backend') });
+  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: REPO });
   if (r.status !== 0) fail('local Supabase is not running (pnpm db:start).');
   const status = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
   const problems = localProblems(status, readFileSync(join(API_DIR, '.dev.vars'), 'utf8'));

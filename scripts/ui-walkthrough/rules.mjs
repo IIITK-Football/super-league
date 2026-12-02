@@ -21,7 +21,7 @@ const processes = [];
 
 function supabase() {
   if (!local) {
-    const env = loadEnvText(readFileSync(join(root, 'backend/.env.staging.local'), 'utf8'));
+    const env = loadEnvText(readFileSync(join(root, '.env.staging.local'), 'utf8'));
     const site = (process.env.STAGING_SITE_URL || 'https://develop.super-league.pages.dev').replace(/\/+$/, '');
     const issues = [...verifyTarget(env), ...verifySite(site)];
     if (issues.length) throw new Error(issues.join('; '));
@@ -30,7 +30,7 @@ function supabase() {
       db: serverApi({ url: `https://${STAGING_REF}.supabase.co`, secretKey: env.SUPABASE_SECRET_KEY, publishableKey: env.SUPABASE_PUBLISHABLE_KEY }),
     };
   }
-  const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: join(root, 'backend'), encoding: 'utf8' });
+  const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8' });
   if (status.status !== 0) throw new Error('Local Supabase must be running.');
   const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
   const problems = localProblems(keys, readFileSync(join(api, '.dev.vars'), 'utf8'));

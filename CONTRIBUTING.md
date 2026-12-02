@@ -9,8 +9,8 @@ no production or staging access and no secrets.
 |---|---|---|
 | `frontend/` | React 18 + Vite app, plus Pages Functions (`frontend/functions/`) | Cloudflare Pages |
 | `api/` | The Hono API Worker: routes, auth checks, R2 media through bindings | Cloudflare Workers |
-| `backend/app/api/`, `backend/lib/` | The route handlers and shared logic the Worker serves (plain Web `Request`/`Response`) | inside the Worker |
-| `backend/supabase/` | Database migrations, the synthetic seed and pgTAP tests | Supabase (Postgres + Auth) |
+| `api/src/handlers/`, `api/src/lib/` | The route handlers and shared logic the Worker serves (plain Web `Request`/`Response`) | inside the Worker |
+| `supabase/` | Database migrations, the synthetic seed and pgTAP tests | Supabase (Postgres + Auth) |
 
 The browser calls `/api/*` on its own origin; Pages forwards it to the Worker, so there is no CORS. Most product rules
 live in the database (row level security and RPCs), so many features are a migration plus a screen. The product terms
@@ -24,18 +24,18 @@ connection. Use **pnpm only**. You need no Cloudflare or Supabase account.
 **1. Install and start the local database**
 
 ```bash
-pnpm install --frozen-lockfile    # every workspace (frontend, api, backend) and the git hooks
+pnpm install --frozen-lockfile    # every workspace (frontend, api) and the git hooks
 pnpm db:start                     # local Supabase: API 127.0.0.1:54321, Postgres 54322, Studio 54323, Mailpit 54324
 ```
 
-The first start applies every migration and the synthetic seed (`backend/supabase/seed.sql`). `pnpm db:check` confirms
+The first start applies every migration and the synthetic seed (`supabase/seed.sql`). `pnpm db:check` confirms
 the stack; `pnpm db:reset` rebuilds it from migrations and seed (local only; it asks first and refuses any other
 database).
 
 **2. Create the two local env files** (both git-ignored). The values come from the local stack:
 
 ```bash
-pnpm --dir backend exec supabase status -o env   # prints API_URL, PUBLISHABLE_KEY and SECRET_KEY (local only)
+pnpm exec supabase status -o env   # prints API_URL, PUBLISHABLE_KEY and SECRET_KEY (local only)
 cp api/.dev.vars.example api/.dev.vars           # SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY from the output
 cp frontend/.env.example frontend/.env.local     # VITE_SUPABASE_PUBLISHABLE_KEY from the output; leave VITE_API_URL blank
 ```
@@ -63,8 +63,8 @@ create locally; confirmation mail arrives in Mailpit at http://127.0.0.1:54324.
 **Optional**
 - `frontend/.dev.vars` (from `frontend/.dev.vars.example`) is only for `wrangler pages dev`, to try the Pages
   Functions (share-preview meta tags). Vite does not run them.
-- `backend/supabase/.env` (from its example) is only for trying Google sign-in locally or a real Turnstile secret.
-- `backend/.env.example` is not part of local setup: it is the maintainers' template for the scripted staging checks.
+- `supabase/.env` (from its example) is only for trying Google sign-in locally or a real Turnstile secret.
+- `.env.example` is not part of local setup: it is the maintainers' template for the scripted staging checks.
 
 **Troubleshooting**
 - `/api` requests fail or time out: the Worker is not running (step 3), or something else holds port 8787.
@@ -84,8 +84,8 @@ Review the linked backlog item's flow, key screens and acceptance scenarios befo
    - `pnpm test` runs the groups your changes affect;
    - `pnpm --dir api test` runs the Worker tests; `bash scripts/local-db.sh test` runs the database tests;
    - for anything role-sensitive, test both the allowed and the refused case.
-3. Database changes are new files in `backend/supabase/migrations/` (never edit an existing one), with a pgTAP test.
-4. Run `pnpm --dir backend exec tsc --noEmit` and `pnpm --dir api exec tsc --noEmit` before pushing TypeScript.
+3. Database changes are new files in `supabase/migrations/` (never edit an existing one), with a pgTAP test.
+4. Run `pnpm --dir api exec tsc --noEmit` before pushing TypeScript.
 
 ## Commit and open a pull request
 

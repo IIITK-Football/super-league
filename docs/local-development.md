@@ -1,8 +1,8 @@
 # Local development environment (SL-001)
 
-**Rule:** routine development targets only this repository's local Supabase stack (`backend/supabase/`, database port **54322**). Hosted production is never touched by a routine command.
+**Rule:** routine development targets only this repository's local Supabase stack (`supabase/`, database port **54322**). Hosted production is never touched by a routine command.
 
-## Local ports (from `backend/supabase/config.toml`)
+## Local ports (from `supabase/config.toml`)
 
 | Service | Port |
 |---|---|
@@ -13,11 +13,11 @@
 
 ## Known hazard: the CLI link points at a hosted project
 
-`backend/supabase/.temp/linked-project.json` (git-ignored CLI state) records a **hosted** project. Supabase CLI commands such as `db push`, `db pull`, `migration up --linked`, and `link` act on it when `--local` is not given. The link is meant to point at the **staging** project, never production: production changes go only through GitHub Actions (see [`release.md`](release.md), which also shows how to move the link). Therefore:
+`supabase/.temp/linked-project.json` (git-ignored CLI state) records a **hosted** project. Supabase CLI commands such as `db push`, `db pull`, `migration up --linked`, and `link` act on it when `--local` is not given. The link is meant to point at the **staging** project, never production: production changes go only through GitHub Actions (see [`release.md`](release.md), which also shows how to move the link). Therefore:
 
 1. Do not run `supabase link`, `--linked`, `db push`, `db pull`, `branches`, `secrets`, or `functions deploy` during development unless you have deliberately chosen to act on staging.
 2. Always pass an explicit local target, shown below.
-3. Check where the link points with `cat backend/supabase/.temp/project-ref`. If it is the production reference, relink to staging as described in `release.md`.
+3. Check where the link points with `cat supabase/.temp/project-ref`. If it is the production reference, relink to staging as described in `release.md`.
 4. Assistants and scripts in this repository never run these commands without your explicit approval.
 
 ## Which checkout is being served
@@ -35,7 +35,7 @@ git rev-parse --short HEAD         # the commit being served
 
 The browser only ever calls `/api` on its own origin: Vite forwards it to the Worker locally (`API_PROXY_TARGET` overrides
 the target), and the Pages site forwards it through its `API` service binding when hosted. Leave `VITE_API_URL` blank.
-The API runs only as that Worker; `backend/` holds its handlers and shared code.
+The API runs only as that Worker; `api/src/handlers` and `api/src/lib` hold its handlers and shared code.
 
 If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP:5173 -sTCP:LISTEN`), so the port serves the checkout you mean to verify.
 
@@ -50,7 +50,7 @@ If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP
 
 ## Explicit local commands
 
-Run from `backend/`. Use `pnpm`, never `npm`.
+Run from the repository root. Use `pnpm`, never `npm`.
 
 ```bash
 # 1. Confirm the stack and port BEFORE anything that writes (read-only).
@@ -77,8 +77,8 @@ Stop immediately if `status` is not reachable, shows a port other than 54322, or
 - Normal development needs two git-ignored files, both pointing at `http://127.0.0.1:54321`:
   - `api/.dev.vars` (copy `api/.dev.vars.example`): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SL_ENVIRONMENT=local`, read by `wrangler dev`;
   - `frontend/.env.local` (copy `frontend/.env.example`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, the Turnstile test key, and a blank `VITE_API_URL`.
-- Fill the keys from `pnpm exec supabase status -o env` (in `backend/`), which prints the local `PUBLISHABLE_KEY` and `SECRET_KEY`. A hosted `*.supabase.co` URL in either file is a mistake for local work. The secret key belongs only in `api/.dev.vars`; the frontend build refuses it under a public prefix.
-- Optional: `frontend/.dev.vars` (only for `wrangler pages dev`, the Pages Functions) and `backend/supabase/.env` (local Google sign-in or a real Turnstile secret). `backend/.env.example` is the maintainers' template for `backend/.env.staging.local`, used only by the scripted staging checks.
+- Fill the keys from `pnpm exec supabase status -o env` (from the repository root), which prints the local `PUBLISHABLE_KEY` and `SECRET_KEY`. A hosted `*.supabase.co` URL in either file is a mistake for local work. The secret key belongs only in `api/.dev.vars`; the frontend build refuses it under a public prefix.
+- Optional: `frontend/.dev.vars` (only for `wrangler pages dev`, the Pages Functions) and `supabase/.env` (local Google sign-in or a real Turnstile secret). `.env.example` is the maintainers' template for `.env.staging.local`, used only by the scripted staging checks.
 - `node scripts/env-status.mjs` reports which of these variables are set, by name only. Every variable, where it belongs and which key may be used where is in [`environment.md`](environment.md).
 - If you still have the old names (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_ANON_KEY`), rename them; startup tells you what each was renamed to.
 
@@ -95,7 +95,7 @@ pnpm db:psql         # psql on the verified local URL
 pnpm db:stop
 ```
 
-Guarantees (covered by `backend/tests/tooling/local-db.test.ts`):
+Guarantees (covered by `api/test/tooling/local-db.test.ts`):
 - `set -euo pipefail`; errors are never suppressed, and a failed status check is never reported as success.
 - The config must say `project_id = "backend"` and `[db] port = 54322`, and `supabase status` must report a DB at `127.0.0.1:54322`. Any other port (including the separate backup stack on 55322) or host aborts before anything runs.
 - Only a fixed set of commands is accepted; arbitrary arguments, hosted-project flags, and Docker container/network/volume commands are not available.

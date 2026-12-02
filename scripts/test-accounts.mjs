@@ -4,7 +4,7 @@
 // each run makes new random ones and writes them to a file only you can read, outside the repository.
 //
 // Usage: node scripts/test-accounts.mjs local      (this project's local stack, port 54321)
-//        node scripts/test-accounts.mjs staging    (the staging project; reads backend/.env.staging.local)
+//        node scripts/test-accounts.mjs staging    (the staging project; reads .env.staging.local)
 // Production and any other project are refused. Run it again after a local reset, or to change the passwords.
 // Besides the passwords it makes sure two accounts hold exactly one role each (a scorer for the current Super League
 // season and an editor), since the seed's scorer and editor accounts also hold other roles.
@@ -48,11 +48,11 @@ async function main() {
   const name = process.argv[2];
   let options = {};
   if (name === 'local') {
-    const out = execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: join(root, 'backend'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     options = { status: JSON.parse(out.slice(out.indexOf('{'))) };
   } else if (name === 'staging') {
-    const file = join(root, 'backend/.env.staging.local');
-    if (!existsSync(file)) throw new Error('backend/.env.staging.local is missing');
+    const file = join(root, '.env.staging.local');
+    if (!existsSync(file)) throw new Error('.env.staging.local is missing');
     options = { stagingEnv: loadEnvText(readFileSync(file, 'utf8')) };
   }
   const { url, key } = target(name, options);

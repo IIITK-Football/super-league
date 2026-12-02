@@ -6,7 +6,7 @@ Existing objects and their URLs stay where they are and keep resolving.
 
 ## Rules
 
-- **Writes only through the shared storage interface** (`backend/lib/storage.ts`, `storageFor(purpose)`), bound to an
+- **Writes only through the shared storage interface** (`api/src/lib/storage.ts`, `storageFor(purpose)`), bound to an
   R2 binding. The Worker holds no R2 credentials and Pages has no R2 binding.
 - **Keys come from the server**, from the owning record: `players/<player-id>.png`, `teams/<team-id>/logo.png`,
   `news/<generated-id>.<ext>` (extension from a fixed list of image types). A client filename never becomes a key.
@@ -27,7 +27,7 @@ catalog art). Fixtures arrive with the local media fixtures work.
 | Bucket (production) | Access | Binding and counterparts | Written by | Read by |
 |---|---|---|---|---|
 | `news-images` | public (`r2.dev`) | `R2_NEWS`; `sl-staging-news-images`, `sl-local-news-images` | `POST /api/admin/newsletter/image` (editor and dictator) | Browsers, by the stored `image_url` |
-| `player-images` | public (`r2.dev`) | `R2_PLAYERS`; `sl-staging-player-images`, `sl-local-player-images` | `backend/lib/roster/playerImage.ts`, through the dictator portrait route (`/api/admin/freshers/player-image`) and the player's own portrait route (`/api/profile/player-portrait`) | Browsers, by `players.image_url` |
+| `player-images` | public (`r2.dev`) | `R2_PLAYERS`; `sl-staging-player-images`, `sl-local-player-images` | `api/src/lib/roster/playerImage.ts`, through the dictator portrait route (`/api/admin/freshers/player-image`) and the player's own portrait route (`/api/profile/player-portrait`) | Browsers, by `players.image_url` |
 | `team-logos` | public (`r2.dev`) | `R2_LOGOS`; `sl-staging-team-logos`, `sl-local-team-logos` | `POST /api/captain/team-branding` (captain with a writable assignment) | Browsers, by `teams.logo_url` |
 | `intro` | public (`r2.dev`), read through the binding by the Worker | `R2_VIDEO` (read only); `sl-staging-intro`, `sl-local-intro` | The owner, by hand: versioned `home-v<N>` folders and the older `superLeague*`, `wsl*`, `freshers*` streams | `GET/HEAD /api/media/<stream>/…`, `checkVideo` when a dictator saves the home video |
 | `playstyles` | public (`r2.dev`); the app uses the binding | `R2_PLAYSTYLES` (read only); `sl-staging-playstyles`, `sl-local-playstyles` | The owner, by hand | `GET /api/media/playstyles/<file>` (`frontend/src/data/playStyles.js`) |

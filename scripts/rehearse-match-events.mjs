@@ -3,7 +3,7 @@
 //   1. reset to the last migration before them, without the seed; load the seed as it was before them (from Git) and a
 //      legacy edge-case fixture (assist = scorer, own goal with assist, non-numeric minute, a score with no goal rows);
 //   2. apply each newer migration in its own transaction with psql, as the deploy would;
-//   3. check with backend/supabase/rehearsal/match_events.check.sql (scores, events, points, findings; counts only);
+//   3. check with supabase/rehearsal/match_events.check.sql (scores, events, points, findings; counts only);
 //   4. repeat with a blocker (more goal rows than the score) and expect the migration to stop with nothing changed;
 //   5. reset the local database normally.
 // Destructive for local data, so it is an explicit command and never part of a routine test group.
@@ -13,8 +13,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const MIGRATIONS = join(ROOT, 'backend/supabase/migrations');
-const REHEARSAL = join(ROOT, 'backend/supabase/rehearsal');
+const MIGRATIONS = join(ROOT, 'supabase/migrations');
+const REHEARSAL = join(ROOT, 'supabase/rehearsal');
 // The last migration and the last commit before the match-event work.
 export const LEGACY_VERSION = '20261201000001';
 export const LEGACY_REF = '7def8a4';

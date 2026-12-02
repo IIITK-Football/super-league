@@ -43,7 +43,6 @@ Every production migration is forward-only or has an approved rollback.
 ### Your laptop
 Move the CLI link from production to staging, then production credentials are no longer needed locally:
 ```bash
-cd backend
 pnpm exec supabase login
 pnpm exec supabase unlink
 pnpm exec supabase link --project-ref <staging reference>   # asks for the staging database password
@@ -85,7 +84,7 @@ Production was created from the legacy migrations by hand. **It has no migration
    pnpm exec supabase migration repair --status reverted <version> --db-url "$PRODUCTION_DB_URL"
    pnpm exec supabase migration list --db-url "$PRODUCTION_DB_URL"   # local and remote columns now match, except 20261117000000 and 20261118000000
    ```
-   Do not use `db pull` to bring old migrations into the repository: they would run on staging and collide with the baseline. The legacy files stay in `backend/supabase/migrations_legacy/`.
+   Do not use `db pull` to bring old migrations into the repository: they would run on staging and collide with the baseline. The legacy files stay in `supabase/migrations_legacy/`.
 5. `20261117000000_auth_college_domain_and_new_user_triggers.sql` and `20261118000000_restrict_captain_update_team_member.sql` are then the only pending production migrations, applied by the workflow (see "Migrations in this release").
 
 ### Comparison outcomes
@@ -152,7 +151,7 @@ The repository work is finished and tested locally. The steps below need you (Gi
 Actions → *Database deploy* → Run workflow on `develop` or `main`. It defaults to a **dry run** that only prints pending migrations; untick the box to apply.
 
 ## Preview seed, refresh and reports
-After the migrations, the `staging` job runs, in order: `scripts/preview-seed.sh seed` (the existing `backend/supabase/seed.sql`, in its own transaction), `scripts/preview-seed.sh verify` (read-only checks: `scripts/sql/verify-preview.sql` and `scripts/sql/verify-captain-rpc.sql`, any `false` fails the job), and a public API probe (`scripts/verify-rpc-closed.mjs`, skipped and reported as skipped unless the `PREVIEW_PUBLISHABLE_KEY` variable is set in `Database Preview`; the publishable key is public by design). The script refuses unless the project reference differs from production's, equals the linked project, and the connection address is that project's pooler. The database password only reaches `psql` as `PGPASSWORD`.
+After the migrations, the `staging` job runs, in order: `scripts/preview-seed.sh seed` (the existing `supabase/seed.sql`, in its own transaction), `scripts/preview-seed.sh verify` (read-only checks: `scripts/sql/verify-preview.sql` and `scripts/sql/verify-captain-rpc.sql`, any `false` fails the job), and a public API probe (`scripts/verify-rpc-closed.mjs`, skipped and reported as skipped unless the `PREVIEW_PUBLISHABLE_KEY` variable is set in `Database Preview`; the publishable key is public by design). The script refuses unless the project reference differs from production's, equals the linked project, and the connection address is that project's pooler. The database password only reaches `psql` as `PGPASSWORD`.
 
 - **Reading the result:** the run's summary shows `Seed: PASSED`, a row count per table, every check as PASS or FAIL, `Verification: PASSED (n checks)` and the probe result.
 - **Refreshing fixtures:** run the workflow again on `develop` (push, or Run workflow with dry run unticked). Rows are never duplicated (fixed ids). Time-dependent match state is refreshed: the live matches and upcoming fixtures re-anchor to the run time, and fixture match scores are restored. Everything else keeps `ON CONFLICT DO NOTHING`, so a tester's edits to teams, players and so on survive. The local seed behaves the same way.

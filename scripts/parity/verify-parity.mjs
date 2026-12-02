@@ -25,7 +25,7 @@ const log = (line) => process.stderr.write(`${line}\n`);
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 
 async function localTarget() {
-  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: join(REPO, 'backend') });
+  const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: REPO });
   if (r.status !== 0) throw new Error('local Supabase is not running (pnpm db:start).');
   const status = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
   const problems = localProblems(status, readFileSync(join(REPO, 'api/.dev.vars'), 'utf8'));
@@ -50,8 +50,8 @@ async function localTarget() {
 }
 
 async function stagingTarget() {
-  const envFile = join(REPO, 'backend/.env.staging.local');
-  if (!existsSync(envFile)) throw new Error('backend/.env.staging.local is missing');
+  const envFile = join(REPO, '.env.staging.local');
+  if (!existsSync(envFile)) throw new Error('.env.staging.local is missing');
   const env = loadEnvText(readFileSync(envFile, 'utf8'));
   const site = (process.env.STAGING_SITE_URL || 'https://develop.super-league.pages.dev').replace(/\/+$/, '');
   const problems = [...verifyTarget(env), ...verifySite(site)];

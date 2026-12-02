@@ -9,17 +9,17 @@ const config = loadGroups(join(root, 'tests/groups.json'));
 
 describe('globToRegExp', () => {
   it('treats * as one segment and ** as many', () => {
-    expect(globToRegExp('backend/supabase/**').test('backend/supabase/seed.sql')).toBe(true);
-    expect(globToRegExp('backend/supabase/**').test('backend/supabase/tests/database/a.sql')).toBe(true);
+    expect(globToRegExp('supabase/**').test('supabase/seed.sql')).toBe(true);
+    expect(globToRegExp('supabase/**').test('supabase/tests/database/a.sql')).toBe(true);
     expect(globToRegExp('scripts/*.sh').test('scripts/a/b.sh')).toBe(false);
-    expect(globToRegExp('**/.env.example').test('backend/.env.example')).toBe(true);
+    expect(globToRegExp('**/.env.example').test('.env.example')).toBe(true);
     expect(globToRegExp('**/.env.example').test('.env.example')).toBe(true);
   });
 });
 
 describe('affectedGroups', () => {
   it('selects only groups whose paths match', () => {
-    const g = affectedGroups(['backend/supabase/seed.sql'], config);
+    const g = affectedGroups(['supabase/seed.sql'], config);
     expect(g).toContain('database');
     expect(g).not.toContain('frontend-components');
   });

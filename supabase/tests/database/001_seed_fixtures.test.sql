@@ -1,5 +1,5 @@
 -- Group: database. Verifies the deterministic local seed (supabase/seed.sql).
--- Run: pnpm exec supabase test db --local   (from backend/, local stack only)
+-- Run: pnpm exec supabase test db --local   (from the repository root, local stack only)
 BEGIN;
 SELECT plan(33);
 

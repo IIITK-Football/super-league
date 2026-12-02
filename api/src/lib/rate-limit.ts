@@ -1,4 +1,4 @@
-// backend/lib/rate-limit.ts
+// api/src/lib/rate-limit.ts
 
 type LimitTracker = {
   count: number;
