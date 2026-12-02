@@ -1,0 +1,11 @@
+{
+  "id": "SL-101",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-02T11:12:37.711Z",
+      "note": "Release 4c53abe used the checklist. Verified staging walkthroughs, pre-migration backup and restore, approval, no-seed migration, and full main CI. Kevin confirmed production was running, post-release counts and seed separation were correct, and the standalone production backup was completed."
+    }
+  ]
+}
