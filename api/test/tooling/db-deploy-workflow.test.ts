@@ -131,13 +131,20 @@ describe('db-deploy workflow', () => {
       expect(header).toMatch(/rebuild_staging:[\s\S]*?type: boolean[\s\S]*?default: false/);
     });
 
-    it('runs only in the staging job, on a manual run of develop with the option ticked and the dry run off', () => {
+    it('runs only in the staging job, on a manual run of develop with the option ticked', () => {
       expect(rebuild).not.toBe('');
       expect(rebuild).toMatch(/github\.event_name == 'workflow_dispatch'/);
       expect(rebuild).toMatch(/inputs\.rebuild_staging == true/);
-      expect(rebuild).toMatch(/inputs\.dry_run == false/);
       expect(rebuild).toMatch(/github\.ref == 'refs\/heads\/develop'/);
       for (const other of ['verify', 'production-backup', 'production']) expect(j[other] ?? '', other).not.toMatch(/db reset/);
+    });
+
+    it('ticking it applies the migrations, the seed and the checks even though the dry run defaults to on', () => {
+      const staging = j.staging;
+      for (const step of ['Apply migrations', 'Apply the synthetic seed', 'Verify the seeded project']) {
+        const block = staging.split('\n      - name: ').find((b) => b.startsWith(step)) ?? '';
+        expect(block, step).toMatch(/if: .*inputs\.rebuild_staging == true/);
+      }
     });
 
     it('resets the linked project without seeding, so the guarded seed script still fills it', () => {

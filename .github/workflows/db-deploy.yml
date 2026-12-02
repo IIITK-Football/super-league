@@ -37,7 +37,7 @@ on:
         type: boolean
         default: true
       rebuild_staging:
-        description: 'STAGING ONLY, on develop, with the dry run off: wipe and re-migrate the staging database, then reseed it'
+        description: 'STAGING ONLY, on develop: wipe and re-migrate the staging database, then reseed it (applies even if dry_run is left on)'
         type: boolean
         default: false
 
@@ -139,12 +139,12 @@ jobs:
           [ "$linked" != "$PRODUCTION_PROJECT_REF" ] || { echo "Linked to production from the staging job; refusing to continue"; exit 1; }
 
       # Rebuild (owner, 2026-12-02): staging holds only synthetic data and the seed only adds rows, so a changed seed never
-      # reaches rows that already exist. A manual run of develop with "rebuild_staging" ticked and the dry run off drops
+      # reaches rows that already exist. A manual run of develop with "rebuild_staging" ticked (it applies even when the dry run is left on) drops
       # and re-applies the staging schema; the seed step below then fills it, through the guarded script. The step exists
       # only in this job and runs after the production refusal and the linked-project check, so it can never reach
       # production.
       - name: Rebuild the staging database (manual run only)
-        if: github.event_name == 'workflow_dispatch' && inputs.rebuild_staging == true && inputs.dry_run == false && github.ref == 'refs/heads/develop'
+        if: github.event_name == 'workflow_dispatch' && inputs.rebuild_staging == true && github.ref == 'refs/heads/develop'
         run: pnpm exec supabase db reset --linked --no-seed --yes
 
       - name: Preview pending migrations
@@ -154,22 +154,22 @@ jobs:
           { echo '### Staging: pending migrations'; echo '```'; cat dry-run.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Apply migrations
-        if: github.event_name == 'push' || inputs.dry_run == false
+        if: github.event_name == 'push' || inputs.dry_run == false || inputs.rebuild_staging == true
         run: pnpm exec supabase db push
 
       # The synthetic seed is applied by a guarded script, not by a flag on the migration push: it re-checks
       # the project reference, runs the existing seed.sql once and reports. A rerun refreshes fixtures
       # without duplicating them. This step exists only in this job, so production is never seeded.
       - name: Apply the synthetic seed
-        if: github.event_name == 'push' || inputs.dry_run == false
+        if: github.event_name == 'push' || inputs.dry_run == false || inputs.rebuild_staging == true
         run: bash scripts/preview-seed.sh seed
 
       - name: Verify the seeded project
-        if: github.event_name == 'push' || inputs.dry_run == false
+        if: github.event_name == 'push' || inputs.dry_run == false || inputs.rebuild_staging == true
         run: bash scripts/preview-seed.sh verify
 
       - name: Probe the public API (anonymous callers must be refused)
-        if: github.event_name == 'push' || inputs.dry_run == false
+        if: github.event_name == 'push' || inputs.dry_run == false || inputs.rebuild_staging == true
         env:
           PREVIEW_PUBLISHABLE_KEY: ${{ vars.PREVIEW_PUBLISHABLE_KEY }}
         run: |

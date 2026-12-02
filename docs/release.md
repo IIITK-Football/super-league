@@ -245,8 +245,8 @@ The Next.js runtime is removed, dependencies and tools are updated, and `.github
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
-reach rows that already exist. To rebuild it: GitHub, Actions, **Database deploy**, **Run workflow**, branch `develop`, set
-`dry_run` off and `rebuild_staging` on. The staging job drops and re-applies the staging schema (`supabase db reset --linked
+reach rows that already exist. To rebuild it: GitHub, Actions, **Database deploy**, **Run workflow**, branch `develop`, tick
+`rebuild_staging` (it applies even if `dry_run` is left on). The staging job drops and re-applies the staging schema (`supabase db reset --linked
 --no-seed`), then runs the guarded seed and its checks. The step runs only in the staging job, only for a manual run of
 `develop`, and only after the production refusal and the linked-project check; production is never reset or seeded. Afterwards
 run `node scripts/test-accounts.mjs staging` (accounts are wiped) and `node scripts/media-fixtures.mjs staging --apply` (points the
