@@ -23,9 +23,10 @@ Play-style icons, share images and the older portraits are read-only bindings (`
 at `/api/media/<bucket>/<file>`; `backup` stays unbound. `docs/storage.md` lists the buckets. Passing locally: backend, API (134) and
 frontend (428) suites and `tsc`; the local Worker was probed (icon 200, missing file, nested path and `backup` 404).
 
-**Owner:** the staging buckets `sl-staging-playstyles`, `-screenshot` and `-fresher-images` exist (US location, accepted) but need
-their objects copied in (icon PNGs, share images such as `home.png`). Then the staging walkthrough (icons and share image load,
-home video poster until SL-106), then `pnpm work attest SL-071 C1`. `pnpm work done SL-071` fails only on that attestation.
+**Staging media (2026-12-02):** `sl-staging-playstyles` holds the 34 icons (copied from the public production bucket, the one shared
+asset). `sl-staging-screenshot` and `-fresher-images` are empty on purpose: the owner ruled that staging and local hold only synthetic
+content, never production media, so share images and the home video come from SL-106 fixtures. Walk staging for icons, then
+`pnpm work attest SL-071 C1`. `pnpm work done SL-071` fails only on that attestation.
 
 **Next, once SL-071 is done:** SL-110 (fold `backend/` into `api/`); its plan is `docs/plans/SL-110.md` (keeps the Supabase
 `project_id` `backend` so the local data survives). SL-106 (media fixtures and staging population) follows.

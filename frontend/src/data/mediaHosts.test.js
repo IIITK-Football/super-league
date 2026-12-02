@@ -11,4 +11,8 @@ describe('no media host in frontend code', () => {
     expect(source).not.toMatch(/r2\.dev|pub-[0-9a-f]{32}/);
     expect(source).toContain('/api/media/screenshot');
   });
+
+  it('keeps the static page tags free of a bucket host (the function rewrites them with the site origin)', () => {
+    expect(read('../../index.html')).not.toMatch(/r2\.dev|pub-[0-9a-f]{32}/);
+  });
 });

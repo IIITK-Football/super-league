@@ -16,6 +16,12 @@ Existing objects and their URLs stay where they are and keep resolving.
 - **The home video is read through `R2_VIDEO` only**, by `/api/media`; there is no public host for it in the Worker.
 - **Uploads go through the Worker** as authenticated multipart requests. No caller uses signed uploads.
 
+## Staging and local contain no production content (owner, 2026-12-02)
+
+`sl-local-*` and `sl-staging-*` hold only synthetic files made for those environments: never production videos, portraits,
+logos, news images or screenshots of the production site. The play-style icons are the one shared asset (they are generic
+catalog art). Fixtures arrive with the local media fixtures work.
+
 ## Buckets
 
 | Bucket (production) | Access | Binding and counterparts | Written by | Read by |
