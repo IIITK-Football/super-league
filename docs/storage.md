@@ -24,16 +24,22 @@ Existing objects and their URLs stay where they are and keep resolving.
 | `player-images` | public (`r2.dev`) | `R2_PLAYERS`; `sl-staging-player-images`, `sl-local-player-images` | `backend/lib/roster/playerImage.ts`, through the dictator portrait route (`/api/admin/freshers/player-image`) and the player's own portrait route (`/api/profile/player-portrait`) | Browsers, by `players.image_url` |
 | `team-logos` | public (`r2.dev`) | `R2_LOGOS`; `sl-staging-team-logos`, `sl-local-team-logos` | `POST /api/captain/team-branding` (captain with a writable assignment) | Browsers, by `teams.logo_url` |
 | `intro` | public (`r2.dev`), read through the binding by the Worker | `R2_VIDEO` (read only); `sl-staging-intro`, `sl-local-intro` | The owner, by hand: versioned `home-v<N>` folders and the older `superLeague*`, `wsl*`, `freshers*` streams | `GET/HEAD /api/media/<stream>/…`, `checkVideo` when a dictator saves the home video |
-| `playstyles` | public (`r2.dev`) | None. Staging and production Pages read the production host through `VITE_MEDIA_BASE_PLAYSTYLES` | The owner, by hand | Browsers, by the configured base (`frontend/src/data/playStyles.js`) |
-| `screenshot` | public (`r2.dev`) | None | `og-screenshots.yml` on `main` (S3 API, its own key) | Share previews: `frontend/functions/_middleware.js` (production host, listed under *Known remaining*) |
-| `fresher-images` | public (`r2.dev`) | None | Nothing; the earlier portrait bucket | Browsers, by older `players.image_url` values that still point at it. Deprecated only after its objects move to `player-images` (D-06) |
-| `backup` | **private** | None; used by the backup workflow only | `db-backup.yml` (encrypted, S3 API) | `docs/backups.md` restore procedure. Never referenced from the app or `VITE_*` |
+| `playstyles` | public (`r2.dev`); the app uses the binding | `R2_PLAYSTYLES` (read only); `sl-staging-playstyles`, `sl-local-playstyles` | The owner, by hand | `GET /api/media/playstyles/<file>` (`frontend/src/data/playStyles.js`) |
+| `screenshot` | public (`r2.dev`); the app uses the binding | `R2_SCREENSHOT` (read only); `sl-staging-screenshot`, `sl-local-screenshot` | `og-screenshots.yml` on `main` (S3 API, its own key) | `GET /api/media/screenshot/<file>`, used by the share-preview function `frontend/functions/_middleware.js` |
+| `fresher-images` | public (`r2.dev`); the app uses the binding | `R2_FRESHER` (read only); `sl-staging-fresher-images`, `sl-local-fresher-images` | Nothing; the earlier portrait bucket | `GET /api/media/fresher-images/<file>`; older `players.image_url` values still hold its public URL until the objects move to `player-images` (D-06) |
+| `backup` | **private** | **Deliberately not bound** to the Worker; the backup workflow's own S3 key only | `db-backup.yml` (encrypted, S3 API) | `docs/backups.md` restore procedure. Never referenced from the app or `VITE_*` |
+
+## Read-only assets
+
+`/api/media/<bucket>/<file>` serves `playstyles`, `screenshot` and `fresher-images` from their bindings: a single file
+name (no folders or dot segments), the stored content type, a day of caching, GET and HEAD; 404 for a missing file and 503
+when a binding is missing. It never serves the buckets the app writes to or `backup`.
 
 ## Known remaining
 
-- The share-preview image host in `frontend/functions/_middleware.js` and the `og:image` tags in `frontend/index.html`
-  still name production public hosts (`screenshot`, `news-images`). Share media is handled with the media fixtures and
-  sharing work, not here.
-- `playstyles` has no environment counterpart: staging reads the production icons (read only).
-- Local and staging `intro` buckets are empty until the local media fixtures and the authorized staging population, so
-  the home video shows its poster there until then.
+- The `og:image` tags in `frontend/index.html` still name a production public host (`news-images`); static HTML cannot use
+  a binding. Share media is handled with the media fixtures and sharing work, not here.
+- Stored `players.image_url` and similar values keep their public URLs; they move only with the D-06 copy, verify,
+  rewrite order.
+- Local and staging buckets are empty until the local media fixtures and the authorized staging population: the home
+  video shows its poster, and icons and share images are missing, there until then.

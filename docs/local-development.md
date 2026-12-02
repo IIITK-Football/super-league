@@ -43,9 +43,10 @@ If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP
 - `wrangler dev` emulates the R2 buckets the Worker writes to (`R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS` bound to `sl-local-*`; the read-only video binding `R2_VIDEO` is bound to `sl-local-intro`, which is empty until the local media fixtures arrive, so the home
   video shows its poster) on disk under `api/.wrangler/`. No Cloudflare account or credentials are involved. Uploaded
   files are served back from `/api/local-media/<purpose>/<key>`, a route that exists only when `SL_ENVIRONMENT=local`.
-- The home video is read only through the `R2_VIDEO` binding (`/api/media`); nothing is fetched from a public host. Posters and
-  the play-style icons still come from public R2 hosts over the internet, the icons from `VITE_MEDIA_BASE_PLAYSTYLES`; without
-  internet or that setting they do not load and nothing else is affected.
+- The home video is read only through the `R2_VIDEO` binding (`/api/media`); nothing is fetched from a public host. Play-style
+  icons, share images and the older portraits are read through `R2_PLAYSTYLES`, `R2_SCREENSHOT` and `R2_FRESHER` at
+  `/api/media/<bucket>/<file>`; the local buckets are empty until the media fixtures arrive, so icons are missing locally until then.
+  Posters still come from public hosts.
 
 ## Explicit local commands
 

@@ -153,8 +153,8 @@ vi.mock('../../../lib/supabase', () => ({
 
 import ManageRosters, { describeError, validatePlayer, blankPlayer } from '../ManageRosters';
 
-beforeEach(() => { vi.stubEnv('VITE_MEDIA_BASE_PLAYSTYLES', 'https://icons.example.test'); seed(); rpc.mockClear(); vi.spyOn(window, 'confirm').mockReturnValue(true); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+beforeEach(() => { seed(); rpc.mockClear(); vi.spyOn(window, 'confirm').mockReturnValue(true); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const READS = new Set(['search_players', 'player_link_status', 'verified_accounts_for_linking', 'account_link_matches']);
 const writes = () => db.calls.filter((c) => (c.rpc && !READS.has(c.rpc)) || ['insert', 'update', 'delete', 'upsert'].includes(c.op));

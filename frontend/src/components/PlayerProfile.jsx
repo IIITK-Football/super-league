@@ -91,7 +91,7 @@ export default function PlayerProfile({ playerId, summary }) {
         <Part title="Play style">
           {style ? (
             <p className="m-0 flex items-center gap-3">
-              {style.imageUrl && <img src={style.imageUrl} alt="" className="size-10 shrink-0 object-contain" />}
+              <img src={style.imageUrl} alt="" className="size-10 shrink-0 object-contain" />
               <span className="min-w-0"><b className="display block text-cell">{style.name}</b>
                 {style.description && <span className="block text-label text-fg-muted">{style.description}</span>}</span>
             </p>

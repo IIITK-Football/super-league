@@ -1,34 +1,21 @@
-// Group: frontend-components. Play-style icons come from per-environment configuration: a valid public base builds the
-// icon URLs, a missing or invalid one gives none (never a broken image), and no media host is written in the source.
+// Group: frontend-components. Play-style icons are same-origin files served by the Worker from its bucket binding: no bucket
+// host, and no build variable, is written anywhere in the frontend.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getPlayStyle, playStyleImageUrl, playStylesBase } from './playStyles';
+import { describe, expect, it } from 'vitest';
+import { getPlayStyle, PLAY_STYLES, playStyleImageUrl } from './playStyles';
 
-afterEach(() => vi.unstubAllEnvs());
-
-describe('play-style icon base', () => {
-  it('accepts an https base, or a local http one, and trims trailing slashes', () => {
-    expect(playStylesBase('https://icons.example.test//')).toBe('https://icons.example.test');
-    expect(playStylesBase('http://127.0.0.1:5173/api/local-media/playstyles')).toBe('http://127.0.0.1:5173/api/local-media/playstyles');
+describe('play-style icons', () => {
+  it('builds an encoded same-origin URL from the file name', () => {
+    expect(playStyleImageUrl('aerial fortress.png')).toBe('/api/media/playstyles/aerial%20fortress.png');
+    expect(getPlayStyle('rapid').imageUrl).toBe('/api/media/playstyles/rapid.png');
   });
 
-  it.each([undefined, '', '   ', 'not a url', 'http://icons.example.test', 'javascript:alert(1)'])('has no base for %j', (value) => {
-    expect(playStylesBase(value)).toBeNull();
+  it('gives every catalog style an icon path', () => {
+    for (const style of PLAY_STYLES) expect(style.imageUrl).toMatch(/^\/api\/media\/playstyles\/[^/]+\.png$/);
   });
 
-  it('builds an encoded icon URL, or none without a base', () => {
-    expect(playStyleImageUrl('aerial fortress.png', 'https://icons.example.test')).toBe('https://icons.example.test/aerial%20fortress.png');
-    expect(playStyleImageUrl('rapid.png', null)).toBeNull();
-  });
-
-  it('reads the build variable when a style is looked up', () => {
-    vi.stubEnv('VITE_MEDIA_BASE_PLAYSTYLES', 'https://icons.example.test');
-    expect(getPlayStyle('rapid').imageUrl).toBe('https://icons.example.test/rapid.png');
-    vi.stubEnv('VITE_MEDIA_BASE_PLAYSTYLES', '');
-    expect(getPlayStyle('rapid').imageUrl).toBeNull();
-  });
-
-  it('keeps every media host out of the source', () => {
-    expect(readFileSync(new URL('./playStyles.js', import.meta.url), 'utf8')).not.toMatch(/r2\.dev|pub-[0-9a-f]{32}/);
+  it('keeps every media host and icon variable out of the source', () => {
+    const source = readFileSync(new URL('./playStyles.js', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/r2\.dev|pub-[0-9a-f]{32}|MEDIA_BASE|import\.meta\.env/);
   });
 });

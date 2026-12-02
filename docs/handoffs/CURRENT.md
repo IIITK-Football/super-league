@@ -19,11 +19,12 @@ handoff steps.
 ## SL-071 in progress (2026-12-02)
 
 Built and committed (`bf5cb6d`): the home video is read through `R2_VIDEO` only (200, 206, 416, 404, 503; no `MEDIA_BASE_VIDEO`),
-play-style icons come from `VITE_MEDIA_BASE_PLAYSTYLES` (names only when unset), and `docs/storage.md` lists the buckets.
+play-style icons, share images and the older portraits are read-only bindings (`R2_PLAYSTYLES`, `R2_SCREENSHOT`, `R2_FRESHER`) served at `/api/media/<bucket>/<file>` (replacing the `VITE_MEDIA_BASE_PLAYSTYLES` shortcut; `backup` stays unbound), and `docs/storage.md` lists the buckets.
 Passing locally: backend 925, API 127, frontend 435, `tsc` in `backend/` and `api/`. **Remaining:** the local walkthrough
 (uploads, `/api/media` 404 with an empty bucket, icons with and without the variable), the staging check, the walkthrough
-record, then `pnpm work done SL-071`. **Owner:** set `VITE_MEDIA_BASE_PLAYSTYLES` as a build variable on the staging and
-production Pages projects (production icons host, read only) before the next deploy, or icons show names only. The local
+record, then `pnpm work done SL-071`. **Owner, before pushing the binding change to `develop`:** create `sl-staging-playstyles`,
+`sl-staging-screenshot` and `sl-staging-fresher-images` in Cloudflare and copy the objects in (a binding to a missing bucket fails the
+staging deploy). The local
 and staging home video shows its poster until SL-106 fills `sl-local-intro` and `sl-staging-intro`. SL-110 (fold
 `backend/` into `api/`) was added after SL-071 at the owner's request.
 

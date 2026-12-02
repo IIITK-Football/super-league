@@ -25,7 +25,10 @@
     { "binding": "R2_NEWS", "bucket_name": "sl-local-news-images" },
     { "binding": "R2_PLAYERS", "bucket_name": "sl-local-player-images" },
     { "binding": "R2_LOGOS", "bucket_name": "sl-local-team-logos" },
-    { "binding": "R2_VIDEO", "bucket_name": "sl-local-intro" }
+    { "binding": "R2_VIDEO", "bucket_name": "sl-local-intro" },
+    { "binding": "R2_PLAYSTYLES", "bucket_name": "sl-local-playstyles" },
+    { "binding": "R2_SCREENSHOT", "bucket_name": "sl-local-screenshot" },
+    { "binding": "R2_FRESHER", "bucket_name": "sl-local-fresher-images" }
   ],
   "vars": {
     "SL_ENVIRONMENT": "local",
@@ -47,7 +50,10 @@
         { "binding": "R2_NEWS", "bucket_name": "sl-staging-news-images" },
         { "binding": "R2_PLAYERS", "bucket_name": "sl-staging-player-images" },
         { "binding": "R2_LOGOS", "bucket_name": "sl-staging-team-logos" },
-        { "binding": "R2_VIDEO", "bucket_name": "sl-staging-intro" }
+        { "binding": "R2_VIDEO", "bucket_name": "sl-staging-intro" },
+        { "binding": "R2_PLAYSTYLES", "bucket_name": "sl-staging-playstyles" },
+        { "binding": "R2_SCREENSHOT", "bucket_name": "sl-staging-screenshot" },
+        { "binding": "R2_FRESHER", "bucket_name": "sl-staging-fresher-images" }
       ],
       "vars": {
         "SL_ENVIRONMENT": "staging",
@@ -69,7 +75,10 @@
         { "binding": "R2_NEWS", "bucket_name": "news-images" },
         { "binding": "R2_PLAYERS", "bucket_name": "player-images" },
         { "binding": "R2_LOGOS", "bucket_name": "team-logos" },
-        { "binding": "R2_VIDEO", "bucket_name": "intro" }
+        { "binding": "R2_VIDEO", "bucket_name": "intro" },
+        { "binding": "R2_PLAYSTYLES", "bucket_name": "playstyles" },
+        { "binding": "R2_SCREENSHOT", "bucket_name": "screenshot" },
+        { "binding": "R2_FRESHER", "bucket_name": "fresher-images" }
       ],
       "vars": {
         "SL_ENVIRONMENT": "production",

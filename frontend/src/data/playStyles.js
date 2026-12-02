@@ -1,17 +1,8 @@
-// Icons load from the public base of the play-styles bucket, set per environment as VITE_MEDIA_BASE_PLAYSTYLES (the
-// base is public, so it is safe in the bundle). Without a valid base there is no icon (`imageUrl` is null) and the
-// card and profile show the style's name alone; nothing is hard-coded and nothing points at a broken image.
-export function playStylesBase(value = import.meta.env.VITE_MEDIA_BASE_PLAYSTYLES) {
-  try {
-    const url = new URL(String(value ?? '').trim());
-    const local = url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname);
-    return url.protocol === 'https:' || local ? url.href.replace(/\/+$/, '') : null;
-  } catch {
-    return null;
-  }
-}
+import { API_BASE_URL } from '../lib/api';
 
-export const playStyleImageUrl = (image, base = playStylesBase()) => (base ? `${base}/${encodeURIComponent(image)}` : null);
+// Icons are read-only files in the play-styles bucket, served by the Worker from its R2_PLAYSTYLES binding at the
+// same origin as the site (/api/media/playstyles/<file>). No bucket host is configured or written here.
+export const playStyleImageUrl = (image) => `${API_BASE_URL}/media/playstyles/${encodeURIComponent(image)}`;
 
 export const PLAY_STYLES = [
   { id: 'acrobatic', name: 'Acrobatic', image: 'acrobatic.png', description: 'Improves volley accuracy and unlocks acrobatic volley animations.' },
@@ -48,6 +39,6 @@ export const PLAY_STYLES = [
   { id: 'technical', name: 'Technical', image: 'technical.png', description: 'Improves controlled sprint speed and precision on wide dribbling turns.' },
   { id: 'tiki-taka', name: 'Tiki Taka', image: 'tikitaka.png', description: 'Improves short ground passes and difficult first-time passes.' },
   { id: 'trickster', name: 'Trickster', image: 'trickster.png', description: 'Unlocks unique flick skill moves and increases agility while strafe dribbling.' },
-].map((style) => ({ ...style, get imageUrl() { return playStyleImageUrl(style.image); } }));
+].map((style) => ({ ...style, imageUrl: playStyleImageUrl(style.image) }));
 
 export const getPlayStyle = (id) => PLAY_STYLES.find((style) => style.id === id) || null;

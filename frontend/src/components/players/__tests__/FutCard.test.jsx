@@ -4,16 +4,15 @@
 // position, optional details (foot and play style), an unsaved picture labelled as such, and dashes instead of
 // invented numbers.
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import FutCard from '../FutCard';
 import { shortPosition } from '../../../lib/playerCard';
 
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+afterEach(cleanup);
 const card = (name) => screen.getByRole('figure', { name: `FUT card: ${name}` });
 
 describe('FutCard', () => {
   it('shows the identity card with canonical stats, play style icon and season position', () => {
-    vi.stubEnv('VITE_MEDIA_BASE_PLAYSTYLES', 'https://icons.example.test');
     render(<FutCard position="ST" player={{ first_name: 'Ada', last_name: 'Striker', overall_rating: 86, image_url: 'https://x/p.png',
       attributes: { stats: { Pace: { total: 81 } }, shooting: 64, playStyle: 'Power Shot' } }} />);
     const c = card('Ada Striker');
@@ -23,15 +22,7 @@ describe('FutCard', () => {
     expect(c.textContent).toMatch(/PAC81/);
     expect(c.textContent).toMatch(/SHO64/); // an older flat value, converted
     expect(c.textContent).toMatch(/PAS—/);
-    expect(within(c).getByRole('img', { name: 'Power Shot' }).getAttribute('src')).toMatch(/powershot\.png$/); // from the catalog
-  });
-
-  it('shows the card without an icon, not a broken image, when no icon base is configured', () => {
-    vi.stubEnv('VITE_MEDIA_BASE_PLAYSTYLES', '');
-    render(<FutCard details player={{ first_name: 'Ada', last_name: 'Striker', overall_rating: 86, attributes: { playStyle: 'Power Shot' } }} />);
-    const c = card('Ada Striker');
-    expect(within(c).queryByRole('img', { name: 'Power Shot' })).toBeNull();
-    expect(c.textContent).toMatch(/Play style: Power Shot/);
+    expect(within(c).getByRole('img', { name: 'Power Shot' }).getAttribute('src')).toMatch(/\/api\/media\/playstyles\/powershot\.png$/); // from the catalog, same origin
   });
 
   it('shows dashes and no position for an empty draft, and the details caption on request', () => {

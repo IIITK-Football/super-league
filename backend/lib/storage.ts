@@ -49,6 +49,12 @@ export function bindBuckets(env: Record<string, unknown>): void {
   bound = next;
   const clips = env.R2_VIDEO as VideoBucket | undefined;
   video = clips && typeof clips.get === 'function' && typeof clips.head === 'function' ? clips : undefined;
+  const readOnly: Partial<Record<AssetBucket, Bucket>> = {};
+  for (const name of Object.keys(ASSET_BINDING) as AssetBucket[]) {
+    const binding = env[ASSET_BINDING[name]] as Bucket | undefined;
+    if (binding && typeof binding.get === 'function') readOnly[name] = binding;
+  }
+  assets = readOnly;
 }
 
 function publicBase(name: string, env: Env): string {
@@ -88,6 +94,27 @@ export function storageFor(purpose: MediaPurpose, env: Env = process.env): Stora
 // The raw binding for a purpose, for the local-only media route (local development has no public bucket URL).
 export const boundBucket = (purpose: MediaPurpose): Bucket | undefined => bound[purpose];
 export const isMediaPurpose = (value: string): value is MediaPurpose => value in BINDING;
+
+// Read-only public assets: play-style icons, share images and the older portraits. The Worker serves them from their
+// bindings at /api/media/<bucket>/<file>, so no bucket host is configured or written in any code. Nothing here writes.
+export type AssetBucket = 'playstyles' | 'screenshot' | 'fresher-images';
+const ASSET_BINDING: Record<AssetBucket, string> = { playstyles: 'R2_PLAYSTYLES', screenshot: 'R2_SCREENSHOT', 'fresher-images': 'R2_FRESHER' };
+export const isAssetBucket = (value: string): value is AssetBucket => value in ASSET_BINDING;
+let assets: Partial<Record<AssetBucket, Bucket>> = {};
+
+const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
+
+// A file name only: no folders, no dot segments. 404 when the bucket does not hold it; a missing binding is a StorageError.
+export async function readAsset(name: AssetBucket, file: string, method: 'GET' | 'HEAD' = 'GET'): Promise<Response> {
+  const bucket = assets[name];
+  if (!bucket?.get) throw new StorageError(`Media storage is not configured: the ${ASSET_BINDING[name]} binding is missing.`);
+  if (!/^[A-Za-z0-9._ -]+$/.test(file) || /^\.+$/.test(file)) return new Response(null, { status: 404 });
+  const object = await bucket.get(file);
+  if (!object) return new Response(null, { status: 404 });
+  const type = object.httpMetadata?.contentType || IMAGE_TYPES[file.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
+  const headers = { 'content-type': type, 'cache-control': 'public, max-age=86400' };
+  return new Response(method === 'HEAD' ? null : object.body, { status: 200, headers });
+}
 
 // The home video bucket (R2_VIDEO) is bound for reading only: nothing in the app writes to it, the owner uploads by
 // hand. It is read through the binding alone, so each environment reads only its own bucket and nothing falls back

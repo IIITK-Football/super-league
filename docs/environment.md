@@ -18,14 +18,13 @@ New keys are **not JWTs**: never send one as `Authorization: Bearer`. supabase-j
 | `VITE_SUPABASE_URL` | `frontend/.env.local` (local), Pages **build** variables (hosted) | Project URL for the browser client |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | same | Browser client key |
 | `VITE_TURNSTILE_SITE_KEY` | same | Public Cloudflare Turnstile site key (the example holds Cloudflare's always-pass test key) |
-| `VITE_MEDIA_BASE_PLAYSTYLES` | same | Public base URL of the play-style icon bucket. Blank shows style names without icons; staging and production Pages both use the production host (read-only) |
 | `VITE_API_URL` | same | Leave **blank**: the app calls `/api` on its own origin (Vite proxies it locally; the Pages `API` service binding when hosted) |
 | `VITE_ALLOW_REMOTE_SUPABASE` | ignored local files only | Dev opt-in to use a non-local Supabase project |
 | `API_PROXY_TARGET` | your shell, optional | Where Vite forwards `/api` locally (default `http://127.0.0.1:8787`, the Worker) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | `api/.dev.vars` (local), API Worker **Secrets** (hosted) | The API Worker: publishable for user-level clients, secret only for the routes in `supabase-key-usage.md` |
 | `SL_ENVIRONMENT` | `api/wrangler.jsonc` vars (`local` at top level, `staging`, `production`); `api/.dev.vars` | Which environment the Worker is; outside `production` it refuses production media hosts |
 | `SL_PRODUCTION_SUPABASE_REF` | `api/wrangler.jsonc` (staging) | The production project reference: the staging Worker refuses every request if its `SUPABASE_URL` points there |
-| `R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS` | `api/wrangler.jsonc` `r2_buckets` per environment | R2 **bindings** (not credentials): `sl-local-*` emulated by `wrangler dev`, `sl-staging-*` on staging, the production buckets in production. The Worker holds no R2 keys; Pages has no R2 binding |
+| `R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS`, `R2_PLAYSTYLES`, `R2_SCREENSHOT`, `R2_FRESHER` | `api/wrangler.jsonc` `r2_buckets` per environment | R2 **bindings** (not credentials; the last three are read only and served at `/api/media/<bucket>/<file>`): `sl-local-*` emulated by `wrangler dev`, `sl-staging-*` on staging, the production buckets in production. The Worker holds no R2 keys; Pages has no R2 binding |
 | `R2_VIDEO` | `api/wrangler.jsonc` `r2_buckets` per environment | Home video bucket, only read: `intro` in production, `sl-staging-intro` in staging. `/api/media` reads it through the binding alone (no public host, 503 when the binding is missing). The owner uploads versioned `home-v<N>` folders; there is no poster image. |
 | `MEDIA_BASE_NEWS`, `MEDIA_BASE_PLAYERS`, `MEDIA_BASE_LOGOS` | `api/wrangler.jsonc` vars per environment | Public base URL of each bucket, used to build the stored image URLs (locally `/api/local-media/<purpose>`) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | `frontend/.dev.vars` (only for `wrangler pages dev`), Pages **Functions** variables (hosted) | Share-preview lookup in `frontend/functions/_middleware.js` |

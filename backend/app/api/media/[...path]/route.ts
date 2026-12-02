@@ -1,6 +1,6 @@
 
 import { VIDEO_FOLDER } from '@/lib/homeVideo';
-import { readVideo, StorageError } from '@/lib/storage';
+import { isAssetBucket, readAsset, readVideo, StorageError } from '@/lib/storage';
 
 const allowedStreams = new Set([
   'superLeague1', 'superLeague2', 'superLeague3',
@@ -55,8 +55,21 @@ function rewritePlaylist(playlist: string, from: string, stream: string) {
   return lines.join('\n');
 }
 
+// /api/media/<bucket>/<file>: a read-only public asset bucket (play-style icons, share images, older portraits).
+async function serveAsset(request: Request, path: string[]) {
+  if (path.length !== 2) return Response.json({ error: 'Media path not found' }, { status: 404 });
+  try {
+    return await readAsset(path[0] as 'playstyles', path[1], request.method === 'HEAD' ? 'HEAD' : 'GET');
+  } catch (error) {
+    if (error instanceof StorageError) return Response.json({ error: 'Media storage is not configured' }, { status: 503 });
+    console.error('Asset read failed:', error);
+    return Response.json({ error: 'Could not load this file' }, { status: 502 });
+  }
+}
+
 async function serveMedia(request: Request, context: RouteContext) {
   const { path } = await context.params;
+  if (isAssetBucket(path[0] ?? '')) return serveAsset(request, path);
   const relativePath = getAllowedPath(path);
   if (!relativePath) return Response.json({ error: 'Media path not found' }, { status: 404 });
 
