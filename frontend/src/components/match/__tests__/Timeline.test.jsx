@@ -5,6 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Timeline } from '../Timeline';
 import { winnerOf } from '../../../pages/Standings';
 
+vi.mock('../../../lib/supabase', () => ({ supabase: {} }));
+
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it('lists the events and opens a player in place', async () => {

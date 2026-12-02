@@ -9,6 +9,7 @@ import { cameFromAnotherPage, notePath, resetVisit } from '../../lib/siteVisit';
 import { divisionTarget } from '../../components/site/siteLinks';
 import { Showcase } from '../../components/ui';
 
+vi.mock('../../lib/supabase', () => ({ supabase: {} }));
 vi.mock('hls.js', () => ({ default: class { static isSupported = () => false; } }));
 afterEach(() => { cleanup(); resetVisit(); vi.unstubAllGlobals(); });
 const Where = () => { const l = useLocation(); return <p>{l.pathname + l.search}</p>; };
