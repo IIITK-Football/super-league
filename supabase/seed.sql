@@ -19,15 +19,83 @@ BEGIN
 END $$;
 -- seed-guard:end
 
--- Offline, deterministic image placeholder (SVG data URI). Local fixtures must not
--- depend on third-party image hosts or production R2.
-CREATE FUNCTION pg_temp.placeholder_svg(label text, bg text, size integer DEFAULT 256)
+-- A small set of generated artwork, reused by index so local and staging pages do not look empty. Every image is an
+-- offline SVG data URI built here: nothing is fetched and nothing comes from production.
+CREATE FUNCTION pg_temp.svg_uri(svg text)
 RETURNS text LANGUAGE sql IMMUTABLE AS $f$
-  SELECT 'data:image/svg+xml;base64,' || translate(encode(convert_to(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' || size || '" height="' || size
-    || '" viewBox="0 0 100 100"><rect width="100" height="100" fill="' || bg
-    || '"/><text x="50" y="58" font-family="sans-serif" font-size="26" font-weight="700" '
-    || 'fill="#ffffff" text-anchor="middle">' || label || '</text></svg>', 'UTF8'), 'base64'), E'\n', '')
+  SELECT 'data:image/svg+xml;base64,' || translate(encode(convert_to(svg, 'UTF8'), 'base64'), E'\n', '')
+$f$;
+
+-- Eight portrait designs: gradient backdrop, shoulders and a head, with varied skin tone, hair and shirt.
+CREATE FUNCTION pg_temp.portrait_art(slot integer)
+RETURNS text LANGUAGE sql IMMUTABLE AS $f$
+  SELECT pg_temp.svg_uri(format(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    || '<stop offset="0" stop-color="%1$s"/><stop offset="1" stop-color="%2$s"/></linearGradient></defs>'
+    || '<rect width="100" height="100" fill="url(#g)"/>'
+    || '<circle cx="84" cy="16" r="26" fill="#fff" fill-opacity=".09"/><circle cx="8" cy="94" r="32" fill="#000" fill-opacity=".12"/>'
+    || '<path d="M12 100c2-24 18-36 38-36s36 12 38 36z" fill="%3$s"/><path d="M40 66l10 12 10-12z" fill="#fff" fill-opacity=".85"/>'
+    || '<rect x="43" y="50" width="14" height="18" rx="6" fill="%4$s"/><ellipse cx="50" cy="38" rx="15" ry="17" fill="%4$s"/>'
+    || '<path d="%5$s" fill="%6$s"/></svg>',
+    (ARRAY['#1d4ed8','#7c3aed','#b45309','#15803d','#b91c1c','#0f766e','#c2410c','#475569'])[slot],
+    (ARRAY['#60a5fa','#c4b5fd','#fcd34d','#86efac','#fca5a5','#5eead4','#fdba74','#cbd5e1'])[slot],
+    (ARRAY['#0f172a','#1e293b','#111827','#14532d','#450a0a','#042f2e','#431407','#1f2937'])[slot],
+    (ARRAY['#f1c27d','#c68642','#8d5524','#e0ac69','#ffdbac','#a56a3d','#d9a066','#6f4528'])[slot],
+    (ARRAY[
+      'M34 36c0-14 7-21 16-21s16 7 16 21c-4-7-10-10-16-10s-12 3-16 10z',
+      'M33 44c-4-20 5-30 17-30s21 10 17 30c-1-9-5-17-17-17S34 35 33 44zM32 42h6v20h-6zM62 42h6v20h-6z',
+      'M34 36c0-14 7-21 16-21s16 7 16 21c-4-7-10-10-16-10s-12 3-16 10zM43 12a7 7 0 1 1 14 0 7 7 0 1 1-14 0z',
+      'M35 30c4-8 10-11 15-11s11 3 15 11c-6-3-10-4-15-4s-9 1-15 4z'
+    ])[((slot - 1) % 4) + 1],
+    (ARRAY['#1f2937','#451a03','#b45309','#111827','#7c2d12','#0f172a','#92400e','#030712'])[slot]))
+$f$;
+
+-- Four crest styles (a band, a chevron, a split and a ring), chosen by the team's initials, over its own colour.
+CREATE FUNCTION pg_temp.crest_art(label text, color text)
+RETURNS text LANGUAGE sql IMMUTABLE AS $f$
+  SELECT pg_temp.svg_uri(format(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c"><path d="M50 5 89 17v33c0 25-16 39-39 47C27 89 11 75 11 50V17z"/></clipPath>'
+    || '<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>'
+    || '<path d="M50 5 89 17v33c0 25-16 39-39 47C27 89 11 75 11 50V17z" fill="%1$s"/><g clip-path="url(#c)">%2$s<rect width="100" height="100" fill="url(#s)"/></g>'
+    || '<path d="M50 5 89 17v33c0 25-16 39-39 47C27 89 11 75 11 50V17z" fill="none" stroke="#fff" stroke-width="3"/>'
+    || '<text x="50" y="58" font-family="sans-serif" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">%3$s</text></svg>',
+    color,
+    (ARRAY[
+      '<rect x="40" y="0" width="20" height="100" fill="#fff" fill-opacity=".22"/>',
+      '<path d="M0 62 50 86 100 62v16L50 102 0 78z" fill="#fff" fill-opacity=".24"/>',
+      '<path d="M50 0h50v100z" fill="#000" fill-opacity=".2"/>',
+      '<circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="6"/>'
+    ])[(abs(hashtext(label)) % 4) + 1],
+    label))
+$f$;
+
+-- Eight news cover designs (pitch, floodlights, ball, stripes, arcs, crowd, trophy, net) over eight colour pairs; no text.
+CREATE FUNCTION pg_temp.cover_art(n integer)
+RETURNS text LANGUAGE sql IMMUTABLE AS $f$
+  SELECT pg_temp.svg_uri(format(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 63"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    || '<stop offset="0" stop-color="%1$s"/><stop offset="1" stop-color="%2$s"/></linearGradient></defs>'
+    || '<rect width="120" height="63" fill="url(#g)"/>%3$s</svg>',
+    (ARRAY['#14532d','#1e3a8a','#7c2d12','#581c87','#134e4a','#7f1d1d','#312e81','#365314'])[n],
+    (ARRAY['#4ade80','#38bdf8','#fb923c','#e879f9','#2dd4bf','#f87171','#818cf8','#bef264'])[n],
+    (ARRAY[
+      -- pitch
+      '<g fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1"><rect x="8" y="6" width="104" height="51"/><path d="M60 6v51"/><circle cx="60" cy="31.5" r="9"/><rect x="8" y="19" width="16" height="25"/><rect x="96" y="19" width="16" height="25"/></g>',
+      -- floodlights
+      '<g fill="#fff" fill-opacity=".12"><path d="M18 8 4 63h28zM48 8 34 63h28zM78 8 64 63h28zM108 8 94 63h26z"/></g><g fill="#fff" fill-opacity=".7"><circle cx="18" cy="8" r="3"/><circle cx="48" cy="8" r="3"/><circle cx="78" cy="8" r="3"/><circle cx="108" cy="8" r="3"/></g>',
+      -- ball
+      '<circle cx="88" cy="31" r="24" fill="#fff" fill-opacity=".9"/><path d="M88 18l8 6-3 9h-10l-3-9z" fill="#111827"/><g stroke="#111827" stroke-width="1.2" fill="none"><path d="M88 18V8M96 24l9-4M93 33l6 8M83 33l-6 8M80 24l-9-4"/></g>',
+      -- stripes
+      '<g fill="#fff" fill-opacity=".14"><path d="M-10 63 30 0h14L4 63zM26 63 66 0h14L40 63zM62 63 102 0h14L76 63zM98 63 138 0h14l-40 63z"/></g>',
+      -- arcs
+      '<g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.4"><circle cx="14" cy="60" r="18"/><circle cx="14" cy="60" r="34"/><circle cx="14" cy="60" r="50"/><circle cx="14" cy="60" r="66"/></g>',
+      -- crowd
+      '<g fill="#fff" fill-opacity=".3"><circle cx="10" cy="40" r="3"/><circle cx="22" cy="44" r="3"/><circle cx="34" cy="40" r="3"/><circle cx="46" cy="44" r="3"/><circle cx="58" cy="40" r="3"/><circle cx="70" cy="44" r="3"/><circle cx="82" cy="40" r="3"/><circle cx="94" cy="44" r="3"/><circle cx="106" cy="40" r="3"/><circle cx="16" cy="52" r="3"/><circle cx="28" cy="56" r="3"/><circle cx="40" cy="52" r="3"/><circle cx="52" cy="56" r="3"/><circle cx="64" cy="52" r="3"/><circle cx="76" cy="56" r="3"/><circle cx="88" cy="52" r="3"/><circle cx="100" cy="56" r="3"/></g>',
+      -- trophy
+      '<g fill="#fde68a"><path d="M44 12h32v14c0 12-7 18-16 18s-16-6-16-18z"/><rect x="56" y="44" width="8" height="8"/><rect x="46" y="52" width="28" height="5" rx="2"/></g><g fill="none" stroke="#fde68a" stroke-width="2.4"><path d="M44 16c-8 0-10 4-10 8s4 8 12 8M76 16c8 0 10 4 10 8s-4 8-12 8"/></g>',
+      -- net
+      '<g stroke="#fff" stroke-opacity=".3" stroke-width=".8" fill="none"><path d="M0 10h120M0 22h120M0 34h120M0 46h120M0 58h120"/><path d="M12 0l-8 63M36 0l-8 63M60 0l-8 63M84 0l-8 63M108 0l-8 63"/></g>'
+    ])[n]))
 $f$;
 
 -- Local fixture accounts. Their empty passwords mean they cannot sign in.
@@ -161,15 +229,14 @@ INSERT INTO _mega_roster VALUES
   ('The Penguin', 7, 'Eve', 'Karlo', 'Forward'),
   ('The Penguin', 8, 'Alberto', 'Falcone', 'Defender');
 
--- Generated placeholder portraits reused across local fixture players.
+-- Generated portraits (eight designs) reused across fixture players.
 CREATE TEMP TABLE _mega_portraits (
   slot integer PRIMARY KEY,
   image_url text NOT NULL
 ) ON COMMIT DROP;
 
 INSERT INTO _mega_portraits
-SELECT slot, pg_temp.placeholder_svg('P' || slot,
-  (ARRAY['#1f6feb','#8957e5','#d29922','#238636','#da3633','#0e8a8a','#bc4c00','#6e7681'])[slot])
+SELECT slot, pg_temp.portrait_art(slot)
 FROM generate_series(1, 8) AS slot;
 
 -- Teams are assigned to divisions by show:
@@ -267,7 +334,7 @@ SELECT
   c.team_name,
   c.short_name,
   c.team_color,
-  pg_temp.placeholder_svg(c.short_name, c.team_color) AS logo_url
+  pg_temp.crest_art(c.short_name, c.team_color) AS logo_url
 FROM _mega_club_defs c
 JOIN _mega_division_shows d USING (show_name);
 
@@ -524,7 +591,7 @@ FROM _mega_users u
 CROSS JOIN _mega_match_defs m
 ON CONFLICT (id) DO NOTHING;
 
--- 24 newsletter items with stock images.
+-- 24 newsletter items; the eight generated cover designs are reused in turn.
 INSERT INTO public.newsletter (id, title, summary, author, image_url, category, content, date)
 SELECT
   md5('mega-news:' || n::text)::uuid,
@@ -538,7 +605,7 @@ SELECT
   END,
   'Results and upcoming fixtures from the local test season.',
   (ARRAY['Jackson Lamb', 'Sydney Adamu', 'Catherine Standish', 'Victor Aguilar'])[((n - 1) % 4) + 1],
-  (SELECT image_url FROM _mega_portraits WHERE slot = ((n - 1) % 8) + 1),
+  pg_temp.cover_art(((n - 1) % 8) + 1),
   CASE mod(n, 3) WHEN 0 THEN 'Preview' WHEN 1 THEN 'Match report' ELSE 'League update' END,
   jsonb_build_array(jsonb_build_object(
     'type', 'paragraph',
@@ -580,7 +647,7 @@ INSERT INTO public.wc_teams (id, name, logo_url, group_name, abbreviation)
 SELECT
   id,
   team_name,
-  pg_temp.placeholder_svg(abbreviation, '#343A40'),
+  pg_temp.crest_art(abbreviation, '#343A40'),
   group_name,
   abbreviation
 FROM _mega_wc_clubs
