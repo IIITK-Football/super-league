@@ -1,0 +1,42 @@
+{
+  "head": "6cdd5bfea835e79ec1d4db4185b2638b614f1790",
+  "tree": "db4e3304c64ff1a26049be9598f8ec52c35c3654",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-02T11:14:02.569Z",
+  "groups": [
+    {
+      "name": "database",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh test",
+          "exit": 0,
+          "ms": 3301
+        }
+      ]
+    },
+    {
+      "name": "tooling",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/tooling",
+          "exit": 0,
+          "ms": 50305
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "database",
+    "tooling"
+  ],
+  "commandChecks": {},
+  "id": "SL-101",
+  "base": "db54ea3c9e5208059260595d516a9215eb6a80fc"
+}
