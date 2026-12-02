@@ -6,6 +6,8 @@ handoff steps.
 
 ## Status (2026-12-02: Codex close-out checks)
 
+- PR #199 release gate failed because five frontend test suites initialized the Supabase client with no local environment. 2485c85 mocks the client at the test boundary. With both Vite variables empty, all 448 runnable frontend tests passed (20 skipped). Strict file and backlog checks passed.
+
 - `de7249c` started SL-034, SL-082, SL-081 and SL-101. `8aa431d` records the evidence and corrects the contributor docs.
 - **SL-034 done (`1e964df`):** `api-services` and `config` passed. Reused the recorded rollback, active-flow parity, and post-move staging routing. The owner confirmed production was already routed and working and directed close-out. The walkthrough records the early Vercel retirement.
 - **SL-082 done (`acdfb3f`):** local Vite, Worker, and seeded Supabase smoke passed. Loaded 68 synthetic media objects and passed all seven home playback checks. `tooling` and `config` passed on a clean tracked tree.
