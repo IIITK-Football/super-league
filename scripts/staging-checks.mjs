@@ -95,18 +95,18 @@ export async function runChecks({ env, fetchImpl = fetch, log = console.log }) {
   };
   // Roles are independent grants; a normal account holds none ('default' means no grant).
   const setRole = async (id, role) => (role === 'default' ? { ok: true } : admin('/rest/v1/user_roles?on_conflict=user_id,role', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', body: { user_id: id, role } }));
-  // Synthetic registrations join the current Freshers season (registrations belong to a season, not a division string).
+  // Synthetic registrations join the current Summit Trophy season (registrations belong to a season, not a division string).
   let freshersSeason = null;
   const currentFreshersSeason = async () => {
     if (freshersSeason) return freshersSeason;
-    const division = await admin('/rest/v1/divisions?slug=eq.freshers&select=id');
+    const division = await admin('/rest/v1/divisions?slug=eq.summit-trophy&select=id');
     const divisionId = division.data?.[0]?.id;
     const season = divisionId ? await admin(`/rest/v1/seasons?division_id=eq.${divisionId}&is_current=eq.true&select=id`) : null;
     freshersSeason = season?.data?.[0]?.id ?? null;
-    if (!freshersSeason) throw new Error('the Freshers division has no current season on this project');
+    if (!freshersSeason) throw new Error('the Summit Trophy division has no current season on this project');
     return freshersSeason;
   };
-  // A synthetic team in the current Freshers season: the team, its season entry, the captain's registration and one
+  // A synthetic team in the current Summit Trophy season: the team, its season entry, the captain's registration and one
   // player on the season roster (a roster place). Names carry the run's prefix so cleanup can find them.
   // Players are created as the app creates them: for a verified synthetic account, by the run's dictator.
   let dictatorToken = null;
@@ -244,7 +244,7 @@ export async function runChecks({ env, fetchImpl = fetch, log = console.log }) {
     const divisions = await admin('/rest/v1/divisions?select=slug');
     const current = await admin('/rest/v1/seasons?is_current=eq.true&select=division_id');
     const slugs = (divisions.data ?? []).map((d) => d.slug);
-    const legacyOk = ['super-league', 'wsl', 'freshers'].every((x) => slugs.includes(x)) && (current.data ?? []).length >= 3;
+    const legacyOk = ['harbor-league', 'ridge-cup', 'summit-trophy'].every((x) => slugs.includes(x)) && (current.data ?? []).length >= 3;
     record('Legacy divisions are ordinary division records with a current season each', legacyOk ? 'PASS' : 'FAIL', `${slugs.length} divisions, ${(current.data ?? []).length} current seasons`);
 
     const managerToken = dictatorToken;

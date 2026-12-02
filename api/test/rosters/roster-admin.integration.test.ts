@@ -213,7 +213,7 @@ describe('the captain portrait upload route', () => {
   const upload = (who: string | null, membershipId: string) => {
     const form = new FormData();
     form.set('membership_id', membershipId);
-    return route('admin/freshers/player-image', who, form);
+    return route('admin/player-image', who, form);
   };
 
   it('a captain may upload only for a player on their team in their season; a dictator for anyone', async () => {

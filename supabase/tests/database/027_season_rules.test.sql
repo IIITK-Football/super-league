@@ -9,10 +9,13 @@ INSERT INTO public.user_roles (user_id, role) VALUES
   ('c2700000-0000-4000-8000-000000000002', 'editor');
 
 -- Backfill: a season of an original division gets the rules the site showed; any other division gets none.
+-- The seed holds fictional divisions only; this test creates its own division with an original slug, because the backfill
+-- is keyed on the slugs that production data carries.
 INSERT INTO public.divisions (id, slug, name, visibility) VALUES
-  ('c2700000-0000-4000-8000-00000000000d', 'rules-test', 'Rules test', 'public');
+  ('c2700000-0000-4000-8000-00000000000d', 'rules-test', 'Rules test', 'public'),
+  ('c2700000-0000-4000-8000-00000000000e', 'wsl', 'Original slug fixture', 'public');
 INSERT INTO public.seasons (id, division_id, slug, name, visibility) VALUES
-  ('c2700000-0000-4000-8000-0000000000a1', (SELECT id FROM public.divisions WHERE slug = 'wsl'), 'rules-old', 'Old', 'public'),
+  ('c2700000-0000-4000-8000-0000000000a1', 'c2700000-0000-4000-8000-00000000000e', 'rules-old', 'Old', 'public'),
   ('c2700000-0000-4000-8000-0000000000a2', 'c2700000-0000-4000-8000-00000000000d', 'none', 'None', 'public');
 
 SELECT hasnt_column('public', 'seasons', 'rules_md', 'the old rules text column is retired');

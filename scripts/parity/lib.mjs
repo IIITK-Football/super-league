@@ -14,7 +14,7 @@ export const ACTIVE_OPERATIONS = {
   G5: ['POST /predictions/:match_id', 'GET /predictions/:match_id', 'GET /predictions/history', 'GET /predictions/leaderboard', 'POST /admin/predictions/grade', 'POST /admin/predictions/regrade-all'],
   G6: ['GET /admin/matches', 'POST /admin/matches', 'PUT /admin/matches', 'DELETE /admin/matches', 'POST /admin/matches/live', 'POST /captain/team-branding', 'direct captain_update_roster_player'],
   G7: ['GET /news', 'POST /admin/newsletter', 'DELETE /admin/newsletter'],
-  G8: ['POST /admin/newsletter/image', 'POST /admin/freshers/player-image', 'POST /captain/team-branding (logo)', 'POST /profile/player-portrait'],
+  G8: ['POST /admin/newsletter/image', 'POST /admin/player-image', 'POST /captain/team-branding (logo)', 'POST /profile/player-portrait'],
 };
 
 // Collects checks as { group, operation, name, pass, observed } and reports, per group, which operations passed,
@@ -165,7 +165,7 @@ export async function waitFor(url, proc, timeoutMs = 90_000) {
 // players of each entry), two teams with their entries, one player on each roster and a scheduled match. Every id is
 // recorded in `made` so cleanupFixtures removes it even after a failure.
 export async function createFixtures(db, tag, made) {
-  const [season] = await db.select('seasons', 'select=id,division_id,divisions!inner(slug)&divisions.slug=eq.super-league&is_current=eq.true');
+  const [season] = await db.select('seasons', 'select=id,division_id,divisions!inner(slug)&divisions.slug=eq.harbor-league&is_current=eq.true');
   if (!season) throw new Error('no current Super League season on the target');
   const who = {};
   for (const [label, roles] of [['dictator', ['dictator']], ['editor', ['editor']], ['captain', ['captain']], ['scorer', ['scorer']], ['loose', ['scorer']], ['normal', []], ['player', []], ['away', []]]) {

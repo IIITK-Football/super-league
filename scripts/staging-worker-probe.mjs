@@ -2,7 +2,7 @@
 // Read-only staging evidence for the API Worker, through the staging Pages origin (the browser path: Pages → service
 // binding → Worker → staging Data API). GET requests only; nothing is written anywhere.
 // - the release: /api/health (environment, commit, Worker version);
-// - a scoped public read: /api/standings?division=super-league (status, rows, Server-Timing);
+// - a scoped public read: /api/standings?division=harbor-league (status, rows, Server-Timing);
 // - timing: N samples each of the standings read and the home dashboard, with median and p95 of the wall time seen
 //   here and of the Worker's own Server-Timing total, and the dashboard's Data API rounds.
 // Used before and after a Smart Placement change with the same sample count, labelled with --label.
@@ -64,7 +64,7 @@ async function main() {
     throw new Error(`staging health answered ${health.status}${release ? ` (environment ${release.environment})` : ''}; is the Access token valid and the Worker bound?`);
   }
 
-  const scoped = await get('/standings?division=super-league');
+  const scoped = await get('/standings?division=harbor-league');
   let scopedBody = null;
   try { scopedBody = JSON.parse(scoped.body); } catch { /* reported by status */ }
 
@@ -76,8 +76,8 @@ async function main() {
     }
     return summarize(out);
   };
-  const standings = await run('/standings?division=super-league');
-  const dashboard = await run('/home/dashboard?division=super-league');
+  const standings = await run('/standings?division=harbor-league');
+  const dashboard = await run('/home/dashboard?division=harbor-league');
 
   const evidence = {
     item: 'SL-030',
@@ -86,7 +86,7 @@ async function main() {
     recordedAt: new Date().toISOString(),
     release: { environment: release.environment, commit: release.commit ?? null, version: release.version ?? null },
     scopedRead: {
-      path: '/api/standings?division=super-league',
+      path: '/api/standings?division=harbor-league',
       status: scoped.status,
       success: scopedBody?.success ?? null,
       rows: Array.isArray(scopedBody?.data) ? scopedBody.data.length : null,

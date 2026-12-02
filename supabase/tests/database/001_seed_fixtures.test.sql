@@ -36,7 +36,7 @@ SELECT is((SELECT count(*) FROM public.wc_leaderboard w JOIN seed_users s ON s.i
 SELECT results_eq(
   $$SELECT d.slug, count(*)::int FROM public.team_entries e JOIN public.seasons s ON s.id = e.season_id
     JOIN public.divisions d ON d.id = s.division_id WHERE s.slug = '2026' GROUP BY d.slug ORDER BY d.slug$$,
-  $$VALUES ('freshers', 8), ('super-league', 8), ('wsl', 8)$$,
+  $$VALUES ('harbor-league', 8), ('ridge-cup', 8), ('summit-trophy', 8)$$,
   'eight teams in each division''s 2026 season');
 
 -- Roles are independent grants; a plain account has none (the editor also scores, the Beef's captain also scores one match)

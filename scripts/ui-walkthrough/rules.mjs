@@ -130,12 +130,13 @@ async function main() {
     };
     const text = (value) => visitor.getByText(value, { exact: true });
 
-    // 1. Migrated rules read as before.
-    for (const [division, heading] of [['super-league', 'League Format & Objective'], ['wsl', 'Team & Match Format']]) {
+    // 1. The synthetic seed has no published rules (the original divisions' migrated rules exist only in production
+    // data), so a visitor sees the empty state until the dictator publishes some.
+    for (const division of ['harbor-league', 'ridge-cup']) {
       await go(visitor, `/rules?division=${division}`);
-      await visitor.getByRole('heading', { name: heading, exact: true }).waitFor();
+      await visitor.getByText('Rules have not been published for this season yet.').waitFor();
     }
-    steps.push({ scenario: 'migrated rules', outcomes: ['Super League and WSL rules are readable from their published versions'] });
+    steps.push({ scenario: 'no rules yet', outcomes: ['Seeded divisions show the empty rules state before anything is published'] });
 
     // 2. Build, reorder, hide and preview.
     await go(visitor, `/rules?division=${slug}&season=${tag}`);

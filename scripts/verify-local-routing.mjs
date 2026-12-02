@@ -132,18 +132,18 @@ async function main() {
       site: version.body, worker: health.body,
     });
 
-    const standings = await get(site, '/api/standings?division=super-league');
+    const standings = await get(site, '/api/standings?division=harbor-league');
     check('a public read reaches the Worker through the Pages function', standings.status === 200 && standings.body?.success === true && /^total;dur=/.test(standings.timing ?? ''), {
       status: standings.status, serverTiming: standings.timing, cacheControl: standings.cache,
     });
 
-    const history = await get(site, '/api/predictions/history?division=super-league', { headers: bearer });
-    const historyAnon = await get(site, '/api/predictions/history?division=super-league');
+    const history = await get(site, '/api/predictions/history?division=harbor-league', { headers: bearer });
+    const historyAnon = await get(site, '/api/predictions/history?division=harbor-league');
     check("the caller's bearer token is forwarded on a read (signed-in 200, signed-out 401)", history.status === 200 && historyAnon.status === 401, {
       signedIn: history.status, signedOut: historyAnon.status,
     });
 
-    const write = await get(site, '/api/admin/matches', { method: 'POST', headers: { ...bearer, 'Content-Type': 'application/json' }, body: JSON.stringify({ division: 'super-league' }) });
+    const write = await get(site, '/api/admin/matches', { method: 'POST', headers: { ...bearer, 'Content-Type': 'application/json' }, body: JSON.stringify({ division: 'harbor-league' }) });
     const writeAnon = await get(site, '/api/admin/matches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     check('a protected write: a signed-in non-dictator is refused by the database (403), a missing session by the Worker (401)', write.status === 403 && writeAnon.status === 401, {
       signedIn: { status: write.status, message: write.body?.message }, signedOut: { status: writeAnon.status, message: writeAnon.body?.message },
@@ -163,7 +163,7 @@ async function main() {
 
     vite = start('the Vite dev server', VITE, ['--port', String(PORTS.vite), '--strictPort', '--host', '127.0.0.1'], FRONTEND);
     await waitFor(`http://127.0.0.1:${PORTS.vite}/`, vite);
-    const viaVite = await get(`http://127.0.0.1:${PORTS.vite}`, '/api/predictions/history?division=super-league', { headers: bearer });
+    const viaVite = await get(`http://127.0.0.1:${PORTS.vite}`, '/api/predictions/history?division=harbor-league', { headers: bearer });
     check('the Vite dev proxy forwards the same signed-in read to the Worker', viaVite.status === 200 && viaVite.cache === 'no-store', { status: viaVite.status });
   } finally {
     await stop(vite);

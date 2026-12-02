@@ -36,7 +36,7 @@ function fakeStaging(opts: Opts = {}) {
   const hashes = new Map<string, string>();
   // The seeded legacy divisions, each with a current season; synthetic ones are added by the run.
   const divisions = new Map<string, { id: string; slug: string; visibility: string }>(
-    ['super-league', 'wsl', 'freshers'].map((slug, i) => [`d${i}`, { id: `d${i}`, slug, visibility: 'public' }]),
+    ['harbor-league', 'ridge-cup', 'summit-trophy'].map((slug, i) => [`d${i}`, { id: `d${i}`, slug, visibility: 'public' }]),
   );
   const sections = new Map<string, { season_id: string; section_key: string }>();
   const seasons = new Map<string, { id: string; division_id: string; is_current: boolean; slug?: string; status?: string }>(
@@ -452,7 +452,7 @@ describe('runChecks against a healthy staging', () => {
     // Only the seed's legacy player is left, unlinked again (deleting the auto-link account clears its link).
     expect([...s.rows.players.values()]).toEqual([expect.objectContaining({ id: 'legacy1', user_id: null })]);
     expect(s.roles.size).toBe(0);
-    expect([...s.divisions.values()].map((d) => d.slug).sort()).toEqual(['freshers', 'super-league', 'wsl']); // only the seeded ones remain
+    expect([...s.divisions.values()].map((d) => d.slug).sort()).toEqual(['harbor-league', 'ridge-cup', 'summit-trophy']); // only the seeded ones remain
     expect(s.seasons.size).toBe(3);
     expect(s.sections.size).toBe(0);
   });

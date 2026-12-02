@@ -3,14 +3,12 @@ import { supabase } from '../lib/supabase';
 
 const LeagueContext = createContext(undefined);
 
-// A division is a data record, named by its slug (super-league, wsl, freshers, or any division a dictator creates).
-// Each division remembers the season chosen for it; without a choice its current season is used.
-export const DEFAULT_DIVISION = 'super-league';
+// A division is a data record, named by its slug (any division a dictator creates). Each division remembers the season
+// chosen for it; without a choice its current season is used. With no stored choice the first public division by sort
+// order is used, found once the divisions load.
 const DIVISION_STORAGE_KEY = 'league:division';
 const SEASON_STORAGE_PREFIX = 'league:season:';
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-// Values stored by the earlier division-string app, mapped once to their division slugs.
-const STORED_LEGACY = { mens: 'super-league', womens: 'wsl', freshers: 'freshers' };
 
 const readStorage = (key) => {
   try {
@@ -29,10 +27,9 @@ const writeStorage = (key, value) => {
 };
 
 function getInitialDivision() {
-  if (typeof window === 'undefined') return DEFAULT_DIVISION;
+  if (typeof window === 'undefined') return '';
   const saved = readStorage(DIVISION_STORAGE_KEY);
-  const slug = STORED_LEGACY[saved] ?? saved;
-  return slug && SLUG.test(slug) ? slug : DEFAULT_DIVISION;
+  return saved && SLUG.test(saved) ? saved : '';
 }
 
 // Current season first, then the most recent.
@@ -49,8 +46,22 @@ export function LeagueProvider({ children, transient = false, initialDivision })
   const [division, setDivisionInternal] = useState(() => (initialDivision && SLUG.test(initialDivision) ? initialDivision : getInitialDivision()));
   const divisionRef = useRef(division);
 
+  // Nothing chosen yet: use the first public division by sort order.
+  useEffect(() => {
+    if (division) return undefined;
+    let cancelled = false;
+    supabase.from('divisions').select('slug').eq('visibility', 'public').is('archived_at', null)
+      .order('sort_order', { ascending: true }).limit(1).maybeSingle()
+      .then(({ data }) => {
+        if (cancelled || !data?.slug) return;
+        divisionRef.current = data.slug;
+        setDivisionInternal(data.slug);
+      });
+    return () => { cancelled = true; };
+  }, [division]);
+
   // Persist immediately when the division changes, so a route-triggered full page reload cannot reset it.
-  // Supports both setDivision('wsl') and setDivision(current => ...).
+  // Supports both setDivision('some-division') and setDivision(current => ...).
   const setDivision = useCallback((nextDivision) => {
     const resolved = typeof nextDivision === 'function' ? nextDivision(divisionRef.current) : nextDivision;
     if (!resolved || !SLUG.test(resolved)) return;
@@ -65,6 +76,7 @@ export function LeagueProvider({ children, transient = false, initialDivision })
   const [seasonChoice, setSeasonChoice] = useState(() => ({ [division]: storedSeason(division) }));
 
   useEffect(() => {
+    if (!division) return undefined;
     let cancelled = false;
     setSeasonState((s) => ({ ...s, loading: true, error: '' }));
     (async () => {

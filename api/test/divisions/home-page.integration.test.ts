@@ -81,11 +81,11 @@ describe('home settings', () => {
   });
 
   it('publishes an uploaded video, the current division and the chosen news, and can undo it', async () => {
-    const wsl = (await admin.from('divisions').select('id').eq('slug', 'wsl').single()).data!.id;
+    const wsl = (await admin.from('divisions').select('id').eq('slug', 'ridge-cup').single()).data!.id;
     const saved = await save('dictator', settings({ current_division_id: wsl, video_version: 1, video_starts: [20, 0, 40], news_ids: articles }));
     expect(saved).toMatchObject({ status: 200 });
     const data = await read();
-    expect(data.currentDivision).toBe('wsl');
+    expect(data.currentDivision).toBe('ridge-cup');
     expect(data.video).toEqual({ src: '/api/media/home-v1/master.m3u8', timestamps: [20, 0, 40] });
     expect(data.news.map((a: any) => a.title)).toEqual(['Home test older', 'Home test newer']);
     expect(await save('dictator', settings())).toMatchObject({ status: 200 });

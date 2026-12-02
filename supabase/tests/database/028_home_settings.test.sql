@@ -32,7 +32,7 @@ RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub', 'c2800000-0000-4000-8000-000000000001', true);
 SET LOCAL ROLE authenticated;
-SELECT public.save_home_settings((SELECT id FROM public.divisions WHERE slug = 'wsl'), 2, '{20,0,40}',
+SELECT public.save_home_settings((SELECT id FROM public.divisions WHERE slug = 'ridge-cup'), 2, '{20,0,40}',
   ARRAY['c2800000-0000-4000-8000-0000000000a2', 'c2800000-0000-4000-8000-0000000000a1']::uuid[]);
 SELECT is((SELECT video_starts FROM public.home_settings), '{20,0,40}'::numeric[], 'the dictator saves the start times in order');
 SELECT is((SELECT array_agg(newsletter_id ORDER BY position)::text FROM public.home_carousel_items),

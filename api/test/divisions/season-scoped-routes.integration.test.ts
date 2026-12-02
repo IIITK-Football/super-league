@@ -39,7 +39,7 @@ beforeAll(async () => {
     'predictions/leaderboard': (await import('../../src/handlers/predictions-leaderboard')).GET,
   };
 
-  wsl = (await admin.from('divisions').select('id').eq('slug', 'wsl').single()).data!;
+  wsl = (await admin.from('divisions').select('id').eq('slug', 'ridge-cup').single()).data!;
   const { data: seasons } = must(await admin.from('seasons').insert([
     { division_id: wsl.id, slug: `${tag}-2027`, name: '2027', status: 'planned', visibility: 'public' },
     { division_id: wsl.id, slug: `${tag}-hidden`, name: 'Hidden', visibility: 'hidden' },
@@ -82,17 +82,17 @@ afterAll(async () => {
 }, 60000);
 
 describe('home dashboard', () => {
-  it('defaults to Super League and its current 2026 season', async () => {
+  it('defaults to the first division and its current 2026 season', async () => {
     const { status, body } = await call('home/dashboard', '');
     expect(status).toBe(200);
-    expect(body.data.scope.division.slug).toBe('super-league');
+    expect(body.data.scope.division.slug).toBe('harbor-league');
     expect(body.data.scope.season).toMatchObject({ slug: '2026', is_current: true });
     expect(body.data.standings).toHaveLength(4);
     expect(body.data.topScorer?.stat).toBeGreaterThan(0);
   });
 
   it('shows only the chosen season: its teams, its top scorer and assister', async () => {
-    const { status, body } = await call('home/dashboard', `division=wsl&season=${tag}-2027`);
+    const { status, body } = await call('home/dashboard', `division=ridge-cup&season=${tag}-2027`);
     expect(status).toBe(200);
     expect(body.data.scope.season.name).toBe('2027');
     expect(body.data.standings.map((t: any) => t.teamName).sort()).toEqual([`${tag} Rovers`, `${tag} United`]);
@@ -102,25 +102,25 @@ describe('home dashboard', () => {
   });
 
   it('without a season shows the current season, not the new one', async () => {
-    const { body } = await call('home/dashboard', 'division=wsl');
+    const { body } = await call('home/dashboard', 'division=ridge-cup');
     expect(body.data.scope.season.slug).toBe('2026');
     expect(body.data.standings.map((t: any) => t.teamName)).not.toContain(`${tag} Rovers`);
   });
 
   it('shows each fantasy leader with their flair for this division', async () => {
-    const { body } = await call('home/dashboard', 'division=wsl');
+    const { body } = await call('home/dashboard', 'division=ridge-cup');
     const lamb = body.data.fantasyTop.find((u: any) => u.id === LAMB);
     if (lamb) expect(lamb.flair).toBe('Falcone Family');
-    const sl = await call('home/dashboard', 'division=super-league');
+    const sl = await call('home/dashboard', 'division=harbor-league');
     expect(sl.body.data.fantasyTop.find((u: any) => u.id === LAMB)?.flair ?? null).toBeNull();
   });
 
   it('refuses the retired division strings, unknown and hidden seasons, and malformed names', async () => {
     expect((await call('home/dashboard', 'division=mens')).status).toBe(404);
     expect((await call('home/dashboard', 'division=womens')).status).toBe(404);
-    expect((await call('home/dashboard', 'division=wsl&season=1999')).status).toBe(404);
-    expect((await call('home/dashboard', `division=wsl&season=${tag}-hidden`)).status).toBe(404);
-    expect((await call('home/dashboard', 'division=wsl&season=Bad%20Slug')).status).toBe(400);
+    expect((await call('home/dashboard', 'division=ridge-cup&season=1999')).status).toBe(404);
+    expect((await call('home/dashboard', `division=ridge-cup&season=${tag}-hidden`)).status).toBe(404);
+    expect((await call('home/dashboard', 'division=ridge-cup&season=Bad%20Slug')).status).toBe(400);
     expect((await call('home/dashboard', 'division=Not%20A%20Slug')).status).toBe(400);
   });
 });
@@ -131,12 +131,12 @@ describe('scope resolution', () => {
   it('resolves a division and season in one round, and names what is missing', async () => {
     const { resolveScope } = await import('../../src/lib/scope');
     const { publicClient, withTiming } = await import('../../src/lib/supabase/clients');
-    const hit = withTiming(() => resolveScope(publicClient(), { division: 'wsl', season: `${tag}-2027` }));
-    expect(await hit.result).toMatchObject({ division: { slug: 'wsl' }, season: { slug: `${tag}-2027`, name: '2027' } });
+    const hit = withTiming(() => resolveScope(publicClient(), { division: 'ridge-cup', season: `${tag}-2027` }));
+    expect(await hit.result).toMatchObject({ division: { slug: 'ridge-cup' }, season: { slug: `${tag}-2027`, name: '2027' } });
     expect(hit.timing.rounds).toBe(1);
 
     expect(await call('home/dashboard', 'division=no-such-division')).toEqual({ status: 404, body: { success: false, message: 'Division "no-such-division" not found' } });
-    const hidden = await call('standings', `division=wsl&season=${tag}-hidden`);
+    const hidden = await call('standings', `division=ridge-cup&season=${tag}-hidden`);
     expect(hidden.status).toBe(404);
     expect(hidden.body.message).toMatch(/^Season ".*-hidden" not found in /);
   });
@@ -144,46 +144,46 @@ describe('scope resolution', () => {
 
 describe('standings, teams and statistics', () => {
   it('standings are the season\'s own table and schedule', async () => {
-    const { status, body } = await call('standings', `division=wsl&season=${tag}-2027`);
+    const { status, body } = await call('standings', `division=ridge-cup&season=${tag}-2027`);
     expect(status).toBe(200);
     expect(body.data.standings).toHaveLength(2);
     expect(body.data.standings[0]).toMatchObject({ teamName: `${tag} Rovers`, stats: expect.objectContaining({ points: 3 }) });
     expect(body.data.bracketMatches).toHaveLength(1);
-    const current = await call('standings', 'division=super-league');
+    const current = await call('standings', 'division=harbor-league');
     expect(current.body.data.standings).toHaveLength(8);
   });
 
   it('teams are the teams entered in the season', async () => {
-    const { body } = await call('teams', `division=wsl&season=${tag}-2027`);
+    const { body } = await call('teams', `division=ridge-cup&season=${tag}-2027`);
     expect(body.data.map((t: any) => t.name).sort()).toEqual([`${tag} Rovers`, `${tag} United`]);
-    expect((await call('teams', 'division=freshers')).body.data).toHaveLength(8);
+    expect((await call('teams', 'division=summit-trophy')).body.data).toHaveLength(8);
   });
 
   it('the statistics leaderboard counts the season\'s goals', async () => {
-    const { body } = await call('leaderboard', `division=wsl&season=${tag}-2027`);
+    const { body } = await call('leaderboard', `division=ridge-cup&season=${tag}-2027`);
     expect(body.data.topScorers[0]).toMatchObject({ name: `${tag} Striker`, goalsScored: 1 });
-    const sl = await call('leaderboard', 'division=super-league');
+    const sl = await call('leaderboard', 'division=harbor-league');
     const { data: best } = await admin.from('season_player_stats').select('goals')
       .eq('season_id', sl.body.data.topScorers.length ? (await admin.from('seasons').select('id').eq('is_current', true).eq('division_id',
-        (await admin.from('divisions').select('id').eq('slug', 'super-league').single()).data!.id).single()).data!.id : '')
+        (await admin.from('divisions').select('id').eq('slug', 'harbor-league').single()).data!.id).single()).data!.id : '')
       .order('goals', { ascending: false }).limit(1);
     expect(sl.body.data.topScorers[0].goalsScored).toBe(best![0].goals);
   });
 
   it('a season played with registration rosters (Freshers) reports its players from the same source', async () => {
-    const { status, body } = await call('leaderboard', 'division=freshers');
+    const { status, body } = await call('leaderboard', 'division=summit-trophy');
     expect(status).toBe(200);
     expect(body.data.topScorers.length).toBeGreaterThan(0);
     const season = (await admin.from('seasons').select('id').eq('is_current', true)
-      .eq('division_id', (await admin.from('divisions').select('id').eq('slug', 'freshers').single()).data!.id).single()).data!;
+      .eq('division_id', (await admin.from('divisions').select('id').eq('slug', 'summit-trophy').single()).data!.id).single()).data!;
     const { data: best } = await admin.from('season_player_stats').select('goals').eq('season_id', season.id).order('goals', { ascending: false }).limit(1);
     expect(body.data.topScorers[0].goalsScored).toBe(best![0].goals);
   });
 
   it('the fantasy leaderboard shows flairs of the requested division', async () => {
-    const wslBoard = await call('predictions/leaderboard', 'division=wsl');
+    const wslBoard = await call('predictions/leaderboard', 'division=ridge-cup');
     expect(wslBoard.body.data.overall.find((e: any) => e.user_id === LAMB)?.flair).toBe('Falcone Family');
-    const slBoard = await call('predictions/leaderboard', 'division=super-league');
+    const slBoard = await call('predictions/leaderboard', 'division=harbor-league');
     expect(slBoard.body.data.overall.find((e: any) => e.user_id === LAMB)?.flair).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ SELECT e.id AS entry_id, e.team_id, e.season_id,
        (SELECT rm.id FROM public.roster_memberships rm WHERE rm.team_entry_id = e.id ORDER BY rm.jersey_number LIMIT 1) AS membership_id,
        (SELECT rm.player_id FROM public.roster_memberships rm WHERE rm.team_entry_id = e.id ORDER BY rm.jersey_number LIMIT 1) AS player_id
 FROM public.team_entries e JOIN public.seasons s ON s.id = e.season_id JOIN public.divisions d ON d.id = s.division_id
-WHERE d.slug = 'super-league' ORDER BY e.id LIMIT 1;
+WHERE d.slug = 'harbor-league' ORDER BY e.id LIMIT 1;
 INSERT INTO _registrations (captain_id, team_name, season_id, team_id)
 SELECT 'b7000000-0000-4000-8000-000000000002', 'Roster captain team', season_id, team_id FROM _fx;
 INSERT INTO public.captain_assignments (team_entry_id, user_id)

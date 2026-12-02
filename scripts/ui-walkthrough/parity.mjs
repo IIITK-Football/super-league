@@ -123,11 +123,11 @@ async function main() {
     // G1, G2, G3, G7 public screens, as a visitor
     const v = await open(null);
     await step('G1', 'division home loads its dashboard', v, async () => {
-      await go(v, '/super-league');
+      await go(v, '/harbor-league');
       await v.waitForResponse((r) => r.url().includes('/api/home/dashboard') && r.status() === 200, { timeout: 30000 });
     });
     await step('G2', 'standings list the entered teams', v, async () => {
-      await go(v, '/standings/super-league');
+      await go(v, '/standings/harbor-league');
       await v.getByText(`${tag} Home`).first().waitFor({ timeout: 30000 });
     });
     await step('G2', 'matches list the fixture', v, async () => {

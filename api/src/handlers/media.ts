@@ -2,12 +2,6 @@
 import { VIDEO_FOLDER } from '../lib/homeVideo';
 import { isAssetBucket, readAsset, readVideo, StorageError } from '../lib/storage';
 
-const allowedStreams = new Set([
-  'superLeague1', 'superLeague2', 'superLeague3',
-  'wsl1', 'wsl2', 'wsl3',
-  'freshers1', 'freshers2', 'freshers3',
-]);
-
 type RouteContext = { params: Promise<{ path: string[] }> };
 
 // Playlists name their files relative to themselves. They are resolved against a fixed internal origin, never a real
@@ -16,7 +10,7 @@ const ORIGIN = 'https://video.internal';
 
 function getAllowedPath(path: string[]) {
   if (!path.length || path.some((part) => !/^[a-zA-Z0-9._-]+$/.test(part) || part === '.' || part === '..')) return null;
-  if (!allowedStreams.has(path[0]) && !VIDEO_FOLDER.test(path[0])) return null;
+  if (!VIDEO_FOLDER.test(path[0])) return null;
   return path.join('/');
 }
 

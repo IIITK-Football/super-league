@@ -24,7 +24,7 @@ SELECT is(public.prediction_points(1, 0, '["11111111-1111-4111-8111-111111111111
 -- Fixture: a completed match of a seeded season with one prediction
 CREATE TEMP TABLE _w AS
 SELECT s.id AS season_id, e1.team_id AS ta, e2.team_id AS tb
-FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id AND d.slug = 'wsl'
+FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id AND d.slug = 'ridge-cup'
 JOIN LATERAL (SELECT team_id FROM public.team_entries WHERE season_id = s.id ORDER BY id LIMIT 1) e1 ON true
 JOIN LATERAL (SELECT team_id FROM public.team_entries WHERE season_id = s.id ORDER BY id OFFSET 1 LIMIT 1) e2 ON true
 WHERE s.is_current;

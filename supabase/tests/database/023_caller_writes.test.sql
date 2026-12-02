@@ -27,7 +27,7 @@ SELECT ok(
 -- Fixture: two seeded team entries of the current WSL season, accounts ------------------------------------------------
 CREATE TEMP TABLE _w AS
 SELECT s.id AS season_id, e1.team_id AS ta, e2.team_id AS tb, e1.id AS ea, e2.id AS eb
-FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id AND d.slug = 'wsl'
+FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id AND d.slug = 'ridge-cup'
 JOIN LATERAL (SELECT id, team_id FROM public.team_entries WHERE season_id = s.id ORDER BY id LIMIT 1) e1 ON true
 JOIN LATERAL (SELECT id, team_id FROM public.team_entries WHERE season_id = s.id ORDER BY id OFFSET 1 LIMIT 1) e2 ON true
 WHERE s.is_current;

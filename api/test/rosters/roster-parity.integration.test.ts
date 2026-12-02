@@ -27,7 +27,7 @@ beforeAll(() => {
   admin = clients(keys).admin;
 });
 
-describe.each(['super-league', 'wsl', 'freshers'])('the 2026 %s season', (division) => {
+describe.each(['harbor-league', 'ridge-cup', 'summit-trophy'])('the 2026 %s season', (division) => {
   it('the season roster lists every roster place once, with no duplicate people', async () => {
     const season = await currentSeason(division);
     const { status, body } = await get('players', `division=${division}`);

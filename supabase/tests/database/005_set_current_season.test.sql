@@ -27,12 +27,12 @@ INSERT INTO public.user_roles (user_id, role) SELECT id, 'captain' FROM auth.use
 DELETE FROM public.user_roles WHERE user_id = 'c5000000-0000-4000-8000-000000000003';
 
 INSERT INTO public.seasons (id, division_id, slug, name, status, visibility) VALUES
-  ('f5000000-0000-4000-8000-000000000001', (SELECT id FROM public.divisions WHERE slug = 'super-league'), '2027', '2027', 'planned', 'public'),
-  ('f5000000-0000-4000-8000-000000000002', (SELECT id FROM public.divisions WHERE slug = 'super-league'), '2028', '2028', 'planned', 'public');
+  ('f5000000-0000-4000-8000-000000000001', (SELECT id FROM public.divisions WHERE slug = 'harbor-league'), '2027', '2027', 'planned', 'public'),
+  ('f5000000-0000-4000-8000-000000000002', (SELECT id FROM public.divisions WHERE slug = 'harbor-league'), '2028', '2028', 'planned', 'public');
 UPDATE public.seasons SET archived_at = now() WHERE id = 'f5000000-0000-4000-8000-000000000002';
 
 CREATE TEMP TABLE old_current AS
-SELECT s.id FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'super-league' AND s.is_current;
+SELECT s.id FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'harbor-league' AND s.is_current;
 GRANT SELECT ON old_current TO authenticated;
 
 SELECT ok(NOT has_function_privilege('anon', 'public.set_current_season(uuid)', 'EXECUTE'), 'anon cannot execute it');

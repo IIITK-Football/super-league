@@ -191,8 +191,8 @@ export function FreshersBracket({ matches = [], title, buttonText }) {
 
 export function Standings() {
     const { division: divisionParam } = useParams();
-    const { setDivision, seasonScope } = useLeague();
-    const division = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(divisionParam || '') ? divisionParam : 'super-league';
+    const { setDivision, seasonScope, division: siteDivision } = useLeague();
+    const division = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(divisionParam || '') ? divisionParam : siteDivision;
     const config = STANDINGS_CONFIG[division] || DEFAULT_STANDINGS_CONFIG;
 
     useEffect(() => {

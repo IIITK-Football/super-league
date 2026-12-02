@@ -23,7 +23,7 @@ beforeAll(async () => {
   const keys = localKeys();
   Object.assign(process.env, { SUPABASE_URL: keys.url, SUPABASE_PUBLISHABLE_KEY: keys.publishable, SUPABASE_SECRET_KEY: keys.secret });
   admin = clients(keys).admin;
-  const { data: season } = await admin.from('seasons').select('id, division:divisions!inner(slug)').eq('division.slug', 'super-league').eq('is_current', true).single();
+  const { data: season } = await admin.from('seasons').select('id, division:divisions!inner(slug)').eq('division.slug', 'harbor-league').eq('is_current', true).single();
   const teams = ((await admin.from('team_entries').select('team_id').eq('season_id', season!.id).limit(2)).data ?? []).map((e) => e.team_id);
   const { data: match, error } = await admin.from('matches').insert({
     home_team_id: teams[0], away_team_id: teams[1], season_id: season!.id, status: 'scheduled', date: '2031-03-01T10:00:00Z',

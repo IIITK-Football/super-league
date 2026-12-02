@@ -83,10 +83,10 @@ async function main() {
     const answers = {
       version: await get('/version.json'),
       health: await get('/api/health'),
-      standings: await get('/api/standings?division=super-league'),
-      history: await get('/api/predictions/history?division=super-league', { headers: bearer }),
-      historyAnon: await get('/api/predictions/history?division=super-league'),
-      write: await get('/api/admin/matches', { method: 'POST', headers: { ...bearer, ...json }, body: JSON.stringify({ division: 'super-league' }) }),
+      standings: await get('/api/standings?division=harbor-league'),
+      history: await get('/api/predictions/history?division=harbor-league', { headers: bearer }),
+      historyAnon: await get('/api/predictions/history?division=harbor-league'),
+      write: await get('/api/admin/matches', { method: 'POST', headers: { ...bearer, ...json }, body: JSON.stringify({ division: 'harbor-league' }) }),
       writeAnon: await get('/api/admin/matches', { method: 'POST', headers: json, body: '{}' }),
       errors: [
         await get('/api/no-such-route'),

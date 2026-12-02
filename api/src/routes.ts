@@ -49,7 +49,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/newsletter/image', () => import('./handlers/admin-newsletter-image')],
   ['/admin/predictions/grade', () => import('./handlers/admin-predictions-grade')],
   ['/admin/predictions/regrade-all', () => import('./handlers/admin-predictions-regrade-all')],
-  ['/admin/freshers/player-image', () => import('./handlers/admin-player-image')],
+  ['/admin/player-image', () => import('./handlers/admin-player-image')],
   ['/captain/team-branding', () => import('./handlers/captain-team-branding')],
   ['/profile/player-portrait', () => import('./handlers/profile-player-portrait')],
   // Media (home video HLS proxy); the remaining path is passed as segments, like the [...path] folder name

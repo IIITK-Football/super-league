@@ -1,11 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Resolves which division and season a request is about. Divisions are data: a request names one by slug
-// (?division=super-league) and optionally a season by slug or id (?season=2027); without a season the division's
+// (?division=harbor-league) and optionally a season by slug or id (?season=2027); without a season the division's
 // current season is used. Reads go through the caller's client, so row level security hides hidden or archived
 // divisions and seasons from the public.
 
-export const DEFAULT_DIVISION = 'super-league';
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,13 +21,22 @@ export class ScopeError extends Error {
   }
 }
 
+// Without a division the first public division by sort order is used (one small read, only when none is named).
+async function firstDivisionSlug(supabase: SupabaseClient): Promise<string> {
+  const { data, error } = await supabase.from('divisions').select('slug')
+    .eq('visibility', 'public').is('archived_at', null).order('sort_order', { ascending: true }).limit(1).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new ScopeError(404, 'No division is available');
+  return data.slug as string;
+}
+
 export async function resolveScope(
   supabase: SupabaseClient,
   params: { division?: string | null; season?: string | null },
   options: { section?: string } = {},
 ): Promise<Scope> {
-  const divisionSlug = (params.division || DEFAULT_DIVISION).trim();
-  if (!SLUG.test(divisionSlug)) throw new ScopeError(400, 'division must be a division slug, for example super-league');
+  const divisionSlug = (params.division?.trim() || (await firstDivisionSlug(supabase))).trim();
+  if (!SLUG.test(divisionSlug)) throw new ScopeError(400, 'division must be a division slug, for example harbor-league');
   const seasonKey = params.season?.trim() || null;
   if (seasonKey && !SLUG.test(seasonKey) && !UUID.test(seasonKey)) throw new ScopeError(400, 'season must be a season slug or id');
 

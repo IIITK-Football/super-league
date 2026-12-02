@@ -72,7 +72,7 @@ async function main() {
   }
   const missing = ACCOUNTS.filter((a) => !users.has(a.email));
   if (missing.length) throw new Error(`the seed accounts are missing (${missing.map((a) => a.email).join(', ')}); seed the database first`);
-  const [season] = await call('/rest/v1/seasons?select=id,divisions!inner(slug)&is_current=is.true&divisions.slug=eq.super-league');
+  const [season] = await call('/rest/v1/seasons?select=id,divisions!inner(slug)&is_current=is.true&divisions.slug=eq.harbor-league');
 
   const lines = [`Super League test accounts (${name}). Made ${new Date().toISOString()}; running the script again replaces the passwords.`, ''];
   for (const account of ACCOUNTS) {

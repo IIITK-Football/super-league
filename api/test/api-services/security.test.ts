@@ -111,7 +111,7 @@ describe('Worker session, actor and atomicity', () => {
     dictator = await account('dictator');
     const r = await admin.from('user_roles').insert({ user_id: dictator.id, role: 'dictator' });
     if (r.error) throw r.error;
-    const { data: season } = await admin.from('seasons').select('id, division:divisions!inner(slug)').eq('division.slug', 'super-league').eq('is_current', true).single();
+    const { data: season } = await admin.from('seasons').select('id, division:divisions!inner(slug)').eq('division.slug', 'harbor-league').eq('is_current', true).single();
     seasonId = season!.id;
     teams = ((await admin.from('team_entries').select('team_id').eq('season_id', seasonId).limit(2)).data ?? []).map((e) => e.team_id);
     expect(teams).toHaveLength(2);
@@ -125,7 +125,7 @@ describe('Worker session, actor and atomicity', () => {
     app.request('http://localhost/api/admin/matches', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(authorization ? { Authorization: authorization } : {}) },
-      body: JSON.stringify({ division: 'super-league', home_team_id: teams[0], away_team_id: teams[1], date: '2030-01-01T10:00:00Z', ...extra }),
+      body: JSON.stringify({ division: 'harbor-league', home_team_id: teams[0], away_team_id: teams[1], date: '2030-01-01T10:00:00Z', ...extra }),
     });
 
   it('refuses missing, malformed, expired and tampered tokens with 401 and stores nothing', async () => {

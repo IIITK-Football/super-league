@@ -9,7 +9,8 @@ import { fieldClass, primaryClass } from '../ui/controls';
 const API_URL = API_BASE_URL;
 
 export default function ScheduleMatches() {
-  const [division, setDivision] = useState('super-league');
+  // Empty until the division switch loads and selects the first division (or the dictator picks another).
+  const [division, setDivision] = useState('');
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ home_team_id: '', away_team_id: '', date: '', venue: '', is_walkover: false, walkover_winner: '' });
 

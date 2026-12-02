@@ -44,7 +44,7 @@ describe('api worker', () => {
   });
 
   it('serves a public read through the shared handler, scoped to a division', async () => {
-    const res = await call('/standings?division=super-league');
+    const res = await call('/standings?division=harbor-league');
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
@@ -87,7 +87,7 @@ describe('api worker', () => {
       expect((await res.json()).success, path).toBe(false);
       expect(res.headers.get('Cache-Control'), path).toBe('no-store');
     }
-    const ok = await call('/standings?division=super-league');
+    const ok = await call('/standings?division=harbor-league');
     expect(ok.headers.get('Cache-Control')).toBe('no-store');
     expect(ok.headers.get('Server-Timing')).toMatch(/^total;dur=/);
   });

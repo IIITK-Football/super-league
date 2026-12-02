@@ -7,7 +7,8 @@ import { DivisionSwitch } from './DivisionSwitch';
 import { Skeleton } from '../ui/states';
 
 export default function GradePredictions() {
-  const [division, setDivision] = useState('super-league');
+  // Empty until the division switch loads and selects the first division (or the dictator picks another).
+  const [division, setDivision] = useState('');
   const { data: resp, refetch, loading: fetchLoading } = useApi(`/admin/matches?status=completed&division=${division}`);
   const matches = resp?.data || [];
   

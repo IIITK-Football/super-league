@@ -10,7 +10,8 @@ import { Skeleton } from '../ui/states';
 
 export default function LiveController() {
   const { hasRole } = useAuth();
-  const [division, setDivision] = useState('super-league');
+  // Empty until the division switch loads and selects the first division (or the dictator picks another).
+  const [division, setDivision] = useState('');
   const { data: resp, refetch } = useApi(`/admin/matches?status=live,scheduled&division=${division}`);
   const { data: playersResp } = useApi(`/players?division=${division}`); // the selected division's current season roster 
   

@@ -7,7 +7,7 @@ import { LeagueProvider, useLeague } from '../../../context/LeagueContext';
 import { ConfiguredHome } from '../ConfiguredHome';
 
 vi.mock('../../../lib/supabase', () => {
-  const query = { select: () => query, eq: () => query, is: () => query, maybeSingle: () => Promise.resolve({ data: null }), then: (done) => done({ data: [] }) };
+  const query = { select: () => query, eq: () => query, is: () => query, order: () => query, limit: () => query, maybeSingle: () => Promise.resolve({ data: null }), then: (done) => done({ data: [] }) };
   return { supabase: { from: () => query } };
 });
 // The page itself is tested with the design review page; here only what it is given and which division it holds.
@@ -24,6 +24,7 @@ afterEach(() => { cleanup(); window.sessionStorage.clear(); vi.unstubAllGlobals(
 
 describe('configured home', () => {
   it('opens on the current division with the published video and chosen news, leaving the site selection alone', async () => {
+    window.sessionStorage.setItem('league:division', 'site-one');
     answer({ currentDivision: 'two', video: { src: '/api/media/home-v1/master.m3u8', timestamps: [5, 9] }, news: [1, 2] });
     open();
     expect(screen.getByRole('status', { name: 'Loading the home page' })).toBeTruthy();
@@ -31,8 +32,8 @@ describe('configured home', () => {
     expect(page.textContent).toBe('two /api/media/home-v1/master.m3u8 5/9 2 two');
     page.click();
     expect(await screen.findByRole('button', { name: /^three / })).toBeTruthy();
-    expect(screen.getByText('site: super-league')).toBeTruthy();
-    expect(window.sessionStorage.getItem('league:division')).toBeNull();
+    expect(screen.getByText('site: site-one')).toBeTruthy();
+    expect(window.sessionStorage.getItem('league:division')).toBe('site-one');
   });
 
   it('prefers a division named in the address', async () => {
@@ -43,8 +44,8 @@ describe('configured home', () => {
 
   it("falls back to the built-in page and the visitor's division when the settings cannot be read", async () => {
     answer(null);
-    window.sessionStorage.setItem('league:division', 'wsl');
+    window.sessionStorage.setItem('league:division', 'site-two');
     open();
-    expect((await screen.findByRole('button')).textContent).toMatch(/^wsl .*home-v1.* none none$/);
+    expect((await screen.findByRole('button')).textContent).toMatch(/^site-two .*home-v1.* none none$/);
   });
 });

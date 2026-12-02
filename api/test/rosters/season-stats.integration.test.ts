@@ -36,8 +36,8 @@ beforeAll(async () => {
   admin = clients(keys).admin;
 
   // Season A (WSL) and season B (Freshers): two divisions, one player identity.
-  const wsl = must(await admin.from('divisions').select('id').eq('slug', 'wsl').single()).data!;
-  const freshers = must(await admin.from('divisions').select('id').eq('slug', 'freshers').single()).data!;
+  const wsl = must(await admin.from('divisions').select('id').eq('slug', 'ridge-cup').single()).data!;
+  const freshers = must(await admin.from('divisions').select('id').eq('slug', 'summit-trophy').single()).data!;
   made.seasons = must(await admin.from('seasons').insert([
     { division_id: wsl.id, slug: `${tag}-a`, name: `${tag} A`, starts_on: '2027-01-01', visibility: 'public' },
     { division_id: freshers.id, slug: `${tag}-b`, name: `${tag} B`, starts_on: '2028-01-01', visibility: 'public' },
@@ -83,24 +83,24 @@ afterAll(async () => {
 
 describe('season-specific statistics', () => {
   it('the season roster lists each season\'s own goals and assists', async () => {
-    const a = await get('players', `division=wsl&season=${tag}-a`);
+    const a = await get('players', `division=ridge-cup&season=${tag}-a`);
     expect(a.status).toBe(200);
     expect(a.body.data.find((p: any) => p.id === made.player)).toMatchObject({ goals: 2, assists: 1, jersey_number: 9, position: 'ST', team: `${tag} Alpha` });
-    const b = await get('players', `division=freshers&season=${tag}-b`);
+    const b = await get('players', `division=summit-trophy&season=${tag}-b`);
     expect(b.body.data.find((p: any) => p.id === made.player)).toMatchObject({ goals: 1, assists: 0, jersey_number: 10, position: 'CF', team: `${tag} Gamma` });
   });
 
   it('the statistics leaderboard shows the requested season only', async () => {
-    const a = await get('leaderboard', `division=wsl&season=${tag}-a`);
+    const a = await get('leaderboard', `division=ridge-cup&season=${tag}-a`);
     expect(a.body.data.topScorers[0]).toMatchObject({ id: made.player, goalsScored: 2, club: `${tag} Alpha` });
-    const b = await get('leaderboard', `division=freshers&season=${tag}-b`);
+    const b = await get('leaderboard', `division=summit-trophy&season=${tag}-b`);
     expect(b.body.data.topScorers[0]).toMatchObject({ id: made.player, goalsScored: 1, club: `${tag} Gamma` });
   });
 
   it('the home dashboard\'s top scorer is the season\'s', async () => {
-    const a = await get('home/dashboard', `division=wsl&season=${tag}-a`);
+    const a = await get('home/dashboard', `division=ridge-cup&season=${tag}-a`);
     expect(a.body.data.topScorer).toMatchObject({ name: `${tag} Traveller`, stat: 2 });
-    const b = await get('home/dashboard', `division=freshers&season=${tag}-b`);
+    const b = await get('home/dashboard', `division=summit-trophy&season=${tag}-b`);
     expect(b.body.data.topScorer).toMatchObject({ name: `${tag} Traveller`, stat: 1 });
   });
 
@@ -109,8 +109,8 @@ describe('season-specific statistics', () => {
     expect(status).toBe(200);
     const lines = body.data.seasons.map((s: any) => ({ season: s.season.slug, division: s.division.slug, team: s.team?.name, goals: s.goals, assists: s.assists }));
     expect(lines).toEqual([
-      { season: `${tag}-b`, division: 'freshers', team: `${tag} Gamma`, goals: 1, assists: 0 },
-      { season: `${tag}-a`, division: 'wsl', team: `${tag} Alpha`, goals: 2, assists: 1 },
+      { season: `${tag}-b`, division: 'summit-trophy', team: `${tag} Gamma`, goals: 1, assists: 0 },
+      { season: `${tag}-a`, division: 'ridge-cup', team: `${tag} Alpha`, goals: 2, assists: 1 },
     ]);
     expect(body.data.career).toEqual({ seasons: 2, goals: 3, assists: 1 });
     // The card shows one season's figures: the most recent by default, or the one asked for.

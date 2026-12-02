@@ -80,7 +80,7 @@ async function main() {
     ids.push(normal.id);
     await db.insert('user_roles', { user_id: dictator.id, role: 'dictator' });
     const existing = await db.select('divisions', 'select=id,slug,sort_order&order=sort_order,id');
-    const sl = existing.find((row) => row.slug === 'super-league');
+    const sl = existing.find((row) => row.slug === 'harbor-league');
     assert.ok(sl, 'The seeded Super League division is available');
 
     browser = await chromium.launch();
@@ -179,7 +179,7 @@ async function main() {
     for (const suffix of ['one', 'two']) {
       if (suffix === 'one') {
         await admin.getByRole('list', { name: 'Divisions', exact: true }).getByRole('listitem')
-          .filter({ hasText: '/super-league' }).getByRole('button', { name: 'Seasons', exact: true }).click();
+          .filter({ hasText: '/harbor-league' }).getByRole('button', { name: 'Seasons', exact: true }).click();
       }
       await addSeason(`Existing division ${suffix}`, `${tag}-${suffix}`);
     }

@@ -57,18 +57,18 @@ afterAll(async () => {
 describe('admin matches', () => {
   it('schedules a match in the division\'s current season and lists it with its division and season', async () => {
     const { GET, POST } = await import('../../src/handlers/admin-matches');
-    const { data: teams } = await admin.from('team_entries').select('team_id').eq('season_id', current.wsl).limit(2);
+    const { data: teams } = await admin.from('team_entries').select('team_id').eq('season_id', current['ridge-cup']).limit(2);
     const created = await json(POST, 'http://localhost/api/admin/matches', dictatorToken, {
-      division: 'wsl', home_team_id: teams![0].team_id, away_team_id: teams![1].team_id, date: '2026-12-20T12:00:00Z', venue: 'Test Ground',
+      division: 'ridge-cup', home_team_id: teams![0].team_id, away_team_id: teams![1].team_id, date: '2026-12-20T12:00:00Z', venue: 'Test Ground',
     });
     expect(created.status).toBe(200);
     made.matches.push(created.body.data.id);
-    expect(created.body.data.season_id).toBe(current.wsl);
+    expect(created.body.data.season_id).toBe(current['ridge-cup']);
 
-    const listed = await json(GET, 'http://localhost/api/admin/matches?status=scheduled&division=wsl', dictatorToken);
+    const listed = await json(GET, 'http://localhost/api/admin/matches?status=scheduled&division=ridge-cup', dictatorToken);
     const row = listed.body.data.find((m: any) => m.id === created.body.data.id);
-    expect(row).toMatchObject({ season_id: current.wsl, division_name: 'WSL', season_name: '2026' });
-    expect(listed.body.data.every((m: any) => m.season_id === current.wsl)).toBe(true);
+    expect(row).toMatchObject({ season_id: current['ridge-cup'], division_name: 'Ridge Cup', season_name: '2026' });
+    expect(listed.body.data.every((m: any) => m.season_id === current['ridge-cup'])).toBe(true);
   });
 
   it('refuses a retired division string instead of guessing', async () => {
@@ -83,7 +83,7 @@ describe('captain team branding', () => {
     const captain = await tokenFor('captain');
     const { data: team } = await admin.from('teams').insert({ name: `Branding Test ${Date.now()}`, short_name: 'BRT', logo_url: 'data:image/png;base64,AA==', team_color: '#000000' }).select('id').single();
     made.teams.push(team!.id);
-    const { data: entry } = await admin.from('team_entries').insert({ team_id: team!.id, season_id: current.freshers }).select('id').single();
+    const { data: entry } = await admin.from('team_entries').insert({ team_id: team!.id, season_id: current['summit-trophy'] }).select('id').single();
     const { data: reg } = await admin.from('captain_assignments').insert({ team_entry_id: entry!.id, user_id: captain.id }).select('id').single();
     made.regs.push(reg!.id);
 
@@ -118,14 +118,14 @@ describe('captain team branding refusals', () => {
 
   it('refuses a registration holder without the captain role, changing nothing', async () => {
     const holder = await tokenFor('default');
-    const teamId = await registeredTeam(holder.id, current.freshers);
+    const teamId = await registeredTeam(holder.id, current['summit-trophy']);
     expect((await brand(holder.token)).status).toBe(403);
     expect((await admin.from('teams').select('team_color').eq('id', teamId).single()).data!.team_color).toBe('#000000');
   });
 
   it('refuses a captain whose assignment is in a completed season, changing nothing', async () => {
     const captain = await tokenFor('captain');
-    const { data: past } = await admin.from('seasons').insert({ division_id: (await admin.from('seasons').select('division_id').eq('id', current.freshers).single()).data!.division_id, slug: `past-${Date.now()}`, name: 'Past', visibility: 'public', is_current: false, status: 'completed' }).select('id').single();
+    const { data: past } = await admin.from('seasons').insert({ division_id: (await admin.from('seasons').select('division_id').eq('id', current['summit-trophy']).single()).data!.division_id, slug: `past-${Date.now()}`, name: 'Past', visibility: 'public', is_current: false, status: 'completed' }).select('id').single();
     made.seasons.push(past!.id);
     const teamId = await registeredTeam(captain.id, past!.id);
     expect((await brand(captain.token)).status).toBe(409);

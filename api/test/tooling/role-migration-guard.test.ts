@@ -29,7 +29,7 @@ const run = (setup: string) =>
       INSERT INTO auth.users (id, aud, role, email, encrypted_password, created_at, updated_at) VALUES
         ('${A}', 'authenticated', 'authenticated', 'guard.a@iiitkottayam.ac.in', '', now(), now()),
         ('${B}', 'authenticated', 'authenticated', 'guard.b@iiitkottayam.ac.in', '', now(), now());
-      CREATE TEMP TABLE _s AS SELECT s.id AS season_id FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'freshers' AND s.is_current;
+      CREATE TEMP TABLE _s AS SELECT s.id AS season_id FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'summit-trophy' AND s.is_current;
       INSERT INTO public.teams (id, name) VALUES ('b2100000-0000-4000-8000-0000000000a1', 'Guard Team');
       ${setup}
       ${guardBlock()}

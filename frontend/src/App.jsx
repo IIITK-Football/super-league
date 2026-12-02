@@ -9,7 +9,7 @@ import { ResetPassword } from './pages/ResetPassword';
 import { GlobalAuthRedirect } from './components/GlobalAuthRedirect';
 
 // Pages
-import { DivisionRedirect } from './routes/DivisionRedirect';
+import { DivisionRedirect, StandingsRedirect } from './routes/DivisionRedirect';
 import { Standings } from './pages/Standings';
 import { Teams } from './pages/Teams';
 import { Fantasy } from './pages/fantasy/Fantasy';
@@ -100,7 +100,7 @@ function App() {
             <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/dictator" element={<RoleWorkspace requiredRole="dictator" />} />
-            <Route path="/standings" element={<Navigate to="/standings/super-league" replace />} />
+            <Route path="/standings" element={<StandingsRedirect />} />
             <Route path="/standings/:division" element={<PublicRoute><SectionGate section="standings"><Standings /></SectionGate></PublicRoute>} />
             <Route path="/teams" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
             

@@ -1,6 +1,6 @@
 // Test helper: load a route handler by its route path (the folder it had before the handlers were flattened).
 const FILES: Record<string, string> = {
-  'admin/freshers/player-image': 'admin-player-image', 'admin/home': 'admin-home', 'admin/matches/live': 'admin-matches-live',
+  'admin/player-image': 'admin-player-image', 'admin/home': 'admin-home', 'admin/matches/live': 'admin-matches-live',
   'admin/matches': 'admin-matches', 'admin/newsletter/image': 'admin-newsletter-image', 'admin/newsletter': 'admin-newsletter',
   'admin/predictions/grade': 'admin-predictions-grade', 'admin/predictions/regrade-all': 'admin-predictions-regrade-all',
   'captain/team-branding': 'captain-team-branding', 'home/dashboard': 'home-dashboard', 'home/settings': 'home-settings',

@@ -358,7 +358,7 @@ export default function ManageRosters() {
       form.append('membership_id', membershipId);
       form.append('image', file, `${playerId}.png`);
       const { data: { session } } = await supabase.auth.getSession();
-      const response = await fetch(`${API_BASE_URL}/admin/freshers/player-image`, {
+      const response = await fetch(`${API_BASE_URL}/admin/player-image`, {
         method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${session?.access_token}` }, body: form,
       });
       const result = await response.json().catch(() => ({}));

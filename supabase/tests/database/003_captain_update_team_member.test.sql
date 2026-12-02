@@ -27,7 +27,7 @@ DELETE FROM public.user_roles WHERE user_id = 'c0000000-0000-4000-8000-000000000
 -- user 4 (normal) and user 7 (assigned.norole) keep the default role
 
 CREATE TEMP TABLE _season AS
-SELECT s.id FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'freshers' AND s.is_current;
+SELECT s.id FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'summit-trophy' AND s.is_current;
 -- A second season of the same division, to prove the assignment is per season.
 INSERT INTO public.seasons (id, division_id, slug, name, status)
 SELECT 'f9000000-0000-4000-8000-000000000001', s.division_id, 'rpc-other', 'RPC other season', 'completed'

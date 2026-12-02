@@ -6,7 +6,7 @@ import { createApp } from '../../src/app';
 import { resolveScope, ScopeError } from '../../src/lib/scope';
 import { publicClient, withTiming } from '../../src/lib/supabase/clients';
 
-const DIVISION = { id: 'd1', slug: 'super-league', name: 'Super League' };
+const DIVISION = { id: 'd1', slug: 'harbor-league', name: 'Harbor League' };
 const SEASON = { id: 's1', slug: '2026', name: '2026', is_current: true, format: 'league' };
 
 // A minimal PostgREST stand-in: answers by table, with a short delay so overlapping calls really overlap.
@@ -32,14 +32,14 @@ const rounds = (header: string | null) => Number(/rounds=(\d+)/.exec(header ?? '
 describe('sequential Data API rounds (D-04)', () => {
   it('resolves a scope in one round, and only a miss reads again to explain it', async () => {
     stubDataApi({ seasons: [{ ...SEASON, division: DIVISION }] });
-    const hit = withTiming(() => resolveScope(publicClient(), { division: 'super-league' }));
+    const hit = withTiming(() => resolveScope(publicClient(), { division: 'harbor-league' }));
     expect(await hit.result).toEqual({ division: DIVISION, season: SEASON });
     expect(hit.timing.rounds).toBe(1);
 
     vi.restoreAllMocks();
-    stubDataApi({ seasons: [], divisions: [{ name: 'Super League' }] });
-    const miss = withTiming(() => resolveScope(publicClient(), { division: 'super-league', season: '1999' }));
-    await expect(miss.result).rejects.toEqual(new ScopeError(404, 'Season "1999" not found in Super League'));
+    stubDataApi({ seasons: [], divisions: [{ name: 'Harbor League' }] });
+    const miss = withTiming(() => resolveScope(publicClient(), { division: 'harbor-league', season: '1999' }));
+    await expect(miss.result).rejects.toEqual(new ScopeError(404, 'Season "1999" not found in Harbor League'));
     expect(miss.timing.rounds).toBe(2);
   });
 
@@ -52,7 +52,7 @@ describe('sequential Data API rounds (D-04)', () => {
       user_profiles: [{ id: 'u1', nickname: 'Ace' }],
       division_flairs: [{ user_id: 'u1', team_name: 'Alpha' }],
     });
-    const res = await createApp().request('http://localhost/api/home/dashboard?division=super-league');
+    const res = await createApp().request('http://localhost/api/home/dashboard?division=harbor-league');
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.data.standings.map((t: { teamName: string }) => t.teamName)).toEqual(['Alpha', 'Beta']);

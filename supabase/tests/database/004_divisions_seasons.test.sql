@@ -42,7 +42,7 @@ END;
 $$;
 
 -- The three existing divisions are ordinary records with one current 2026 season ----------------------------
-SELECT set_eq('SELECT slug FROM public.divisions', ARRAY['super-league', 'wsl', 'freshers'], 'Super League, WSL and Freshers are division records');
+SELECT set_eq('SELECT slug FROM public.divisions', ARRAY['harbor-league', 'ridge-cup', 'summit-trophy'], 'Super League, WSL and Freshers are division records');
 SELECT is((SELECT count(*) FROM public.seasons WHERE slug = '2026' AND is_current AND status = 'active')::int, 3,
   'each division has its current, active 2026 season');
 SELECT is((SELECT count(*) FROM public.divisions WHERE slug LIKE '%inter%')::int, 0, 'no Inter division is pre-created');
@@ -79,18 +79,18 @@ SELECT is(public.season_label('2025-09-01', '2026-03-01', '2020-01-01'), '2025â€
 
 -- No per-division enum or value list; seasons coexist; archive is not delete --------------------------------
 SELECT is((SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
-           WHERE n.nspname = 'public' AND c.contype = 'c' AND pg_get_constraintdef(c.oid) ~* '(''mens''|''womens''|''freshers''|''inter''|super-league|''wsl'')')::int, 0,
+           WHERE n.nspname = 'public' AND c.contype = 'c' AND pg_get_constraintdef(c.oid) ~* '(''mens''|''womens''|''summit-trophy''|''inter''|super-league|''ridge-cup'')')::int, 0,
   'no check constraint anywhere names a division');
 INSERT INTO public.seasons (id, division_id, slug, name) VALUES
-  ('f2000000-0000-4000-8000-000000000003', (SELECT id FROM public.divisions WHERE slug = 'super-league'), '2027', '2027');
-SELECT is((SELECT count(*) FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'super-league')::int, 2,
+  ('f2000000-0000-4000-8000-000000000003', (SELECT id FROM public.divisions WHERE slug = 'harbor-league'), '2027', '2027');
+SELECT is((SELECT count(*) FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'harbor-league')::int, 2,
   'two seasons coexist in one division');
 SELECT throws_ok($$INSERT INTO public.seasons (division_id, slug, name, is_current, visibility)
-                   VALUES ((SELECT id FROM public.divisions WHERE slug = 'super-league'), 'dup', 'Dup', true, 'public')$$,
+                   VALUES ((SELECT id FROM public.divisions WHERE slug = 'harbor-league'), 'dup', 'Dup', true, 'public')$$,
   '23505', NULL, 'at most one season per division is current');
-SELECT throws_ok($$DELETE FROM public.seasons WHERE slug = '2026' AND division_id = (SELECT id FROM public.divisions WHERE slug = 'wsl')$$,
+SELECT throws_ok($$DELETE FROM public.seasons WHERE slug = '2026' AND division_id = (SELECT id FROM public.divisions WHERE slug = 'ridge-cup')$$,
   '23503', NULL, 'a season that has matches cannot be deleted');
-SELECT throws_ok($$DELETE FROM public.divisions WHERE slug = 'wsl'$$, '23503', NULL, 'a division that has seasons cannot be deleted');
+SELECT throws_ok($$DELETE FROM public.divisions WHERE slug = 'ridge-cup'$$, '23503', NULL, 'a division that has seasons cannot be deleted');
 SELECT throws_ok($$INSERT INTO public.matches (home_team_id, away_team_id) SELECT (SELECT id FROM public.teams LIMIT 1), (SELECT id FROM public.teams OFFSET 1 LIMIT 1)$$,
   '23502', NULL, 'a match cannot be created without a season');
 
@@ -118,7 +118,7 @@ SELECT is(pg_temp.exec_as('authenticated', 'c4000000-0000-4000-8000-000000000001
 SELECT is(pg_temp.exec_as('authenticated', 'c4000000-0000-4000-8000-000000000002',
   $$INSERT INTO public.divisions (slug, name) VALUES ('by-captain', 'Captain')$$), '42501', 'a captain cannot create a division');
 SELECT is(pg_temp.exec_as('authenticated', 'c4000000-0000-4000-8000-000000000003',
-  $$INSERT INTO public.seasons (division_id, slug, name) VALUES ((SELECT id FROM public.divisions WHERE slug = 'wsl'), 'x', 'X')$$), '42501',
+  $$INSERT INTO public.seasons (division_id, slug, name) VALUES ((SELECT id FROM public.divisions WHERE slug = 'ridge-cup'), 'x', 'X')$$), '42501',
   'an editor cannot create a season');
 SELECT is(pg_temp.exec_as('authenticated', 'c4000000-0000-4000-8000-000000000004',
   $$INSERT INTO public.divisions (slug, name) VALUES ('by-admin', 'Admin')$$), '42501', 'a former legacy admin, now an ordinary user, gets nothing');
@@ -134,10 +134,10 @@ SELECT is(pg_temp.count_as('authenticated', 'c4000000-0000-4000-8000-00000000000
 
 -- Division flairs: a user manages only their own -------------------------------------------------------------
 SELECT is(pg_temp.exec_as('authenticated', 'c4000000-0000-4000-8000-000000000005',
-  $$INSERT INTO public.division_flairs (user_id, division_id, team_name) VALUES ('c4000000-0000-4000-8000-000000000005', (SELECT id FROM public.divisions WHERE slug = 'wsl'), 'Falcone Family')$$),
+  $$INSERT INTO public.division_flairs (user_id, division_id, team_name) VALUES ('c4000000-0000-4000-8000-000000000005', (SELECT id FROM public.divisions WHERE slug = 'ridge-cup'), 'Falcone Family')$$),
   'ok:1', 'a user sets their own flair for a division');
 SELECT is(pg_temp.exec_as('authenticated', 'c4000000-0000-4000-8000-000000000005',
-  $$INSERT INTO public.division_flairs (user_id, division_id, team_name) VALUES ('c4000000-0000-4000-8000-000000000002', (SELECT id FROM public.divisions WHERE slug = 'wsl'), 'Falcone Family')$$),
+  $$INSERT INTO public.division_flairs (user_id, division_id, team_name) VALUES ('c4000000-0000-4000-8000-000000000002', (SELECT id FROM public.divisions WHERE slug = 'ridge-cup'), 'Falcone Family')$$),
   '42501', 'a user cannot set someone else''s flair');
 SELECT is(pg_temp.count_as('anon', NULL, $$SELECT count(*) FROM public.division_flairs WHERE user_id = 'c4000000-0000-4000-8000-000000000005'$$), 1,
   'flairs are public, like profiles');

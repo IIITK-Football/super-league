@@ -25,7 +25,7 @@ function run(setup: string) {
       VALUES ('${USER}', 'authenticated', 'authenticated', 'guard.captain@iiitkottayam.ac.in', '', now(), now());
     INSERT INTO public.team_registrations (id, captain_id, team_name, season_id)
       SELECT 'b1000000-0000-4000-8000-0000000000aa', '${USER}', 'Guard Team', s.id
-      FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'freshers' AND s.is_current;
+      FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id WHERE d.slug = 'summit-trophy' AND s.is_current;
     -- The guard predates multi-grant roles and joins one role row per person: drop the seed's extra scorer grants so
     -- each captain has a single row, as when the migration ran (the block is only run here, never again for real).
     DELETE FROM public.user_roles WHERE role = 'scorer';

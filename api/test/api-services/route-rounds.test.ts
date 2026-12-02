@@ -15,7 +15,7 @@ const ids = { team: '', player: '', match: '' };
 beforeAll(async () => {
   Object.assign(process.env, { SUPABASE_URL: keys.url, SUPABASE_PUBLISHABLE_KEY: keys.publishable, SUPABASE_SECRET_KEY: keys.secret, SL_ENVIRONMENT: 'local' });
   app = createApp();
-  const { data: season } = await admin.from('seasons').select('id, division:divisions!inner(slug)').eq('division.slug', 'super-league').eq('is_current', true).single();
+  const { data: season } = await admin.from('seasons').select('id, division:divisions!inner(slug)').eq('division.slug', 'harbor-league').eq('is_current', true).single();
   ids.team = (await admin.from('team_entries').select('team_id').eq('season_id', season!.id).limit(1).single()).data!.team_id;
   ids.player = (await admin.from('roster_memberships').select('player_id').eq('season_id', season!.id).limit(1).single()).data!.player_id;
   ids.match = (await admin.from('matches').select('id').eq('season_id', season!.id).limit(1).single()).data!.id;
@@ -38,16 +38,16 @@ const rounds = (header: string | null) => Number(/rounds=(\d+)/.exec(header ?? '
 
 describe('sequential Data API rounds per route (local, real data)', () => {
   const visitorRoutes = () => [
-    '/home/dashboard?division=super-league',
-    '/schedule?division=super-league',
-    '/standings?division=super-league',
-    '/teams?division=super-league',
+    '/home/dashboard?division=harbor-league',
+    '/schedule?division=harbor-league',
+    '/standings?division=harbor-league',
+    '/teams?division=harbor-league',
     `/teams/${ids.team}/matches`,
-    '/players?division=super-league',
+    '/players?division=harbor-league',
     `/players/${ids.player}`,
     '/news?limit=5',
-    '/leaderboard?division=super-league',
-    '/predictions/leaderboard?division=super-league',
+    '/leaderboard?division=harbor-league',
+    '/predictions/leaderboard?division=harbor-league',
     `/predictions/${ids.match}`,
   ];
 
@@ -64,7 +64,7 @@ describe('sequential Data API rounds per route (local, real data)', () => {
 
   it("the dictator's match list and a signed-in history answer in at most three rounds", async () => {
     const over: string[] = [];
-    for (const path of ['/admin/matches?division=super-league', '/predictions/history?division=super-league']) {
+    for (const path of ['/admin/matches?division=harbor-league', '/predictions/history?division=harbor-league']) {
       const res = await app.request(`http://localhost/api${path}`, { headers: { Authorization: `Bearer ${dictator.token}` } });
       const n = rounds(res.headers.get('Server-Timing'));
       expect(res.status, path).toBeLessThan(500);

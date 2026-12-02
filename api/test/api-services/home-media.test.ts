@@ -17,7 +17,6 @@ const held = {
   'home-v1/master.m3u8': master,
   'home-v1/v0/chunk_000.ts': '0123456789',
   'home-v3/v0/chunk_000.ts': 'x',
-  'wsl1/v0/chunk_000.ts': 'legacy',
 };
 const bound = () => bindBuckets({ R2_VIDEO: memoryVideoBucket(held) });
 const get = (path: string, init: RequestInit = {}, device = 'viewer') =>
@@ -54,9 +53,9 @@ describe('home video from the bound bucket', () => {
     expect([res.status, res.headers.get('content-length'), await res.text()]).toEqual([200, '10', '']);
   });
 
-  it('reads the older streams from the same bucket, and answers 404 for a file it does not hold', async () => {
+  it('answers 404 for a file it does not hold and for the retired legacy stream names', async () => {
     bound();
-    expect((await get('wsl1/v0/chunk_000.ts')).status).toBe(200);
+    for (const old of ['superLeague1', 'wsl1', 'freshers1']) expect((await get(`${old}/v0/chunk_000.ts`)).status, old).toBe(404);
     expect((await get('home-v1/v9/chunk_000.ts')).status).toBe(404);
   });
 

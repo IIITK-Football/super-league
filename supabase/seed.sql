@@ -232,9 +232,9 @@ CREATE TEMP TABLE _mega_division_defs (
 ) ON COMMIT DROP;
 
 INSERT INTO _mega_division_defs VALUES
-  ('mens', 'super-league', 'Super League', 'SL', 1, 'league'),
-  ('womens', 'wsl', 'WSL', 'WSL', 2, 'knockout'),
-  ('freshers', 'freshers', 'Freshers', 'Freshers', 3, 'knockout');
+  ('mens', 'harbor-league', 'Harbor League', 'HL', 1, 'league'),
+  ('womens', 'ridge-cup', 'Ridge Cup', 'RC', 2, 'knockout'),
+  ('freshers', 'summit-trophy', 'Summit Trophy', 'ST', 3, 'knockout');
 
 INSERT INTO public.divisions (slug, name, short_name, sort_order, visibility, created_by)
 SELECT slug, name, short_name, sort_order, 'public', NULL FROM _mega_division_defs
@@ -448,7 +448,7 @@ WHERE m.status = 'live'
               WHERE rm.player_id = md5('mega-player:' || m.home_team_id::text || ':1')::uuid AND rm.season_id = m.season_id AND te.team_id = m.home_team_id)
 ON CONFLICT (id) DO NOTHING;
 
--- Two freshers team-builder captain assignments (the team entry is the Freshers 2026 season's).
+-- Two Summit Trophy team-builder captain assignments (the team entry is the Summit Trophy 2026 season's).
 CREATE TEMP TABLE _mega_registrations (
   id uuid PRIMARY KEY,
   captain_id uuid NOT NULL,
@@ -486,8 +486,8 @@ INSERT INTO public.scorer_assignments (user_id, match_id)
 SELECT '60000000-0000-4000-8000-000000000002'::uuid, (SELECT id FROM public.matches m WHERE m.status = 'scheduled' ORDER BY m.date, m.id LIMIT 1)
 ON CONFLICT DO NOTHING;
 
--- The Freshers team-builder rosters are the season rosters above (no separate member table).
--- History fixture: the first Super League team's slot-1 player also plays the Freshers 2026 season for The Beef,
+-- The Summit Trophy team-builder rosters are the season rosters above (no separate member table).
+-- History fixture: the first Harbor League team's slot-1 player also plays the Summit Trophy 2026 season for The Beef,
 -- so one identity has roster places in two divisions' seasons.
 INSERT INTO public.roster_memberships (player_id, team_entry_id, season_id, jersey_number, position)
 SELECT
@@ -782,8 +782,8 @@ WHERE id = (SELECT id FROM public.players WHERE first_name = 'Jackson' AND last_
   AND user_id IS NULL
   AND NOT EXISTS (SELECT 1 FROM public.players p JOIN auth.users u ON u.id = p.user_id WHERE u.email = 'fan01@iiitkottayam.ac.in');
 
--- Account matching (private match keys of unlinked legacy players; no contact emails exist any more). Seven WSL players
--- of the first WSL team, one per case the dictator's matching preview shows:
+-- Account matching (private match keys of unlinked legacy players; no contact emails exist any more). Seven Ridge Cup players
+-- of the first Ridge Cup team, one per case the dictator's matching preview shows:
 --   slot 2  fan02 (verified)                 ready: linked by the dictator's "link all ready matches"
 --   slot 3  fan03, and slot 4 fan03 too      duplicate: resolved by hand
 --   slot 5  fan04 (unverified)               waiting for verification: linked automatically when fan04 verifies
@@ -801,8 +801,8 @@ SELECT p.id, k.email
 FROM (VALUES (2, 'fan02@iiitkottayam.ac.in'), (3, 'fan03@iiitkottayam.ac.in'), (4, 'fan03@iiitkottayam.ac.in'),
              (5, 'fan04@iiitkottayam.ac.in'), (6, 'fan01@iiitkottayam.ac.in'), (7, 'roster.fixture@iiitkottayam.ac.in'),
              (8, 'auto.link.fixture@iiitkottayam.ac.in')) AS k(slot, email)
-CROSS JOIN (SELECT id FROM _mega_teams WHERE division = 'womens' ORDER BY team_name LIMIT 1) wsl
-JOIN public.players p ON p.id = md5('mega-player:' || wsl.id::text || ':' || k.slot)::uuid
+CROSS JOIN (SELECT id FROM _mega_teams WHERE division = 'womens' ORDER BY team_name LIMIT 1) rc
+JOIN public.players p ON p.id = md5('mega-player:' || rc.id::text || ':' || k.slot)::uuid
 WHERE p.user_id IS NULL
   AND (k.email = 'fan01@iiitkottayam.ac.in'
        OR NOT EXISTS (SELECT 1 FROM public.players o JOIN auth.users u ON u.id = o.user_id WHERE u.email = k.email))

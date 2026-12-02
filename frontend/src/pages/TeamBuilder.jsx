@@ -403,7 +403,7 @@ export function TeamBuilder() {
             formData.append('image', file, 'portrait.png');
 
             const { data: { session } } = await supabase.auth.getSession();
-            const response = await fetch(`${API_URL}/admin/freshers/player-image`, {
+            const response = await fetch(`${API_URL}/admin/player-image`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { Authorization: `Bearer ${session?.access_token}` },

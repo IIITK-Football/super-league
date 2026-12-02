@@ -143,7 +143,7 @@ async function main() {
 
     let f = new FormData();
     f.set('membership_id', place.id); f.set('image', new File([png(500)], 'portrait.png', { type: 'image/png' }));
-    const portrait = await api('/admin/freshers/player-image', dictator, f);
+    const portrait = await api('/admin/player-image', dictator, f);
     check('portrait upload stored in the staging players bucket', portrait.status === 200 && isStagingMediaUrl(portrait.body.imageUrl), `status ${portrait.status}`);
     if (portrait.body.imageUrl) check('portrait URL serves the PNG', await servesPng(portrait.body.imageUrl));
 
