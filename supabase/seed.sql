@@ -26,20 +26,16 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
   SELECT 'data:image/svg+xml;base64,' || translate(encode(convert_to(svg, 'UTF8'), 'base64'), E'\n', '')
 $f$;
 
--- Eight portrait designs: gradient backdrop, shoulders and a head, with varied skin tone, hair and shirt.
+-- Eight portrait designs: a transparent cut-out (shoulders and a head) with varied skin tone, hair and shirt, so it sits on
+-- the player card's own background like a real portrait.
 CREATE FUNCTION pg_temp.portrait_art(slot integer)
 RETURNS text LANGUAGE sql IMMUTABLE AS $f$
   SELECT pg_temp.svg_uri(format(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-    || '<stop offset="0" stop-color="%1$s"/><stop offset="1" stop-color="%2$s"/></linearGradient></defs>'
-    || '<rect width="100" height="100" fill="url(#g)"/>'
-    || '<circle cx="84" cy="16" r="26" fill="#fff" fill-opacity=".09"/><circle cx="8" cy="94" r="32" fill="#000" fill-opacity=".12"/>'
-    || '<path d="M12 100c2-24 18-36 38-36s36 12 38 36z" fill="%3$s"/><path d="M40 66l10 12 10-12z" fill="#fff" fill-opacity=".85"/>'
-    || '<rect x="43" y="50" width="14" height="18" rx="6" fill="%4$s"/><ellipse cx="50" cy="38" rx="15" ry="17" fill="%4$s"/>'
-    || '<path d="%5$s" fill="%6$s"/></svg>',
-    (ARRAY['#1d4ed8','#7c3aed','#b45309','#15803d','#b91c1c','#0f766e','#c2410c','#475569'])[slot],
-    (ARRAY['#60a5fa','#c4b5fd','#fcd34d','#86efac','#fca5a5','#5eead4','#fdba74','#cbd5e1'])[slot],
-    (ARRAY['#0f172a','#1e293b','#111827','#14532d','#450a0a','#042f2e','#431407','#1f2937'])[slot],
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+    || '<path d="M12 100c2-24 18-36 38-36s36 12 38 36z" fill="%1$s"/><path d="M40 66l10 12 10-12z" fill="#fff" fill-opacity=".85"/>'
+    || '<rect x="43" y="50" width="14" height="18" rx="6" fill="%2$s"/><ellipse cx="50" cy="38" rx="15" ry="17" fill="%2$s"/>'
+    || '<path d="%3$s" fill="%4$s"/></svg>',
+    (ARRAY['#2563eb','#dc2626','#16a34a','#ca8a04','#9333ea','#0891b2','#ea580c','#64748b'])[slot],
     (ARRAY['#f1c27d','#c68642','#8d5524','#e0ac69','#ffdbac','#a56a3d','#d9a066','#6f4528'])[slot],
     (ARRAY[
       'M34 36c0-14 7-21 16-21s16 7 16 21c-4-7-10-10-16-10s-12 3-16 10z',
@@ -229,7 +225,7 @@ INSERT INTO _mega_roster VALUES
   ('The Penguin', 7, 'Eve', 'Karlo', 'Forward'),
   ('The Penguin', 8, 'Alberto', 'Falcone', 'Defender');
 
--- Generated portraits (eight designs) reused across fixture players.
+-- Generated portraits (eight transparent cut-out designs) reused across fixture players.
 CREATE TEMP TABLE _mega_portraits (
   slot integer PRIMARY KEY,
   image_url text NOT NULL
