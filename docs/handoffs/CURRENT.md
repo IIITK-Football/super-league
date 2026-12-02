@@ -4,14 +4,22 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Status (2026-12-02: Phase 5 complete)
+## Current status (2026-12-02)
 
-- `cdb8763` implements SL-112. The Worker mints real test sessions for fixed local or staging fixtures. Scorer Live Matches is at `/workspaces/scorer/live` and `/dictator` is dictator-only. The normal persona uses fan42 to preserve the fan02 player-linking fixture.
-- `f1c6d0b` updates the role audit for the dedicated fixture lookup. `9a1f5d4` records the owner attestation and ten passing Chromium checks each on local `cdb8763` and staging `d90417c`. The approved staging database workflow succeeded and Cloudflare Access refused the anonymous persona request.
-- `791194f` closes SL-112 and Phase 5. The full phase gate from `9fd7a7f` passed all 13 active groups, including 639 pgTAP checks. The backlog check passed. There are no tracked files in flight.
-- Local Supabase on 54322 is seeded. The six legacy password-based accounts were restored after the gate. For clean pgTAP, use the guarded local reset before testing and restore the accounts afterwards.
+Phase 5 is complete. `791194f` closes SL-112. The gate from `9fd7a7f` passed all 13 active groups, including 639 pgTAP checks. `aaa34cd` aligns the earlier role walkthrough with the new workspace behavior. Both branches were synchronized at `aaa34cd` before this handoff update. No tracked implementation files are in flight.
 
-**Exact next step:** Begin Phase 6 with SL-045 in backlog order. The scorer phone workspace remains SL-050.
+### Start here
+
+1. Read [SL-045](../../backlog/items/SL-045.md), then the [registration schema walkthrough](../walkthroughs/SL-042.md), [season setup walkthrough](../walkthroughs/SL-044.md), and [design rules](../design/DESIGN.md). Review the applicant and dictator screens before building. Phase 6 is unblocked and SL-045 has not started. Record its start with `pnpm work start SL-045` when implementation begins.
+2. Inspect the existing registration schema, rules versions, and account-linking functions before choosing migrations or API changes. The first slice should exercise one real applicant flow through the UI and database. Carry forward private identity review, atomic first-time player creation, same-entry edits, rules-version acknowledgment, and capacity and waitlist ordering under concurrent reviews. The backlog item defines the full acceptance scenarios.
+
+### Phase 5 evidence and working state
+
+- `cdb8763` implements Test mode and moves scorer Live Matches to `/workspaces/scorer/live`. `/dictator` is dictator-only. Normal user uses fan42 to keep fan02 available for the player-linking fixtures. `f1c6d0b` adds the fixed fixture lookup to the role audit.
+- `9a1f5d4` records the owner attestation and ten passing Chromium steps each on local `cdb8763` and staging `d90417c`. The approved staging seed deployment succeeded without a rebuild. The staging Access service token worked from Keychain and the anonymous persona request was refused. See the [SL-112 walkthrough](../walkthroughs/SL-112.md).
+- Both Test mode routes check the server-side flag, environment and exact Supabase endpoint before calling Supabase. A separate deploy check rejects the flag in the production configuration. The 25 focused route, deploy and key-usage tests passed on rerun. Live production routing and its Pages-to-Worker binding were outside verification.
+- Local Supabase on 54322 is seeded. The six password-based test accounts were restored after the phase gate. For clean pgTAP, use the guarded reset of the synthetic local database, run the tests, then restore those accounts with `node scripts/test-accounts.mjs local`. Use Node 24 and pnpm 12.23.0. The Codex shell used the session launcher at `/tmp/sl-phase5-bin` because they were absent from its default PATH.
+- The separate frontend ESLint check reported prop-validation and unused-code errors in touched files. The required phase and backlog gates passed. Existing untracked `.pnpm-store/` and `backend/` were left in place.
 
 ## Prior status (2026-12-02: Codex close-out checks)
 
@@ -24,7 +32,7 @@ handoff steps.
 - **SL-101 done (a2ce5aa):** PR #199 deployed `4c53abe` on 2026-12-02. Verified pre-migration backup and restore, four migrations without seeding, and green main CI. The owner confirmed the production counts, seed-separation check, and standalone backup. The local database and tooling groups passed after a guarded reset, then the six local test accounts were recreated.
 - Local Supabase checked on port 54322, with `home-v3` restored from the local synthetic fixture script. Backlog validation passed. Staging and production were not exercised this session. There are no tracked files in flight.
 
-**Exact next step:** SL-112 remains paused at the owner’s request. It is the sole open Phase 5 item and the phase gate still blocks SL-045. Backlog order is unchanged.
+**Then next:** SL-112 remained paused at the owner’s request. It is the sole open Phase 5 item and the phase gate still blocks SL-045. Backlog order is unchanged.
 
 ## Prior checkpoint (2026-12-02: Claude stopped, handing to Codex)
 
@@ -138,6 +146,6 @@ Untracked `.github/agents`, `.github/hooks`, `.github/skills` and `.pnpm-store/`
 
 ## Remaining order
 
-1. Phase 5: SL-034, SL-081, SL-082, SL-101; SL-112 paused.
-2. Phase 6: SL-045, SL-050, SL-054. Phase 7: SL-053, SL-104, SL-043. Phase 8: SL-061.
-3. Phase 9: SL-099. Phase 10: extensions, deferred items, SL-102 last.
+1. Phase 6 follows SL-045, SL-050, then SL-054.
+2. Phase 7 follows SL-053, SL-104, then SL-043. Phase 8 is SL-061.
+3. Phase 9 is SL-099. Phase 10 covers extensions and deferred items, with SL-102 last.
