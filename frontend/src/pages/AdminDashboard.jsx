@@ -19,21 +19,15 @@ export function AdminDashboard({ homeLink = false }) {
   const { user, hasRole, roles, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState('live');
 
-  // The grants held now (my_roles), never a UI label. A dictator gets every tab; a scorer only Live Matches (the match
-  // workspace); nobody else gets in. Row level security and the API enforce the same rules.
-  const isDictator = hasRole('dictator');
-  const isScorer = hasRole('scorer');
   if (!roles) return <div className="sl-root min-h-screen bg-surface-page"><PageSkeleton label="Verifying clearance" /></div>;
-
-  // The Ultimate Kick-Out: No user OR neither a dictator nor a scorer!
-  if (!user || (!isDictator && !isScorer)) return (
+  if (!user || !hasRole('dictator')) return (
     <div className="min-h-screen bg-surface-page flex flex-col items-center justify-center text-fg p-10 space-y-4">
       <h1 className="text-4xl display text-danger tracking-normal">403 Forbidden</h1>
       <p className="text-fg-secondary tracking-normal uppercase text-sm">You do not have command clearance.</p>
     </div>
   );
 
-  const tabs = isDictator ? [
+  const tabs = [
     { id: 'live', label: 'Live Matches', group: 'Match day' },
     { id: 'schedule', label: 'Schedule', group: 'Match day' },
     { id: 'grading', label: 'Grade Fantasy', group: 'Match day' },
@@ -45,24 +39,32 @@ export function AdminDashboard({ homeLink = false }) {
     { id: 'news', label: 'Newsletter', group: 'Site' },
     { id: 'home', label: 'Home Page', group: 'Site' },
     { id: 'audit', label: 'Audit History', group: 'Site' },
-  ] : [
-    { id: 'live', label: 'Live Matches' },
   ];
 
   return (
-    <WorkspaceShell title={isDictator ? 'Dictator dashboard' : 'Scorer workspace'} nav={tabs} value={activeTab} onChange={setActiveTab} onSignOut={signOut}
+    <WorkspaceShell title="Dictator dashboard" nav={tabs} value={activeTab} onChange={setActiveTab} onSignOut={signOut}
       homeLink={homeLink}>
       {activeTab === 'live' && <LiveController />}
-      {isDictator && activeTab === 'schedule' && <ScheduleMatches />}
-      {isDictator && activeTab === 'captains' && <ManageCaptains />}
-      {isDictator && activeTab === 'scorers' && <ManageScorers />}
-      {isDictator && activeTab === 'roles' && <ManageRoles currentUserId={user.id} />}
-      {isDictator && activeTab === 'grading' && <GradePredictions />}
-      {isDictator && activeTab === 'news' && <ManageNews />}
-      {isDictator && activeTab === 'home' && <ManageHome />}
-      {isDictator && activeTab === 'divisions' && <ManageDivisions />}
-      {isDictator && activeTab === 'rosters' && <ManageRosters />}
-      {isDictator && activeTab === 'audit' && <AuditHistory />}
+      {activeTab === 'schedule' && <ScheduleMatches />}
+      {activeTab === 'captains' && <ManageCaptains />}
+      {activeTab === 'scorers' && <ManageScorers />}
+      {activeTab === 'roles' && <ManageRoles currentUserId={user.id} />}
+      {activeTab === 'grading' && <GradePredictions />}
+      {activeTab === 'news' && <ManageNews />}
+      {activeTab === 'home' && <ManageHome />}
+      {activeTab === 'divisions' && <ManageDivisions />}
+      {activeTab === 'rosters' && <ManageRosters />}
+      {activeTab === 'audit' && <AuditHistory />}
+    </WorkspaceShell>
+  );
+}
+
+export function ScorerWorkspace() {
+  const { signOut } = useAuth();
+  return (
+    <WorkspaceShell title="Scorer workspace" onSignOut={signOut}>
+      <h1 className="display text-2xl">Live Matches</h1>
+      <LiveController />
     </WorkspaceShell>
   );
 }

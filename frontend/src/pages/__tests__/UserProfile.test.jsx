@@ -27,7 +27,7 @@ it('opens on the card editor from the account cell, with everything else a pill 
   expect(shown('password form')).toBe(true);
   expect(shown('card editor')).toBe(false);
   expect(screen.getByRole('link', { name: 'Fantasy' }).getAttribute('href')).toContain('/fantasy');
-  expect(screen.getByRole('link', { name: 'Scorer workspace' }).getAttribute('href')).toBe('/dictator');
+  expect(screen.getByRole('link', { name: 'Scorer workspace' }).getAttribute('href')).toBe('/workspaces/scorer/live');
   expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy();
 });
 

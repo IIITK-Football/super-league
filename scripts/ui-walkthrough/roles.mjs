@@ -118,15 +118,15 @@ try {
 
   // --- Scorer: Live Matches only -------------------------------------------------------------------------------
   const ps = await page(browser, scorer);
-  await ps.goto('http://localhost:5173/dictator');
-  await ps.getByRole('button', { name: 'Live Matches' }).waitFor({ timeout: 20000 });
+  await ps.goto('http://localhost:5173/workspaces/scorer/live');
+  await ps.getByRole('heading', { name: 'Live Matches' }).waitFor({ timeout: 20000 });
   const sTabs = (await ps.locator('nav button').allInnerTexts()).map((t) => t.trim().toLowerCase());
   await ps.getByText(/No matches assigned to you in this division/).first().waitFor({ timeout: 15000 }); // the default division has none assigned
   await ps.waitForTimeout(4000); // let the sign-in events settle
   await ps.getByRole('button', { name: `UIW ${tag}` }).click();
   await ps.waitForTimeout(3000);
   await ps.getByText(`${tag} Reds vs ${tag} Blues`).first().waitFor({ timeout: 15000 });
-  ok('Scorer sees Live Matches only, with just the assigned match', sTabs.length === 1 && sTabs[0] === 'live matches', sTabs.join(' | '));
+  ok('Scorer sees Live Matches only, with just the assigned match', sTabs.length === 0, sTabs.join(' | '));
   await shot(ps, '4-scorer-live');
 
   // --- Captain: team builder and team details -----------------------------------------------------------------

@@ -42,57 +42,73 @@ export function AuthProvider({ children }) {
   };
 
   useEffect(() => {
-    // Check active session on mount
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      handleSession(session);
-    });
+    let revision = 0;
+    let currentUserId;
+    let timer;
+    let active = true;
 
-    // Listen for auth changes (login, logout)
+    function handleSession(session) {
+      const version = ++revision;
+      clearTimeout(timer);
+      const nextUser = session?.user;
+      if (!nextUser || !isCollegeEmail(nextUser.email)) {
+        currentUserId = undefined;
+        setUser(null);
+        setProfile(null);
+        setRoles(null);
+        setLoading(false);
+        if (nextUser) {
+          timer = setTimeout(() => {
+            void supabase.auth.signOut();
+            alert(`Access Denied: ${COLLEGE_EMAIL_MESSAGE}`);
+          }, 0);
+        }
+        return;
+      }
+
+      if (currentUserId !== nextUser.id) {
+        currentUserId = nextUser.id;
+        setLoading(true);
+        setProfile(null);
+        setRoles(null);
+      }
+      setUser(nextUser);
+      // Defer Supabase calls until the auth event callback has released its lock.
+      timer = setTimeout(async () => {
+        try {
+          const [nextProfile, { data: held }] = await Promise.all([
+            fetchProfile(nextUser.id),
+            supabase.rpc('my_roles'),
+          ]);
+          if (!active || version !== revision) return;
+          setProfile(nextProfile);
+          setRoles(appRoles(held));
+        } catch {
+          if (active && version === revision) setRoles([]);
+        } finally {
+          if (active && version === revision) setLoading(false);
+        }
+      }, 0);
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      handleSession(session);
+      if (active) handleSession(session);
+    });
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (active && revision === 0) handleSession(session);
+    }).catch(() => {
+      if (active && revision === 0) handleSession(null);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const handleSession = async (session) => {
-    if (!session?.user) {
-      setUser(null);
-      setProfile(null);
-      setRoles(null);
-      setLoading(false);
-      return;
-    }
-
-    const { user } = session;
-
-    // Domain Lock Check
-    if (!isCollegeEmail(user.email)) {
-      await supabase.auth.signOut();
-      setUser(null);
-      setProfile(null);
-      setRoles(null);
-      setLoading(false);
-      alert(`Access Denied: ${COLLEGE_EMAIL_MESSAGE}`);
-      return;
-    }
-
-    // Valid college email allowed, fetch their onboarded profile
-    setUser(user);
-    const userProfile = await fetchProfile(user.id);
-    setProfile(userProfile);
-    const { data: held } = await supabase.rpc('my_roles');
-    setRoles(appRoles(held));
-    setLoading(false);
-  };
-
   const signOut = async () => {
-    setLoading(true);
     await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setRoles(null);
-    setLoading(false);
   };
 
   return (

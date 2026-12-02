@@ -69,8 +69,8 @@ must(await admin.from('scorer_assignments').insert({ user_id: scorer.id, match_i
 const browser = await chromium.launch();
 try {
   const p = await page(browser, scorer);
-  await p.goto('http://localhost:5173/dictator');
-  await p.getByRole('button', { name: 'Live Matches' }).waitFor({ timeout: 20000 });
+  await p.goto('http://localhost:5173/workspaces/scorer/live');
+  await p.getByRole('heading', { name: 'Live Matches' }).waitFor({ timeout: 20000 });
   await p.waitForTimeout(4000);
   await p.getByRole('button', { name: `MEV ${tag}` }).click();
   await p.getByText(`${tag} Reds vs ${tag} Blues`).first().click();

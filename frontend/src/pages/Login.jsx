@@ -36,7 +36,7 @@ export function Login() {
       const destination = roles.includes('dictator') ? '/dictator'
         : roles.includes('captain') ? '/team-builder'
         : roles.includes('editor') ? '/editor'
-        : roles.includes('scorer') ? '/dictator'
+        : roles.includes('scorer') ? '/workspaces/scorer/live'
         : '/';
       sessionStorage.removeItem('authRedirect'); 
       navigate(destination, { replace: true });

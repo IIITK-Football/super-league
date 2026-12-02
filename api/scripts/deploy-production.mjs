@@ -26,6 +26,9 @@ export function productionProblems(env, config) {
   const prod = config?.env?.production;
   if (prod?.name !== PRODUCTION_WORKER) problems.push(`wrangler.jsonc env.production.name must be ${PRODUCTION_WORKER}.`);
   if (prod?.vars?.SL_ENVIRONMENT !== 'production') problems.push('wrangler.jsonc env.production.vars.SL_ENVIRONMENT must be "production".');
+  if (Object.hasOwn(prod?.vars ?? {}, 'SL_DEV_LOGIN') || Object.hasOwn(env, 'SL_DEV_LOGIN')) {
+    problems.push('SL_DEV_LOGIN must not be set for production.');
+  }
   const bound = Object.fromEntries((prod?.r2_buckets ?? []).map((b) => [b.binding, b.bucket_name]));
   if (JSON.stringify(bound, Object.keys(bound).sort()) !== JSON.stringify(PRODUCTION_BUCKETS, Object.keys(PRODUCTION_BUCKETS).sort())) {
     problems.push(`env.production.r2_buckets must bind exactly ${Object.entries(PRODUCTION_BUCKETS).map(([k, v]) => `${k} -> ${v}`).join(', ')}.`);

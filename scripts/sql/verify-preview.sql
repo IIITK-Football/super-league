@@ -68,5 +68,11 @@ FROM (
              AND tgfoid = 'public.audit_row_change()'::regprocedure
              AND tgenabled IN ('O', 'A')
          )
+  UNION ALL SELECT 24, 'Test mode editor and scorer have their independent grants and the scorer is assigned to Harbor League',
+         ARRAY(SELECT role FROM public.user_roles WHERE user_id = '60000000-0000-4000-8000-000000000005') = ARRAY['editor']
+         AND ARRAY(SELECT role FROM public.user_roles WHERE user_id = '60000000-0000-4000-8000-000000000006') = ARRAY['scorer']
+         AND EXISTS (SELECT 1 FROM public.scorer_assignments a JOIN public.seasons s ON s.id = a.season_id
+                     JOIN public.divisions d ON d.id = s.division_id
+                     WHERE a.user_id = '60000000-0000-4000-8000-000000000006' AND d.slug = 'harbor-league')
 ) c
 ORDER BY n;

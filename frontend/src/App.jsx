@@ -6,6 +6,7 @@ import { SiteShell } from './components/site/SiteShell';
 import { useLocation } from 'react-router-dom';
 import { Login } from './pages/Login';
 import { ResetPassword } from './pages/ResetPassword';
+import { TestMode } from './components/dev/TestMode';
 import { GlobalAuthRedirect } from './components/GlobalAuthRedirect';
 
 // Pages
@@ -84,6 +85,7 @@ function App() {
         <BrowserRouter>
         <GlobalAuthRedirect />
           <VisitMemory />
+          <TestMode>
           <Routes>
             {/* Admin Routes (No Standard Navbar) */}
             <Route path="/login" element={<Login />} />
@@ -99,6 +101,7 @@ function App() {
             <Route path="/:division/:season" element={<DivisionRedirect />} />
             <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
+            <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />
             <Route path="/dictator" element={<RoleWorkspace requiredRole="dictator" />} />
             <Route path="/standings" element={<StandingsRedirect />} />
             <Route path="/standings/:division" element={<PublicRoute><SectionGate section="standings"><Standings /></SectionGate></PublicRoute>} />
@@ -123,6 +126,7 @@ function App() {
             {/* Catch-all for bad URLs */}
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          </TestMode>
         </BrowserRouter>
       </LeagueProvider>
     </AuthProvider>

@@ -150,3 +150,7 @@ Rollback:
 - **Database:** forward-fix only. `docs/rollback/auth-college-domain-rollback.sql` restores the previous domain check and profile function and drops only the new email-change guard; it deliberately keeps the domain, profile and role triggers. It changes no rows, and a test applies it to the local database inside a transaction that is rolled back. If the hosted definitions differ from the baseline, restore the ones you saved in step 1 instead.
 - **Frontend and backend:** redeploy the previous build. The previous build still works with the new triggers.
 - **Dashboard settings:** revert them individually. Accounts created while Confirm email was on stay valid.
+
+## Scorer workspace
+
+Accounts with the scorer grant open Live Matches at `/workspaces/scorer/live`. The account menu and scorer sign-in lead there. Access to a match still depends on the scorer assignment. Dictators open Live Matches from `/dictator`.

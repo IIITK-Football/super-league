@@ -111,3 +111,7 @@ Local Supabase containers are named `supabase_*_backend` (the project id). Docke
 1. `pnpm db:check`. If it succeeds the stack is already running; do not start another.
 2. If it fails, `pnpm db:start`. It refuses when something else listens on 54322 and tells you to stop that yourself.
 3. Never remove, stop, or prune containers, networks, or volumes that you did not create for this project. Other projects on this machine (for example a backup Supabase on 55322) are out of scope.
+
+## Test mode
+
+Start the local Worker and Vite, then use the **Test mode** pill to take on a seeded persona without a password. Visitor signs out of this browser session. The scorer opens **Scorer workspace** from the account menu. The switcher stays available on a workspace when the current persona is denied.

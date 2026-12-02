@@ -5,7 +5,7 @@
 //   per-account rate limit. PATCH is now included (the earlier middleware missed it).
 // Same origin only: the browser reaches this through the Pages /api function, so no CORS policy is served.
 import { Hono } from 'hono';
-import { routes, type RouteModule } from './routes';
+import { devRoutes, routes, type RouteModule } from './routes';
 import { checkRateLimit } from './lib/rate-limit';
 import { boundBucket, isMediaPurpose } from './lib/storage';
 import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
@@ -51,6 +51,11 @@ export function setRelease(metadata: { id?: string; tag?: string } | undefined) 
 
 export function createApp() {
   const app = new Hono().basePath('/api');
+
+  // Test routes have their own fail-closed target gate and accept visitors.
+  for (const [path, load] of devRoutes) {
+    app.all(path, async (c) => (await load())(c.req.raw));
+  }
 
   app.use('*', async (_c, next) => {
     const problem = configProblem();

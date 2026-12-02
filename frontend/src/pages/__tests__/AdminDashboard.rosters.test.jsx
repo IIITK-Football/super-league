@@ -22,7 +22,8 @@ vi.mock('../../components/admin/ManageDivisions', () => ({ default: () => null }
 vi.mock('../../components/admin/ManageRosters', () => ({ default: () => <p>rosters panel</p> }));
 vi.mock('../../components/admin/AuditHistory', () => ({ default: () => null }));
 
-import { AdminDashboard } from '../AdminDashboard';
+import { MemoryRouter } from 'react-router-dom';
+import { AdminDashboard, ScorerWorkspace } from '../AdminDashboard';
 
 afterEach(cleanup);
 
@@ -44,20 +45,20 @@ describe('AdminDashboard by role', () => {
 
   it('offers a scorer Live Matches only: no management tab exists to open', async () => {
     state.roles = ['scorer'];
-    render(<AdminDashboard />);
+    render(<MemoryRouter><ScorerWorkspace /></MemoryRouter>);
     expect(await screen.findByText('live panel')).toBeTruthy();
     expect(tabNames()).toEqual([]); // one section needs no navigation, and no management button exists
   });
 
   it('gives a scorer who is also a captain or editor the same single workspace: no role implies another', async () => {
     state.roles = ['scorer', 'captain', 'editor'];
-    render(<AdminDashboard />);
+    render(<MemoryRouter><ScorerWorkspace /></MemoryRouter>);
     await screen.findByText('live panel');
     expect(tabNames()).toEqual([]); // one section needs no navigation, and no management button exists
   });
 
   it('gives a captain, an editor and a normal user no dashboard at all', async () => {
-    for (const roles of [['captain'], ['editor'], []]) {
+    for (const roles of [['scorer'], ['captain'], ['editor'], []]) {
       state.roles = roles;
       render(<AdminDashboard />);
       expect(await screen.findByText(/403 forbidden/i), roles.join()).toBeTruthy();

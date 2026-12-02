@@ -2,7 +2,7 @@ BEGIN;
 
 -- seed-guard:start
 -- This seed is for SYNTHETIC fixtures only (local development and the staging project). Refuse to
--- run on a database that holds real accounts: the seed's own accounts (lamb, river, diana, sydney,
+-- run on a database that holds real accounts: the seed's own accounts (lamb, river, diana, sydney, catherine, victor,
 -- fanNN @iiitkottayam.ac.in) are not counted, a handful of developer or tester accounts is fine,
 -- and a real production database always has far more than 20 other accounts.
 DO $$
@@ -12,7 +12,7 @@ BEGIN
   SELECT count(*) INTO other_accounts
   FROM auth.users
   WHERE email IS NULL
-     OR email !~ '^(lamb|river|diana|sydney|fan[0-9]{2})@iiitkottayam\.ac\.in$';
+     OR email !~ '^(lamb|river|diana|sydney|catherine|victor|fan[0-9]{2})@iiitkottayam\.ac\.in$';
   IF other_accounts > 20 THEN
     RAISE EXCEPTION 'Refusing to seed: found % non-fixture accounts. This seed is for synthetic fixtures only and must not run against a database with real users.', other_accounts;
   END IF;
@@ -184,6 +184,37 @@ SET email = EXCLUDED.email,
 INSERT INTO public.user_roles (user_id, role)
 SELECT id, role FROM _mega_users
 ON CONFLICT (user_id, role) DO NOTHING;
+-- Dedicated Test mode accounts are outside the fantasy fixture set.
+CREATE TEMP TABLE _test_mode_accounts ON COMMIT DROP AS
+SELECT * FROM (VALUES
+  ('60000000-0000-4000-8000-000000000005'::uuid, 'catherine@iiitkottayam.ac.in', 'Catherine Standish', 'Catherine', 'editor'),
+  ('60000000-0000-4000-8000-000000000006'::uuid, 'victor@iiitkottayam.ac.in', 'Victor Fixture', 'Victor', 'scorer')
+) AS fixtures(id, email, full_name, nickname, grant_name);
+
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at, is_sso_user, is_anonymous
+)
+SELECT id, 'authenticated', 'authenticated', email, '', '{"provider":"email","providers":["email"]}'::jsonb,
+  jsonb_build_object('full_name', full_name), now(), now(), false, false
+FROM _test_mode_accounts
+ON CONFLICT (id) DO NOTHING;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM _test_mode_accounts f JOIN auth.users u USING (id) WHERE u.email IS DISTINCT FROM f.email) THEN
+    RAISE EXCEPTION 'Test mode fixture ID is already occupied';
+  END IF;
+END $$;
+
+INSERT INTO public.user_profiles (id, email, real_name, nickname)
+SELECT f.id, f.email, f.full_name, f.nickname FROM _test_mode_accounts f JOIN auth.users u USING (id, email)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.user_roles (user_id, role)
+SELECT f.id, f.grant_name FROM _test_mode_accounts f JOIN auth.users u USING (id, email)
+ON CONFLICT (user_id, role) DO NOTHING;
+
 -- Grants are independent: the editor also holds the scorer grant (its assignments are below).
 INSERT INTO public.user_roles (user_id, role) VALUES ('60000000-0000-4000-8000-000000000003', 'scorer')
 ON CONFLICT (user_id, role) DO NOTHING;
@@ -547,7 +578,10 @@ ON CONFLICT (team_entry_id) DO NOTHING;
 
 -- Scorers: the editor scores a whole season (men's), and the Beef's captain scores one scheduled match.
 INSERT INTO public.scorer_assignments (user_id, season_id)
-SELECT '60000000-0000-4000-8000-000000000003'::uuid, season_id FROM _mega_seasons WHERE division = 'mens'
+SELECT u.id, s.season_id
+FROM (VALUES ('60000000-0000-4000-8000-000000000003'::uuid),
+             ('60000000-0000-4000-8000-000000000006'::uuid)) AS u(id)
+CROSS JOIN _mega_seasons s WHERE s.division = 'mens'
 ON CONFLICT DO NOTHING;
 INSERT INTO public.scorer_assignments (user_id, match_id)
 SELECT '60000000-0000-4000-8000-000000000002'::uuid, (SELECT id FROM public.matches m WHERE m.status = 'scheduled' ORDER BY m.date, m.id LIMIT 1)
@@ -835,7 +869,7 @@ SET instance_id = COALESCE(instance_id, '00000000-0000-0000-0000-000000000000'),
     email_change_token_new = COALESCE(email_change_token_new, ''), email_change = COALESCE(email_change, ''),
     email_change_token_current = COALESCE(email_change_token_current, ''), phone_change = COALESCE(phone_change, ''),
     phone_change_token = COALESCE(phone_change_token, ''), reauthentication_token = COALESCE(reauthentication_token, '')
-WHERE email ~ '^(lamb|river|diana|sydney|fan[0-9]{2})@iiitkottayam\.ac\.in$'
+WHERE email ~ '^(lamb|river|diana|sydney|catherine|victor|fan[0-9]{2})@iiitkottayam\.ac\.in$'
   AND (instance_id IS NULL OR confirmation_token IS NULL OR recovery_token IS NULL OR email_change_token_new IS NULL
        OR email_change IS NULL OR email_change_token_current IS NULL OR phone_change IS NULL OR phone_change_token IS NULL
        OR reauthentication_token IS NULL);

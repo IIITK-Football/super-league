@@ -9,9 +9,8 @@ export function divisionTarget(pathname, slug) {
 // The workspaces a signed-in account's grants open. The server and the database check the same grants.
 export const workspaceLinks = (roles) => [
   [['dictator'], '/dictator', 'Dictator dashboard'],
-  [['scorer'], '/dictator', 'Scorer workspace'],
+  [['scorer'], '/workspaces/scorer/live', 'Scorer workspace'],
   [['captain', 'dictator'], '/team-builder', 'Team builder'],
   [['editor', 'dictator'], '/editor', 'Newsroom'],
-].filter(([grants, href], at, all) => grants.some((g) => roles?.includes(g))
-  && all.findIndex(([g, h]) => h === href && g.some((r) => roles.includes(r))) === at)
+].filter(([grants]) => grants.some((g) => roles?.includes(g)))
   .map(([, href, label]) => ({ href, label }));

@@ -112,3 +112,7 @@ Every active group passed, locally and on staging (`develop.super-league.pages.d
 - Keep profile email in Auth and player/account links behind their existing RPCs. Retain caller-owned writes and the distinction between display data, private account data and role-gated directory results. Direct protected calls depend on RLS, column grants and RPC authorization during the port. [Security verification](../walkthroughs/SL-025.md)
 - Keep captain writes limited to the writable team entry and scorer writes limited to unexpired match or season assignments. Preserve canonical match events and their derived scores when moving code. [Role capability matrix](../decisions/SL-003-role-capability-matrix.md) · [Live handler](../../api/src/handlers/admin/matches/live/route.ts)
 - The saved-knockout GET can return saved picks without `initial_bracket` because the shared generator request lacks a bearer. This is recorded as an archive feature issue and is outside the active-flow gate. See [D-02](../decisions/D-02-world-cup-separation.md).
+
+## Local and staging test routes
+
+`GET /api/dev/personas` returns the fixture choices and grants. Same-origin `POST /api/dev/session` accepts a persona key and returns the short-lived Supabase access token and its refresh token for that fixture. Visitor is a browser sign-out. Disabled environments return an empty 404 for both routes.

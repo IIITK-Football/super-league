@@ -11,6 +11,7 @@ Where each Supabase API key is used and why. The list of files using the **secre
 
 | Routes | Authorization and reason |
 |---|---|
+| `src/handlers/dev-session.ts` | Reads grants and mints sessions for fixed synthetic identities on the exact local or staging project. Staging is behind Cloudflare Access. |
 | `wc/{leaderboard,players}`, `wc/predictions/{awards,groups}` (GET) | Owner-approved D-04 exception (2026-11-26): read-only World Cup archive data from tables with no public read policy (`wc_leaderboard`, `wc_players`, `wc_award_predictions`, `wc_group_predictions`). Example: `GET /api/wc/leaderboard` with the publishable key would return an empty list. |
 
 Fantasy grading no longer uses the secret key (2026-11-26, SL-032). `admin/predictions/{grade,regrade-all}` call `grade_match` and `regrade_all_predictions` as the caller (migration `20261205000002`). The database checks for a dictator and grades in one call. The old secret-key loop made one Worker subrequest per prediction and per match, beyond the Worker's limit for a full regrade on staging.

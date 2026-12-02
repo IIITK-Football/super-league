@@ -11,6 +11,13 @@ type Handler = (request: Request, context: { params: Promise<any> }) => Response
 export type RouteModule = Partial<Record<'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS', Handler>>;
 type Loader = () => Promise<RouteModule>;
 
+// Test routes apply their own environment gate before any global config or session checks.
+const loadDevSession = () => import('./handlers/dev-session').then(({ devSession }) => devSession);
+export const devRoutes = [
+  ['/dev/personas', loadDevSession],
+  ['/dev/session', loadDevSession],
+] as const;
+
 // Order matters: static paths come before parameterised siblings (predictions/leaderboard before predictions/:match_id).
 export const routes: [path: string, load: Loader][] = [
   // Public division data
