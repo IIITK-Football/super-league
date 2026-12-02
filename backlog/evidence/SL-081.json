@@ -1,0 +1,28 @@
+{
+  "head": "ae5eacf149a38b128b396315fb0d0ae8f87aaae8",
+  "tree": "eacfe9b08ef8d3be307d6545485daa7cb35df2e5",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-02T11:01:42.810Z",
+  "groups": [
+    {
+      "name": "tooling",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/tooling",
+          "exit": 0,
+          "ms": 52098
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "tooling"
+  ],
+  "commandChecks": {},
+  "id": "SL-081",
+  "base": "db54ea3c9e5208059260595d516a9215eb6a80fc"
+}
