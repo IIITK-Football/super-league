@@ -16,20 +16,30 @@ handoff steps.
   wipe transitions and lines drawn by the scroll.
 - Players editing their own name, rating, attributes and play style stays in SL-104, in its order (owner, 2026-12-02).
 
-## SL-071 done (2026-12-02)
+## SL-071 and SL-110 done (2026-12-02)
 
-Media is read through bindings only (video, play-style icons, share images, older portraits; `backup` unbound), no bucket host in code.
-Staging evidence at Worker `6f82913`: media check 8/8, icons and video 200/206/416/404. The staging check also exposed a team-branding
-500 (a stored short name outside the 2 to 5 rule); fixed. Staging and local hold only synthetic content (owner rule): `sl-staging-playstyles`
-has the 34 icons; `sl-staging-screenshot` and `-fresher-images` are empty; **`sl-staging-intro` already holds a `home-v1` video
-(4.9 MB segment) that was not placed this session. If it is a production clip, SL-106 replaces it with a synthetic one.**
+**SL-071:** media is read through bindings only (video, play-style icons, share images, older portraits; `backup` unbound), no bucket
+host in code. Staging and local hold only synthetic content (owner rule): `sl-staging-playstyles` has the 34 icons; `sl-staging-screenshot`
+and `-fresher-images` are empty on purpose; **`sl-staging-intro` already holds a `home-v1` video (4.9 MB segment) that was not placed
+this session. If it is a production clip, SL-106 replaces it with a synthetic one.**
 
-**Next:** SL-110 (fold `backend/` into `api/`; plan `docs/plans/SL-110.md`, keep the Supabase `project_id` `backend`), then SL-111
-(fictional seed divisions), then SL-106 (synthetic media fixtures and staging population) and the rest of Phase 5 in `backlog/phases.md`.
+**SL-110:** one backend. Handlers are `api/src/handlers/*.ts`, shared code `api/src/lib`, tests `api/test/<group>/` (flat API tests are in
+`api/test/api-services/`), the Supabase project is `supabase/` at the root, and `backend/` is gone. Run the Supabase CLI and
+`pnpm db:*` from the repository root. The staging-check secrets file is now `.env.staging.local` at the root (template `.env.example`).
+The Supabase `project_id` stays `backend` (container and volume names). API suite 1060, frontend 429, pgTAP 637. Local DB was reset
+once (guarded) and the six test accounts recreated (`~/sl-test-accounts/local.txt`; they make pgTAP's "no passwords" test fail until the
+next reset, as before).
+
+**Owner:** the checkout still has git-ignored leftovers in `backend/` (`.env.local`, `node_modules`, `.next`, `tsconfig.tsbuildinfo`);
+delete after checking. The Codex worktree needs `git merge --ff-only develop`, then to move its `supabase/.env` and
+`.env.staging.local`. `tests/gate-exemptions.json` has stale `backend/*` entries (owner-protected; left alone).
+
+**Next:** SL-111 (fictional seed divisions), then SL-106 (synthetic media fixtures, staging population), then the rest of Phase 5 in
+`backlog/phases.md`.
 
 ## Exact next step
 
-Start SL-110, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
+Start SL-111, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
 workspace is described in GitHub issue #198 for a contributor. A contributor pull request (#197, site revamp) is open:
 check it against `docs/design/DESIGN.md` before any of it is taken.
 

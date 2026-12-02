@@ -1,0 +1,60 @@
+{
+  "head": "8cb07046be97637c18ee873fe3d97decc3c2d6ae",
+  "tree": "930eb00f8681227d6fa4831c8600664c624d4d22",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-02T05:49:52.344Z",
+  "groups": [
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 544
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 20919
+        }
+      ]
+    },
+    {
+      "name": "config",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/config",
+          "exit": 0,
+          "ms": 1182
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/lib",
+          "exit": 0,
+          "ms": 1023
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 524
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "api-services",
+    "config"
+  ],
+  "commandChecks": {},
+  "id": "SL-110",
+  "base": "aebe882"
+}
