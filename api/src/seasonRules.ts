@@ -1,9 +1,9 @@
 // Versioned season rules. The public read answers the latest published version only; drafts, history, saving and
 // publishing are the dictator's, with the caller's own client, so RLS applies and the audit actor is the person.
 // Block validation lives in the database (rules_blocks_valid), the one place that decides what a block may be.
-import { handleError } from '../../backend/lib/errorHandler';
-import { scopeFromUrl } from '../../backend/lib/scope';
-import { publicClient, requestClient } from '../../backend/lib/supabase/clients';
+import { handleError } from './lib/errorHandler';
+import { scopeFromUrl } from './lib/scope';
+import { publicClient, requestClient } from './lib/supabase/clients';
 
 type RouteContext = { params: Promise<{ id: string; version?: string }> };
 type Client = ReturnType<typeof requestClient>;

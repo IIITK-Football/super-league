@@ -1,5 +1,5 @@
-import { handleError } from '../../backend/lib/errorHandler';
-import { requestClient } from '../../backend/lib/supabase/clients';
+import { handleError } from './lib/errorHandler';
+import { requestClient } from './lib/supabase/clients';
 
 type Fields = Record<string, unknown>;
 type RouteContext = { params: Promise<{ id: string }> };

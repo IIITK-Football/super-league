@@ -1,14 +1,14 @@
 // The Super League API as one Hono application (D-05: one modular Worker on the Pages origin, no gateway).
-// It mounts the runtime-neutral handlers from backend/app/api and applies the request rules in front of them:
+// It mounts the runtime-neutral handlers from ./handlers and applies the request rules in front of them:
 // - reads: a per-device rate limit (video files have their own, larger one);
 // - writes (POST, PUT, PATCH, DELETE): a valid Supabase session token, checked before any handler runs, then a
 //   per-account rate limit. PATCH is now included (the earlier middleware missed it).
 // Same origin only: the browser reaches this through the Pages /api function, so no CORS policy is served.
 import { Hono } from 'hono';
 import { routes, type RouteModule } from './routes';
-import { checkRateLimit } from '../../backend/lib/rate-limit';
-import { boundBucket, isMediaPurpose } from '../../backend/lib/storage';
-import { bearerToken, publicClient, serverTiming, withTiming } from '../../backend/lib/supabase/clients';
+import { checkRateLimit } from './lib/rate-limit';
+import { boundBucket, isMediaPurpose } from './lib/storage';
+import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
 
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
 const MUTATIONS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);

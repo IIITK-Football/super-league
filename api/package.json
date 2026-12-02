@@ -12,6 +12,7 @@
     "verify:local": "node scripts/verify-local-worker.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "hono": "^4.13.19"
   },

@@ -10,7 +10,7 @@
 /frontend/                 @kevinmatheuu @AbhiKamp
 
 # Gate-defining files stay owner-only (docs/process/workflow.md), even inside the areas above.
-/backend/tests/tooling/    @kevinmatheuu
+/api/test/tooling/        @kevinmatheuu
 /api/scripts/              @kevinmatheuu
 /.github/                  @kevinmatheuu
 /.claude/                  @kevinmatheuu
