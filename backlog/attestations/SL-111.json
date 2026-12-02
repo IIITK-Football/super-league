@@ -1,0 +1,11 @@
+{
+  "id": "SL-111",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-02T07:44:11.430Z",
+      "note": "2026-12-02: seed divisions are Harbor League, Ridge Cup, Summit Trophy locally (pgTAP 637, API and frontend suites pass) and on staging after the guarded rebuild (staging lists only harbor-league, ridge-cup, summit-trophy; 40 staging checks, media check 8/8 and routing check pass); real division slugs removed from the seed, API, scripts and non-test frontend code by a scan test, with the bracket presentation files as the one tracked exception until SL-054; applied migrations and production untouched."
+    }
+  ]
+}
