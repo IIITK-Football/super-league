@@ -16,9 +16,20 @@ handoff steps.
   wipe transitions and lines drawn by the scroll.
 - Players editing their own name, rating, attributes and play style stays in SL-104, in its order (owner, 2026-12-02).
 
+## SL-071 in progress (2026-12-02)
+
+Built and committed (`bf5cb6d`): the home video is read through `R2_VIDEO` only (200, 206, 416, 404, 503; no `MEDIA_BASE_VIDEO`),
+play-style icons come from `VITE_MEDIA_BASE_PLAYSTYLES` (names only when unset), and `docs/storage.md` lists the buckets.
+Passing locally: backend 925, API 127, frontend 435, `tsc` in `backend/` and `api/`. **Remaining:** the local walkthrough
+(uploads, `/api/media` 404 with an empty bucket, icons with and without the variable), the staging check, the walkthrough
+record, then `pnpm work done SL-071`. **Owner:** set `VITE_MEDIA_BASE_PLAYSTYLES` as a build variable on the staging and
+production Pages projects (production icons host, read only) before the next deploy, or icons show names only. The local
+and staging home video shows its poster until SL-106 fills `sl-local-intro` and `sl-staging-intro`. SL-110 (fold
+`backend/` into `api/`) was added after SL-071 at the owner's request.
+
 ## Exact next step
 
-Take the next item in `backlog/phases.md` order; SL-109 (optional division logos) was added in Phase 5. The scorer
+Finish SL-071 as above, then SL-110, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
 workspace is described in GitHub issue #198 for a contributor. A contributor pull request (#197, site revamp) is open:
 check it against `docs/design/DESIGN.md` before any of it is taken.
 
