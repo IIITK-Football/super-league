@@ -44,9 +44,9 @@ If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP
   video shows its poster) on disk under `api/.wrangler/`. No Cloudflare account or credentials are involved. Uploaded
   files are served back from `/api/local-media/<purpose>/<key>`, a route that exists only when `SL_ENVIRONMENT=local`.
 - Local media: `node scripts/media-fixtures.mjs local --apply` generates a synthetic test-pattern home video (stored sideways,
-  `home-v1`) plus share images, portraits, logos, news images and generic play-style icons, loads them into the `sl-local-*`
+  `home-v2`) plus share images, portraits, logos, news images and generic play-style icons, loads them into the `sl-local-*`
   buckets and points the home page at the video. It needs `ffmpeg`; the clip is encoded once and cached. Without `--apply` it
-  only prints the plan. The same script fills staging (`staging --apply`, folder `home-v2`); both refuse any bucket that is
+  only prints the plan. The same script fills staging (`staging --apply`, the same folder name); both refuse any bucket that is
   not the environment's own `sl-*` bucket. Nothing is copied from production.
 - The home video is read only through the `R2_VIDEO` binding (`/api/media`); nothing is fetched from a public host. Play-style
   icons, share images and the older portraits are read through `R2_PLAYSTYLES`, `R2_SCREENSHOT` and `R2_FRESHER` at

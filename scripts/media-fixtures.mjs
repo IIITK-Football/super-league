@@ -10,7 +10,7 @@
 // What it makes (ffmpeg and wrangler must be installed):
 // - the home video: a generated test pattern stored sideways, encoded with the ladder the dictator screen documents
 //   (frontend/src/components/admin/homeSettings.js): silent, three qualities, master.m3u8, v0..v2/index.m3u8 and chunks.
-//   The folder is home-v1 locally and home-v2 on staging (video files are cached for a year and never overwritten);
+//   The folder is home-v2 in both (a folder is never overwritten: browsers cache video files for a year, so a new clip takes a new folder name);
 // - images drawn here (gradients, stripes, rings, dots, plain shapes; no text, no real names): a share image per page,
 //   and, locally, a portrait, a team logo, news images and generic play-style icons.
 // Uploads go through `wrangler r2 object put` into the environment's own sl-* buckets only: a guard refuses any other
@@ -32,7 +32,7 @@ export const PAGE_IMAGES = ['home', 'matches', 'standings', 'clubs', 'statistics
 // The files the app requires in a home video folder (api/src/lib/homeVideo.ts VIDEO_FILES; a test keeps them equal).
 export const VIDEO_LAYOUT = ['master.m3u8', 'v0/index.m3u8', 'v0/chunk_000.ts', 'v1/index.m3u8', 'v1/chunk_000.ts', 'v2/index.m3u8', 'v2/chunk_000.ts'];
 const TARGETS = {
-  local: { folder: 'home-v1', starts: [0, 4, 8] },
+  local: { folder: 'home-v2', starts: [0, 4, 8] },
   staging: { folder: 'home-v2', starts: [0, 4, 8] },
 };
 const LADDER = [{ width: 1440, crf: 16, max: 30 }, { width: 1080, crf: 18, max: 16 }, { width: 720, crf: 20, max: 8 }];

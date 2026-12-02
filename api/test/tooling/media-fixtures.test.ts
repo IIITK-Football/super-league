@@ -10,7 +10,7 @@ import { assertBucket, fixturePlan, makePng, PAGE_IMAGES, playStyleFiles } from 
 describe('fixture plan', () => {
   it('local: the app\'s whole video layout in the local intro bucket, plus images in sl-local buckets only', () => {
     const plan = fixturePlan('local') as { bucket: string; key: string; type: string }[];
-    for (const file of VIDEO_FILES) expect(plan, file).toContainEqual(expect.objectContaining({ bucket: 'sl-local-intro', key: `home-v1/${file}` }));
+    for (const file of VIDEO_FILES) expect(plan, file).toContainEqual(expect.objectContaining({ bucket: 'sl-local-intro', key: `home-v2/${file}` }));
     for (const page of PAGE_IMAGES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-local-screenshot', key: `${page}.png` }));
     expect(plan.every((item) => item.bucket.startsWith('sl-local-'))).toBe(true);
     expect(plan.some((item) => item.bucket === 'sl-local-playstyles')).toBe(true);
