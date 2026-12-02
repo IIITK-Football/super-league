@@ -7,8 +7,19 @@ import { LeagueProvider, useLeague } from '../../../context/LeagueContext';
 import { ConfiguredHome } from '../ConfiguredHome';
 
 vi.mock('../../../lib/supabase', () => {
-  const query = { select: () => query, eq: () => query, is: () => query, order: () => query, limit: () => query, maybeSingle: () => Promise.resolve({ data: null }), then: (done) => done({ data: [] }) };
-  return { supabase: { from: () => query } };
+  // Any division asked for by slug exists; asked for with no slug, the first one is `first`.
+  const make = () => {
+    const state = { slug: null };
+    const query = {
+      select: () => query,
+      eq: (column, value) => { if (column === 'slug') state.slug = value; return query; },
+      is: () => query, order: () => query, limit: () => query,
+      maybeSingle: () => Promise.resolve({ data: state.slug ? { id: state.slug, slug: state.slug, name: state.slug } : { slug: 'first' } }),
+      then: (done) => done({ data: [] }),
+    };
+    return query;
+  };
+  return { supabase: { from: make } };
 });
 // The page itself is tested with the design review page; here only what it is given and which division it holds.
 vi.mock('../DivisionHome', () => ({

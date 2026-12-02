@@ -43,7 +43,15 @@ const orderSeasons = (list) => [...list].sort((a, b) =>
 // seasons chosen elsewhere and never changes the visitor's site-wide selection.
 // eslint-disable-next-line react/prop-types -- this codebase does not use prop-types
 export function LeagueProvider({ children, transient = false, initialDivision }) {
-  const [division, setDivisionInternal] = useState(() => (initialDivision && SLUG.test(initialDivision) ? initialDivision : getInitialDivision()));
+  // The division read from storage at start, until the visitor chooses one: if it no longer exists (data reset or
+  // renamed) it is dropped and the first division is used.
+  const storedStart = useRef(null);
+  const [division, setDivisionInternal] = useState(() => {
+    if (initialDivision && SLUG.test(initialDivision)) return initialDivision;
+    const saved = getInitialDivision();
+    storedStart.current = saved || null;
+    return saved;
+  });
   const divisionRef = useRef(division);
 
   // Nothing chosen yet: use the first public division by sort order.
@@ -65,6 +73,7 @@ export function LeagueProvider({ children, transient = false, initialDivision })
   const setDivision = useCallback((nextDivision) => {
     const resolved = typeof nextDivision === 'function' ? nextDivision(divisionRef.current) : nextDivision;
     if (!resolved || !SLUG.test(resolved)) return;
+    storedStart.current = null;
     divisionRef.current = resolved;
     if (!transient) writeStorage(DIVISION_STORAGE_KEY, resolved);
     setDivisionInternal(resolved);
@@ -85,6 +94,12 @@ export function LeagueProvider({ children, transient = false, initialDivision })
           .eq('slug', division).eq('visibility', 'public').is('archived_at', null).maybeSingle(),
         supabase.from('section_types').select('key, label, default_enabled, default_sort_order'),
       ]);
+      if (!record && !divisionError && !transient && storedStart.current === division) {
+        storedStart.current = null;
+        writeStorage(DIVISION_STORAGE_KEY, null);
+        if (!cancelled) { divisionRef.current = ''; setDivisionInternal(''); }
+        return;
+      }
       let seasons = [];
       let error = divisionError?.message || types.error?.message || '';
       if (record) {
