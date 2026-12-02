@@ -146,8 +146,8 @@ try {
   // --- Captain without an assignment, editor-only and a normal user get no dashboard ------------------------------
   const pn = await page(browser, normal);
   await pn.goto('http://localhost:5173/dictator');
-  await pn.waitForURL('http://localhost:5173/', { timeout: 15000 });
-  ok('A normal user is sent home from the dashboard', true);
+  await pn.getByText('This account does not have access to this workspace.').waitFor({ timeout: 15000 });
+  ok('A normal user is refused the dashboard in place', new URL(pn.url()).pathname === '/dictator');
 } catch (e) {
   ok(`Unexpected error: ${String(e.message).slice(0, 200)}`, false);
 } finally {

@@ -4,14 +4,14 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Status (2026-12-02: Phase 5 Test mode)
+## Status (2026-12-02: Phase 5 complete)
 
-- `cdb8763` implements SL-112. `f1c6d0b` updates the role audit for the dedicated fixture lookup. The Worker mints real sessions for fixed local or staging fixtures. The scorer retains Live Matches at `/workspaces/scorer/live` and `/dictator` is dictator-only. The normal persona uses fan42 to preserve the fan02 player-linking fixture.
-- Chromium verified all seven personas, in-place access, the scorer route, keyboard focus and 320/390 px layouts against `cdb8763`. Local integration verified Supabase grants, the player link, the scorer assignment and dictator-only API access. pgTAP passed 639 checks. The seed rerun preserved row counts and all 24 Preview SQL checks passed. The frontend passed 452 tests (20 skipped).
-- `develop` was pushed at `d90417c`. Pages and Worker serve that commit behind Cloudflare Access. The seed deployment added the scorer and editor. The staging Chromium walkthrough passed all ten checks after the seed ran. The owner confirmed C1.
-- Local Supabase on 54322 was reset to the synthetic seed. The six password-based test accounts have yet to be recreated so the phase gate can run on the clean seed. No files are in flight.
+- `cdb8763` implements SL-112. The Worker mints real test sessions for fixed local or staging fixtures. Scorer Live Matches is at `/workspaces/scorer/live` and `/dictator` is dictator-only. The normal persona uses fan42 to preserve the fan02 player-linking fixture.
+- `f1c6d0b` updates the role audit for the dedicated fixture lookup. `9a1f5d4` records the owner attestation and ten passing Chromium checks each on local `cdb8763` and staging `d90417c`. The approved staging database workflow succeeded and Cloudflare Access refused the anonymous persona request.
+- `791194f` closes SL-112 and Phase 5. The full phase gate from `9fd7a7f` passed all 13 active groups, including 639 pgTAP checks. The backlog check passed. There are no tracked files in flight.
+- Local Supabase on 54322 is seeded. The six legacy password-based accounts were restored after the gate. For clean pgTAP, use the guarded local reset before testing and restore the accounts afterwards.
 
-**Exact next step:** On the clean tracked tree, run `pnpm work phase 5 --base 9fd7a7f`. SL-045 remains blocked until the phase gate completes.
+**Exact next step:** Begin Phase 6 with SL-045 in backlog order. The scorer phone workspace remains SL-050.
 
 ## Prior status (2026-12-02: Codex close-out checks)
 
