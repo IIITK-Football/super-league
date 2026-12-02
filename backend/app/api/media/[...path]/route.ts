@@ -1,6 +1,6 @@
 
 import { VIDEO_FOLDER } from '@/lib/homeVideo';
-import { readVideo, StorageError, videoBase } from '@/lib/storage';
+import { readVideo, StorageError } from '@/lib/storage';
 
 const allowedStreams = new Set([
   'superLeague1', 'superLeague2', 'superLeague3',
@@ -10,56 +10,67 @@ const allowedStreams = new Set([
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
+// Playlists name their files relative to themselves. They are resolved against a fixed internal origin, never a real
+// host, so only a path inside the same stream folder can survive.
+const ORIGIN = 'https://video.internal';
+
 function getAllowedPath(path: string[]) {
   if (!path.length || path.some((part) => !/^[a-zA-Z0-9._-]+$/.test(part) || part === '.' || part === '..')) return null;
   if (!allowedStreams.has(path[0]) && !VIDEO_FOLDER.test(path[0])) return null;
   return path.join('/');
 }
 
-function localMediaUrl(remoteUrl: URL, stream: string, videoBaseUrl: string) {
-  const remoteHost = new URL(videoBaseUrl).host;
-  if (remoteUrl.host !== remoteHost || !remoteUrl.pathname.startsWith(`/${stream}/`)) return null;
-  return `/api/media${remoteUrl.pathname}`;
+// The same-origin URL of a playlist entry, or null when it points outside the stream (another host, another folder).
+function localMediaUrl(reference: string, from: string, stream: string) {
+  let resolved: URL;
+  try {
+    resolved = new URL(reference, `${ORIGIN}/${from}`);
+  } catch {
+    return null;
+  }
+  if (resolved.origin !== ORIGIN || !resolved.pathname.startsWith(`/${stream}/`)) return null;
+  return `/api/media${resolved.pathname}`;
 }
 
-async function proxyMedia(request: Request, context: RouteContext) {
+function rewritePlaylist(playlist: string, from: string, stream: string) {
+  const lines: string[] = [];
+  for (const line of playlist.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      lines.push(line);
+    } else if (trimmed.startsWith('#')) {
+      // A tag whose file leaves the stream is dropped whole, so a player never sees an outside reference.
+      let outside = false;
+      const tag = line.replace(/URI="([^"]*)"/g, (_match, uri: string) => {
+        const local = localMediaUrl(uri, from, stream);
+        if (!local) outside = true;
+        return `URI="${local ?? ''}"`;
+      });
+      if (!outside) lines.push(tag);
+    } else {
+      const local = localMediaUrl(trimmed, from, stream);
+      if (local) lines.push(local);
+    }
+  }
+  return lines.join('\n');
+}
+
+async function serveMedia(request: Request, context: RouteContext) {
   const { path } = await context.params;
   const relativePath = getAllowedPath(path);
   if (!relativePath) return Response.json({ error: 'Media path not found' }, { status: 404 });
 
-  let videoBaseUrl: string;
-  try {
-    videoBaseUrl = videoBase();
-  } catch (error) {
-    if (error instanceof StorageError) return Response.json({ error: "Video storage is not configured" }, { status: 503 });
-    throw error;
-  }
-  const upstreamUrl = `${videoBaseUrl}/${relativePath}`;
   try {
     const response = await readVideo(relativePath, { method: request.method === 'HEAD' ? 'HEAD' : 'GET', range: request.headers.get('range') });
-    if (!response.ok) return new Response(null, { status: response.status });
+    if (!response.ok) {
+      const headers = new Headers();
+      const range = response.headers.get('content-range');
+      if (range) headers.set('content-range', range);
+      return new Response(null, { status: response.status, headers });
+    }
 
-    const contentType = response.headers.get('content-type') || '';
-    if (relativePath.endsWith('.m3u8') || contentType.includes('mpegurl')) {
-      const stream = path[0];
-      const playlist = await response.text();
-      const rewritten = playlist.split(/\r?\n/).map((line) => {
-        const trimmed = line.trim();
-        if (!trimmed) return line;
-
-        if (trimmed.startsWith('#')) {
-          return line.replace(/URI="([^"]+)"/g, (match, uri: string) => {
-            const resolved = new URL(uri, upstreamUrl);
-            const localUrl = localMediaUrl(resolved, stream, videoBaseUrl);
-            return localUrl ? `URI="${localUrl}"` : match;
-          });
-        }
-
-        const resolved = new URL(trimmed, upstreamUrl);
-        return localMediaUrl(resolved, stream, videoBaseUrl) || line;
-      }).join('\n');
-
-      return new Response(rewritten, {
+    if (relativePath.endsWith('.m3u8')) {
+      return new Response(rewritePlaylist(await response.text(), relativePath, path[0]), {
         headers: {
           'Content-Type': 'application/vnd.apple.mpegurl',
           'Cache-Control': 'public, max-age=30',
@@ -68,7 +79,7 @@ async function proxyMedia(request: Request, context: RouteContext) {
     }
 
     const responseHeaders = new Headers({
-      'Content-Type': contentType || 'application/octet-stream',
+      'Content-Type': response.headers.get('content-type') || 'application/octet-stream',
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Accept-Ranges': 'bytes',
     });
@@ -78,15 +89,16 @@ async function proxyMedia(request: Request, context: RouteContext) {
     }
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   } catch (error) {
-    console.error('Video proxy failed:', error);
+    if (error instanceof StorageError) return Response.json({ error: 'Video storage is not configured' }, { status: 503 });
+    console.error('Video read failed:', error);
     return Response.json({ error: 'Could not load this video' }, { status: 502 });
   }
 }
 
 export async function GET(request: Request, context: RouteContext) {
-  return proxyMedia(request, context);
+  return serveMedia(request, context);
 }
 
 export async function HEAD(request: Request, context: RouteContext) {
-  return proxyMedia(request, context);
+  return serveMedia(request, context);
 }

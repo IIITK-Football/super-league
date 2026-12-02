@@ -86,7 +86,7 @@ export default function FutCard({ player, position, portrait, details = false, s
             </span>
           )}
         </div>
-        {style && <img src={style.imageUrl} alt={style.name}
+        {style?.imageUrl && <img src={style.imageUrl} alt={style.name}
           className="absolute left-[26px] top-[48%] z-20 h-8 w-8 -translate-x-1/2 -translate-y-1/2 object-contain" {...noDrag} />}
       </div>
       </div>

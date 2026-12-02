@@ -1,17 +1,21 @@
 // Group: divisions. The home page settings through their real handlers against THIS repository's local Supabase stack,
 // and the home snapshot against the full table. Only the video bucket is stubbed: no media host is contacted.
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { bindBuckets } from '../../lib/storage';
 import { clients, localKeys, uniqueEmail } from '../auth/local-supabase';
 
-const VIDEO = 'https://video.test';
 const files: Record<string, string> = {
-  '/home-v1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv0/index.m3u8\n',
-  '/home-v1/v0/index.m3u8': '#EXTM3U\n#EXTINF:30.0,\nchunk_000.ts\n#EXTINF:20.5,\nchunk_001.ts\n',
-  '/home-v1/v0/chunk_000.ts': 'x',
-  '/home-v3/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1.640032,mp4a.40.2"\nv0/index.m3u8\n',
+  'home-v1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv0/index.m3u8\n',
+  'home-v1/v0/index.m3u8': '#EXTM3U\n#EXTINF:30.0,\nchunk_000.ts\n#EXTINF:20.5,\nchunk_001.ts\n',
+  'home-v1/v0/chunk_000.ts': 'x',
+  'home-v3/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1.640032,mp4a.40.2"\nv0/index.m3u8\n',
 };
-const realFetch = globalThis.fetch;
+// The video bucket binding, held in memory: the only place the home video is read from.
+const videoBucket = {
+  head: async (key: string) => (key in files ? { size: files[key].length } : null),
+  get: async (key: string) => (key in files ? { size: files[key].length, body: new Response(files[key]).body! } : null),
+};
 let admin: SupabaseClient;
 let anon: () => SupabaseClient;
 const users: string[] = [];
@@ -21,14 +25,9 @@ const articles: string[] = [];
 beforeAll(async () => {
   const keys = localKeys();
   Object.assign(process.env, {
-    SUPABASE_URL: keys.url, SUPABASE_PUBLISHABLE_KEY: keys.publishable, SUPABASE_SECRET_KEY: keys.secret, MEDIA_BASE_VIDEO: VIDEO,
+    SUPABASE_URL: keys.url, SUPABASE_PUBLISHABLE_KEY: keys.publishable, SUPABASE_SECRET_KEY: keys.secret,
   });
-  vi.stubGlobal('fetch', (input: any, init?: any) => {
-    const url = String(input?.url ?? input);
-    if (!url.startsWith(VIDEO)) return realFetch(input, init);
-    const body = files[url.slice(VIDEO.length)];
-    return Promise.resolve(new Response(body ?? null, { status: body === undefined ? 404 : 200 }));
-  });
+  bindBuckets({ R2_VIDEO: videoBucket });
   ({ admin, anon } = clients(keys));
   for (const role of ['dictator', 'editor']) {
     const email = uniqueEmail(`home-${role}`);
@@ -49,7 +48,7 @@ beforeAll(async () => {
 }, 60000);
 
 afterAll(async () => {
-  vi.unstubAllGlobals();
+  bindBuckets({});
   if (!admin) return;
   await admin.from('home_carousel_items').delete().in('newsletter_id', articles);
   await admin.from('home_settings').update({ current_division_id: null, video_version: null, video_starts: [] }).eq('id', true);

@@ -18,6 +18,7 @@ New keys are **not JWTs**: never send one as `Authorization: Bearer`. supabase-j
 | `VITE_SUPABASE_URL` | `frontend/.env.local` (local), Pages **build** variables (hosted) | Project URL for the browser client |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | same | Browser client key |
 | `VITE_TURNSTILE_SITE_KEY` | same | Public Cloudflare Turnstile site key (the example holds Cloudflare's always-pass test key) |
+| `VITE_MEDIA_BASE_PLAYSTYLES` | same | Public base URL of the play-style icon bucket. Blank shows style names without icons; staging and production Pages both use the production host (read-only) |
 | `VITE_API_URL` | same | Leave **blank**: the app calls `/api` on its own origin (Vite proxies it locally; the Pages `API` service binding when hosted) |
 | `VITE_ALLOW_REMOTE_SUPABASE` | ignored local files only | Dev opt-in to use a non-local Supabase project |
 | `API_PROXY_TARGET` | your shell, optional | Where Vite forwards `/api` locally (default `http://127.0.0.1:8787`, the Worker) |
@@ -25,12 +26,13 @@ New keys are **not JWTs**: never send one as `Authorization: Bearer`. supabase-j
 | `SL_ENVIRONMENT` | `api/wrangler.jsonc` vars (`local` at top level, `staging`, `production`); `api/.dev.vars` | Which environment the Worker is; outside `production` it refuses production media hosts |
 | `SL_PRODUCTION_SUPABASE_REF` | `api/wrangler.jsonc` (staging) | The production project reference: the staging Worker refuses every request if its `SUPABASE_URL` points there |
 | `R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS` | `api/wrangler.jsonc` `r2_buckets` per environment | R2 **bindings** (not credentials): `sl-local-*` emulated by `wrangler dev`, `sl-staging-*` on staging, the production buckets in production. The Worker holds no R2 keys; Pages has no R2 binding |
-| `R2_VIDEO` | `api/wrangler.jsonc` `r2_buckets` per environment | Home video bucket, only read: `intro` in production, `sl-staging-intro` in staging. `/api/media` reads it first and falls back to `MEDIA_BASE_VIDEO`. The owner uploads versioned `home-v<N>` folders; there is no poster image. |
+| `R2_VIDEO` | `api/wrangler.jsonc` `r2_buckets` per environment | Home video bucket, only read: `intro` in production, `sl-staging-intro` in staging. `/api/media` reads it through the binding alone (no public host, 503 when the binding is missing). The owner uploads versioned `home-v<N>` folders; there is no poster image. |
 | `MEDIA_BASE_NEWS`, `MEDIA_BASE_PLAYERS`, `MEDIA_BASE_LOGOS` | `api/wrangler.jsonc` vars per environment | Public base URL of each bucket, used to build the stored image URLs (locally `/api/local-media/<purpose>`) |
-| `MEDIA_BASE_VIDEO` | `api/wrangler.jsonc` vars | Public host of the home video, read through `/api/media` (read-only; needs internet locally) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | `frontend/.dev.vars` (only for `wrangler pages dev`), Pages **Functions** variables (hosted) | Share-preview lookup in `frontend/functions/_middleware.js` |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOW_REMOTE_SUPABASE` | `backend/.env.staging.local` (maintainers) | Scripted staging checks (`scripts/staging-checks.mjs`, `scripts/staging-media-check.mjs`); they refuse any project but staging |
 | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID/_SECRET`, `SUPABASE_AUTH_CAPTCHA_SECRET` | `backend/supabase/.env` (local Auth config) | Local Google sign-in and Turnstile secret. Without **both** Google values, `pnpm db:start` switches local Google sign-in off (the button says it is not set up) rather than sending users to a Google `invalid_client` error |
+
+Bucket inventory, access policy and callers: [`storage.md`](storage.md).
 
 Examples: [`frontend/.env.example`](../frontend/.env.example) (browser), [`api/.dev.vars.example`](../api/.dev.vars.example) (API Worker), [`frontend/.dev.vars.example`](../frontend/.dev.vars.example) (Pages Functions, optional), [`backend/.env.example`](../backend/.env.example) (staging-check template), [`backend/supabase/.env.example`](../backend/supabase/.env.example) (local Auth).
 

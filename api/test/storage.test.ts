@@ -1,7 +1,8 @@
 // Group: api-services. Media storage through R2 bindings fails closed: a missing binding or public base is refused,
 // production media hosts are refused as public bases outside production, and keys come from the owning record.
+import { execFileSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
-import { bindBuckets, keys, PRODUCTION_MEDIA_HOSTS, StorageError, storageFor, videoBase } from '../../backend/lib/storage';
+import { bindBuckets, keys, PRODUCTION_MEDIA_HOSTS, StorageError, storageFor } from '../../backend/lib/storage';
 import { memoryBucket } from './memory-bucket';
 
 const staging = { SL_ENVIRONMENT: 'staging', MEDIA_BASE_PLAYERS: 'https://pub-staging.r2.dev/' };
@@ -45,14 +46,38 @@ describe('media storage through bindings', () => {
     expect(storageFor('logos', { SL_ENVIRONMENT: 'production', MEDIA_BASE_LOGOS: `https://${PRODUCTION_MEDIA_HOSTS[0]}` }).publicUrl('a')).toContain(PRODUCTION_MEDIA_HOSTS[0]);
   });
 
-  it('needs a configured video base, with no hard-coded default', () => {
-    expect(() => videoBase({})).toThrow(StorageError);
-    expect(videoBase({ MEDIA_BASE_VIDEO: 'https://video.example.test/' })).toBe('https://video.example.test');
-  });
-
   it('generates keys from records and fixed types, never from a filename', () => {
     expect(keys.teamLogo('t1')).toBe('teams/t1/logo.png');
     expect(keys.newsImage('n1', 'image/jpeg')).toBe('news/n1.jpg');
     expect(() => keys.newsImage('n1', 'text/html')).toThrow(/PNG, JPEG, WebP or GIF/);
+  });
+
+  it('never lets a client filename into a key', () => {
+    // Keys take a record id (or a generated one) and a fixed type; there is no parameter for a filename to arrive in.
+    for (const key of [keys.player('p1'), keys.teamLogo('t1'), keys.newsImage('n1', 'image/png')]) {
+      expect(key).toMatch(/^(players\/[\w-]+\.png|teams\/[\w-]+\/logo\.png|news\/[\w-]+\.(png|jpg|webp|gif))$/);
+    }
+    expect(keys.player.length).toBe(1);
+    expect(keys.teamLogo.length).toBe(1);
+    expect(keys.newsImage.length).toBe(2);
+  });
+
+  it('has no read path to a public video host', async () => {
+    const storage = await import('../../backend/lib/storage');
+    expect('videoBase' in storage).toBe(false);
+  });
+});
+
+describe('media hosts are configuration, not code', () => {
+  const scan = (pattern: string, paths: string[]) => {
+    try {
+      return execFileSync('git', ['grep', '-l', '-E', pattern, '--', ...paths], { encoding: 'utf8' }).trim().split('\n');
+    } catch {
+      return [];
+    }
+  };
+
+  it('keeps MEDIA_BASE_VIDEO out of the handlers, the Worker, its configuration and its deploy checks', () => {
+    expect(scan('MEDIA_BASE_VIDEO', ['backend/lib', 'backend/app', 'api/src', 'api/scripts', 'api/wrangler.jsonc'])).toEqual([]);
   });
 });

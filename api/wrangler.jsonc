@@ -31,15 +31,14 @@
     "SL_ENVIRONMENT": "local",
     "MEDIA_BASE_NEWS": "http://127.0.0.1:5173/api/local-media/news",
     "MEDIA_BASE_PLAYERS": "http://127.0.0.1:5173/api/local-media/players",
-    "MEDIA_BASE_LOGOS": "http://127.0.0.1:5173/api/local-media/logos",
-    "MEDIA_BASE_VIDEO": "https://pub-b7d837d92cb644838cb24feef9b3329e.r2.dev"
+    "MEDIA_BASE_LOGOS": "http://127.0.0.1:5173/api/local-media/logos"
   },
   "env": {
     // Staging: deployed only by Cloudflare Workers Builds from develop (api/scripts/deploy-staging.mjs,
     // docs/worker-staging.md). Reached only through the staging Pages project's service binding, so it needs no
     // public URL. SL_PRODUCTION_SUPABASE_REF is the production project's public reference: the Worker refuses to
     // serve anything if its SUPABASE_URL ever points there. The home video is read from its own
-    // bucket, falling back to the public intro host for older clips.
+    // bucket through its binding alone.
     "staging": {
       "name": "super-league-api-staging",
       "workers_dev": false,
@@ -55,8 +54,7 @@
         "SL_PRODUCTION_SUPABASE_REF": "obkxfepdpdufxawhzaen",
         "MEDIA_BASE_NEWS": "https://pub-c999a250934d4712a25333ceff10c73b.r2.dev",
         "MEDIA_BASE_PLAYERS": "https://pub-b62195e579bd4e96b5b0c15cb5e55bb7.r2.dev",
-        "MEDIA_BASE_LOGOS": "https://pub-489c77c12df044fc9c0f0ce27758deca.r2.dev",
-        "MEDIA_BASE_VIDEO": "https://pub-b7d837d92cb644838cb24feef9b3329e.r2.dev"
+        "MEDIA_BASE_LOGOS": "https://pub-489c77c12df044fc9c0f0ce27758deca.r2.dev"
       }
     },
     // Production: deployed only by Cloudflare Workers Builds from main (api/scripts/deploy-production.mjs), reached only
@@ -77,8 +75,7 @@
         "SL_ENVIRONMENT": "production",
         "MEDIA_BASE_NEWS": "https://pub-07c808f42c4640ceb3db8a0ef856e898.r2.dev",
         "MEDIA_BASE_PLAYERS": "https://pub-2120148333e34c86923298628f99f20f.r2.dev",
-        "MEDIA_BASE_LOGOS": "https://pub-faaac762b0254fb88c3967f021ced499.r2.dev",
-        "MEDIA_BASE_VIDEO": "https://pub-b7d837d92cb644838cb24feef9b3329e.r2.dev"
+        "MEDIA_BASE_LOGOS": "https://pub-faaac762b0254fb88c3967f021ced499.r2.dev"
       }
     }
   }

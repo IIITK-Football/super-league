@@ -30,7 +30,7 @@ export function productionProblems(env, config) {
   if (JSON.stringify(bound, Object.keys(bound).sort()) !== JSON.stringify(PRODUCTION_BUCKETS, Object.keys(PRODUCTION_BUCKETS).sort())) {
     problems.push(`env.production.r2_buckets must bind exactly ${Object.entries(PRODUCTION_BUCKETS).map(([k, v]) => `${k} -> ${v}`).join(', ')}.`);
   }
-  for (const name of ['MEDIA_BASE_NEWS', 'MEDIA_BASE_PLAYERS', 'MEDIA_BASE_LOGOS', 'MEDIA_BASE_VIDEO']) {
+  for (const name of ['MEDIA_BASE_NEWS', 'MEDIA_BASE_PLAYERS', 'MEDIA_BASE_LOGOS']) {
     let url = null;
     try {
       url = new URL(prod?.vars?.[name] ?? '');

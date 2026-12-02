@@ -16,3 +16,23 @@ export function memoryBucket() {
   };
   return { bucket, objects };
 }
+
+// In-memory stand-in for the read-only R2_VIDEO binding (head, and get with an optional byte range).
+export function memoryVideoBucket(files: Record<string, string | Uint8Array>) {
+  const bytes = (key: string) => {
+    const file = files[key];
+    return file === undefined ? null : typeof file === 'string' ? new TextEncoder().encode(file) : file;
+  };
+  return {
+    head: async (key: string) => {
+      const file = bytes(key);
+      return file && { size: file.length };
+    },
+    get: async (key: string, options?: { range: { offset: number; length: number } }) => {
+      const file = bytes(key);
+      if (!file) return null;
+      const part = options ? file.slice(options.range.offset, options.range.offset + options.range.length) : file;
+      return { size: file.length, body: new Blob([part.slice()]).stream() };
+    },
+  };
+}

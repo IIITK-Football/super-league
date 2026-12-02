@@ -1,67 +1,110 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { bindBuckets } from '../../backend/lib/storage';
+import { memoryVideoBucket } from './memory-bucket';
 
 beforeAll(() => {
-  Object.assign(process.env, {
-    SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_PUBLISHABLE_KEY: 'test', SL_ENVIRONMENT: 'local', MEDIA_BASE_VIDEO: 'https://video.test',
-  });
+  Object.assign(process.env, { SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_PUBLISHABLE_KEY: 'test', SL_ENVIRONMENT: 'local' });
 });
-afterEach(() => { vi.unstubAllGlobals(); bindBuckets({}); });
 
-const asked: string[] = [];
-const stubVideo = () => vi.stubGlobal('fetch', (url: string) => { asked.push(String(url)); return Promise.resolve(new Response('x', { headers: { 'content-type': 'video/mp2t' } })); });
-const from = (app: ReturnType<typeof createApp>, path: string, device: string) =>
-  app.request(`http://localhost/api${path}`, { headers: { 'user-agent': device } });
+// The home video is read from the bound bucket alone: any request to a public host fails the test.
+const fetched = vi.fn(() => Promise.reject(new Error('the home video must not be fetched from a public host')));
+vi.stubGlobal('fetch', fetched);
+afterEach(() => { bindBuckets({}); fetched.mockClear(); });
 
-describe('home video', () => {
-  it('reads a file the bound video bucket holds, in ranges too, and the public host only for what it does not', async () => {
-    stubVideo();
-    const bytes = new TextEncoder().encode('0123456789');
-    const held = (key: string) => (key === 'home-v1/v0/chunk_000.ts' ? { size: bytes.length } : null);
-    bindBuckets({ R2_VIDEO: {
-      head: async (key: string) => held(key),
-      get: async (key: string, options?: { range: { offset: number; length: number } }) => {
-        const part = options ? bytes.slice(options.range.offset, options.range.offset + options.range.length) : bytes;
-        return held(key) && { size: bytes.length, body: new Response(part).body };
-      },
-    } });
-    const app = createApp();
-    const before = asked.length;
-    const whole = await from(app, '/media/home-v1/v0/chunk_000.ts', 'bound');
-    expect([whole.status, whole.headers.get('content-type'), await whole.text()]).toEqual([200, 'video/mp2t', '0123456789']);
-    expect(whole.headers.get('cache-control')).toContain('immutable');
-    const part = await app.request('http://localhost/api/media/home-v1/v0/chunk_000.ts', { headers: { range: 'bytes=2-5', 'user-agent': 'bound' } });
-    expect([part.status, part.headers.get('content-range'), await part.text()]).toEqual([206, 'bytes 2-5/10', '2345']);
-    expect(asked.length).toBe(before);
-    expect((await from(app, '/media/wsl1/v0/chunk_000.ts', 'bound')).status).toBe(200);
-    expect(asked.at(-1)).toBe('https://video.test/wsl1/v0/chunk_000.ts');
+const master = '#EXTM3U\n#EXT-X-MEDIA:TYPE=SUBTITLES,URI="subs/en.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv0/index.m3u8\nhttps://elsewhere.example/v1/index.m3u8\n../wsl1/v0/index.m3u8\n';
+const held = {
+  'home-v1/master.m3u8': master,
+  'home-v1/v0/chunk_000.ts': '0123456789',
+  'home-v3/v0/chunk_000.ts': 'x',
+  'wsl1/v0/chunk_000.ts': 'legacy',
+};
+const bound = () => bindBuckets({ R2_VIDEO: memoryVideoBucket(held) });
+const get = (path: string, init: RequestInit = {}, device = 'viewer') =>
+  createApp().request(`http://localhost/api/media/${path}`, { ...init, headers: { 'user-agent': device, ...(init.headers as Record<string, string>) } });
+
+describe('home video from the bound bucket', () => {
+  it('serves a held object whole, with its content type and caching', async () => {
+    bound();
+    const res = await get('home-v1/v0/chunk_000.ts');
+    expect([res.status, res.headers.get('content-type'), await res.text()]).toEqual([200, 'video/mp2t', '0123456789']);
+    expect(res.headers.get('cache-control')).toContain('immutable');
+    expect(res.headers.get('accept-ranges')).toBe('bytes');
+  });
+
+  it('answers a valid range with 206 and Content-Range', async () => {
+    bound();
+    const res = await get('home-v1/v0/chunk_000.ts', { headers: { range: 'bytes=2-5' } });
+    expect([res.status, res.headers.get('content-range'), await res.text()]).toEqual([206, 'bytes 2-5/10', '2345']);
+    const open = await get('home-v1/v0/chunk_000.ts', { headers: { range: 'bytes=7-' } });
+    expect([open.status, open.headers.get('content-range'), await open.text()]).toEqual([206, 'bytes 7-9/10', '789']);
+  });
+
+  it('answers an unsatisfiable range with 416 and ignores a malformed one', async () => {
+    bound();
+    const past = await get('home-v1/v0/chunk_000.ts', { headers: { range: 'bytes=20-' } });
+    expect([past.status, past.headers.get('content-range')]).toEqual([416, 'bytes */10']);
+    const junk = await get('home-v1/v0/chunk_000.ts', { headers: { range: 'pages=1-2' } });
+    expect([junk.status, await junk.text()]).toEqual([200, '0123456789']);
+  });
+
+  it('answers HEAD with the headers and no body', async () => {
+    bound();
+    const res = await createApp().request('http://localhost/api/media/home-v1/v0/chunk_000.ts', { method: 'HEAD', headers: { 'user-agent': 'head' } });
+    expect([res.status, res.headers.get('content-length'), await res.text()]).toEqual([200, '10', '']);
+  });
+
+  it('reads the older streams from the same bucket, and answers 404 for a file it does not hold', async () => {
+    bound();
+    expect((await get('wsl1/v0/chunk_000.ts')).status).toBe(200);
+    expect((await get('home-v1/v9/chunk_000.ts')).status).toBe(404);
+  });
+
+  it('answers 503 when the video binding is missing', async () => {
+    bindBuckets({});
+    const res = await get('home-v1/master.m3u8');
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/not configured/);
+  });
+
+  it('rewrites a playlist to same-origin files inside its stream and drops everything else', async () => {
+    bound();
+    const res = await get('home-v1/master.m3u8');
+    expect([res.status, res.headers.get('content-type')]).toEqual([200, 'application/vnd.apple.mpegurl']);
+    const lines = (await res.text()).split('\n');
+    expect(lines).toContain('#EXT-X-MEDIA:TYPE=SUBTITLES,URI="/api/media/home-v1/subs/en.m3u8"');
+    expect(lines).toContain('/api/media/home-v1/v0/index.m3u8');
+    expect(lines.join('\n')).not.toMatch(/elsewhere\.example|wsl1/);
   });
 
   it('serves a published home folder by its fixed name and refuses any other folder', async () => {
-    stubVideo();
-    const app = createApp();
-    expect((await from(app, '/media/home-v3/v0/chunk_000.ts', 'names')).status).toBe(200);
-    expect(asked.at(-1)).toBe('https://video.test/home-v3/v0/chunk_000.ts');
-    for (const path of ['/media/home-v0/master.m3u8', '/media/backup/dump.sql', '/media/home-v3x/master.m3u8']) {
-      expect((await from(app, path, 'names')).status, path).toBe(404);
+    bound();
+    expect((await get('home-v3/v0/chunk_000.ts', {}, 'names')).status).toBe(200);
+    for (const path of ['home-v0/master.m3u8', 'backup/dump.sql', 'home-v3x/master.m3u8']) {
+      expect((await get(path, {}, 'names')).status, path).toBe(404);
     }
   });
 
+  it('never contacts a public host', async () => {
+    bound();
+    await get('home-v1/master.m3u8');
+    await get('home-v1/v9/missing.ts');
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
   it('does not let video files use up the allowance for pages and data', async () => {
-    stubVideo();
-    const app = createApp();
-    for (let i = 0; i < 150; i += 1) expect((await from(app, '/media/home-v1/v0/chunk_000.ts', 'viewer')).status).toBe(200);
-    expect((await from(app, '/media/not-a-stream/x.ts', 'viewer')).status).toBe(404);
-    expect((await from(app, '/nothing-here', 'viewer')).status).toBe(404);
+    bound();
+    for (let i = 0; i < 150; i += 1) expect((await get('home-v1/v0/chunk_000.ts')).status).toBe(200);
+    expect((await get('not-a-stream/x.ts')).status).toBe(404);
+    expect((await createApp().request('http://localhost/api/nothing-here', { headers: { 'user-agent': 'viewer' } })).status).toBe(404);
   });
 
   it('still limits video files and, separately, other reads', async () => {
-    stubVideo();
+    bound();
     const app = createApp();
     const statuses = async (path: string, count: number) => {
       let last = 0;
-      for (let i = 0; i < count; i += 1) last = (await from(app, path, 'heavy')).status;
+      for (let i = 0; i < count; i += 1) last = (await app.request(`http://localhost/api${path}`, { headers: { 'user-agent': 'heavy' } })).status;
       return last;
     };
     expect(await statuses('/nothing-here', 61)).toBe(429);

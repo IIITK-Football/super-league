@@ -1,7 +1,7 @@
 // The home page's showcase video: an HLS folder the owner uploads to the video bucket by hand. The app fixes every
 // name, so nothing about the video is typed except which version is published and where its showcases start.
 // A replacement takes the next version: video segments are cached for a year, so a folder is never overwritten.
-import { readVideo, videoBase } from './storage';
+import { readVideo } from './storage';
 
 // Staging has its own copy of the bucket, so a staging upload never touches production's.
 export const videoBucket = () => (process.env.SL_ENVIRONMENT === 'staging' ? 'sl-staging-intro' : 'intro');
@@ -19,7 +19,8 @@ const entries = (playlist: string) => playlist.split(/\r?\n/).map((line) => line
 // Checks that the uploaded folder can be played and that every start time falls inside the video.
 export async function checkVideo(version: number, starts: number[]): Promise<{ duration: number }> {
   const folder = videoFolder(version);
-  const root = `${videoBase()}/${folder}/`;
+  // Playlists are resolved against a fixed internal origin, so only a path inside the folder passes.
+  const root = `https://video.internal/${folder}/`;
   const missing = (file: string) => invalid(`${folder}/${file} was not found in the "${videoBucket()}" bucket. Upload the whole folder, then save again.`);
   // Playlists name their files relative to themselves; every name must stay inside the folder.
   const inside = (name: string, from: string) => {

@@ -43,7 +43,7 @@ export function stagingProblems(env, config) {
 // Staging media: exactly the four bindings, each to an sl-staging-* bucket, and a public https base for each that
 // is not a production media host. The Worker has no R2 credentials, so these bindings are its only R2 access.
 export const STAGING_BUCKETS = { R2_NEWS: 'news-images', R2_PLAYERS: 'player-images', R2_LOGOS: 'team-logos', R2_VIDEO: 'intro' };
-// The read-only home video (MEDIA_BASE_VIDEO) may use the production intro host; write targets may not.
+// Write targets may not use a production media host. The home video has no public base: it is read through R2_VIDEO.
 const PRODUCTION_HOST = /^pub-(faaac762b0254fb88c3967f021ced499|156b66d0ff7841bc9601620610a8ebd3|b7d837d92cb644838cb24feef9b3329e|44b1a3890e2b40c4836f3a3c8e18f090|5fcbf3326b604a8284068a24252f1585|07c808f42c4640ceb3db8a0ef856e898|2120148333e34c86923298628f99f20f)\.r2\.dev$/;
 
 export function mediaProblems(staging) {
@@ -57,7 +57,7 @@ export function mediaProblems(staging) {
     if (!/^sl-staging-[a-z0-9-]+$/.test(b.bucket_name ?? '')) problems.push(`Refusing ${b.binding} -> "${b.bucket_name}": staging may bind only sl-staging-* buckets.`);
     if (b.preview_bucket_name || b.jurisdiction) problems.push(`${b.binding} must not set preview_bucket_name or jurisdiction.`);
   }
-  for (const name of ['MEDIA_BASE_NEWS', 'MEDIA_BASE_PLAYERS', 'MEDIA_BASE_LOGOS', 'MEDIA_BASE_VIDEO']) {
+  for (const name of ['MEDIA_BASE_NEWS', 'MEDIA_BASE_PLAYERS', 'MEDIA_BASE_LOGOS']) {
     let url = null;
     try {
       url = new URL(staging?.vars?.[name] ?? '');
@@ -66,7 +66,7 @@ export function mediaProblems(staging) {
       continue;
     }
     if (url.protocol !== 'https:') problems.push(`env.staging.vars.${name} must use https.`);
-    if (name !== 'MEDIA_BASE_VIDEO' && PRODUCTION_HOST.test(url.host)) problems.push(`env.staging.vars.${name} points at a production media host.`);
+    if (PRODUCTION_HOST.test(url.host)) problems.push(`env.staging.vars.${name} points at a production media host.`);
   }
   return problems;
 }
