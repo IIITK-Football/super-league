@@ -21,6 +21,7 @@ let anon: () => SupabaseClient;
 const users: string[] = [];
 const tokens: Record<string, string> = {};
 const articles: string[] = [];
+let settingsBefore: { current_division_id: string | null; video_version: number | null; video_starts: number[] } = { current_division_id: null, video_version: null, video_starts: [] };
 
 beforeAll(async () => {
   const keys = localKeys();
@@ -29,6 +30,8 @@ beforeAll(async () => {
   });
   bindBuckets({ R2_VIDEO: videoBucket });
   ({ admin, anon } = clients(keys));
+  const before = (await admin.from('home_settings').select('current_division_id, video_version, video_starts').eq('id', true).single()).data;
+  settingsBefore = { current_division_id: before?.current_division_id ?? null, video_version: before?.video_version ?? null, video_starts: before?.video_starts ?? [] };
   for (const role of ['dictator', 'editor']) {
     const email = uniqueEmail(`home-${role}`);
     const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
@@ -51,7 +54,8 @@ afterAll(async () => {
   bindBuckets({});
   if (!admin) return;
   await admin.from('home_carousel_items').delete().in('newsletter_id', articles);
-  await admin.from('home_settings').update({ current_division_id: null, video_version: null, video_starts: [] }).eq('id', true);
+  // Put back what was there (a developer's local home video), not a blank row.
+  await admin.from('home_settings').update(settingsBefore).eq('id', true);
   await admin.from('newsletter').delete().in('id', articles);
   for (const id of users) await admin.auth.admin.deleteUser(id);
 }, 60000);
