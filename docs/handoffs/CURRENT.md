@@ -4,7 +4,15 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Status (2026-12-02: Codex close-out checks)
+## Status (2026-12-02: Phase 5 Test mode)
+
+- `cdb8763` implements SL-112. The Worker mints real sessions for fixed local or staging fixtures. The scorer retains Live Matches at `/workspaces/scorer/live` and `/dictator` is dictator-only. The normal persona uses fan42 to preserve the fan02 player-linking fixture.
+- Chromium verified all seven personas, in-place access, the scorer route, keyboard focus and 320/390 px layouts against `cdb8763`. Local integration verified Supabase grants, the player link, the scorer assignment and dictator-only API access. pgTAP passed 639 checks. The seed rerun preserved row counts and all 24 Preview SQL checks passed. The frontend passed 452 tests (20 skipped).
+- Local Supabase on 54322 was reset to the synthetic seed. The six password-based test accounts have yet to be recreated so the phase gate can run on the clean seed. No files are in flight.
+
+**Exact next step:** Fast-forward and push `develop` through the approved workflow, verify staging, record owner attestation for SL-112 C1, then run `pnpm work phase 5 --base 9fd7a7f`. SL-045 remains blocked until the phase gate completes.
+
+## Prior status (2026-12-02: Codex close-out checks)
 
 - PR #199 release gate failed because five frontend test suites initialized the Supabase client with no local environment. 2485c85 mocks the client at the test boundary. With both Vite variables empty, all 448 runnable frontend tests passed (20 skipped). Strict file and backlog checks passed.
 
