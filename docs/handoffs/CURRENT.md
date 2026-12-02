@@ -6,12 +6,12 @@ handoff steps.
 
 ## Status (2026-12-02: Phase 5 Test mode)
 
-- `cdb8763` implements SL-112. The Worker mints real sessions for fixed local or staging fixtures. The scorer retains Live Matches at `/workspaces/scorer/live` and `/dictator` is dictator-only. The normal persona uses fan42 to preserve the fan02 player-linking fixture.
+- `cdb8763` implements SL-112. `f1c6d0b` updates the role audit for the dedicated fixture lookup. The Worker mints real sessions for fixed local or staging fixtures. The scorer retains Live Matches at `/workspaces/scorer/live` and `/dictator` is dictator-only. The normal persona uses fan42 to preserve the fan02 player-linking fixture.
 - Chromium verified all seven personas, in-place access, the scorer route, keyboard focus and 320/390 px layouts against `cdb8763`. Local integration verified Supabase grants, the player link, the scorer assignment and dictator-only API access. pgTAP passed 639 checks. The seed rerun preserved row counts and all 24 Preview SQL checks passed. The frontend passed 452 tests (20 skipped).
-- `develop` was pushed at `d90417c`. Pages and Worker serve that commit behind Cloudflare Access. The staging seed workflow is still running, and the browser walkthrough awaits its new scorer and editor fixtures.
+- `develop` was pushed at `d90417c`. Pages and Worker serve that commit behind Cloudflare Access. The seed deployment added the scorer and editor. The staging Chromium walkthrough passed all ten checks after the seed ran. The owner confirmed C1.
 - Local Supabase on 54322 was reset to the synthetic seed. The six password-based test accounts have yet to be recreated so the phase gate can run on the clean seed. No files are in flight.
 
-**Exact next step:** Wait for the approved staging seed deployment, verify staging, record owner attestation for SL-112 C1, then run `pnpm work phase 5 --base 9fd7a7f`. SL-045 remains blocked until the phase gate completes.
+**Exact next step:** On the clean tracked tree, run `pnpm work phase 5 --base 9fd7a7f`. SL-045 remains blocked until the phase gate completes.
 
 ## Prior status (2026-12-02: Codex close-out checks)
 
