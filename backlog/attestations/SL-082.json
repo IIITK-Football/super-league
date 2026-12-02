@@ -1,0 +1,11 @@
+{
+  "id": "SL-082",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-02T09:40:16.224Z",
+      "note": "Owner directed close-out after the local setup, same-origin API, fixture upload, and browser playback checks passed."
+    }
+  ]
+}
