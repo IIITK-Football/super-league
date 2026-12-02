@@ -16,21 +16,23 @@ handoff steps.
   wipe transitions and lines drawn by the scroll.
 - Players editing their own name, rating, attributes and play style stays in SL-104, in its order (owner, 2026-12-02).
 
-## SL-071 in progress (2026-12-02)
+## SL-071 awaiting the owner (2026-12-02)
 
-Built and committed (`bf5cb6d`): the home video is read through `R2_VIDEO` only (200, 206, 416, 404, 503; no `MEDIA_BASE_VIDEO`),
-play-style icons, share images and the older portraits are read-only bindings (`R2_PLAYSTYLES`, `R2_SCREENSHOT`, `R2_FRESHER`) served at `/api/media/<bucket>/<file>` (replacing the `VITE_MEDIA_BASE_PLAYSTYLES` shortcut; `backup` stays unbound), and `docs/storage.md` lists the buckets.
-Passing locally: backend 925, API 127, frontend 435, `tsc` in `backend/` and `api/`. **Remaining:** the local walkthrough
-(uploads, `/api/media` 404 with an empty bucket, icons with and without the variable), the staging check, the walkthrough
-record, then `pnpm work done SL-071`. **Owner, before pushing the binding change to `develop`:** create `sl-staging-playstyles`,
-`sl-staging-screenshot` and `sl-staging-fresher-images` in Cloudflare and copy the objects in (a binding to a missing bucket fails the
-staging deploy). The local
-and staging home video shows its poster until SL-106 fills `sl-local-intro` and `sl-staging-intro`. SL-110 (fold
-`backend/` into `api/`) was added after SL-071 at the owner's request.
+Built and pushed (`7f1ddc2`). The home video is read through `R2_VIDEO` only (200, 206, 416, 404, 503; no `MEDIA_BASE_VIDEO`).
+Play-style icons, share images and the older portraits are read-only bindings (`R2_PLAYSTYLES`, `R2_SCREENSHOT`, `R2_FRESHER`) served
+at `/api/media/<bucket>/<file>`; `backup` stays unbound. `docs/storage.md` lists the buckets. Passing locally: backend, API (134) and
+frontend (428) suites and `tsc`; the local Worker was probed (icon 200, missing file, nested path and `backup` 404).
+
+**Owner:** the staging buckets `sl-staging-playstyles`, `-screenshot` and `-fresher-images` exist (US location, accepted) but need
+their objects copied in (icon PNGs, share images such as `home.png`). Then the staging walkthrough (icons and share image load,
+home video poster until SL-106), then `pnpm work attest SL-071 C1`. `pnpm work done SL-071` fails only on that attestation.
+
+**Next, once SL-071 is done:** SL-110 (fold `backend/` into `api/`); its plan is `docs/plans/SL-110.md` (keeps the Supabase
+`project_id` `backend` so the local data survives). SL-106 (media fixtures and staging population) follows.
 
 ## Exact next step
 
-Finish SL-071 as above, then SL-110, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
+Finish SL-071 as above (waits on the owner), then SL-110, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
 workspace is described in GitHub issue #198 for a contributor. A contributor pull request (#197, site revamp) is open:
 check it against `docs/design/DESIGN.md` before any of it is taken.
 
