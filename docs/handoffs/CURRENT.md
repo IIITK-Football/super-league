@@ -34,8 +34,14 @@ next reset, as before).
 delete after checking. The Codex worktree needs `git merge --ff-only develop`, then to move its `supabase/.env` and
 `.env.staging.local`. `tests/gate-exemptions.json` has stale `backend/*` entries (owner-protected; left alone).
 
-**Next:** SL-111 (fictional seed divisions), then SL-106 (synthetic media fixtures, staging population), then the rest of Phase 5 in
-`backlog/phases.md`.
+**SL-111 and SL-106 (2026-12-02):** SL-106 is done: synthetic media for local and staging (`scripts/media-fixtures.mjs`, folder `home-v2` in both,
+walkthrough `scripts/ui-walkthrough/home-video.mjs`). SL-111 is built and pushed (fictional seed divisions Harbor League, Ridge Cup, Summit
+Trophy; varied generated art; real slugs gone from the API, scripts and seed; a scan test; the bracket presentation in `ScheduleMatches.jsx` and
+`standingsConfig.js` is the one exception until SL-054) but **not done**: the seed only inserts, so staging still holds the old real-named
+divisions beside the new ones. **Owner:** run `~/sl-owner-steps/staging-rebuild.md`, then I run the staging checks and `pnpm work done SL-111`.
+Never reuse a video folder name (browsers cache segments for a year): take the next `home-vN`.
+
+**Next:** the rest of Phase 5 in `backlog/phases.md` (SL-095, SL-091, SL-097, SL-092 need the owner's references first).
 
 ## Exact next step
 
