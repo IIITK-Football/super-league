@@ -7,13 +7,13 @@ handoff steps.
 ## Status (2026-12-02: Codex close-out checks)
 
 - `de7249c` started SL-034, SL-082, SL-081 and SL-101. `8aa431d` records the evidence and corrects the contributor docs.
-- **SL-034:** `api-services` and `config` passed. Reused the recorded rollback, active-flow parity, and post-move staging routing. C1 still needs the owner's confirmation of live production Worker traffic, legacy callers, and retirement timing.
-- **SL-082:** local Vite, Worker, and seeded Supabase smoke passed. Loaded 68 synthetic media objects and passed all seven home playback checks. `tooling` and `config` passed. C1 is ready for owner attestation.
+- **SL-034 done (`1e964df`):** `api-services` and `config` passed. Reused the recorded rollback, active-flow parity, and post-move staging routing. The owner confirmed production was already routed and working and directed close-out. The walkthrough records the early Vercel retirement.
+- **SL-082 done (`acdfb3f`):** local Vite, Worker, and seeded Supabase smoke passed. Loaded 68 synthetic media objects and passed all seven home playback checks. `tooling` and `config` passed on a clean tracked tree.
 - **SL-081:** CODEOWNERS tests passed. GitHub's read-only branch rules show `main` requires the `gate` and a PR, while `develop` has no code-owner review rule. D-10 schedules the owner settings change for Phase 8. C1 is pending.
 - **SL-101:** recorded what to collect from the next owner-run production release. Local pgTAP on the existing database still fails in `001_seed_fixtures`, `004_divisions_seasons`, and `026_division_lifecycle`. The run preserved the database and test accounts. `tooling` passed with `psql` on PATH.
 - Local Supabase checked on port 54322, with `home-v3` restored from the local synthetic fixture script. Backlog validation passed. Staging and production were not exercised this session. There are no tracked files in flight.
 
-**Exact next step:** record each owner confirmation through `pnpm work attest`, then use `pnpm work done` and complete the walkthroughs. SL-082 can close as soon as the owner attests C1. SL-112 remains paused and Phase 6 is gated. Backlog order is unchanged.
+**Exact next step:** SL-081 needs the owner's GitHub review policy resolution under D-10. SL-101 needs the next owner-run release record and a clean local pgTAP run. Record the owner evidence through `pnpm work attest`, then close each item with `pnpm work done`. SL-112 remains paused and Phase 6 is gated. Backlog order is unchanged.
 
 ## Prior checkpoint (2026-12-02: Claude stopped, handing to Codex)
 
