@@ -40,10 +40,10 @@ The API runs only as that Worker; `api/src/handlers` and `api/src/lib` hold its 
 If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP:5173 -sTCP:LISTEN`), so the port serves the checkout you mean to verify.
 
 ### Media and R2, locally
-- `wrangler dev` emulates the R2 buckets the Worker writes to (`R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS` bound to `sl-local-*`; the read-only video binding `R2_VIDEO` is bound to `sl-local-intro`, which is empty until the local media fixtures arrive, so the home
-  video shows its poster) on disk under `api/.wrangler/`. No Cloudflare account or credentials are involved. Uploaded
+- `wrangler dev` emulates the local `sl-local-*` R2 buckets on disk under `api/.wrangler/`, including the read-only
+  media bindings and the upload buckets (`R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS`). No Cloudflare account or credentials are involved. Uploaded
   files are served back from `/api/local-media/<purpose>/<key>`, a route that exists only when `SL_ENVIRONMENT=local`.
-- Local media: `node scripts/media-fixtures.mjs local --apply` generates a synthetic test-pattern home video (stored sideways,
+- Local media: `node scripts/media-fixtures.mjs local --apply` generates a synthetic football-scene home video (stored sideways,
   `home-v3`) plus share images, portraits, logos, news images and generic play-style icons, loads them into the `sl-local-*`
   buckets and points the home page at the video. It needs `ffmpeg`; the clip is encoded once and cached. Without `--apply` it
   only prints the plan. The same script fills staging (`staging --apply`, the same folder name); both refuse any bucket that is
@@ -51,7 +51,6 @@ If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP
 - The home video is read only through the `R2_VIDEO` binding (`/api/media`); nothing is fetched from a public host. Play-style
   icons, share images and the older portraits are read through `R2_PLAYSTYLES`, `R2_SCREENSHOT` and `R2_FRESHER` at
   `/api/media/<bucket>/<file>`; the local buckets are empty until the media fixtures arrive, so icons are missing locally until then.
-  Posters still come from public hosts.
 
 ## Explicit local commands
 

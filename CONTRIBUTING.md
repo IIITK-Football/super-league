@@ -47,18 +47,19 @@ Never put the secret key in a `VITE_` variable: it belongs only in `api/.dev.var
 
 ```bash
 pnpm --dir api dev     # Hono API Worker under wrangler dev on http://127.0.0.1:8787
-pnpm dev:frontend      # Vite on http://localhost:5173; it proxies /api to the Worker
+pnpm dev:frontend     # Vite on http://127.0.0.1:5173; it proxies /api to the Worker
 ```
 
-Open http://localhost:5173. The app calls `/api` on its own origin, as on the real site. Sign in with an account you
+Open http://127.0.0.1:5173. The app calls `/api` on its own origin, as on the real site. Sign in with an account you
 create locally; confirmation mail arrives in Mailpit at http://127.0.0.1:54324.
 
 **Media, locally**
 - Uploads (player portraits, team logos, news images) go to R2 buckets that `wrangler dev` **emulates on disk**
   (`sl-local-*` in `api/wrangler.jsonc`). No Cloudflare credentials are needed, and they are served back from
   `/api/local-media/...`.
-- Some existing media is **read** from public R2 hosts and needs internet: the home video (served through
-  `/api/media`) and the play-style icons. Offline, those icons and the video simply do not load.
+- With `ffmpeg` installed, run `node scripts/media-fixtures.mjs local --apply` from the repository root to load
+  synthetic video, play-style icons, and other media into the emulated buckets. The Worker serves them through
+  `/api/media`. See [Local development](docs/local-development.md#media-and-r2-locally) for details.
 
 **Optional**
 - `frontend/.dev.vars` (from `frontend/.dev.vars.example`) is only for `wrangler pages dev`, to try the Pages

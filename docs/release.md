@@ -13,7 +13,9 @@ Both jobs first prove the migrations and seed on an empty **local** database (th
 
 ## Checklist for every release
 
-Record staging and production dates separately in this file.
+Record the deployed commits and staging and production dates separately in this file. Link the migration rehearsal,
+the counts and role checks the owner reviewed, and the verified backup and restore result. Record the owner approval
+and post-release results when the production release runs.
 
 1. The slice's local and staging checks pass.
 2. Its migration is rehearsed on the isolated production-shaped clone (restored from a verified backup, ports 563xx only), and the owner reviews counts, totals and role reports. A rehearsal writes nothing to the backup source, staging or production.
