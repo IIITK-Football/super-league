@@ -3,6 +3,7 @@ import { Archive, Check, Layers, Loader2, Plus, RotateCcw, Save, ScrollText, Sta
 import { supabase } from '../../lib/supabase';
 import { fetchApi } from '../../hooks/useApi';
 import ManageRules from './ManageRules';
+import DivisionLogo from './DivisionLogo';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import { Skeleton } from '../ui/states';
 
@@ -190,9 +191,10 @@ export default function ManageDivisions() {
   const saveDivision = (division) => {
     const invalid = validateDivision(division);
     if (invalid) return report(new Error(invalid));
-    const { name, short_name, logo_url, primary_color, secondary_color } = division;
+    // The logo has its own section (an upload), so saving the details never touches it.
+    const { name, short_name, primary_color, secondary_color } = division;
     return patchDivision(division, {
-      name: name.trim(), short_name: short_name?.trim() || null, logo_url: logo_url?.trim() || null,
+      name: name.trim(), short_name: short_name?.trim() || null,
       primary_color: primary_color || null, secondary_color: secondary_color || null,
     }, `Division "${name.trim()}" saved.`);
   };
@@ -322,6 +324,8 @@ export default function ManageDivisions() {
           <button type="button" onClick={() => deleteDivision(d)} disabled={!!busy} aria-label={`Delete ${d.name}`} className="rounded-input border border-danger px-3 py-2 text-danger disabled:opacity-40"><Trash2 size={13} /></button>
         </div>
       </li>)}</ul>}
+
+    {selectedDivision && <DivisionLogo division={selectedDivision} onChanged={loadDivisions} />}
 
     {selectedDivision && <section aria-label={`Seasons of ${selectedDivision.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
       <h3 className="display m-0 text-card-title">Seasons of {selectedDivision.name}</h3>

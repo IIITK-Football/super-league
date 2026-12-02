@@ -20,6 +20,14 @@ describe('RegionBar', () => {
     expect(screen.getByRole('link', { name: 'Women' }).textContent).toBe('WSL');
   });
 
+  it('shows the selected division\'s logo when it has one, and its name alone, with no image, when it has none', () => {
+    const { container, rerender } = show(<RegionBar divisions={[{ slug: 'a', name: 'Alpha Cup', logo_url: 'https://logos.example.test/a.png' }]} currentSlug="a" account={null} open={null} onOpen={() => {}} />);
+    expect(container.querySelector('nav img').getAttribute('src')).toBe('https://logos.example.test/a.png');
+    rerender(<MemoryRouter><RegionBar divisions={[{ slug: 'a', name: 'Alpha Cup', logo_url: null }]} currentSlug="a" account={null} open={null} onOpen={() => {}} /></MemoryRouter>);
+    expect(container.querySelector('nav img')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Alpha Cup' })).toBeTruthy();
+  });
+
   it("stacks the selected division's name on phones, balancing the two lines", () => {
     expect(twoLines('Super League')).toEqual(['Super', 'League']);
     expect(twoLines('Inter Hostel Cup')).toEqual(['Inter', 'Hostel Cup']);

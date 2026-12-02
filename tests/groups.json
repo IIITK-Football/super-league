@@ -252,7 +252,8 @@
         "api/src/handlers/players.ts",
         "api/src/handlers/admin-predictions-grade.ts",
         "api/src/handlers/admin-predictions-regrade-all.ts",
-        "supabase/migrations/*fantasy*"
+        "supabase/migrations/*fantasy*",
+        "api/src/handlers/admin-division-logo.ts"
       ],
       "run": [
         {
@@ -306,7 +307,8 @@
         "api/src/handlers/players.ts",
         "api/src/handlers/admin-predictions-grade.ts",
         "api/src/handlers/admin-predictions-regrade-all.ts",
-        "supabase/migrations/*fantasy*"
+        "supabase/migrations/*fantasy*",
+        "api/src/handlers/admin-division-logo.ts"
       ],
       "testPaths": [
         "api/test/divisions/**",

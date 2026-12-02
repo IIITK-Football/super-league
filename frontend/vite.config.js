@@ -24,6 +24,9 @@ export default defineConfig(({ mode }) => {
     ],
     // Local development is same-origin like the deployed site: /api goes to the API Worker (`pnpm --dir api dev`).
     server: {
+      // The documented local address is http://127.0.0.1:5173 (Auth redirects, the Worker's media base). Bound explicitly: the
+      // default `localhost` can resolve to IPv6 only, which refuses that address. `localhost` still opens it.
+      host: '127.0.0.1',
       proxy: {
         '/api': { target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:8787', changeOrigin: false },
       },

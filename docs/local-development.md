@@ -29,7 +29,7 @@ Starting the web and API servers from a checkout (their environment files live i
 ```bash
 pnpm db:start                      # local Supabase on 54322, if it is not running
 pnpm --dir api dev                 # API Worker (Hono under wrangler dev) on http://127.0.0.1:8787
-pnpm dev:frontend                  # web on http://localhost:5173; Vite proxies /api to the Worker
+pnpm dev:frontend                  # web on http://127.0.0.1:5173 (localhost works too); Vite proxies /api to the Worker
 git rev-parse --short HEAD         # the commit being served
 ```
 

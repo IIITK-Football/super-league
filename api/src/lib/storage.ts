@@ -76,6 +76,8 @@ export type Storage = {
   put: (key: string, body: ArrayBuffer | ArrayBufferView, contentType: string) => Promise<void>;
   delete: (key: string) => Promise<void>;
   publicUrl: (key: string) => string;
+  // The key of one of this bucket's own public URLs, or null for any other address (so a foreign address is never deleted).
+  keyFromUrl: (url: string) => string | null;
 };
 
 export function storageFor(purpose: MediaPurpose, env: Env = process.env): Storage {
@@ -88,6 +90,14 @@ export function storageFor(purpose: MediaPurpose, env: Env = process.env): Stora
     },
     delete: (key) => bucket.delete(key),
     publicUrl: (key) => `${base}/${key.split('/').map(encodeURIComponent).join('/')}`,
+    keyFromUrl: (url) => {
+      if (!url.startsWith(`${base}/`)) return null;
+      try {
+        return url.slice(base.length + 1).split('?')[0].split('/').map(decodeURIComponent).join('/');
+      } catch {
+        return null;
+      }
+    },
   };
 }
 
@@ -163,6 +173,8 @@ export const IMAGE_EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'i
 export const keys = {
   player: (playerId: string) => `players/${playerId}.png`,
   teamLogo: (teamId: string) => `teams/${teamId}/logo.png`,
+  // A division's logo: one new key per upload, so a replaced logo can be removed only after the new one is saved.
+  divisionLogo: (divisionId: string, id: string) => `divisions/${divisionId}/${id}.png`,
   newsImage: (id: string, contentType: string) => {
     const ext = IMAGE_EXTENSIONS[contentType];
     if (!ext) throw Object.assign(new Error('News images must be PNG, JPEG, WebP or GIF.'), { status: 400 });

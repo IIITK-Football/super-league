@@ -52,6 +52,16 @@ describe('media storage through bindings', () => {
     expect(() => keys.newsImage('n1', 'text/html')).toThrow(/PNG, JPEG, WebP or GIF/);
   });
 
+  it('builds a division logo key per upload, and recognises only its own bucket\'s addresses', () => {
+    expect(keys.divisionLogo('d1', 'abc')).toBe('divisions/d1/abc.png');
+    bindBuckets({ R2_LOGOS: memoryBucket().bucket });
+    const s = storageFor('logos', { SL_ENVIRONMENT: 'staging', MEDIA_BASE_LOGOS: 'https://pub-logos.r2.dev/' });
+    expect(s.keyFromUrl(s.publicUrl('divisions/d1/abc.png'))).toBe('divisions/d1/abc.png');
+    expect(s.keyFromUrl(`${s.publicUrl('divisions/d1/abc.png')}?v=1`)).toBe('divisions/d1/abc.png');
+    expect(s.keyFromUrl('https://elsewhere.example.test/divisions/d1/abc.png')).toBeNull();
+    expect(s.keyFromUrl('https://pub-logos.r2.dev.evil.test/x.png')).toBeNull();
+  });
+
   it('never lets a client filename into a key', () => {
     // Keys take a record id (or a generated one) and a fixed type; there is no parameter for a filename to arrive in.
     for (const key of [keys.player('p1'), keys.teamLogo('t1'), keys.newsImage('n1', 'image/png')]) {

@@ -178,6 +178,20 @@ describe('divisions', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/only a dictator/i);
   });
 
+  it('opens a Logo section for the chosen division, and saving the details never sends the logo', async () => {
+    db.tables.divisions = [{ id: 'd-logo', slug: 'harbor', name: 'Harbor League', short_name: 'HL', visibility: 'public', archived_at: null, logo_url: 'https://logos.example.test/h.png', primary_color: null, secondary_color: null, sort_order: 1 }];
+    render(<ManageDivisions />);
+    await screen.findByText('/harbor');
+    expect(screen.queryByRole('region', { name: /logo of harbor league/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^seasons$/i }));
+    const section = await screen.findByRole('region', { name: /logo of harbor league/i });
+    expect(within(section).getByRole('img', { name: 'Harbor League logo' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    await screen.findByText(/saved/i);
+    const patch = worker.mock.calls.find(([path, options]) => path === '/admin/divisions/d-logo' && options.method === 'PATCH');
+    expect(JSON.parse(patch[1].body)).not.toHaveProperty('logo_url');
+  });
+
   it('archives and restores a division instead of deleting it', async () => {
     render(<ManageDivisions />);
     await screen.findByText(/no divisions yet/i);

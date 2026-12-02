@@ -64,9 +64,11 @@ export function useApi(endpoint) {
 export const fetchApi = async (endpoint, options = {}) => {
   const { data: { session } } = await supabase.auth.getSession();
   
-  const headers = { 
-    'Content-Type': 'application/json',
-    ...options.headers 
+  // A file upload (FormData) leaves the content type to the browser so the multipart boundary is kept.
+  const isUpload = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const headers = {
+    ...(isUpload ? {} : { 'Content-Type': 'application/json' }),
+    ...options.headers,
   };
   
   if (session?.access_token) {
@@ -80,7 +82,7 @@ export const fetchApi = async (endpoint, options = {}) => {
   
   if (!response.ok) {
     const failure = await response.json().catch(() => null);
-    const error = new Error(failure?.message || `API Request Failed: ${response.status}`);
+    const error = new Error(failure?.message || failure?.error || `API Request Failed: ${response.status}`);
     error.status = response.status;
     throw error;
   }
