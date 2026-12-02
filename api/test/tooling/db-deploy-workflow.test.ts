@@ -124,6 +124,36 @@ describe('db-deploy workflow', () => {
     });
   });
 
+  describe('staging rebuild', () => {
+    const rebuild = (j.staging ?? '').split('\n      - name: ').find((step) => /^Rebuild the staging database/.test(step)) ?? '';
+
+    it('is a manual option that defaults to off', () => {
+      expect(header).toMatch(/rebuild_staging:[\s\S]*?type: boolean[\s\S]*?default: false/);
+    });
+
+    it('runs only in the staging job, on a manual run of develop with the option ticked and the dry run off', () => {
+      expect(rebuild).not.toBe('');
+      expect(rebuild).toMatch(/github\.event_name == 'workflow_dispatch'/);
+      expect(rebuild).toMatch(/inputs\.rebuild_staging == true/);
+      expect(rebuild).toMatch(/inputs\.dry_run == false/);
+      expect(rebuild).toMatch(/github\.ref == 'refs\/heads\/develop'/);
+      for (const other of ['verify', 'production-backup', 'production']) expect(j[other] ?? '', other).not.toMatch(/db reset/);
+    });
+
+    it('resets the linked project without seeding, so the guarded seed script still fills it', () => {
+      expect(rebuild).toMatch(/supabase db reset --linked --no-seed --yes/);
+    });
+
+    it('comes after the production refusal and the linked-project check, and before the migrations and the seed', () => {
+      const staging = j.staging;
+      const at = (needle: string) => staging.indexOf(needle);
+      expect(at('Refuse to run against the production project')).toBeLessThan(at('Rebuild the staging database'));
+      expect(at('Verify the linked project')).toBeLessThan(at('Rebuild the staging database'));
+      expect(at('Rebuild the staging database')).toBeLessThan(at('Preview pending migrations'));
+      expect(at('Rebuild the staging database')).toBeLessThan(at('Apply the synthetic seed'));
+    });
+  });
+
   describe('production', () => {
     const p = j.production ?? '';
     it('runs only for main, behind the Database Production environment, after verify and the verified backup', () => {

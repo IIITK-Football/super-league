@@ -242,3 +242,13 @@ The pre-migration backup is also the first run on Node 24, pnpm 12 and the new a
 ### Also in this release
 The Next.js runtime is removed, dependencies and tools are updated, and `.github/dependabot.yml` starts working once it is on `main`.
 
+## Rebuilding staging
+
+Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
+reach rows that already exist. To rebuild it: GitHub, Actions, **Database deploy**, **Run workflow**, branch `develop`, set
+`dry_run` off and `rebuild_staging` on. The staging job drops and re-applies the staging schema (`supabase db reset --linked
+--no-seed`), then runs the guarded seed and its checks. The step runs only in the staging job, only for a manual run of
+`develop`, and only after the production refusal and the linked-project check; production is never reset or seeded. Afterwards
+run `node scripts/test-accounts.mjs staging` (accounts are wiped) and `node scripts/media-fixtures.mjs staging --apply` (points the
+home page at the uploaded video again; the media itself stays in R2).
+

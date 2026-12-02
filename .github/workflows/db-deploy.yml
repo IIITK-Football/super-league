@@ -36,6 +36,10 @@ on:
         description: 'Only print the migrations that would be applied'
         type: boolean
         default: true
+      rebuild_staging:
+        description: 'STAGING ONLY, on develop, with the dry run off: wipe and re-migrate the staging database, then reseed it'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -133,6 +137,15 @@ jobs:
           linked="$(cat supabase/.temp/project-ref)"
           [ "$linked" = "$SUPABASE_PROJECT_REF" ] || { echo "The linked project does not match this environment's reference"; exit 1; }
           [ "$linked" != "$PRODUCTION_PROJECT_REF" ] || { echo "Linked to production from the staging job; refusing to continue"; exit 1; }
+
+      # Rebuild (owner, 2026-12-02): staging holds only synthetic data and the seed only adds rows, so a changed seed never
+      # reaches rows that already exist. A manual run of develop with "rebuild_staging" ticked and the dry run off drops
+      # and re-applies the staging schema; the seed step below then fills it, through the guarded script. The step exists
+      # only in this job and runs after the production refusal and the linked-project check, so it can never reach
+      # production.
+      - name: Rebuild the staging database (manual run only)
+        if: github.event_name == 'workflow_dispatch' && inputs.rebuild_staging == true && inputs.dry_run == false && github.ref == 'refs/heads/develop'
+        run: pnpm exec supabase db reset --linked --no-seed --yes
 
       - name: Preview pending migrations
         run: |
