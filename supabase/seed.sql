@@ -69,7 +69,7 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
     label))
 $f$;
 
--- Eight news cover designs (pitch, floodlights, ball, stripes, arcs, crowd, trophy, net) over eight colour pairs; no text.
+-- Eight news cover designs (jersey, floodlights, ball, stripes, arcs, scoreboard, trophy, net) over eight colour pairs; no text.
 CREATE FUNCTION pg_temp.cover_art(n integer)
 RETURNS text LANGUAGE sql IMMUTABLE AS $f$
   SELECT pg_temp.svg_uri(format(
@@ -79,8 +79,8 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
     (ARRAY['#14532d','#1e3a8a','#7c2d12','#581c87','#134e4a','#7f1d1d','#312e81','#365314'])[n],
     (ARRAY['#4ade80','#38bdf8','#fb923c','#e879f9','#2dd4bf','#f87171','#818cf8','#bef264'])[n],
     (ARRAY[
-      -- pitch
-      '<g fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1"><rect x="8" y="6" width="104" height="51"/><path d="M60 6v51"/><circle cx="60" cy="31.5" r="9"/><rect x="8" y="19" width="16" height="25"/><rect x="96" y="19" width="16" height="25"/></g>',
+      -- jersey
+      '<path d="M40 11 53 6c2 4 4 6 7 6s5-2 7-6l13 5 13 12-9 8-6-5v28H42V29l-6 5-9-8z" fill="#fff" fill-opacity=".92"/><rect x="54" y="12" width="12" height="45" fill="#000" fill-opacity=".18"/><path d="M53 6c2 4 4 6 7 6s5-2 7-6" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2"/>',
       -- floodlights
       '<g fill="#fff" fill-opacity=".12"><path d="M18 8 4 63h28zM48 8 34 63h28zM78 8 64 63h28zM108 8 94 63h26z"/></g><g fill="#fff" fill-opacity=".7"><circle cx="18" cy="8" r="3"/><circle cx="48" cy="8" r="3"/><circle cx="78" cy="8" r="3"/><circle cx="108" cy="8" r="3"/></g>',
       -- ball
@@ -89,8 +89,8 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
       '<g fill="#fff" fill-opacity=".14"><path d="M-10 63 30 0h14L4 63zM26 63 66 0h14L40 63zM62 63 102 0h14L76 63zM98 63 138 0h14l-40 63z"/></g>',
       -- arcs
       '<g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.4"><circle cx="14" cy="60" r="18"/><circle cx="14" cy="60" r="34"/><circle cx="14" cy="60" r="50"/><circle cx="14" cy="60" r="66"/></g>',
-      -- crowd
-      '<g fill="#fff" fill-opacity=".3"><circle cx="10" cy="40" r="3"/><circle cx="22" cy="44" r="3"/><circle cx="34" cy="40" r="3"/><circle cx="46" cy="44" r="3"/><circle cx="58" cy="40" r="3"/><circle cx="70" cy="44" r="3"/><circle cx="82" cy="40" r="3"/><circle cx="94" cy="44" r="3"/><circle cx="106" cy="40" r="3"/><circle cx="16" cy="52" r="3"/><circle cx="28" cy="56" r="3"/><circle cx="40" cy="52" r="3"/><circle cx="52" cy="56" r="3"/><circle cx="64" cy="52" r="3"/><circle cx="76" cy="56" r="3"/><circle cx="88" cy="52" r="3"/><circle cx="100" cy="56" r="3"/></g>',
+      -- scoreboard
+      '<rect x="16" y="12" width="88" height="39" rx="4" fill="#000" fill-opacity=".38"/><g fill="#fff" fill-opacity=".85"><rect x="24" y="20" width="26" height="6" rx="3"/><rect x="24" y="32" width="40" height="6" rx="3"/><rect x="24" y="42" width="18" height="4" rx="2"/><rect x="74" y="20" width="22" height="22" rx="3" fill-opacity=".25"/></g><g fill="#fde68a"><rect x="80" y="25" width="4" height="12"/><rect x="88" y="25" width="4" height="12"/></g>',
       -- trophy
       '<g fill="#fde68a"><path d="M44 12h32v14c0 12-7 18-16 18s-16-6-16-18z"/><rect x="56" y="44" width="8" height="8"/><rect x="46" y="52" width="28" height="5" rx="2"/></g><g fill="none" stroke="#fde68a" stroke-width="2.4"><path d="M44 16c-8 0-10 4-10 8s4 8 12 8M76 16c8 0 10 4 10 8s-4 8-12 8"/></g>',
       -- net
