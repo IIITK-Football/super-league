@@ -16,24 +16,20 @@ handoff steps.
   wipe transitions and lines drawn by the scroll.
 - Players editing their own name, rating, attributes and play style stays in SL-104, in its order (owner, 2026-12-02).
 
-## SL-071 awaiting the owner (2026-12-02)
+## SL-071 done (2026-12-02)
 
-Built and pushed (`7f1ddc2`). The home video is read through `R2_VIDEO` only (200, 206, 416, 404, 503; no `MEDIA_BASE_VIDEO`).
-Play-style icons, share images and the older portraits are read-only bindings (`R2_PLAYSTYLES`, `R2_SCREENSHOT`, `R2_FRESHER`) served
-at `/api/media/<bucket>/<file>`; `backup` stays unbound. `docs/storage.md` lists the buckets. Passing locally: backend, API (134) and
-frontend (428) suites and `tsc`; the local Worker was probed (icon 200, missing file, nested path and `backup` 404).
+Media is read through bindings only (video, play-style icons, share images, older portraits; `backup` unbound), no bucket host in code.
+Staging evidence at Worker `6f82913`: media check 8/8, icons and video 200/206/416/404. The staging check also exposed a team-branding
+500 (a stored short name outside the 2 to 5 rule); fixed. Staging and local hold only synthetic content (owner rule): `sl-staging-playstyles`
+has the 34 icons; `sl-staging-screenshot` and `-fresher-images` are empty; **`sl-staging-intro` already holds a `home-v1` video
+(4.9 MB segment) that was not placed this session. If it is a production clip, SL-106 replaces it with a synthetic one.**
 
-**Staging media (2026-12-02):** `sl-staging-playstyles` holds the 34 icons (copied from the public production bucket, the one shared
-asset). `sl-staging-screenshot` and `-fresher-images` are empty on purpose: the owner ruled that staging and local hold only synthetic
-content, never production media, so share images and the home video come from SL-106 fixtures. Walk staging for icons, then
-`pnpm work attest SL-071 C1`. `pnpm work done SL-071` fails only on that attestation.
-
-**Next, once SL-071 is done:** SL-110 (fold `backend/` into `api/`); its plan is `docs/plans/SL-110.md` (keeps the Supabase
-`project_id` `backend` so the local data survives). SL-106 (media fixtures and staging population) follows.
+**Next:** SL-110 (fold `backend/` into `api/`; plan `docs/plans/SL-110.md`, keep the Supabase `project_id` `backend`), then SL-111
+(fictional seed divisions), then SL-106 (synthetic media fixtures and staging population) and the rest of Phase 5 in `backlog/phases.md`.
 
 ## Exact next step
 
-Finish SL-071 as above (waits on the owner), then SL-110, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
+Start SL-110, then continue `backlog/phases.md` order. SL-109 (optional division logos) was added in Phase 5. The scorer
 workspace is described in GitHub issue #198 for a contributor. A contributor pull request (#197, site revamp) is open:
 check it against `docs/design/DESIGN.md` before any of it is taken.
 
