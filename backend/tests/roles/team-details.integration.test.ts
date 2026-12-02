@@ -66,6 +66,16 @@ describe('team details', () => {
     expect((await team(w.teams[0])).team_color).toBe('#654321');
   });
 
+  it('keeps a stored short name that predates the rule when only other fields change', async () => {
+    // Older teams can hold a short name the 2 to 5 letter rule would refuse; leaving it alone must not be re-validated.
+    const legacy = await f.admin.from('teams').update({ short_name: 'Old Reds' }).eq('id', w.teams[0]);
+    expect(legacy.error).toBeNull();
+    const r = await save(who.captain.token, { team_color: '#222222' });
+    expect(r.status).toBe(200);
+    expect(await team(w.teams[0])).toMatchObject({ short_name: 'Old Reds', team_color: '#222222' });
+    await f.admin.from('teams').update({ short_name: 'RU' }).eq('id', w.teams[0]);
+  });
+
   it('refuses an assignment without the captain grant, and a completed season, changing nothing', async () => {
     const before = await team(w.teams[1]);
     expect((await save(who.noGrant.token, { team_color: '#abcdef' })).status).toBe(403);

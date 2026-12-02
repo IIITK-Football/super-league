@@ -141,8 +141,10 @@ export async function POST(request: Request) {
 
     const { error: updateError } = await authClient.rpc('captain_update_team_details', {
       p_entry: writable[0],
-      p_name: newName,
-      p_short_name: newShort || '',
+      // A field the caller left out is sent as null, which keeps the stored value without re-validating it (an older
+      // team can hold a short name the current rule would refuse).
+      p_name: rawName === null ? null : newName,
+      p_short_name: rawShort === null ? null : newShort || '',
       p_color: teamColor,
       p_logo_url: logoUrl,
     });
