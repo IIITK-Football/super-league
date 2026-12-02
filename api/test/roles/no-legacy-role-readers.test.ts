@@ -40,9 +40,12 @@ describe('retired role surfaces', () => {
     expect(offenders(/role\s*===?\s*['"]default['"]|role:\s*['"]default['"]/)).toEqual([]);
   });
 
-  it('roles are read through the caller\'s own grants only', () => {
-    // The only direct reads of user_roles are the dictator's grant screen (insert and delete) and the role directory.
-    const direct = offenders(/from\(['"]user_roles['"]\)/);
-    expect(direct).toEqual(['frontend/src/components/admin/ManageRoles.jsx']);
+  it('limits direct grant table access to role management and fixed Test mode fixtures', () => {
+    // Test mode reads grants for its fixed synthetic accounts after validating the environment.
+    const direct = offenders(/from\(['"]user_roles['"]\)/).sort();
+    expect(direct).toEqual([
+      'api/src/handlers/dev-session.ts',
+      'frontend/src/components/admin/ManageRoles.jsx',
+    ]);
   });
 });
