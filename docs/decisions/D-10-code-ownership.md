@@ -7,4 +7,4 @@ Resolved by the owner on 2026-11-20. The owner approved applying the `develop` r
 - **Handles:** `@ebinthomas06` (backend) and `@AbhiKamp` (frontend), given by the owner. Their repository access was checked read-only on 2026-11-20 (`gh api …/collaborators/<handle>/permission`): `@ebinthomas06` admin, `@AbhiKamp` write, `@kevinmatheuu` admin, so all three are valid owners. Recheck write access when verifying the ruleset.
 - The proposal's remaining defaults are accepted (questions 2 to 8).
 
-The owner applies the GitHub settings. The `develop` ruleset targets only `refs/heads/develop` and grants the bypass to `@kevinmatheuu` individually.
+The owner applied [Contributor review](https://github.com/IIITK-Football/super-league/rules/28560252). It targets only `refs/heads/develop` and grants the bypass to `@kevinmatheuu` individually. GitHub confirmed the rule is active and all three owners have write access or higher.
