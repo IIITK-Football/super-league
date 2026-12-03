@@ -197,7 +197,6 @@ function RegistrationFor() {
   const identityProblems = () => {
     if (fixed) return {};
     const found = {};
-    if (identity.played === '') found.played = 'Tell us if you have played before.';
     if (identity.legal_name.trim().length < 2) found.legal_name = 'Enter your full legal name.';
     if (!ROLL.test(identity.roll_number.trim())) found.roll_number = 'Enter your roll number, letters and digits only.';
     return found;
