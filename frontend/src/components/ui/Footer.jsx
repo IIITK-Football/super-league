@@ -16,7 +16,7 @@ export function Footer({ teams = [], divisionName, links = [], className }) {
           </li>
         ))}
       </ul>
-      {divisionName && <p className="display-italic m-0 text-h1 text-fg">{divisionName}</p>}
+      {divisionName && <p className="display-italic m-0 max-w-full text-balance text-h1 text-fg [overflow-wrap:anywhere]">{divisionName}</p>}
       <nav aria-label="Sections" className="flex flex-wrap justify-center gap-x-4">
         {links.map((link) => <Link key={link.key} to={link.href} className="inline-flex min-h-target min-w-target items-center justify-center text-cell text-fg-secondary no-underline hover:text-fg">{link.label}</Link>)}
       </nav>
