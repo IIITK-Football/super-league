@@ -13,7 +13,7 @@ let divisionId = '';
 let seasonId = '';
 const slug = `regapp-${Date.now().toString(36)}`;
 const query = `?division=${slug}&season=2030`;
-const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', residence: 'day_scholar', foot: 'left', ...over });
+const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', foot: 'left', ...over });
 
 async function config(route: string, method: string, body?: unknown) {
   const handlers = (await import('../../src/registrationConfig')) as any;
@@ -82,7 +82,7 @@ describe('registering', () => {
     const done = await call('alice', 'registrationSubmit', 'POST', { identity: { legal_name: 'Alice Archer', roll_number: '2030abc0001' }, answers: answers() }, '/submit');
     expect(done).toMatchObject({ status: 200, data: { status: 'confirmed' } });
     const me = await call('alice', 'registrationMine', 'GET', undefined, '/me');
-    expect(me.data.application).toMatchObject({ status: 'confirmed', phone: '+919876543210', residence: 'day_scholar', hostel_id: null });
+    expect(me.data.application).toMatchObject({ status: 'confirmed', phone: '+919876543210', hostel_id: null });
     expect(me.data.identity).toMatchObject({ legal_name: 'Alice Archer', roll_number: '2030abc0001' });
     expect(me.data.player.first_name).toBe('Alice');
     expect((await call('bob', 'registrationMine', 'GET', undefined, '/me')).data.application).toBeNull();
@@ -121,15 +121,15 @@ describe('registering', () => {
     };
     expect((await details('PUT', { contact: { phone: '9876543210' } })).status).toBe(404);
     expect((await details('PUT', { identity: { legal_name: 'Cap Tain', roll_number: '2030cap0001' } })).status).toBe(200);
-    expect((await details('PUT', { contact: { phone: '98765 43210', residence: 'day_scholar' } })).status).toBe(200);
+    expect((await details('PUT', { contact: { phone: '98765 43210' } })).status).toBe(200);
     const me = await call('captain', 'registrationMine', 'GET', undefined, '/me');
-    expect(me.data.identity).toMatchObject({ legal_name: 'Cap Tain', phone: '+919876543210', residence: 'day_scholar' });
+    expect(me.data.identity).toMatchObject({ legal_name: 'Cap Tain', phone: '+919876543210' });
     expect(me.data.career).toEqual({ goals: 0, assists: 0 });
     // Registering reuses the saved identity: nothing is typed again.
     expect((await call('captain', 'registrationSubmit', 'POST', { answers: answers() }, '/submit')).data).toMatchObject({ status: 'confirmed' });
     const locked = await details('PUT', { identity: { legal_name: 'Cap Other', roll_number: '2030cap0002' } });
     expect(locked.status).toBe(400);
-    expect((await details('PUT', { contact: { phone: '9123456789', residence: 'day_scholar' } })).status).toBe(200);
+    expect((await details('PUT', { contact: { phone: '9123456789' } })).status).toBe(200);
   });
 
   it('refuses what the interface would not send, with the message to show', async () => {

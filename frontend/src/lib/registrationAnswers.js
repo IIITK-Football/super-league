@@ -3,12 +3,12 @@
 // refused by the server with a message.
 import { patternMatches } from '../components/admin/registrationForm';
 
-export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'room', 'positions', 'foot', 'jersey'];
-export const CONTACT_KEYS = ['phone', 'residence', 'hostel', 'room'];
+export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'];
+export const CONTACT_KEYS = ['phone', 'residence', 'hostel'];
 export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'];
 export const FOOT_CHOICES = [{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }, { value: 'both', label: 'Both' }];
-export const RESIDENCE_CHOICES = [{ value: 'hostel', label: 'Hostel' }, { value: 'day_scholar', label: 'Day scholar' }];
-const TITLES = { phone: 'Mobile number', residence: 'Residence', hostel: 'Hostel', room: 'Room number', positions: 'Preferred positions', foot: 'Preferred foot', jersey: 'Preferred jersey number' };
+export const RESIDENCE_CHOICES = [{ value: 'hostel', label: 'Hostel' }];
+const TITLES = { phone: 'Mobile number', residence: 'Residence', hostel: 'Hostel', positions: 'Preferred positions', foot: 'Preferred foot', jersey: 'Preferred jersey number' };
 
 export const labelOf = (key, field) => field?.label || TITLES[key] || key;
 
@@ -58,7 +58,6 @@ export function problems(form, answers, roll, hostels, strict = true) {
       hostel: (v) => (hostels.some((h) => h.id === v) ? null : 'Choose a hostel from the list.'),
       positions: (v) => (Array.isArray(v) && v.length <= 2 ? null : 'Choose up to two positions.'),
       jersey: (v) => (/^[0-9]{1,2}$/.test(String(v).trim()) ? null : 'Jersey number is 0 to 99.'),
-      room: (v) => (String(v).trim().length <= 20 ? null : 'Room number is too long.'),
     };
     check(key, labelOf(key, field), answers[key], rules[key], field.mode === 'required', field.pattern, field.patternMessage);
   }
@@ -99,11 +98,11 @@ export function answerBody(form, answers, roll) {
 // The form's answers as they were stored on an application, ready to edit.
 export function answersFromApplication(app) {
   return {
-    phone: app.phone || '', residence: app.residence || '', hostel: app.hostel_id || '', room: app.room || '',
+    phone: app.phone || '', residence: app.residence || '', hostel: app.hostel_id || '',
     positions: app.positions || [], foot: app.foot || '', jersey: app.jersey == null ? '' : String(app.jersey), custom: { ...(app.custom || {}) },
   };
 }
-export const emptyAnswers = () => ({ phone: '', residence: '', hostel: '', room: '', positions: [], foot: '', jersey: '', custom: {} });
+export const emptyAnswers = () => ({ phone: '', residence: '', hostel: '', positions: [], foot: '', jersey: '', custom: {} });
 
 // "2d 04:11:09" to the close; null once it has passed.
 export function countdown(to, now = Date.now()) {

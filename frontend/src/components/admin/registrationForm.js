@@ -2,13 +2,13 @@
 // question may be (registration_form_valid); these mirror its rules so a mistake shows while typing, and a bad value that
 // still gets through is refused by the database with a message.
 
-export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'room', 'positions', 'foot', 'jersey'];
+export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'];
 export const FIELD_NAMES = {
-  phone: 'Mobile number', residence: 'Residence', hostel: 'Hostel', room: 'Room number',
+  phone: 'Mobile number', residence: 'Residence', hostel: 'Hostel',
   positions: 'Preferred positions', foot: 'Preferred foot', jersey: 'Preferred jersey number',
 };
 // Only a typed answer has a pattern.
-export const PATTERN_FIELDS = ['phone', 'room'];
+export const PATTERN_FIELDS = ['phone'];
 export const QUESTION_TYPES = [
   { value: 'text', label: 'Short text' }, { value: 'longtext', label: 'Long text' },
   { value: 'choice', label: 'One choice' }, { value: 'multichoice', label: 'Several choices' },
@@ -17,7 +17,6 @@ export const QUESTION_TYPES = [
 export const PRESETS = [
   { label: 'Indian mobile', pattern: '(\\+91[ -]?)?[6-9][0-9]{9}', message: 'Enter a 10-digit Indian mobile number' },
   { label: 'Roll number', pattern: '[0-9]{4}[a-z]{3}[0-9]{3,4}', message: 'Enter your roll number, for example 2026bcs0001' },
-  { label: 'Room number', pattern: '[A-Za-z]?-?[0-9]{1,4}[A-Za-z]?', message: 'Enter a room number, for example 214' },
   { label: 'Institute email', pattern: '[a-z0-9._-]+@iiitkottayam\\.ac\\.in', message: 'Use your institute email address' },
 ];
 

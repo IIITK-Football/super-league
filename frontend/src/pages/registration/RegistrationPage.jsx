@@ -157,7 +157,7 @@ function RegistrationFor() {
       const last = state.last;
       setAnswers((a) => ({
         ...a,
-        ...(saved ? { phone: saved.phone || '', residence: saved.residence || '', hostel: saved.hostel_id || '', room: saved.room || '' } : {}),
+        ...(saved ? { phone: saved.phone || '', residence: saved.residence || '', hostel: saved.hostel_id || '' } : {}),
         ...(last ? { positions: last.positions || [], foot: last.foot || '', jersey: last.jersey == null ? '' : String(last.jersey) } : {}),
       }));
     }
@@ -228,7 +228,7 @@ function RegistrationFor() {
       if (CONTACT_KEYS.some((k) => v[k])) {
         setBusy(true); setFailure('');
         try {
-          await saveDetails({ contact: { phone: answers.phone || null, residence: answers.residence || null, hostel_id: answers.hostel || null, room: answers.room || null } });
+          await saveDetails({ contact: { phone: answers.phone || null, hostel_id: answers.hostel || null } });
           await me.refetch();
         } catch (error) { setFailure(error.message); setBusy(false); return; }
         setBusy(false);
@@ -304,10 +304,9 @@ function RegistrationFor() {
   const identityDone = Boolean(saved) || step !== 'identity';
   const stepIs = (name) => step === name;
   // Contact on the account is shown as saved rows when it still satisfies this season's form.
-  const contactKnown = Boolean(saved && (saved.phone || saved.residence) && form
+  const contactKnown = Boolean(saved && (saved.phone || saved.hostel_id) && form
     && !Object.keys(problems(form, answers, roll, hostels)).some((k) => CONTACT_KEYS.includes(k)));
-  const knownRows = [['Mobile', answers.phone], ['Residence', answers.residence === 'hostel' ? 'Hostel' : answers.residence === 'day_scholar' ? 'Day scholar' : ''],
-    ['Hostel', hostels.find((h) => h.id === answers.hostel)?.name], ['Room', answers.room]].filter(([, v]) => v);
+  const knownRows = [['Mobile', answers.phone], ['Hostel', hostels.find((h) => h.id === answers.hostel)?.name]].filter(([, v]) => v);
 
   let body;
   if (!user) {
@@ -339,7 +338,7 @@ function RegistrationFor() {
         </div>
         {registered && (
           <dl className="m-0 grid gap-3 text-cell">
-            {[['Name on record', saved?.legal_name], ['Roll number', saved?.roll_number], ['Mobile', application.phone], ['Residence', application.residence === 'hostel' ? 'Hostel' : application.residence === 'day_scholar' ? 'Day scholar' : null]]
+            {[['Name on record', saved?.legal_name], ['Roll number', saved?.roll_number], ['Mobile', application.phone], ['Hostel', hostels.find((h) => h.id === application.hostel_id)?.name]]
               .filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[9rem_1fr] gap-3"><dt className={caption}>{k}</dt><dd className="m-0 text-fg">{v}</dd></div>)}
           </dl>
         )}
@@ -385,7 +384,7 @@ function RegistrationFor() {
           <div><Button variant="primary" onClick={() => next('identity')} loading={busy}>Continue</Button></div>
         </Step>
         <Step number="2" title="Your details" open={stepIs('details')} done={stepIs('rules') || stepIs('review')} onEdit={() => setStep('details')}
-          summary={[answers.phone, answers.residence === 'hostel' ? 'Hostel' : answers.residence === 'day_scholar' ? 'Day scholar' : '', answers.positions.join(' / ')].filter(Boolean).join(' · ')}>
+          summary={[answers.phone, hostels.find((h) => h.id === answers.hostel)?.name, answers.positions.join(' / ')].filter(Boolean).join(' · ')}>
           {contactKnown && !changingContact && <KnownDetails rows={knownRows} onChange={() => setChangingContact(true)} />}
           <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={contactKnown && !changingContact ? CONTACT_KEYS : []} />
           {failure && stepIs('details') && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}

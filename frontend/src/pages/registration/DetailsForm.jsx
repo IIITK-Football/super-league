@@ -63,7 +63,6 @@ export function DetailsForm({ form, hostels, answers, roll, errors, onChange, hi
         value={answers.residence} onChange={(v) => set('residence', v)} error={errors.residence} help={help('residence')} />}
       {visible.hostel && <Field label={optional(f.hostel, labelOf('hostel', f.hostel))} value={answers.hostel} onChange={(e) => set('hostel', e.target.value)} error={errors.hostel}
         options={[{ value: '', label: 'Choose your hostel' }, ...hostels.map((h) => ({ value: h.id, label: h.name }))]} />}
-      {visible.room && <Field label={optional(f.room, labelOf('room', f.room))} inputMode="text" autoComplete="off" value={answers.room} onChange={(e) => set('room', e.target.value)} error={errors.room} />}
       {visible.positions && <Choices label={labelOf('positions', f.positions)} required={f.positions.mode === 'required'} multiple max={2}
         choices={POSITIONS.map((p) => ({ value: p, label: p }))} value={answers.positions} onChange={(v) => set('positions', v)} error={errors.positions} help={help('positions') || 'Up to two.'} />}
       {visible.foot && <Choices label={labelOf('foot', f.foot)} required={f.foot.mode === 'required'} choices={FOOT_CHOICES} value={answers.foot} onChange={(v) => set('foot', v)} error={errors.foot} help={help('foot')} />}

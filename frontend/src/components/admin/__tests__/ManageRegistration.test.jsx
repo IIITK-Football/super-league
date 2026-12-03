@@ -23,7 +23,7 @@ const defaults = () => ({
   fields: {
     phone: key('required', { label: 'Mobile number', pattern: '(\\+91[ -]?)?[6-9][0-9]{9}', patternMessage: 'Enter a 10-digit Indian mobile number' }),
     residence: key('required'), hostel: key('required', { condition: { field: 'residence', op: 'equals', value: 'hostel' } }),
-    room: key('optional'), positions: key('optional'), foot: key('optional'), jersey: key('optional'),
+    positions: key('optional'), foot: key('optional'), jersey: key('optional'),
   },
   questions: [],
 });

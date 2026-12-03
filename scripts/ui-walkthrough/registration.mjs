@@ -134,7 +134,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByText('Enter a 10-digit Indian mobile number').waitFor();
     await shot(page, `${label}-3-details-error`);
     await page.getByLabel(/Mobile number/).fill('9876543210');
-    await page.getByRole('button', { name: 'Day scholar' }).click();
+    await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
     await page.getByRole('button', { name: 'MID', exact: true }).click();
     await page.getByRole('button', { name: 'Left', exact: true }).click();
     await page.getByLabel(/Entrance rank/).fill('4821');
@@ -171,7 +171,8 @@ for (const engine of ['chromium', 'webkit']) {
   const returning = await db.account(`${tag}-ret@iiitkottayam.ac.in`);
   ids.push(returning.id);
   await worker('/me/details', returning.token, 'PUT', { identity: { legal_name: 'Returning Rina', roll_number: `2030${tag.replace(/[^a-z0-9]/g, '').slice(-10)}r` } });
-  await worker('/me/details', returning.token, 'PUT', { contact: { phone: '9876501234', residence: 'day_scholar' } });
+  const hostel = (await worker(`/registration?division=${slug}&season=${tag}`, returning.token)).hostels[0].id;
+  await worker('/me/details', returning.token, 'PUT', { contact: { phone: '9876501234', hostel_id: hostel } });
   for (const width of [320, 390, 1280]) {
     const { page, context, problemsSeen } = await device(browser, { width, height: 800 }, returning);
     await page.goto(`${site}${path}`, { waitUntil: 'load' });

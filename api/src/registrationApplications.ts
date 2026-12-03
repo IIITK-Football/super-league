@@ -8,8 +8,8 @@ import { publicClient, requestClient } from './lib/supabase/clients';
 type Client = ReturnType<typeof requestClient>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-const LIST_FIELDS = 'id, user_id, player_id, status, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, room, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
-const APPLICATION_FIELDS = 'id, status, draft, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, room, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
+const LIST_FIELDS = 'id, user_id, player_id, status, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
+const APPLICATION_FIELDS = 'id, status, draft, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
 
 async function jsonBody(request: Request) {
   const parsed = await request.json().catch(() => null);
@@ -57,7 +57,7 @@ function applicantRoute(name: string, run: (ctx: Awaited<ReturnType<typeof appli
 const mine = applicantRoute('registration_me', async ({ supabase, user, season }) => {
   const [application, profile, requests, rules] = await Promise.all([
     supabase.from('player_applications').select(APPLICATION_FIELDS).eq('season_id', season).eq('user_id', user.id).maybeSingle(),
-    supabase.from('account_private_profiles').select('legal_name, roll_number, phone, residence, hostel_id, room').eq('user_id', user.id).maybeSingle(),
+    supabase.from('account_private_profiles').select('legal_name, roll_number, phone, residence, hostel_id').eq('user_id', user.id).maybeSingle(),
     supabase.from('application_identity_requests').select('id, kind, status, details, created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
     supabase.rpc('season_rules', { p_season: season }),
   ]);
@@ -102,7 +102,7 @@ const searchPlayers = applicantRoute('registration_player_search', async ({ supa
 // The account's own details, saved when entered and reused by every season. Identity locks at the first accepted registration.
 const detailsGet = accountRoute('account_details', async ({ supabase, user }) => {
   const { data, error } = await supabase.from('account_private_profiles')
-    .select('legal_name, roll_number, phone, residence, hostel_id, room, locked_at').eq('user_id', user.id).maybeSingle();
+    .select('legal_name, roll_number, phone, residence, hostel_id, locked_at').eq('user_id', user.id).maybeSingle();
   if (error) throw error;
   return data;
 });
@@ -117,7 +117,7 @@ const detailsPut = accountRoute('account_details_save', async ({ supabase }, req
   if (isObject(body.contact)) {
     const c = body.contact;
     if (c.hostel_id != null && (typeof c.hostel_id !== 'string' || !UUID.test(c.hostel_id))) throw { status: 400 };
-    const { error } = await supabase.rpc('save_my_contact', { p_phone: text(c.phone), p_residence: text(c.residence), p_hostel: c.hostel_id ?? null, p_room: text(c.room) });
+    const { error } = await supabase.rpc('save_my_contact', { p_phone: text(c.phone), p_hostel: c.hostel_id ?? null });
     if (error) throw error;
   }
   return null;
