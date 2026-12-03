@@ -1,0 +1,48 @@
+{
+  "head": "30ddb5ddd7bd4ce6d252f380b171f10f1d82a557",
+  "tree": "0ece42114774cbb848caf1ad1fbb3ecc8b8b71a2",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-03T05:33:30.476Z",
+  "groups": [
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 11819
+        }
+      ]
+    },
+    {
+      "name": "divisions",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
+          "exit": 0,
+          "ms": 17934
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
+          "exit": 0,
+          "ms": 2834
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "frontend-components",
+    "divisions"
+  ],
+  "commandChecks": {},
+  "id": "SL-115",
+  "base": "36b0376"
+}
