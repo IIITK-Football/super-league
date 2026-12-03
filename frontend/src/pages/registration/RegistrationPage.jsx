@@ -8,7 +8,7 @@ import { PageHead } from '../../components/site/PageHead';
 import { RulesBlocks } from '../../components/rules/RulesBlocks';
 import { Button, EmptyState, ErrorState, Field, Skeleton } from '../../components/ui';
 import { cn } from '../../utils/cn';
-import { CONTACT_KEYS, answerBody, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
+import { CONTACT_KEYS, FIELD_KEYS, answerBody, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
 import { DetailsForm, KnownDetails } from './DetailsForm';
 import { PlayerMatch } from './PlayerMatch';
 import { CardEditor } from '../../components/players/CardEditor';
@@ -132,6 +132,8 @@ function RegistrationFor() {
   const [answers, setAnswers] = useState(emptyAnswers);
   const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState('identity');
+  const [plan, setPlan] = useState(null); // which steps this person actually has to answer
+  const [editCard, setEditCard] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [errors, setErrors] = useState({});
   const [identityErrors, setIdentityErrors] = useState({});
@@ -147,25 +149,34 @@ function RegistrationFor() {
 
   // Restore a saved draft, or the details of the last season, once the account's state arrives.
   useEffect(() => {
-    if (!state || hydrated.current) return;
+    if (!state || !info?.form || hydrated.current) return;
     hydrated.current = true;
     const draft = application?.status === 'draft' ? application.draft : null;
-    if (draft) {
-      setIdentity((i) => ({ ...i, ...(draft.identity || {}) }));
-      setAnswers((a) => ({ ...a, ...(draft.answers || {}), custom: { ...(draft.answers?.custom || {}) } }));
-    } else {
-      // What the account already holds, and last season's answers, so nothing known is asked again.
-      const last = state.last;
-      setAnswers((a) => ({
-        ...a,
-        ...(saved ? { phone: saved.phone || '', residence: saved.residence || '', hostel: saved.hostel_id || '' } : {}),
-        ...(last ? { positions: last.positions || [], foot: last.foot || '', jersey: last.jersey == null ? '' : String(last.jersey) } : {}),
-      }));
-    }
+    const last = state.last;
+    // What the account already holds, and an earlier season's answers: nothing known is asked again.
+    const held = {
+      ...(saved ? { phone: saved.phone || '', residence: saved.residence || '', hostel: saved.hostel_id || '' } : {}),
+      ...(last ? { positions: last.positions || [], foot: last.foot || '', jersey: last.jersey == null ? '' : String(last.jersey) } : {}),
+    };
+    const start = draft
+      ? { ...emptyAnswers(), ...held, ...(draft.answers || {}), custom: { ...(draft.answers?.custom || {}) } }
+      : { ...emptyAnswers(), ...held };
+    setAnswers(start);
+    if (draft) setIdentity((i) => ({ ...i, ...(draft.identity || {}) }));
     if (saved) setIdentity((i) => ({ ...i, legal_name: i.legal_name || saved.legal_name, roll_number: i.roll_number || saved.roll_number }));
-    // Someone who might have played before is asked once, even when their name is already saved.
-    if (saved && (saved.locked_at || state.player || state.legacyPlayerFound)) setStep('details');
-  }, [state, application, saved]);
+    // The steps this person has to answer: identity when it is not on record (or they may have played before), the
+    // details when the form asks something the account does not hold.
+    const eligible = !state.player && !state.legacyPlayerFound;
+    const needIdentity = !saved || (eligible && !saved.locked_at);
+    const rollNow = saved?.roll_number || draft?.identity?.roll_number || '';
+    const seen = visibility(info.form, start, rollNow);
+    const blank = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+    const askable = FIELD_KEYS.filter((k) => seen[k] && !(k === 'foot' && state.player) && blank(start[k]));
+    const askedQuestions = info.form.questions.filter((q) => seen[q.id] && blank(start.custom?.[q.id]));
+    const needDetails = askable.length > 0 || askedQuestions.length > 0 || Object.keys(problems(info.form, start, rollNow, info.hostels ?? [])).length > 0;
+    setPlan({ identity: needIdentity, details: needDetails });
+    setStep(needIdentity ? 'identity' : needDetails ? 'details' : state.rules ? 'rules' : 'review');
+  }, [state, info, application, saved]);
 
   const fixed = Boolean(saved?.locked_at);
   const roll = fixed ? saved.roll_number : identity.roll_number || saved?.roll_number || '';
@@ -205,6 +216,7 @@ function RegistrationFor() {
   const saveDetails = (body) => fetchApi('/me/details', { method: 'PUT', body: JSON.stringify(body) });
 
   const next = async (from) => {
+    if (from === 'rules') { setStep('review'); return; }
     if (from === 'identity') {
       const found = identityProblems();
       if (eligibleToClaim && !identity.played) found.played = 'Tell us if you have played before.';
@@ -215,7 +227,7 @@ function RegistrationFor() {
       try {
         if (!fixed) await saveDetails({ identity: { legal_name: identity.legal_name, roll_number: identity.roll_number } });
         await me.refetch();
-        setStep('details');
+        setStep(after('identity'));
       } catch (error) { setFailure(error.message); } finally { setBusy(false); }
     } else if (from === 'details') {
       const found = problems(form, answers, roll, hostels);
@@ -230,9 +242,7 @@ function RegistrationFor() {
         } catch (error) { setFailure(error.message); setBusy(false); return; }
         setBusy(false);
       }
-      setStep(state?.player ? 'card' : state?.rules ? 'rules' : 'review');
-    } else if (from === 'card') {
-      setStep(state?.rules ? 'rules' : 'review');
+      setStep(after('details'));
     } else {
       setStep('review');
     }
@@ -302,7 +312,8 @@ function RegistrationFor() {
   const status = application && application.status !== 'draft' ? REFUSALS[application.status] : null;
   const identityDone = Boolean(saved) || step !== 'identity';
   const stepIs = (name) => step === name;
-  const order = ['identity', 'details', state?.player && 'card', state?.rules && 'rules', 'review'].filter(Boolean);
+  const order = [plan?.identity && 'identity', plan?.details && 'details', state?.rules && 'rules', 'review'].filter(Boolean);
+  const after = (name) => order[order.indexOf(name) + 1] || 'review';
   const numberOf = (name) => String(order.indexOf(name) + 1);
   // Contact on the account is shown as saved rows when it still satisfies this season's form.
   const contactKnown = Boolean(saved && (saved.phone || saved.hostel_id) && form
@@ -316,6 +327,25 @@ function RegistrationFor() {
     ...(seasonKnown ? [['Positions', answers.positions.join(' / ')], ['Foot', footLabel], ['Shirt', answers.jersey]] : []),
   ].filter(([, v]) => v);
   const hiddenKeys = changingContact ? [] : [...(contactKnown ? CONTACT_KEYS : []), ...(seasonKnown ? ['positions', 'foot', 'jersey'] : [])];
+
+  const goChange = (identityToo = false) => {
+    setChangingContact(true);
+    setPlan((p) => ({ ...p, details: true, identity: p.identity || identityToo }));
+    setStep(identityToo ? 'identity' : 'details');
+  };
+  const hostelName = hostels.find((h) => h.id === answers.hostel)?.name;
+  const seenNow = form ? visibility(form, answers, roll) : {};
+  const reviewRows = [
+    ['Name', identity.legal_name || saved?.legal_name, fixed ? null : () => goChange(true)],
+    ['Roll number', roll, fixed ? null : () => goChange(true)],
+    ...(seenNow.phone ? [['Mobile', answers.phone, () => goChange()]] : []),
+    ...(seenNow.hostel ? [['Hostel', hostelName, () => goChange()]] : []),
+    ...(seenNow.positions ? [['Positions', answers.positions.join(' / ') || 'Not set', () => goChange()]] : []),
+    ...(seenNow.foot && !state?.player ? [['Foot', footLabel || 'Not set', () => goChange()]] : []),
+    ...(seenNow.jersey ? [['Shirt', answers.jersey || 'Not set', () => goChange()]] : []),
+    ...(form?.questions ?? []).filter((q) => seenNow[q.id]).map((q) => [q.label, [].concat(answers.custom?.[q.id] ?? 'Not answered').join(', '), () => goChange()]),
+    ...(state?.player ? [['Card', [state.player.display_name || `${state.player.first_name} ${state.player.last_name}`.trim(), state.player.overall_rating ? `OVR ${state.player.overall_rating}` : null, state.player.attributes?.bio?.preferredFoot].filter(Boolean).join(' · '), () => setEditCard(true)]] : []),
+  ].filter(([, v]) => v !== undefined && v !== '');
 
   let body;
   if (!user) {
@@ -356,7 +386,7 @@ function RegistrationFor() {
         <div className="flex flex-wrap gap-3">
           {registered && open && <Button variant="primary" onClick={startEdit}>Edit my details</Button>}
           {registered && <Button variant="danger" onClick={withdraw} loading={busy}>Withdraw</Button>}
-          {!registered && open && <Button variant="primary" onClick={() => { hydrated.current = true; setStep(saved ? 'details' : 'identity'); setAnswers(application.status === 'refused' ? answersFromApplication(application) : emptyAnswers()); me.refetch(); setNotice(''); }}>{application.status === 'refused' ? 'Correct and resubmit' : 'Register again'}</Button>}
+          {!registered && open && <Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setNotice(''); me.refetch(); }}>{application.status === 'refused' ? 'Correct and resubmit' : 'Register again'}</Button>}
         </div>
         {registered && state?.player && (
           <section aria-label="Your card" className="grid gap-6 border-t border-rule pt-6">
@@ -379,7 +409,7 @@ function RegistrationFor() {
   } else if (formMode === 'new') {
     body = (
       <div>
-        <Step number={numberOf('identity')} title={state?.player ? 'Confirm your name and roll number' : 'What should we call you on the card?'} open={stepIs('identity')} done={identityDone} onEdit={() => setStep('identity')}
+        {plan?.identity && <Step number={numberOf('identity')} title={state?.player ? 'Confirm your name and roll number' : 'What should we call you on the card?'} open={stepIs('identity')} done={identityDone} onEdit={() => setStep('identity')}
           summary={`${saved?.legal_name || identity.legal_name} · ${saved?.roll_number || identity.roll_number}`}>
           {fixed ? (
             <div className="grid gap-1 border border-rule p-4">
@@ -397,20 +427,14 @@ function RegistrationFor() {
           {eligibleToClaim && <PlayerMatch identity={identity} onChange={changeIdentity} scope={scope} />}
           {identityErrors.played && <p role="alert" className="m-0 text-cell text-fg">{identityErrors.played}</p>}
           <div><Button variant="primary" onClick={() => next('identity')} loading={busy}>Continue</Button></div>
-        </Step>
-        <Step number={numberOf('details')} title="Your details" open={stepIs('details')} done={order.indexOf(step) > order.indexOf('details')} onEdit={() => setStep('details')}
+        </Step>}
+        {plan?.details && <Step number={numberOf('details')} title="Your details" open={stepIs('details')} done={order.indexOf(step) > order.indexOf('details')} onEdit={() => setStep('details')}
           summary={[answers.phone, hostels.find((h) => h.id === answers.hostel)?.name, answers.positions.join(' / ')].filter(Boolean).join(' · ')}>
           {knownRows.length > 0 && !changingContact && <KnownDetails rows={knownRows} onChange={() => setChangingContact(true)} />}
           <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={[...hiddenKeys, ...(state?.player ? ['foot'] : [])]} />
           {failure && stepIs('details') && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
           <div><Button variant="primary" onClick={() => next('details')} loading={busy}>Continue</Button></div>
-        </Step>
-        {state?.player && (
-          <Step number={numberOf('card')} title="Your card" open={stepIs('card')} done={order.indexOf(step) > order.indexOf('card')} onEdit={() => setStep('card')} summary="Edit anything on your card now, or later from your profile.">
-            <CardEditor player={state.player} position={answers.positions[0]} onSaved={me.refetch} intro="This is your card. Make it yours: your name, ratings, foot, play style and portrait. Your captain sets your team and shirt." />
-            <div><Button variant="primary" onClick={() => next('card')}>Continue</Button></div>
-          </Step>
-        )}
+        </Step>}
         {state?.rules && (
           <Step number={numberOf('rules')} title="The rules" open={stepIs('rules')} done={order.indexOf(step) > order.indexOf('rules')} onEdit={() => setStep('rules')} summary={accepted ? `Accepted version ${state.rules.version}` : 'Not accepted yet'}>
             <button type="button" onClick={() => setShowRules(!showRules)} aria-expanded={showRules} className="display min-h-target w-fit text-pill text-accent hover:text-accent-hover">{showRules ? 'Hide the rules' : `Read the rules (version ${state.rules.version})`}</button>
@@ -419,11 +443,28 @@ function RegistrationFor() {
             <div><Button variant="primary" onClick={() => next('rules')} disabled={!accepted} reason={accepted ? undefined : 'Accept the rules to continue'}>Continue</Button></div>
           </Step>
         )}
-        <Step number={numberOf('review')} title="Sign" open={stepIs('review')} done={false}>
-          <p className="m-0 max-w-[60ch] text-base text-fg-muted">Submitting registers you for the season. You can edit your details until registration closes.</p>
+        <Step number={numberOf('review')} title="Check and sign" open={stepIs('review')} done={false}>
+          <p className="m-0 max-w-[60ch] text-base text-fg-muted">This is your card and what we will register. Change anything that is not right, then sign.</p>
+          {editCard && state?.player ? (
+            <div className="grid gap-4">
+              <CardEditor player={state.player} position={answers.positions[0]} onSaved={me.refetch} saveLabel="Save my card" />
+              <div><Button onClick={() => setEditCard(false)}>Done with my card</Button></div>
+            </div>
+          ) : (
+            <dl className="m-0 grid gap-3 text-cell">
+              {reviewRows.map(([label, value, change]) => (
+                <div key={label} className="grid grid-cols-[7rem_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-rule pb-3">
+                  <dt className={caption}>{label}</dt>
+                  <dd className="m-0 min-w-0 break-words text-fg">{value}</dd>
+                  {change ? <button type="button" onClick={change} className="display min-h-target text-pill text-accent hover:text-accent-hover">Change</button> : <span />}
+                </div>
+              ))}
+            </dl>
+          )}
           {failure && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
           <div className="grid gap-2">
             <div><Button variant="primary" onClick={submit} loading={busy}>Sign for {info.season}</Button></div>
+            <p className="m-0 text-note text-fg-secondary">You can edit your details until registration closes.</p>
             {draftNote && <p className="m-0 text-note text-fg-secondary">{draftNote}</p>}
           </div>
         </Step>
@@ -441,7 +482,7 @@ function RegistrationFor() {
       <StatusBand window={w} compact={Boolean(status)} headcount={info.headcount} />
       {(() => {
         // The editor carries its own live card, so the side card steps aside while it is on screen.
-        const editorShown = Boolean(state?.player && ((registered && formMode !== 'edit') || stepIs('card')));
+        const editorShown = Boolean(state?.player && ((registered && formMode !== 'edit') || (stepIs('review') && editCard)));
         return (
           <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-8', !editorShown && 'laptop:grid-cols-[260px_minmax(0,1fr)] laptop:gap-12')}>
             {!editorShown && <aside aria-label="Your card" className="grid justify-items-start laptop:justify-items-center"><SigningCard player={cardPlayer} position={position} /></aside>}
