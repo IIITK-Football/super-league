@@ -53,7 +53,7 @@ Legend: **R** read, **C** create, **U** update, **D** delete, **P** publish, **o
 | Person/player: create, delete, rename, account-link, roll number, email | R public fields | — | **—** | — | — | CRUD |
 | Person/player: own profile fields (where authorized) | R | U own | U own | U own | U own | CRUD |
 | Player FUT/presentation fields (allow-list) | R | — | **U assigned team's existing players** | — | — | CRUD |
-| Roster membership (add/remove) | R | R | R own team; **no add/remove** | R | R | CRUD |
+| Roster membership (add/remove) | R | R | R own team; **no direct add/remove**; adds only through an accepted offer or join link, releases only an offer-joined player, in the teaming window (D-12) | R | R | CRUD |
 | Lineup | R after publish | — | C/U assigned team, existing members only, under SL-053 | R after publish | — | CRUD |
 | Match schedule/teams/phase | R | R | R | R; U schedule fields if assigned | R | CRUD |
 | Match state (status, minute/timer, score, penalties, final result) | R | R | — | **CRUD assigned, incl. corrections** | — | CRUD |
@@ -71,7 +71,7 @@ Legend: **R** read, **C** create, **U** update, **D** delete, **P** publish, **o
 
 1. Scorer: no write on teams, players, rosters, accounts, roles, division/season config, editorial, or management.
 2. Editor: write only newsletter content; no other table, no match, team, player, or role access. Editor cannot delete newsletter items.
-3. Captain: no insert/delete on players or roster rows and no write to protected identity fields on any path; writes limited to the allow-list and the assigned team. **Captain access needs both:** the assignment to the team entry **and** the `captain` role. An assignment alone grants nothing, and the role alone grants nothing outside an assigned team. A dictator may act on any team. Implemented and tested for the player update function (`20261118000000_restrict_captain_update_team_member`); other captain paths must follow the same rule.
+3. Captain: no insert/delete on players or roster rows (except the consent-only offer and join-link route in the amendment of 2026-12-03) and no write to protected identity fields on any path; writes limited to the allow-list and the assigned team. **Captain access needs both:** the assignment to the team entry **and** the `captain` role. An assignment alone grants nothing, and the role alone grants nothing outside an assigned team. A dictator may act on any team. Implemented and tested for the player update function (`20261118000000_restrict_captain_update_team_member`); other captain paths must follow the same rule.
 4. Scorer/captain writes outside assignment fail.
 5. Configuration, assignments, and role changes require dictator.
 6. A hidden UI control is never authorization.
@@ -95,6 +95,15 @@ Legend: **R** read, **C** create, **U** update, **D** delete, **P** publish, **o
 - Policy "Admin and Captain all access players" gives captains full player CRUD.
 - The 7-argument `captain_update_team_member` is SECURITY DEFINER with no ownership check and writes `email`, a protected identity field.
 - `admin`/`editor` string checks appeared in 11 backend/frontend source files (e.g. `backend/app/api/admin/*`, `players/*`, `AdminDashboard.jsx`, `RoleWorkspace.jsx`, `ManageRoles.jsx`). *Closed 2026-11-19 for `admin`:* API routes and the UI no longer accept it. `editor` is newsletter-only; the remaining narrowing is SL-024.
+
+## Amendment 2026-12-03 (D-12, registration and teaming)
+
+The "Never" list above is unchanged for player identities, and a captain still cannot add a player directly. The one
+amendment: for the exact team entry of a writable assignment, a captain's **accepted team offer or join-link use** inside
+the teaming window may create the roster place (the function checks the squad maximum, the player's confirmed
+application and that the player has no other place that season), and a captain may release a player who joined by that
+route. The player always consents. Application answers are never readable by a captain. See
+`D-12-registration-and-teaming.md`.
 
 ## Owner clarifications (2026-11-16)
 

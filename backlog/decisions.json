@@ -112,6 +112,18 @@
       ],
       "proposal": "docs/decisions/D-11-home-sections-proposal.md",
       "resolution": "docs/decisions/D-11-home-sections.md"
+    },
+    {
+      "id": "D-12",
+      "question": "How registration is confirmed and how captains and players form teams without the dictator approving everyone.",
+      "status": "resolved",
+      "items": [
+        "SL-045",
+        "SL-113",
+        "SL-114",
+        "SL-115"
+      ],
+      "resolution": "docs/decisions/D-12-registration-and-teaming.md"
     }
   ]
 }
