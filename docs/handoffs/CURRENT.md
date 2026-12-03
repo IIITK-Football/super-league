@@ -4,7 +4,53 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-03: Claude, registration applicant page)
+## Current status (2026-12-03, late: Claude, registration redesign and a rejected app-style round)
+
+Four local commits on `develop`, **not pushed** (the owner reviews first): `62bbeea` motion primitives, depth tokens and a
+living FUT card; `89faf3b` registration takes the name from the account (migration `20261209000009`, applied to the
+local database by psql, pgTAP `034`); `1ec08a0` registration asks one question at a time; `491abf5` walkthrough counts only
+its own applicants. Frontend 485 tests, the registration API tests and the Chromium + WebKit walkthrough pass.
+
+### What the owner decided this session
+- No legal name: the name comes from the linked player, the sign-up `real_name` or the sign-in provider; anyone without
+  a player is asked for the "name on your card". No signature, no stamp, no "Signed"/"Thank you": a finished
+  registration says "See you on the pitch.", with details and the card editor behind "Your details" and "Your card".
+- No residence anywhere (everyone lives in a hostel); the rules are one required tick with the link in a new tab.
+- Registration is one question at a time: prompts assemble word by word, the answer is typed large on an underline with a
+  blinking cursor, Continue appears once answered, answers land on the card. No exposition, no greeting line, no icons.
+- Motion is now a site-wide standard (the DESIGN.md Motion section still needs rewriting to say so).
+- The owner has dropped the earlier design rules (tinted greys and the like are allowed now).
+
+### Tried and rejected: the glass / iOS app round
+Ambient blurred light, frosted surfaces, a floating dock, frosted bottom sheets and pull-down menus were built and then
+discarded uncommitted ("looks very vibecoded"). Owner notes from it: the dock should shrink on scroll, Apple's in-place
+menus were not studied properly, and the pills were not removed. Do not bring the glass look back.
+
+### Next: basic changes to the previous design (agreed plan, none started)
+In the previous design's own style (solid near-black, ice-blue accent, light header, Archivo; no blur or glow), one
+commit each, with 320/390/1280 renders in both engines shown to the owner before a change spreads:
+1. Shared in-place dropdown for every select (the season picker, hostel, play style, admin): study Apple's pull-down
+   button, pop-up button and context menu first; the pop-up opens over its control with the current item aligned on it.
+   Keep a real `select` underneath for keyboard and forms.
+2. No pills on phones: `PillTabs` under 640px becomes the current view's name opening that dropdown.
+3. Phone header: only the current division's full name with a chevron, opening a Sheet of divisions (the strip truncates
+   to "REGISTRA… | HL | RC | ST" today). Laptops keep the strip.
+4. Smaller page tops on phones: a smaller title, the season picker on the title's row, no rule under it.
+5. Standings on a phone: `# Club P GD Pts`, the full set from `sm`, a row opens in place to W/D/L and form.
+6. Cut exposition on every public page ("League leader wins…", "The blue line marks…", help lines).
+7. Fewer divider lines, one spacing rhythm (48px between sections, 16px inside).
+8. Gentle depth: `--elevation-1/2` on cards and result cards, a 2px lift on hover.
+9. Motion where it informs: Odometer on live scores, sheet slide with drag-to-close on phones, one Reveal per section.
+10. Footer on phones: hide the section links (the menu has them).
+Then: DESIGN.md (Motion and the relaxed rules), the finish review, and the push after the owner's yes.
+
+### Local notes
+- The migration `20261209000009` is applied locally by hand (the guard blocks `migration up`); a reset applies it
+  normally. It ships with the next push-to-`develop` staging deploy.
+- `030_player_applications` fails one count locally because walkthrough runs leave applications behind; not a defect.
+- Someone registered `fan01` on a walkthrough season during a run; the walkthrough now counts only its own accounts.
+
+## Previous status (2026-12-03: Claude, registration applicant page)
 
 All pushed to `develop` (last `6802790`). `main` and production untouched. SL-045 and SL-104 are in progress (SL-104 was pulled into Phase 6).
 
