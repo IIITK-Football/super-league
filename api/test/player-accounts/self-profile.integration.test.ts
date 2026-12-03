@@ -110,14 +110,20 @@ describe('a linked player edits their own card', () => {
     expect(uploaded).toEqual([`players/${made.player}.png`]);
   });
 
-  it('saves only the portrait and preferred foot; name, rating, stats, play style and email stay', async () => {
-    must(await as.player.db.rpc('update_my_player', { p_image_url: `https://media.example/players/${made.player}.png`, p_preferred_foot: 'Left' }));
+  it('saves the card fields a player may edit; identity name, jersey, position and the account link stay', async () => {
+    const card = (over: Record<string, unknown> = {}) => ({ p_image_url: `https://media.example/players/${made.player}.png`, p_display_name: null, p_overall_rating: 70, p_stats: { Pace: 80 }, p_preferred_foot: 'Left', p_play_style: 'Power Shot', ...over });
+    must(await as.player.db.rpc('update_my_player', card()));
     const row = (await admin.from('players').select('image_url, overall_rating, attributes, first_name, user_id').eq('id', made.player).single()).data!;
     expect(row).toEqual({ image_url: `https://media.example/players/${made.player}.png`, overall_rating: 70, first_name: `${tag}Linked`, user_id: as.player.id,
       attributes: { stats: { Pace: { total: 80 } }, playStyle: 'Power Shot', bio: { preferredFoot: 'Left' } } });
-    expect((await as.player.db.rpc('update_my_player', { p_image_url: `https://media.example/players/${made.other}.png`, p_preferred_foot: 'Left' })).error?.code).toBe('22023');
+    expect((await as.player.db.rpc('update_my_player', card({ p_image_url: `https://media.example/players/${made.other}.png` }))).error?.code).toBe('22023');
     expect((await as.player.db.from('players').update({ overall_rating: 99 }).eq('id', made.player).select('id')).data ?? []).toEqual([]);
-    expect((await as.nobody.db.rpc('update_my_player', { p_image_url: null, p_preferred_foot: 'Right' })).error?.code).toBe('42501');
+    expect((await as.nobody.db.rpc('update_my_player', { p_image_url: null, p_display_name: null, p_overall_rating: null, p_stats: {}, p_preferred_foot: 'Right', p_play_style: null })).error?.code).toBe('42501');
+    // A rating or stat out of range is refused and nothing changes; a display name is a public name.
+    expect((await as.player.db.rpc('update_my_player', card({ p_overall_rating: 120 }))).error?.code).toBe('22023');
+    must(await as.player.db.rpc('update_my_player', card({ p_display_name: 'The Linked One' })));
+    expect((await admin.from('players').select('display_name, first_name').eq('id', made.player).single()).data).toEqual({ display_name: 'The Linked One', first_name: `${tag}Linked` });
+    must(await as.player.db.rpc('update_my_player', card()));
     // There is no email to edit: it is the account's, and the player cannot write the link.
     expect((await as.player.db.from('players').update({ user_id: as.other.id } as any).eq('id', made.player).select('id')).error).toBeTruthy();
   });

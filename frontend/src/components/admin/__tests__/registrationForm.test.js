@@ -51,5 +51,5 @@ it('compares forms by what would be saved', () => {
   const a = { fields: fields(), questions: [] };
   expect(sameForm(a, { fields: { ...fields(), foot: { mode: 'optional', label: '  ' } }, questions: [] })).toBe(true);
   expect(sameForm(a, { fields: { ...fields(), foot: { mode: 'required' } }, questions: [] })).toBe(false);
-  expect(Object.keys(cleanForm(a.fields, []).fields)).toHaveLength(7);
+  expect(Object.keys(cleanForm(a.fields, []).fields)).toHaveLength(6);
 });

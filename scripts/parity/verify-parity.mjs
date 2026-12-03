@@ -168,8 +168,8 @@ async function main() {
     const asPlayer = db.as(who.player.token);
     const myCard = await asPlayer('/rest/v1/rpc/my_player', { method: 'POST', body: '{}' });
     const notMine = await asNormal('/rest/v1/rpc/my_player', { method: 'POST', body: '{}' });
-    const foot = await asPlayer('/rest/v1/rpc/update_my_player', { method: 'POST', body: JSON.stringify({ p_image_url: null, p_preferred_foot: 'Left' }) });
-    const footNormal = await asNormal('/rest/v1/rpc/update_my_player', { method: 'POST', body: JSON.stringify({ p_image_url: null, p_preferred_foot: 'Left' }) });
+    const foot = await asPlayer('/rest/v1/rpc/update_my_player', { method: 'POST', body: JSON.stringify({ p_image_url: null, p_display_name: null, p_overall_rating: null, p_stats: {}, p_preferred_foot: 'Left', p_play_style: null }) });
+    const footNormal = await asNormal('/rest/v1/rpc/update_my_player', { method: 'POST', body: JSON.stringify({ p_image_url: null, p_display_name: null, p_overall_rating: null, p_stats: {}, p_preferred_foot: 'Left', p_play_style: null }) });
     const myCardAfter = await asPlayer('/rest/v1/rpc/my_player', { method: 'POST', body: '{}' });
     C('G4', 'direct my_player+update_my_player', 'a linked player reads and edits their own card; an unlinked account has none and cannot edit', JSON.stringify(myCard.data ?? '').includes(linked.data) && !JSON.stringify(notMine.data ?? '').includes(linked.data)
       && foot.status < 300 && footNormal.status >= 400 && JSON.stringify(myCardAfter.data ?? '').includes('"Left"'), { update: foot.status, unlinked: footNormal.status });

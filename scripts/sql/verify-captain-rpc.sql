@@ -79,7 +79,7 @@ FROM (
           FROM unnest(ARRAY['public.link_player_account(uuid,uuid)', 'public.unlink_player_account(uuid)', 'public.verified_accounts_for_linking(text)',
                             'public.player_link_status(uuid[])', 'public.account_link_matches()', 'public.apply_account_link_matches(jsonb)',
                             'public.dismiss_player_link_key(uuid)', 'public.create_player_for_account(uuid,uuid,text,text,integer,text,integer,jsonb,text)',
-                            'public.add_player_to_roster(uuid,uuid,integer,text)', 'public.my_player()', 'public.update_my_player(text,text)']) AS name
+                            'public.add_player_to_roster(uuid,uuid,integer,text)', 'public.my_player()', 'public.update_my_player(text,text,integer,jsonb,text,text)']) AS name
           CROSS JOIN LATERAL (SELECT to_regprocedure(name) AS fn) r
           LEFT JOIN pg_proc p ON p.oid = r.fn) IS TRUE
   UNION ALL
