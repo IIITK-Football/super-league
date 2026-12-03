@@ -152,6 +152,9 @@ function RegistrationFor() {
       ...(saved ? { phone: saved.phone || '', residence: saved.residence || '', hostel: saved.hostel_id || '' } : {}),
       ...(last ? { positions: (last.positions || []).filter((p) => POSITIONS.includes(p)).slice(0, 1), foot: last.foot || '', jersey: last.jersey == null ? '' : String(last.jersey) } : {}),
     };
+    // The card is the source of the foot once the player has one.
+    const cardFoot = state.player?.attributes?.bio?.preferredFoot;
+    if (cardFoot) held.foot = String(cardFoot).toLowerCase();
     const start = draft
       ? { ...emptyAnswers(), ...held, ...(draft.answers || {}), custom: { ...(draft.answers?.custom || {}) } }
       : { ...emptyAnswers(), ...held };
@@ -233,7 +236,12 @@ function RegistrationFor() {
       setErrors(found);
       const fillFound = state?.player ? fillProblems(fill, missingCard(state.player)) : {};
       setFillErrors(fillFound);
-      if (Object.keys(found).length || Object.keys(fillFound).length) { focusFirstError(); return; }
+      if (Object.keys(found).length || Object.keys(fillFound).length) {
+        // An error on a field that is not on screen must never leave the button silent.
+        const hiddenFound = Object.keys(found).filter((k) => (plan?.hidden ?? []).includes(k) || (k === 'foot' && state?.player));
+        if (hiddenFound.length) setFailure(found[hiddenFound[0]]);
+        focusFirstError(); return;
+      }
       const filled = fill.foot || fill.rating || fill.style || Object.values(fill.stats).some(Boolean);
       if (state?.player && filled) {
         setBusy(true); setFailure('');
@@ -273,7 +281,7 @@ function RegistrationFor() {
     const foundIdentity = identityProblems();
     const found = problems(form, answers, roll, hostels);
     if ((!saved && !opts.identitySaved) || Object.keys(foundIdentity).length) { setIdentityErrors(foundIdentity); setStep('identity'); focusFirstError(); return; }
-    if (Object.keys(found).length) { setErrors(found); setStep('details'); focusFirstError(); return; }
+    if (Object.keys(found).length) { setErrors(found); setStep('details'); setFailure(Object.values(found)[0]); focusFirstError(); return; }
     if (state?.rules && !accepted) { setFailure('Accept the rules to register.'); return; }
     const body = {
       identity: identity.played === 'yes' && eligibleToClaim
