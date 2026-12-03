@@ -60,7 +60,11 @@ export function conditionTargets(fields, questions, upTo) {
 }
 
 // A problem with the form as it stands, or null: the same things the database checks.
+// The FUT details are never optional or hidden.
+export const FUT_KEYS = ['positions', 'foot', 'jersey'];
+
 export function formProblem(fields, questions) {
+  for (const key of FUT_KEYS) if (fields[key]?.mode !== 'required') return `${FIELD_NAMES[key]} is always required.`;
   for (const key of FIELD_KEYS) {
     const field = fields[key];
     if (field?.pattern !== undefined && patternProblem(field.pattern)) return `${FIELD_NAMES[key]}: ${patternProblem(field.pattern)}`;

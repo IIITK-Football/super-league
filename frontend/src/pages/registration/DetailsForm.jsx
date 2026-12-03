@@ -8,21 +8,6 @@ const caption = 'text-label font-bold uppercase text-fg-secondary';
 const optional = (field, text) => (field.mode === 'required' ? text : `${text} (optional)`);
 
 // The season's form, as the dictator configured it: hidden fields and unmet conditions are not drawn.
-// Contact details already on the account, as read-only rows with a way to change them.
-export function KnownDetails({ rows, onChange }) {
-  return (
-    <div className="grid gap-3 border border-rule p-4">
-      <dl className="m-0 grid gap-2 text-cell">
-        {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3"><dt className={caption}>{k}</dt><dd className="m-0 text-fg">{v}</dd></div>)}
-      </dl>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="m-0 text-note text-fg-secondary">Saved to your account. You will not be asked again.</p>
-        <button type="button" onClick={onChange} className="display min-h-target text-pill text-accent hover:text-accent-hover">Change</button>
-      </div>
-    </div>
-  );
-}
-
 export function DetailsForm({ form, hostels, answers, roll, errors, onChange, hide = [] }) {
   const visible = visibility(form, answers, roll);
   for (const key of hide) visible[key] = false;

@@ -13,7 +13,7 @@ let divisionId = '';
 let seasonId = '';
 const slug = `regapp-${Date.now().toString(36)}`;
 const query = `?division=${slug}&season=2030`;
-const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', foot: 'left', ...over });
+const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', foot: 'left', positions: ['MID'], jersey: 10, ...over });
 
 async function config(route: string, method: string, body?: unknown) {
   const handlers = (await import('../../src/registrationConfig')) as any;

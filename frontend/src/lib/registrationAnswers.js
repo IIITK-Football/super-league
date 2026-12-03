@@ -2,6 +2,7 @@
 // shows while the person types and the form only offers what the form version asks. A value that gets through anyway is
 // refused by the server with a message.
 import { patternMatches } from '../components/admin/registrationForm';
+import { CARD_STATS, statValue } from './playerCard';
 
 export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'];
 export const CONTACT_KEYS = ['phone', 'residence', 'hostel'];
@@ -113,3 +114,25 @@ export function countdown(to, now = Date.now()) {
   const pad = (n) => String(n).padStart(2, '0');
   return { days, clock: `${pad(Math.floor((s % 86400) / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` };
 }
+
+// What the player's card does not hold yet: only those fields are asked, so a card that is complete asks nothing here.
+export const missingCard = (player) => {
+  if (!player) return { foot: false, rating: false, style: false, stats: [], any: false };
+  const foot = !player.attributes?.bio?.preferredFoot;
+  const rating = player.overall_rating == null;
+  const stats = CARD_STATS.filter(({ key }) => statValue(player.attributes, key) == null);
+  const style = !player.attributes?.playStyle;
+  return { foot, rating, style, stats, any: foot || rating || style || stats.length > 0 };
+};
+
+export const blankFill = () => ({ foot: '', rating: '', style: '', stats: {} });
+const whole = (text) => /^[0-9]{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 99;
+export const fillProblems = (fill, missing) => {
+  const found = {};
+  if (missing.foot && !fill.foot) found.foot = 'Choose your preferred foot.';
+  if (missing.style && !fill.style) found.style = 'Choose your play style.';
+  if (missing.rating && !whole(fill.rating)) found.rating = 'Enter your overall rating, 1 to 99.';
+  for (const { key } of missing.stats) if (!whole(fill.stats[key] || '')) found[key] = 'Enter 1 to 99.';
+  return found;
+};
+

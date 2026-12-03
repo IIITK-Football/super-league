@@ -23,7 +23,7 @@ const defaults = () => ({
   fields: {
     phone: key('required', { label: 'Mobile number', pattern: '(\\+91[ -]?)?[6-9][0-9]{9}', patternMessage: 'Enter a 10-digit Indian mobile number' }),
     residence: key('required'), hostel: key('required', { condition: { field: 'residence', op: 'equals', value: 'hostel' } }),
-    positions: key('optional'), foot: key('optional'), jersey: key('optional'),
+    positions: key('required'), foot: key('required'), jersey: key('required'),
   },
   questions: [],
 });
@@ -73,14 +73,14 @@ it('adds a hostel, a first-year question with a roll-number condition, then save
   fireEvent.change(within(questions).getByLabelText('Question'), { target: { value: 'Entrance rank' } });
   fireEvent.click(within(questions).getByRole('button', { name: 'Only show when…' }));
   fireEvent.change(within(questions).getByLabelText('Value'), { target: { value: '2026' } });
-  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Preferred foot requirement' })).getByRole('radio', { name: 'Required' }));
+  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Residence requirement' })).getByRole('radio', { name: 'Optional' }));
 
   expect(screen.getByText('Unsaved changes')).toBeTruthy();
   expect(screen.getByRole('button', { name: /Publish/ }).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: /Save draft/ }));
   await screen.findByText(/Draft saved\. Applicants/);
   const saved = api.calls.find(([method, path]) => method === 'PUT' && path.endsWith('/form/draft'))[2];
-  expect(saved.fields.foot.mode).toBe('required');
+  expect(saved.fields.residence.mode).toBe('optional');
   expect(saved.questions).toEqual([{ id: 'question', type: 'text', label: 'Entrance rank', required: false, condition: { field: 'roll_number', op: 'prefix', value: '2026' } }]);
 
   fireEvent.click(screen.getByRole('button', { name: /Publish/ }));

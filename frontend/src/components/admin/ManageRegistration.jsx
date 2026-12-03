@@ -5,7 +5,7 @@ import { Skeleton } from '../ui/states';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import {
   FIELD_KEYS, FIELD_NAMES, PATTERN_FIELDS, PRESETS, QUESTION_TYPES, cleanForm, conditionTargets, formProblem,
-  fromLocalInput, newQuestion, patternMatches, patternProblem, sameForm, toLocalInput,
+  fromLocalInput, newQuestion, patternMatches, patternProblem, sameForm, toLocalInput, FUT_KEYS,
 } from './registrationForm';
 
 const when = (value) => new Date(value).toLocaleString();
@@ -70,7 +70,7 @@ function FieldRow({ fieldKey, field, fields, questions, onChange }) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h4 className="display m-0 text-base">{FIELD_NAMES[fieldKey]}</h4>
       <div role="radiogroup" aria-label={`${FIELD_NAMES[fieldKey]} requirement`} className="flex gap-1">
-        {MODES.map(([mode, label]) => <button key={mode} type="button" role="radio" aria-checked={field.mode === mode} onClick={() => set({ mode })}
+        {FUT_KEYS.includes(fieldKey) ? <span className={`${labelClass} px-2`}>Always required</span> : MODES.map(([mode, label]) => <button key={mode} type="button" role="radio" aria-checked={field.mode === mode} onClick={() => set({ mode })}
           className={`${ghostButton} ${field.mode === mode ? 'border-accent' : ''}`}>{label}</button>)}
       </div>
     </div>

@@ -49,11 +49,13 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     const found = {};
     const name = draft.displayName.trim();
     if (name && (name.length < 2 || name.length > 40)) found.displayName = 'A display name is 2 to 40 characters, or leave it empty.';
-    if (draft.rating.trim() && !whole(draft.rating.trim())) found.rating = 'Rating is a whole number from 1 to 99, or leave it empty.';
+    if (!whole(draft.rating.trim())) found.rating = 'Enter your overall rating, 1 to 99.';
     for (const { key } of CARD_STATS) {
       const text = draft.card.stats[key].trim();
-      if (text && !whole(text)) found[key] = 'Use 1 to 99, or leave it empty.';
+      if (!whole(text)) found[key] = 'Enter 1 to 99.';
     }
+    if (!draft.card.preferredFoot) found.preferredFoot = 'Choose your preferred foot.';
+    if (!draft.card.playStyle) found.playStyle = 'Choose your play style.';
     return found;
   }, [draft]);
 
@@ -131,7 +133,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
           <p className="-mt-3 m-0 text-note text-fg-secondary">Shown wherever your name appears publicly. Empty shows {[player.first_name, player.last_name].filter(Boolean).join(' ')}.</p>
         </div>
         <fieldset className="m-0 grid gap-4 border-0 p-0">
-          <legend className={`${caption} mb-3 p-0`}>Ratings (optional)</legend>
+          <legend className={`${caption} mb-3 p-0`}>Ratings</legend>
           <Field label="Overall" inputMode="numeric" autoComplete="off" value={draft.rating} onChange={(e) => change({ rating: e.target.value.replace(/\D/g, '').slice(0, 2) })} error={shown('rating')} className="max-w-[160px]" />
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {CARD_STATS.map(({ key, short }) => (
@@ -140,9 +142,9 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
             ))}
           </div>
         </fieldset>
-        <Choices label="Preferred foot" choices={FEET.map((f) => ({ value: f, label: f }))} value={draft.card.preferredFoot} onChange={(v) => setCard({ preferredFoot: v })} />
-        <Field label="Play style (optional)" value={draft.card.playStyle} onChange={(e) => setCard({ playStyle: e.target.value })}
-          options={[{ value: '', label: 'Not set' }, ...PLAY_STYLES.map((s) => ({ value: s.name, label: s.name }))]} />
+        <Choices label="Preferred foot" required error={shown('preferredFoot')} choices={FEET.map((f) => ({ value: f, label: f }))} value={draft.card.preferredFoot} onChange={(v) => setCard({ preferredFoot: v })} />
+        <Field label="Play style" value={draft.card.playStyle} error={shown('playStyle')} onChange={(e) => setCard({ playStyle: e.target.value })}
+          options={[{ value: '', label: 'Choose a play style' }, ...PLAY_STYLES.map((s) => ({ value: s.name, label: s.name }))]} />
         {error && <p role="alert" className="m-0 text-cell text-fg">{error}</p>}
         {message && <p role="status" className="m-0 text-cell text-fg">{message}</p>}
         <div><Button variant="primary" onClick={save} loading={saving} disabled={!changed} reason={changed ? undefined : 'Nothing has changed'}>

@@ -7,9 +7,12 @@ import { fetchApi, useApi } from '../../hooks/useApi';
 import { PageHead } from '../../components/site/PageHead';
 import { Button, EmptyState, ErrorState, Field, Skeleton } from '../../components/ui';
 import { cn } from '../../utils/cn';
-import { CONTACT_KEYS, FIELD_KEYS, answerBody, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
-import { DetailsForm, KnownDetails } from './DetailsForm';
+import { CONTACT_KEYS, FIELD_KEYS, answerBody, blankFill, fillProblems, missingCard, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
+import { DetailsForm } from './DetailsForm';
 import { PlayerMatch } from './PlayerMatch';
+import { MissingCard } from './MissingCard';
+import { supabase } from '../../lib/supabase';
+import { CARD_STATS, statValue } from '../../lib/playerCard';
 import { CardEditor } from '../../components/players/CardEditor';
 import { SigningCard, SigningMoment } from './SigningCard';
 
@@ -119,10 +122,11 @@ function RegistrationFor() {
   const saved = state?.identity;
 
   const [identity, setIdentity] = useState({ legal_name: '', roll_number: '', played: '', claim: null, cannotFind: false, played_season: '', played_team: '' });
-  const [changingContact, setChangingContact] = useState(false);
   const [answers, setAnswers] = useState(emptyAnswers);
   const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState('identity');
+  const [fill, setFill] = useState(blankFill);
+  const [fillErrors, setFillErrors] = useState({});
   const [again, setAgain] = useState(false); // registering again after a withdrawal or a refusal
   const [plan, setPlan] = useState(null); // which steps this person actually has to answer
   const [errors, setErrors] = useState({});
@@ -163,8 +167,11 @@ function RegistrationFor() {
     const blank = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
     const askable = FIELD_KEYS.filter((k) => seen[k] && !(k === 'foot' && state.player) && blank(start[k]));
     const askedQuestions = info.form.questions.filter((q) => seen[q.id] && blank(start.custom?.[q.id]));
-    const needDetails = askable.length > 0 || askedQuestions.length > 0 || Object.keys(problems(info.form, start, rollNow, info.hostels ?? [])).length > 0;
-    setPlan({ identity: needIdentity, details: needDetails });
+    const needDetails = missingCard(state.player).any || askable.length > 0 || askedQuestions.length > 0 || Object.keys(problems(info.form, start, rollNow, info.hostels ?? [])).length > 0;
+    // Fields the account already holds are not asked or shown; they are edited later under Edit my details.
+    const issues = problems(info.form, start, rollNow, info.hostels ?? []);
+    const hidden = FIELD_KEYS.filter((k) => !blank(start[k]) && !issues[k]);
+    setPlan({ identity: needIdentity, details: needDetails, hidden });
     setStep(needIdentity ? 'identity' : needDetails ? 'details' : 'review');
   }, [state, info, application, saved]);
 
@@ -224,7 +231,24 @@ function RegistrationFor() {
     } else if (from === 'details') {
       const found = problems(form, answers, roll, hostels);
       setErrors(found);
-      if (Object.keys(found).length) { focusFirstError(); return; }
+      const fillFound = state?.player ? fillProblems(fill, missingCard(state.player)) : {};
+      setFillErrors(fillFound);
+      if (Object.keys(found).length || Object.keys(fillFound).length) { focusFirstError(); return; }
+      const filled = fill.foot || fill.rating || fill.style || Object.values(fill.stats).some(Boolean);
+      if (state?.player && filled) {
+        setBusy(true); setFailure('');
+        const player = state.player;
+        const stats = Object.fromEntries(CARD_STATS.map(({ key }) => [key, fill.stats[key] ? Number(fill.stats[key]) : statValue(player.attributes, key)]));
+        const { error } = await supabase.rpc('update_my_player', {
+          p_image_url: player.image_url, p_display_name: player.display_name ?? null,
+          p_overall_rating: fill.rating ? Number(fill.rating) : player.overall_rating ?? null, p_stats: stats,
+          p_preferred_foot: fill.foot || player.attributes?.bio?.preferredFoot || null, p_play_style: fill.style || player.attributes?.playStyle || null,
+        });
+        setBusy(false);
+        if (error) { setFailure(`Your card was not saved: ${error.message}`); return; }
+        setFill(blankFill());
+        await me.refetch();
+      }
       const v = visibility(form, answers, roll);
       if (CONTACT_KEYS.some((k) => v[k])) {
         setBusy(true); setFailure('');
@@ -308,19 +332,6 @@ function RegistrationFor() {
   const order = [plan?.identity && 'identity', plan?.details && 'details', 'review'].filter(Boolean);
   const after = (name) => order[order.indexOf(name) + 1] || 'review';
   const numberOf = (name) => String(order.indexOf(name) + 1);
-  // Contact on the account is shown as saved rows when it still satisfies this season's form.
-  const contactKnown = Boolean(saved && (saved.phone || saved.hostel_id) && form
-    && !Object.keys(problems(form, answers, roll, hostels)).some((k) => CONTACT_KEYS.includes(k)));
-  // Answers the database already holds from an earlier registration are shown as known, never typed into a field.
-  const earlier = state?.last;
-  const seasonKnown = Boolean(earlier && form && !application && Object.keys(problems(form, answers, roll, hostels)).every((k) => CONTACT_KEYS.includes(k)));
-  const footLabel = answers.foot ? answers.foot[0].toUpperCase() + answers.foot.slice(1) : '';
-  const knownRows = [
-    ...(contactKnown ? [['Mobile', answers.phone], ['Hostel', hostels.find((h) => h.id === answers.hostel)?.name]] : []),
-    ...(seasonKnown ? [['Positions', answers.positions.join(' / ')], ['Foot', footLabel], ['Shirt', answers.jersey]] : []),
-  ].filter(([, v]) => v);
-  const hiddenKeys = changingContact ? [] : [...(contactKnown ? CONTACT_KEYS : []), ...(seasonKnown ? ['positions', 'foot', 'jersey'] : [])];
-
   // The rules are one line at the point of registering: accept them, or read them first.
   const rulesLine = state?.rules ? (
     <label className="flex min-h-target items-center gap-3 text-base text-fg">
@@ -414,8 +425,9 @@ function RegistrationFor() {
         </Step>}
         {plan?.details && <Step number={numberOf('details')} title="Your details" open={stepIs('details')} done={order.indexOf(step) > order.indexOf('details')} onEdit={() => setStep('details')}
           summary={[answers.phone, hostels.find((h) => h.id === answers.hostel)?.name, answers.positions.join(' / ')].filter(Boolean).join(' · ')}>
-          {knownRows.length > 0 && !changingContact && <KnownDetails rows={knownRows} onChange={() => setChangingContact(true)} />}
-          <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={[...hiddenKeys, ...(state?.player ? ['foot'] : [])]} />
+          {state?.player && <MissingCard player={state.player} fill={fill} errors={fillErrors}
+            onChange={(next) => { setFill(next); if (next.foot) setAnswers((a) => ({ ...a, foot: next.foot.toLowerCase() })); }} />}
+          <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={[...(plan?.hidden ?? []), ...(state?.player ? ['foot'] : [])]} />
           {failure && stepIs('details') && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
           {after('details') === 'review' && rulesLine}
           <div><Button variant="primary" onClick={() => next('details')} loading={busy} disabled={after('details') === 'review' && blocked} reason="Accept the rules to register">{after('details') === 'review' ? 'Register' : 'Continue'}</Button></div>

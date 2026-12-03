@@ -137,6 +137,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
     await page.getByRole('button', { name: 'MID', exact: true }).click();
     await page.getByRole('button', { name: 'Left', exact: true }).click();
+    await page.getByLabel(/jersey number/i).fill('10');
     await page.getByLabel(/Entrance rank/).fill('4821');
     await shot(page, `${label}-4-details-filled`);
     await page.getByRole('button', { name: 'Register', exact: true }).waitFor();
@@ -163,6 +164,13 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByText('Withdrawn', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Register again' }).click();
     await page.getByLabel(/Entrance rank/).fill('4821');
+    await page.getByRole('button', { name: 'MID', exact: true }).click();
+    await page.getByRole('button', { name: 'Left', exact: true }).click();
+    await page.getByLabel(/jersey number/i).fill('10');
+    // The player exists now, so the FUT details their card lacks are asked too, and all of them are required.
+    await page.getByLabel('Play style').selectOption({ index: 1 });
+    await page.getByLabel('Overall rating').fill('70');
+    for (const stat of ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']) await page.getByLabel(stat, { exact: true }).fill('60');
     await page.getByRole('button', { name: 'Register', exact: true }).click();
     await page.getByText('Confirmed', { exact: true }).waitFor();
     await context.close();
@@ -186,7 +194,9 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByText('Welcome,', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'No, first time' }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByText('Saved to your account').waitFor();
+    await page.getByRole('button', { name: 'Register', exact: true }).waitFor();
+    assert.equal(await page.getByText('Saved to your account').count(), 0, 'known details are not shown');
+    assert.equal(await page.getByLabel(/Hostel/).count(), 0, 'the saved hostel is not asked again');
     assert.equal(await page.getByLabel(/Mobile number/).count(), 0, 'the saved mobile number is not asked again');
     await shot(page, `chromium-${width}-9-returning`);
     await context.close();

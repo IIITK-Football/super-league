@@ -119,16 +119,18 @@ describe('the form', () => {
     expect((await call('captain', 'registrationFormPublish', 'POST', seasonId)).status).toBe(403);
     expect((await call('dictator', 'registrationFormPublish', 'POST', seasonId)).data).toEqual({ version: 1 });
     expect((await call('dictator', 'registrationFormPublish', 'POST', seasonId)).status).toBe(400);
-    const changed = { ...fields, foot: { ...fields.foot, mode: 'required' } };
+    // The FUT details are never optional or hidden, whatever the dictator sends.
+    expect((await draft('dictator', { fields: { ...fields, foot: { ...fields.foot, mode: 'optional' } }, questions })).status).toBe(400);
+    const changed = { ...fields, phone: { ...fields.phone, mode: 'optional' } };
     await draft('dictator', { fields: changed, questions });
     expect((await call('dictator', 'registrationFormPublish', 'POST', seasonId)).data).toEqual({ version: 2 });
     const stored = await admin.from('registration_form_versions').select('version, fields').eq('season_id', seasonId).order('version');
-    expect(stored.data!.map((v) => [v.version, v.fields.foot.mode])).toEqual([[1, 'optional'], [2, 'required']]);
+    expect(stored.data!.map((v) => [v.version, v.fields.phone.mode])).toEqual([[1, 'required'], [2, 'optional']]);
 
     const copied = await call('dictator', 'registrationFormCopy', 'POST', otherSeasonId, { source: seasonId });
     expect(copied.data).toEqual({ copiedFromVersion: 2 });
     const other = await call('dictator', 'registrationWorkspace', 'GET', otherSeasonId);
-    expect(other.data.draft.fields.foot.mode).toBe('required');
+    expect(other.data.draft.fields.phone.mode).toBe('optional');
     expect(other.data.copyFrom.map((s: any) => s.name)).toEqual(['2030']);
     expect((await call('dictator', 'registrationFormCopy', 'POST', otherSeasonId, { source: 'nope' })).status).toBe(400);
   });

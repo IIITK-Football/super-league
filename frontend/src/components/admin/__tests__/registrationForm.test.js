@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { PRESETS, cleanForm, cleanQuestion, formProblem, newQuestion, patternMatches, patternProblem, questionId, sameForm } from '../registrationForm';
 
-const fields = () => Object.fromEntries(['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'].map((k) => [k, { mode: 'optional' }]));
+const fields = () => Object.fromEntries(['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'].map((k) => [k, { mode: ['positions', 'foot', 'jersey'].includes(k) ? 'required' : 'optional' }]));
+
 
 it('refuses the patterns the database refuses, and says why', () => {
   expect(patternProblem('')).toMatch(/Enter a pattern/);
@@ -37,7 +38,7 @@ it('finds the first problem with a form', () => {
   expect(formProblem(fields(), [{ id: 'a', type: 'choice', label: 'Kit', required: true, options: ['S', ' '] }])).toMatch(/at least two options/);
   expect(formProblem(fields(), [{ id: 'a', type: 'text', label: ' ', required: false }])).toMatch(/question text/);
   expect(formProblem(fields(), [{ id: 'a', type: 'number', label: 'N', required: false, min: 5, max: 1 }])).toMatch(/minimum is above/);
-  expect(formProblem({ ...fields(), positions: { mode: 'optional', condition: { field: 'residence', op: 'equals', value: '' } } }, [])).toMatch(/needs a value/);
+  expect(formProblem({ ...fields(), hostel: { mode: 'optional', condition: { field: 'residence', op: 'equals', value: '' } } }, [])).toMatch(/needs a value/);
 });
 
 it('drops what a changed question type cannot carry', () => {
@@ -49,7 +50,7 @@ it('drops what a changed question type cannot carry', () => {
 
 it('compares forms by what would be saved', () => {
   const a = { fields: fields(), questions: [] };
-  expect(sameForm(a, { fields: { ...fields(), foot: { mode: 'optional', label: '  ' } }, questions: [] })).toBe(true);
-  expect(sameForm(a, { fields: { ...fields(), foot: { mode: 'required' } }, questions: [] })).toBe(false);
+  expect(sameForm(a, { fields: { ...fields(), phone: { mode: 'optional', label: '  ' } }, questions: [] })).toBe(true);
+  expect(sameForm(a, { fields: { ...fields(), phone: { mode: 'required' } }, questions: [] })).toBe(false);
   expect(Object.keys(cleanForm(a.fields, []).fields)).toHaveLength(6);
 });

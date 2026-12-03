@@ -15,7 +15,7 @@ INSERT INTO public.season_sections (season_id, section_key, enabled) VALUES ('c3
 INSERT INTO public.season_registration_settings (season_id, opens_at, closes_at) VALUES ('c31b0000-0000-4000-8000-000000000001', now() - interval '1 day', now() + interval '1 day');
 INSERT INTO public.registration_form_versions (id, season_id, version, fields, questions)
 VALUES ('c31f0000-0000-4000-8000-000000000001', 'c31b0000-0000-4000-8000-000000000001', 1,
-  jsonb_set(jsonb_set(public.registration_form_defaults() -> 'fields', '{phone,mode}', '"optional"'), '{hostel,mode}', '"optional"'), '[]');
+  jsonb_set(jsonb_set((public.registration_form_defaults() -> 'fields') || '{"positions": {"mode": "optional", "label": "Preferred positions"}, "foot": {"mode": "optional", "label": "Preferred foot"}, "jersey": {"mode": "optional", "label": "Preferred jersey number"}}'::jsonb, '{phone,mode}', '"optional"'), '{hostel,mode}', '"optional"'), '[]');
 INSERT INTO public.players (id, first_name, last_name) VALUES
   ('c3190000-0000-4000-8000-000000000001', 'Sunil', 'Chhetri'), ('c3190000-0000-4000-8000-000000000002', 'Legacy', 'Wanted');
 INSERT INTO public.players (id, first_name, last_name, user_id) VALUES ('c3190000-0000-4000-8000-000000000003', 'Sunil', 'Linked', 'c3100000-0000-4000-8000-000000000003');

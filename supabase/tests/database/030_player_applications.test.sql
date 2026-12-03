@@ -20,7 +20,7 @@ INSERT INTO public.hostels (id, division_id, name, retired_at) VALUES ('c3e00000
 INSERT INTO public.season_registration_settings (season_id, opens_at, closes_at, teaming_closes_at, roll_patterns)
 VALUES ('c3b00000-0000-4000-8000-000000000001', now() - interval '1 day', now() + interval '1 day', now() + interval '2 days', ARRAY['20[0-9]{2}[a-z]{3}[0-9]{3,4}']);
 INSERT INTO public.registration_form_versions (id, season_id, version, fields, questions) VALUES
-  ('c3f00000-0000-4000-8000-000000000001', 'c3b00000-0000-4000-8000-000000000001', 1, (public.registration_form_defaults() -> 'fields') || '{"residence": {"mode": "required", "label": "Residence"}, "hostel": {"mode": "required", "label": "Hostel", "condition": {"field": "residence", "op": "equals", "value": "hostel"}}}'::jsonb,
+  ('c3f00000-0000-4000-8000-000000000001', 'c3b00000-0000-4000-8000-000000000001', 1, (public.registration_form_defaults() -> 'fields') || '{"positions": {"mode": "optional", "label": "Preferred positions"}, "foot": {"mode": "optional", "label": "Preferred foot"}, "jersey": {"mode": "optional", "label": "Preferred jersey number"}}'::jsonb || '{"residence": {"mode": "required", "label": "Residence"}, "hostel": {"mode": "required", "label": "Hostel", "condition": {"field": "residence", "op": "equals", "value": "hostel"}}}'::jsonb,
    '[{"id":"rank","type":"text","label":"Entrance rank","required":true,"pattern":"[0-9]{1,6}","condition":{"field":"roll_number","op":"prefix","value":"2026"}},
      {"id":"shirt","type":"choice","label":"Shirt","required":false,"options":["S","M","L"]}]'::jsonb);
 INSERT INTO public.season_rules_versions (id, season_id, version, blocks) VALUES

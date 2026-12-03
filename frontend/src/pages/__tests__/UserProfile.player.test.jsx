@@ -12,7 +12,7 @@ vi.mock('../../lib/api', () => ({ API_BASE_URL: 'http://api.test/api' }));
 
 const me = {
   id: 'p1', first_name: 'Ada', last_name: 'Striker', image_url: 'https://media.example/players/p1.png', overall_rating: 70,
-  attributes: { stats: { Pace: { total: 80 } }, playStyle: 'Power Shot', bio: { preferredFoot: 'Right', height: 170 } },
+  attributes: { stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((k) => [k, { total: 80 }])), playStyle: 'Power Shot', bio: { preferredFoot: 'Right', height: 170 } },
   email: 'ada@iiitkottayam.ac.in',
   seasons: [{ season: '2026', division: 'WSL', team: 'Alpha', jersey_number: 9, position: 'ST', is_current: true }],
 };
@@ -51,7 +51,7 @@ describe('your player card', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Right' }).getAttribute('aria-pressed')).toBe('true'));
     expect(screen.getByLabelText('Overall').value).toBe('70');
     expect(screen.getByLabelText('Pace').value).toBe('80');
-    expect(screen.getByLabelText('Play style (optional)').value).toBe('Power Shot');
+    expect(screen.getByLabelText('Play style').value).toBe('Power Shot');
     expect(within(screen.getByRole('list', { name: 'Your seasons' })).getByText(/WSL · 2026 \(current\): Alpha · #9 · ST/)).toBeTruthy();
     expect(card().textContent).toMatch(/Email: ada@iiitkottayam.ac.in/);
     expect(screen.getByRole('button', { name: /save my card/i }).getAttribute('aria-disabled') === 'true' || screen.getByRole('button', { name: /save my card/i }).disabled).toBe(true);
@@ -81,7 +81,7 @@ describe('your player card', () => {
     expect(init.headers.Authorization).toBe('Bearer tok');
     expect(rpc).toHaveBeenCalledWith('update_my_player', {
       p_image_url: 'https://media.example/players/p1.png?v2', p_display_name: 'The Striker', p_overall_rating: 75,
-      p_stats: { Pace: 80, Shooting: 66, Passing: null, Dribbling: null, Defending: null, Physicality: null }, p_preferred_foot: 'Left', p_play_style: 'Power Shot',
+      p_stats: { Pace: 80, Shooting: 66, Passing: 80, Dribbling: 80, Defending: 80, Physicality: 80 }, p_preferred_foot: 'Left', p_play_style: 'Power Shot',
     });
   });
 

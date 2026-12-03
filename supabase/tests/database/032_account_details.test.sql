@@ -20,8 +20,8 @@ INSERT INTO public.season_registration_settings (season_id, opens_at, closes_at)
   ('c32b0000-0000-4000-8000-000000000001', now() - interval '1 day', now() + interval '1 day'),
   ('c32b0000-0000-4000-8000-000000000002', now() - interval '1 day', now() + interval '1 day');
 INSERT INTO public.registration_form_versions (id, season_id, version, fields, questions) VALUES
-  ('c32f0000-0000-4000-8000-000000000001', 'c32b0000-0000-4000-8000-000000000001', 1, public.registration_form_defaults() -> 'fields', '[]'),
-  ('c32f0000-0000-4000-8000-000000000002', 'c32b0000-0000-4000-8000-000000000002', 1, public.registration_form_defaults() -> 'fields', '[]');
+  ('c32f0000-0000-4000-8000-000000000001', 'c32b0000-0000-4000-8000-000000000001', 1, (public.registration_form_defaults() -> 'fields') || '{"positions": {"mode": "optional", "label": "Preferred positions"}, "foot": {"mode": "optional", "label": "Preferred foot"}, "jersey": {"mode": "optional", "label": "Preferred jersey number"}}'::jsonb, '[]'),
+  ('c32f0000-0000-4000-8000-000000000002', 'c32b0000-0000-4000-8000-000000000002', 1, (public.registration_form_defaults() -> 'fields') || '{"positions": {"mode": "optional", "label": "Preferred positions"}, "foot": {"mode": "optional", "label": "Preferred foot"}, "jersey": {"mode": "optional", "label": "Preferred jersey number"}}'::jsonb, '[]');
 
 CREATE FUNCTION pg_temp.as_user(p_n integer, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE v text;
