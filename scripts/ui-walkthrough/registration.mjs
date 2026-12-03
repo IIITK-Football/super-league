@@ -157,6 +157,14 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByLabel(/Mobile number/).fill('9123456789');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.getByText('Your changes are saved.').waitFor();
+    // Withdrawing, then registering again, leads back to the form (not a dead button), and the server takes it.
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Withdraw' }).click();
+    await page.getByText('Withdrawn', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Register again' }).click();
+    await page.getByLabel(/Entrance rank/).fill('4821');
+    await page.getByRole('button', { name: 'Register', exact: true }).click();
+    await page.getByText('Confirmed', { exact: true }).waitFor();
     await context.close();
     evidence.steps.push(`${label}: registered, edited`);
     assert.deepEqual(problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource/.test(p)), [], `${label}: page problems`);

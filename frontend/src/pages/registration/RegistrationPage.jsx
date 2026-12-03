@@ -123,6 +123,7 @@ function RegistrationFor() {
   const [answers, setAnswers] = useState(emptyAnswers);
   const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState('identity');
+  const [again, setAgain] = useState(false); // registering again after a withdrawal or a refusal
   const [plan, setPlan] = useState(null); // which steps this person actually has to answer
   const [errors, setErrors] = useState({});
   const [identityErrors, setIdentityErrors] = useState({});
@@ -259,6 +260,7 @@ function RegistrationFor() {
     };
     const result = await fetchApi(q('/registration/submit'), { method: 'POST', body: JSON.stringify(body) });
     await me.refetch();
+    setAgain(false);
     setSigned(result.data.status === 'confirmed');
   });
 
@@ -300,7 +302,7 @@ function RegistrationFor() {
   const w = info.window;
   if (!w || w.phase === 'unset') return <><PageHead title="Registration" season /><EmptyState body="Registration has not been scheduled for this season yet." /></>;
 
-  const status = application && application.status !== 'draft' ? REFUSALS[application.status] : null;
+  const status = application && application.status !== 'draft' && !again ? REFUSALS[application.status] : null;
   const identityDone = Boolean(saved) || step !== 'identity';
   const stepIs = (name) => step === name;
   const order = [plan?.identity && 'identity', plan?.details && 'details', 'review'].filter(Boolean);
@@ -367,7 +369,7 @@ function RegistrationFor() {
         <div className="flex flex-wrap gap-3">
           {registered && open && <Button variant="primary" onClick={startEdit}>Edit my details</Button>}
           {registered && <Button variant="danger" onClick={withdraw} loading={busy}>Withdraw</Button>}
-          {!registered && open && <Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setNotice(''); me.refetch(); }}>{application.status === 'refused' ? 'Correct and resubmit' : 'Register again'}</Button>}
+          {!registered && open && <Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setNotice(''); setAgain(true); me.refetch(); }}>{application.status === 'refused' ? 'Correct and resubmit' : 'Register again'}</Button>}
         </div>
         {registered && state?.player && (
           <section aria-label="Your card" className="grid gap-6 border-t border-rule pt-6">
