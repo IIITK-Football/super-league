@@ -101,6 +101,42 @@ async function shot(page, label) {
   assert.equal(wide, null, `${label} scrolls sideways: ${JSON.stringify(wide)}`);
 }
 
+// The questions come one at a time. Answer whatever the current one asks from `values`; true once Register shows.
+const has = async (locator) => (await locator.count()) > 0;
+async function answerShown(page, values) {
+  const fill = async (label, value, exact = false) => { const f = page.getByLabel(label, { exact }); if (value != null && await has(f) && !(await f.inputValue())) await f.fill(value); };
+  await fill('Player name', values.name);
+  await fill('Roll number', values.roll);
+  await fill(/Mobile number/, values.phone);
+  await fill(/jersey number/i, values.jersey);
+  await fill(/Entrance rank/, values.rank);
+  await fill('Overall rating', values.rating);
+  for (const stat of ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']) await fill(stat, values.stat, true);
+  if (await has(page.getByLabel(/Hostel/)) && !(await page.getByLabel(/Hostel/).inputValue())) await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
+  if (await has(page.getByLabel('Play style')) && !(await page.getByLabel('Play style').inputValue())) await page.getByLabel('Play style').selectOption({ index: 1 });
+  for (const choice of ['No, first time', 'Hostel', 'CDM', 'Left']) {
+    const b = page.getByRole('button', { name: choice, exact: true });
+    if (await has(b) && (await b.getAttribute('aria-pressed')) === 'false') await b.click();
+  }
+}
+async function answerUntilRegister(page, values, onEach) {
+  for (let i = 0; i < 25; i += 1) {
+    await page.getByRole('region', { name: 'Your registration' }).waitFor();
+    await page.waitForTimeout(650); // the question has finished arriving
+    await answerShown(page, values);
+    await onEach?.(i);
+    if (await has(page.getByRole('button', { name: 'Register', exact: true }))) return;
+    const before = await page.locator('[data-question]').innerText();
+    const onward = await has(page.getByRole('button', { name: 'That\u2019s me' })) ? 'That\u2019s me' : 'Continue';
+    await page.getByRole('button', { name: onward }).click();
+    await page.waitForFunction((was) => {
+      const now = document.querySelector('[data-question]');
+      return (now && now.innerText !== was) || [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Register');
+    }, before).catch(async (e) => { if (shots) await page.screenshot({ path: join(shots, `stuck-${Date.now()}.png`), fullPage: true }); throw e; });
+  }
+  throw new Error('Register never appeared');
+}
+
 let n = 0;
 let firstApplicant = null;
 for (const engine of ['chromium', 'webkit']) {
@@ -121,58 +157,51 @@ for (const engine of ['chromium', 'webkit']) {
 
     const { page, problemsSeen, context } = await device(browser, viewport, applicant);
     await page.goto(`${site}${path}`, { waitUntil: 'load' });
-    await page.getByLabel('Full legal name').waitFor();
+    await page.getByLabel('Player name').waitFor();
     await shot(page, `${label}-2-who-you-are`);
-    await page.getByLabel('Full legal name').fill(`Walkthrough Player ${n}`);
-    await page.getByLabel('Roll number').fill(`2030${tag.replace(/[^a-z0-9]/g, '').slice(-10)}${n}`);
-    await page.getByRole('button', { name: 'No, first time' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByLabel(/Mobile number/).waitFor();
-    // A bad number is refused in the browser, with the dictator's message.
-    await page.getByLabel(/Mobile number/).fill('12345');
-    await page.getByRole('button', { name: 'Register', exact: true }).click();
-    await page.getByText('Enter a 10-digit Indian mobile number').waitFor();
-    await shot(page, `${label}-3-details-error`);
-    await page.getByLabel(/Mobile number/).fill('9876543210');
-    await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
-    await page.getByRole('button', { name: 'CDM', exact: true }).click();
-    await page.getByRole('button', { name: 'Left', exact: true }).click();
-    await page.getByLabel(/jersey number/i).fill('10');
-    await page.getByLabel(/Entrance rank/).fill('4821');
-    await shot(page, `${label}-4-details-filled`);
-    await page.getByRole('button', { name: 'Register', exact: true }).waitFor();
+    const values = { name: `Walkthrough Player ${n}`, roll: `2030${tag.replace(/[^a-z0-9]/g, '').slice(-10)}${n}`, jersey: '10', rank: '4821', rating: '70', stat: '60' };
+    let sampled = false;
+    await answerUntilRegister(page, values, async () => {
+      // A bad number is refused in the browser, with the dictator's message, before the next question.
+      if (sampled || !(await has(page.getByLabel(/Mobile number/)))) return;
+      sampled = true;
+      await page.getByLabel(/Mobile number/).fill('12345');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByText('Enter a 10-digit Indian mobile number').waitFor();
+      await shot(page, `${label}-3-details-error`);
+      await page.getByLabel(/Mobile number/).fill('9876543210');
+      await shot(page, `${label}-4-card-filling`);
+    });
+    assert.ok(sampled, 'the mobile number was asked');
     await shot(page, `${label}-5-sign`);
     const submitted = page.waitForResponse((r) => r.url().includes('/api/registration/submit'));
     await page.getByRole('button', { name: 'Register', exact: true }).click();
     const answer = await submitted;
     assert.ok(answer.ok(), `submit answered ${answer.status()}: ${await answer.text()}`);
     // The signing moment, sampled while it plays.
-    await page.getByRole('status', { name: 'Signed' }).waitFor();
+    await page.getByRole('status', { name: 'Registered' }).waitFor();
     await page.waitForTimeout(1100);
     await shot(page, `${label}-6-signing-moment`);
-    await page.getByRole('status', { name: 'Signed' }).waitFor({ state: 'detached', timeout: 6000 });
-    await page.getByText('Confirmed', { exact: true }).waitFor();
+    await page.getByRole('status', { name: 'Registered' }).waitFor({ state: 'detached', timeout: 6000 });
+    await page.getByText('See you on the pitch.', { exact: true }).waitFor();
     await shot(page, `${label}-7-confirmed`);
     // An edit keeps the submission time.
-    await page.getByRole('button', { name: 'Edit my details' }).click();
+    // Details stay out of the way until asked for.
+    assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).count(), 0, 'details are behind a button');
+    await page.getByRole('button', { name: 'Your details' }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByLabel(/Mobile number/).fill('9123456789');
     await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText('Your changes are saved.').waitFor();
+    await page.getByText('Saved.', { exact: true }).waitFor();
     // Withdrawing, then registering again, leads back to the form (not a dead button), and the server takes it.
     page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Withdraw' }).click();
     await page.getByText('Withdrawn', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Register again' }).click();
-    await page.getByLabel(/Entrance rank/).fill('4821');
-    await page.getByRole('button', { name: 'CDM', exact: true }).click();
-    await page.getByRole('button', { name: 'Left', exact: true }).click();
-    await page.getByLabel(/jersey number/i).fill('10');
     // The player exists now, so the FUT details their card lacks are asked too, and all of them are required.
-    await page.getByLabel('Play style').selectOption({ index: 1 });
-    await page.getByLabel('Overall rating').fill('70');
-    for (const stat of ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']) await page.getByLabel(stat, { exact: true }).fill('60');
+    await answerUntilRegister(page, values);
     await page.getByRole('button', { name: 'Register', exact: true }).click();
-    await page.getByText('Confirmed', { exact: true }).waitFor();
+    await page.getByText('See you on the pitch.', { exact: true }).waitFor().catch(async (e) => { if (shots) await page.screenshot({ path: join(shots, `${label}-again-failed.png`), fullPage: true }); throw e; });
     await context.close();
     evidence.steps.push(`${label}: registered, edited`);
     assert.deepEqual(problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource/.test(p)), [], `${label}: page problems`);
@@ -191,10 +220,8 @@ for (const engine of ['chromium', 'webkit']) {
   for (const width of [320, 390, 1280]) {
     const { page, context, problemsSeen } = await device(browser, { width, height: 800 }, returning);
     await page.goto(`${site}${path}`, { waitUntil: 'load' });
-    await page.getByText('Welcome,', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'No, first time' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByRole('button', { name: 'Register', exact: true }).waitFor();
+    await page.getByRole('region', { name: 'Your registration' }).waitFor();
+    await answerUntilRegister(page, { name: 'Rina R', jersey: '7', rank: '4821' });
     assert.equal(await page.getByText('Saved to your account').count(), 0, 'known details are not shown');
     assert.equal(await page.getByLabel(/Hostel/).count(), 0, 'the saved hostel is not asked again');
     assert.equal(await page.getByLabel(/Mobile number/).count(), 0, 'the saved mobile number is not asked again');
@@ -212,16 +239,16 @@ await worker(`${base}/settings`, dictator.token, 'PUT', { opens_at: new Date(Dat
   const browser = await playwright.chromium.launch();
   const { page, context } = await device(browser, { width: 390, height: 800 }, firstApplicant);
   await page.goto(`${site}${path}`, { waitUntil: 'load' });
-  await page.getByText('Registration has closed', { exact: true }).waitFor();
-  await page.getByText('Confirmed', { exact: true }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Edit my details' }).count(), 0);
+  await page.getByRole('status', { name: 'Closed' }).waitFor();
+  await page.getByText('See you on the pitch.', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await shot(page, 'chromium-390-8-closed');
   await context.close();
   await browser.close();
   step('After the close the page offers no edit and the server refuses one');
 }
 
-evidence.database.applications = (await db.select('player_applications', `season_id=eq.${season}&select=status,submitted_at,updated_at`)).length;
+evidence.database.applications = (await db.select("player_applications", `season_id=eq.${season}&status=neq.draft&select=status,submitted_at,updated_at`)).length;
 evidence.database.rosterPlaces = (await db.select('roster_memberships', `season_id=eq.${season}&select=id`)).length;
 const players = await db.select('players', `user_id=in.(${ids.join(',')})&select=id`);
 evidence.database.players = players.length;

@@ -257,7 +257,7 @@ export default function ManageRegistration({ season }) {
           <select value={source} onChange={(e) => setSource(e.target.value)} className={`${inputClass} mt-1`}><option value="">Choose a season</option>{data.copyFrom.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <button type="button" disabled={busy || !source} className={ghostButton} onClick={copy}><Copy size={13} /> Copy</button>
       </div>}
-      <ul aria-label="Fields" className="space-y-3">{FIELD_KEYS.map((key) => <FieldRow key={key} fieldKey={key} field={form.fields[key]} fields={form.fields} questions={form.questions} onChange={(f) => setField(key, f)} />)}</ul>
+      <ul aria-label="Fields" className="space-y-3">{FIELD_KEYS.filter((key) => key !== 'residence').map((key) => <FieldRow key={key} fieldKey={key} field={form.fields[key]} fields={form.fields} questions={form.questions} onChange={(f) => setField(key, f)} />)}</ul>
       <h4 className="display m-0 text-base">Your own questions</h4>
       {!form.questions.length ? <p className="text-sm text-fg-secondary">No custom questions.</p>
         : <ol aria-label="Questions" className="space-y-3">{form.questions.map((q, i) => <QuestionRow key={q.id} q={q} index={i} count={form.questions.length} fields={form.fields} questions={form.questions}

@@ -1,34 +1,17 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import FutCard from '../../components/players/FutCard';
 import { hasCelebrated, markCelebrated } from '../../components/celebrate/once';
+import { SOFT_SPRING, Tilt, useLessMotion } from '../../components/ui/motion';
 
-export const SIGN_MS = 2400;
+export const SIGN_MS = 3200;
 
-// The card follows the viewer's width: 168px on phones, the full 260px from a laptop.
-function useCardSize() {
-  const query = '(min-width: 960px)';
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches);
-  useEffect(() => {
-    const media = window.matchMedia?.(query);
-    if (!media) return undefined;
-    const on = () => setWide(media.matches);
-    media.addEventListener('change', on);
-    return () => media.removeEventListener('change', on);
-  }, []);
-  return wide ? 260 : 168;
-}
-
-// The applicant's own card. It starts blank and fills in as they answer; a returning player sees their real card.
-export function SigningCard({ player, position }) {
-  const size = useCardSize();
-  return <div className="laptop:sticky laptop:top-24"><FutCard player={player} position={position} size={size} /></div>;
-}
-
-// The one authored moment of registration (owner, 2026-12-03): when an application is confirmed the card lands and the
-// word "Signed" settles under it. About two seconds, once for this registration, a tap ends it, and with reduced motion
-// the same words are simply shown.
+// The moment an application is confirmed: the card turns in and settles, the light runs across it and one line settles
+// beneath it. About three seconds, once for this registration; a tap
+// ends it. With less motion the same words and card are simply shown.
 export function SigningMoment({ id, player, position, line, onDone }) {
+  const less = useLessMotion();
   const [open, setOpen] = useState(() => Boolean(id) && !hasCelebrated(id));
   useEffect(() => {
     if (!open) return undefined;
@@ -38,12 +21,21 @@ export function SigningMoment({ id, player, position, line, onDone }) {
   }, [open, id, onDone]);
   if (!open) return null;
   const close = () => { setOpen(false); onDone?.(); };
+  const still = less;
+  const later = (delay, from) => (still ? {} : { initial: from, animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay } });
   return (
-    <div role="status" aria-label="Signed" className="fixed inset-0 z-(--z-chrome) grid place-items-center overflow-hidden bg-black/95 motion-safe:animate-fade-in">
-      <button type="button" onClick={close} className="relative grid justify-items-center gap-5 px-6 text-center">
-        <span className="motion-safe:animate-sign-card"><FutCard player={player} position={position} size={220} /></span>
-        <span className="display-italic text-h1 leading-none text-accent motion-safe:animate-sign-word laptop:text-h1-lg">Signed</span>
-        {line && <span className="text-base font-bold uppercase text-fg-secondary motion-safe:animate-sign-word">{line}</span>}
+    <div role="status" aria-label="Registered" className="fixed inset-0 z-(--z-chrome) grid place-items-center overflow-hidden bg-black/95 motion-safe:animate-fade-in">
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 size-[min(120vw,900px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+        style={{ background: 'radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 26%, transparent), transparent)' }} />
+      <button type="button" onClick={close} className="relative grid justify-items-center gap-4 px-6 text-center">
+        <motion.span {...(still ? {} : { initial: { rotateY: 540, scale: 0.6, opacity: 0 }, animate: { rotateY: 0, scale: 1, opacity: 1 }, transition: { ...SOFT_SPRING, stiffness: 90, damping: 16 } })}
+          style={{ transformPerspective: 1200, display: 'block' }}>
+          <Tilt pulse={still ? undefined : 'signed'} max={8}>
+            <FutCard player={player} position={position} size={220} foil />
+          </Tilt>
+        </motion.span>
+        <motion.span className="display-italic max-w-[14ch] text-prompt leading-[0.95] text-fg [text-wrap:balance] laptop:text-h1" {...later(1.05, { opacity: 0, scale: 1.6, filter: 'blur(10px)' })}>See you on the pitch.</motion.span>
+        {line && <motion.span className="text-base font-bold uppercase text-fg-secondary" {...later(1.3, { opacity: 0, y: 12 })}>{line}</motion.span>}
       </button>
     </div>
   );

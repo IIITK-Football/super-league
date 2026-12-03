@@ -54,7 +54,8 @@ export function newQuestion(questions) {
 
 // Fields a condition may name: the built-in fields, the roll number, and earlier questions.
 export function conditionTargets(fields, questions, upTo) {
-  const keys = FIELD_KEYS.filter((k) => k !== upTo.field).map((k) => ({ value: k, label: fieldTitle(k, fields[k]) }));
+  // Everyone lives in a hostel (owner, 2026-12-03): residence is never offered as a condition.
+  const keys = FIELD_KEYS.filter((k) => k !== upTo.field && k !== 'residence').map((k) => ({ value: k, label: fieldTitle(k, fields[k]) }));
   const earlier = questions.slice(0, upTo.index ?? questions.length).map((q) => ({ value: q.id, label: q.label }));
   return [{ value: 'roll_number', label: 'Roll number' }, ...keys, ...earlier];
 }

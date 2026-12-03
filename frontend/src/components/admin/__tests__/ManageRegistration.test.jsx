@@ -73,14 +73,16 @@ it('adds a hostel, a first-year question with a roll-number condition, then save
   fireEvent.change(within(questions).getByLabelText('Question'), { target: { value: 'Entrance rank' } });
   fireEvent.click(within(questions).getByRole('button', { name: 'Only show when…' }));
   fireEvent.change(within(questions).getByLabelText('Value'), { target: { value: '2026' } });
-  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Residence requirement' })).getByRole('radio', { name: 'Optional' }));
+  // Everyone lives in a hostel: residence is not offered at all.
+  expect(screen.queryByRole('radiogroup', { name: 'Residence requirement' })).toBeNull();
+  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Mobile number requirement' })).getByRole('radio', { name: 'Optional' }));
 
   expect(screen.getByText('Unsaved changes')).toBeTruthy();
   expect(screen.getByRole('button', { name: /Publish/ }).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: /Save draft/ }));
   await screen.findByText(/Draft saved\. Applicants/);
   const saved = api.calls.find(([method, path]) => method === 'PUT' && path.endsWith('/form/draft'))[2];
-  expect(saved.fields.residence.mode).toBe('optional');
+  expect(saved.fields.phone.mode).toBe('optional');
   expect(saved.questions).toEqual([{ id: 'question', type: 'text', label: 'Entrance rank', required: false, condition: { field: 'roll_number', op: 'prefix', value: '2026' } }]);
 
   fireEvent.click(screen.getByRole('button', { name: /Publish/ }));

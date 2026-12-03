@@ -99,11 +99,12 @@ export function answerBody(form, answers, roll) {
 // The form's answers as they were stored on an application, ready to edit.
 export function answersFromApplication(app) {
   return {
-    phone: app.phone || '', residence: app.residence || '', hostel: app.hostel_id || '',
+    phone: app.phone || '', residence: 'hostel', hostel: app.hostel_id || '',
     positions: (app.positions || []).filter((p) => POSITIONS.includes(p)).slice(0, 1), foot: app.foot || '', jersey: app.jersey == null ? '' : String(app.jersey), custom: { ...(app.custom || {}) },
   };
 }
-export const emptyAnswers = () => ({ phone: '', residence: '', hostel: '', positions: [], foot: '', jersey: '', custom: {} });
+// Everyone who plays lives in a hostel (owner, 2026-12-03): residence is never asked and always reads as a hostel.
+export const emptyAnswers = () => ({ phone: '', residence: 'hostel', hostel: '', positions: [], foot: '', jersey: '', custom: {} });
 
 // "2d 04:11:09" to the close; null once it has passed.
 export function countdown(to, now = Date.now()) {
