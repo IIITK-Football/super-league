@@ -4,7 +4,38 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-02)
+## Current status (2026-12-03: Claude, registration applicant page)
+
+All pushed to `develop` (last `6802790`). `main` and production untouched. SL-045 and SL-104 are in progress (SL-104 was pulled into Phase 6).
+
+### Built and verified (pgTAP, API 744, frontend 481, Chromium + WebKit walkthrough)
+
+- Applicant page `/<division>/<season>/registration`: welcomes a linked player by name with their FUT card; asks only what the account lacks; identity (legal name, roll number) and contact (phone, hostel) live on `account_private_profiles` and are never re-asked; "played before" is a pick of an unlinked player and is never shown to a linked or email-matched account; the last needed question registers (button **Register**, one-line "I accept the rules" with a link to the rules page, no confirmation page); "Register again" returns to the form after a withdrawal or refusal; "Edit my details" and the card editor hold the full editable set.
+- Room number and day scholar are removed everywhere. Migrations `20261209000002`-`08` (player match, account details, hostel, no room, player self-edit with `display_name` and `update_my_player`, FUT details required, one position).
+- Owner rules now enforced: every FUT detail is mandatory (positions, foot, jersey, play style, overall rating, six stats, name on the card). Dictators cannot make positions, foot or jersey optional (form editor shows "Always required"; the database refuses it). One preferred position from the EA FC list (GK CB LB RB LWB RWB CDM CM CAM LM RM LW RW CF ST), stored as a one-item array.
+- Migrations `0007` and `0008` are local only; they ship with the next push-to-`develop` staging deploy.
+
+### Open: owner reports "Register does not click" and "the FUT does not load"
+
+Not reproduced. Driving the Player persona (Jackson Lamb) on `registration-preview/2031` in Chromium registered fine, and an empty click lists the missing fields. Fixes already made for the likely causes: the foot is seeded from the card, and a missing hidden answer now shows a message (`6802790`). Ask which persona and what is under the button, or a screenshot. A suspect: at the identity step a card with missing stats shows dashes, and the fields that fill them appear one step later. Consider showing the missing card fields at the first step.
+
+### Local state
+
+- The database tests reset the local database, which removes the preview season and test accounts. Restore with `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f` the preview SQL (division `registration-preview`, season `2031`, registration section on, hostels Kaveri and Ganga Block, window now to +14 days, form v1 from `registration_form_defaults()`), then `node scripts/test-accounts.mjs local`, and re-pick the persona in Test Mode.
+- Restoring that preview season makes the API test "defaults to the first division" fail (it expects `harbor-league`); that is expected, not a bug.
+- This session cleared `account_private_profiles` for all 31 local accounts and deleted the preview application. Local only.
+- The walkthrough `scripts/ui-walkthrough/registration.mjs local` sometimes fails once at the signed-out step right after a code edit (HMR); rerun.
+
+### Next
+
+1. Resolve the Register report above, then send renders (320, 390, 768, 1280; both engines; each kind of person) to the owner for sign-off. The owner must approve the applicant page before the captain and dictator screens reuse its language.
+2. Extend the walkthrough: email-matched legacy player, claimer, second-season returning player, card-editor save, a season with published rules (the rules line is untested in a browser).
+3. Profile "Registration details" section; "Registration open" entry points on the season page and home; dictator Review and exceptions screen (showing the claimed player) with the live funnel; SL-113, SL-114.
+4. Staging run of the walkthrough after the push deploy; `docs/walkthroughs/SL-045.md` (R10 section); SL-104 evidence and owner attestation; `pnpm work done SL-045` (the owner attests C1); then `pnpm work phase 6 --base 36b0376`.
+5. Housekeeping: CLAUDE.md routes line, DESIGN.md signing moment.
+6. Open product points: players can set their own rating and stats (the SL-104 spec); the owner may want that restricted. Teams page shows no error state on a 429. The display name is read by the two player endpoints and the FUT card only, not other public lists. Rating and display-name requirements are enforced in the editor and registration only, not by a database rule.
+
+## Previous status (2026-12-02)
 
 Phase 5 is complete. `791194f` closes SL-112. The gate from `9fd7a7f` passed all 13 active groups, including 639 pgTAP checks. `aaa34cd` aligns the earlier role walkthrough with the new workspace behavior. Both branches were synchronized at `aaa34cd` before this handoff update. No tracked implementation files are in flight.
 
