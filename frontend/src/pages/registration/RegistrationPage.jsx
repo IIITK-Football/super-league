@@ -5,7 +5,6 @@ import { scopeQuery, useLeague } from '../../context/LeagueContext';
 import { useAuth } from '../../context/AuthContext';
 import { fetchApi, useApi } from '../../hooks/useApi';
 import { PageHead } from '../../components/site/PageHead';
-import { RulesBlocks } from '../../components/rules/RulesBlocks';
 import { Button, EmptyState, ErrorState, Field, Skeleton } from '../../components/ui';
 import { cn } from '../../utils/cn';
 import { CONTACT_KEYS, FIELD_KEYS, answerBody, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
@@ -69,14 +68,6 @@ function Step({ number, title, summary, open, done, onEdit, children }) {
   );
 }
 
-// The rules text is read only when the person asks for it.
-function RulesReader() {
-  const { data, loading, refetch } = useApi('/rules');
-  if (loading) return <Skeleton shape="article" label="Loading the rules" />;
-  if (!data?.success) return <ErrorState problem="The rules could not be loaded." onRetry={refetch} />;
-  return <div className="max-h-[60vh] overflow-y-auto"><RulesBlocks blocks={data.data.rules?.blocks ?? []} /></div>;
-}
-
 // The page opens on the person: their name and card, and what the account already knows about them.
 function Welcome({ state, saved, season, phase, signed = false }) {
   const player = state?.player;
@@ -133,8 +124,6 @@ function RegistrationFor() {
   const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState('identity');
   const [plan, setPlan] = useState(null); // which steps this person actually has to answer
-  const [editCard, setEditCard] = useState(false);
-  const [showRules, setShowRules] = useState(false);
   const [errors, setErrors] = useState({});
   const [identityErrors, setIdentityErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -175,7 +164,7 @@ function RegistrationFor() {
     const askedQuestions = info.form.questions.filter((q) => seen[q.id] && blank(start.custom?.[q.id]));
     const needDetails = askable.length > 0 || askedQuestions.length > 0 || Object.keys(problems(info.form, start, rollNow, info.hostels ?? [])).length > 0;
     setPlan({ identity: needIdentity, details: needDetails });
-    setStep(needIdentity ? 'identity' : needDetails ? 'details' : state.rules ? 'rules' : 'review');
+    setStep(needIdentity ? 'identity' : needDetails ? 'details' : 'review');
   }, [state, info, application, saved]);
 
   const fixed = Boolean(saved?.locked_at);
@@ -215,8 +204,9 @@ function RegistrationFor() {
   const eligibleToClaim = Boolean(state && !state.player && !state.legacyPlayerFound);
   const saveDetails = (body) => fetchApi('/me/details', { method: 'PUT', body: JSON.stringify(body) });
 
+  // The last question signs: there is no separate confirmation page; edits happen later under Edit my details.
+  const go = (from) => { const to = after(from); if (to === 'review') submit({ identitySaved: true }); else setStep(to); };
   const next = async (from) => {
-    if (from === 'rules') { setStep('review'); return; }
     if (from === 'identity') {
       const found = identityProblems();
       if (eligibleToClaim && !identity.played) found.played = 'Tell us if you have played before.';
@@ -227,8 +217,9 @@ function RegistrationFor() {
       try {
         if (!fixed) await saveDetails({ identity: { legal_name: identity.legal_name, roll_number: identity.roll_number } });
         await me.refetch();
-        setStep(after('identity'));
-      } catch (error) { setFailure(error.message); } finally { setBusy(false); }
+        setBusy(false);
+        go('identity');
+      } catch (error) { setFailure(error.message); setBusy(false); }
     } else if (from === 'details') {
       const found = problems(form, answers, roll, hostels);
       setErrors(found);
@@ -242,7 +233,7 @@ function RegistrationFor() {
         } catch (error) { setFailure(error.message); setBusy(false); return; }
         setBusy(false);
       }
-      setStep(after('details'));
+      go('details');
     } else {
       setStep('review');
     }
@@ -253,12 +244,12 @@ function RegistrationFor() {
     try { await action(); } catch (error) { setFailure(error.message); } finally { setBusy(false); }
   };
 
-  const submit = () => run(async () => {
+  const submit = (opts = {}) => run(async () => {
     const foundIdentity = identityProblems();
     const found = problems(form, answers, roll, hostels);
-    if (!saved || Object.keys(foundIdentity).length) { setIdentityErrors(foundIdentity); setStep('identity'); focusFirstError(); return; }
+    if ((!saved && !opts.identitySaved) || Object.keys(foundIdentity).length) { setIdentityErrors(foundIdentity); setStep('identity'); focusFirstError(); return; }
     if (Object.keys(found).length) { setErrors(found); setStep('details'); focusFirstError(); return; }
-    if (state?.rules && !accepted) { setStep('rules'); setFailure('Accept the rules to continue.'); return; }
+    if (state?.rules && !accepted) { setFailure('Accept the rules to register.'); return; }
     const body = {
       identity: identity.played === 'yes' && eligibleToClaim
         ? { played_before: identity.claim ? { player_id: identity.claim.id } : { season: identity.played_season.trim(), team: identity.played_team.trim() } }
@@ -312,7 +303,7 @@ function RegistrationFor() {
   const status = application && application.status !== 'draft' ? REFUSALS[application.status] : null;
   const identityDone = Boolean(saved) || step !== 'identity';
   const stepIs = (name) => step === name;
-  const order = [plan?.identity && 'identity', plan?.details && 'details', state?.rules && 'rules', 'review'].filter(Boolean);
+  const order = [plan?.identity && 'identity', plan?.details && 'details', 'review'].filter(Boolean);
   const after = (name) => order[order.indexOf(name) + 1] || 'review';
   const numberOf = (name) => String(order.indexOf(name) + 1);
   // Contact on the account is shown as saved rows when it still satisfies this season's form.
@@ -328,24 +319,14 @@ function RegistrationFor() {
   ].filter(([, v]) => v);
   const hiddenKeys = changingContact ? [] : [...(contactKnown ? CONTACT_KEYS : []), ...(seasonKnown ? ['positions', 'foot', 'jersey'] : [])];
 
-  const goChange = (identityToo = false) => {
-    setChangingContact(true);
-    setPlan((p) => ({ ...p, details: true, identity: p.identity || identityToo }));
-    setStep(identityToo ? 'identity' : 'details');
-  };
-  const hostelName = hostels.find((h) => h.id === answers.hostel)?.name;
-  const seenNow = form ? visibility(form, answers, roll) : {};
-  const reviewRows = [
-    ['Name', identity.legal_name || saved?.legal_name, fixed ? null : () => goChange(true)],
-    ['Roll number', roll, fixed ? null : () => goChange(true)],
-    ...(seenNow.phone ? [['Mobile', answers.phone, () => goChange()]] : []),
-    ...(seenNow.hostel ? [['Hostel', hostelName, () => goChange()]] : []),
-    ...(seenNow.positions ? [['Positions', answers.positions.join(' / ') || 'Not set', () => goChange()]] : []),
-    ...(seenNow.foot && !state?.player ? [['Foot', footLabel || 'Not set', () => goChange()]] : []),
-    ...(seenNow.jersey ? [['Shirt', answers.jersey || 'Not set', () => goChange()]] : []),
-    ...(form?.questions ?? []).filter((q) => seenNow[q.id]).map((q) => [q.label, [].concat(answers.custom?.[q.id] ?? 'Not answered').join(', '), () => goChange()]),
-    ...(state?.player ? [['Card', [state.player.display_name || `${state.player.first_name} ${state.player.last_name}`.trim(), state.player.overall_rating ? `OVR ${state.player.overall_rating}` : null, state.player.attributes?.bio?.preferredFoot].filter(Boolean).join(' · '), () => setEditCard(true)]] : []),
-  ].filter(([, v]) => v !== undefined && v !== '');
+  // The rules are one line at the point of registering: accept them, or read them first.
+  const rulesLine = state?.rules ? (
+    <label className="flex min-h-target items-center gap-3 text-base text-fg">
+      <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="size-5" />
+      <span>I accept the <a href={location.pathname.replace(/\/registration\/?$/, '/rules')} target="_blank" rel="noreferrer" className="text-accent underline hover:text-accent-hover">rules</a></span>
+    </label>
+  ) : null;
+  const blocked = Boolean(state?.rules && !accepted);
 
   let body;
   if (!user) {
@@ -426,49 +407,27 @@ function RegistrationFor() {
           )}
           {eligibleToClaim && <PlayerMatch identity={identity} onChange={changeIdentity} scope={scope} />}
           {identityErrors.played && <p role="alert" className="m-0 text-cell text-fg">{identityErrors.played}</p>}
-          <div><Button variant="primary" onClick={() => next('identity')} loading={busy}>Continue</Button></div>
+          {after('identity') === 'review' && rulesLine}
+          <div><Button variant="primary" onClick={() => next('identity')} loading={busy} disabled={after('identity') === 'review' && blocked} reason="Accept the rules to register">{after('identity') === 'review' ? 'Register' : 'Continue'}</Button></div>
         </Step>}
         {plan?.details && <Step number={numberOf('details')} title="Your details" open={stepIs('details')} done={order.indexOf(step) > order.indexOf('details')} onEdit={() => setStep('details')}
           summary={[answers.phone, hostels.find((h) => h.id === answers.hostel)?.name, answers.positions.join(' / ')].filter(Boolean).join(' · ')}>
           {knownRows.length > 0 && !changingContact && <KnownDetails rows={knownRows} onChange={() => setChangingContact(true)} />}
           <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={[...hiddenKeys, ...(state?.player ? ['foot'] : [])]} />
           {failure && stepIs('details') && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
-          <div><Button variant="primary" onClick={() => next('details')} loading={busy}>Continue</Button></div>
+          {after('details') === 'review' && rulesLine}
+          <div><Button variant="primary" onClick={() => next('details')} loading={busy} disabled={after('details') === 'review' && blocked} reason="Accept the rules to register">{after('details') === 'review' ? 'Register' : 'Continue'}</Button></div>
         </Step>}
-        {state?.rules && (
-          <Step number={numberOf('rules')} title="The rules" open={stepIs('rules')} done={order.indexOf(step) > order.indexOf('rules')} onEdit={() => setStep('rules')} summary={accepted ? `Accepted version ${state.rules.version}` : 'Not accepted yet'}>
-            <button type="button" onClick={() => setShowRules(!showRules)} aria-expanded={showRules} className="display min-h-target w-fit text-pill text-accent hover:text-accent-hover">{showRules ? 'Hide the rules' : `Read the rules (version ${state.rules.version})`}</button>
-            {showRules && <RulesReader />}
-            <label className="flex min-h-target items-center gap-3 text-base text-fg"><input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="size-5" /> I have read and accept the rules</label>
-            <div><Button variant="primary" onClick={() => next('rules')} disabled={!accepted} reason={accepted ? undefined : 'Accept the rules to continue'}>Continue</Button></div>
-          </Step>
-        )}
-        <Step number={numberOf('review')} title="Check and sign" open={stepIs('review')} done={false}>
-          <p className="m-0 max-w-[60ch] text-base text-fg-muted">This is your card and what we will register. Change anything that is not right, then sign.</p>
-          {editCard && state?.player ? (
-            <div className="grid gap-4">
-              <CardEditor player={state.player} position={answers.positions[0]} onSaved={me.refetch} saveLabel="Save my card" />
-              <div><Button onClick={() => setEditCard(false)}>Done with my card</Button></div>
-            </div>
-          ) : (
-            <dl className="m-0 grid gap-3 text-cell">
-              {reviewRows.map(([label, value, change]) => (
-                <div key={label} className="grid grid-cols-[7rem_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-rule pb-3">
-                  <dt className={caption}>{label}</dt>
-                  <dd className="m-0 min-w-0 break-words text-fg">{value}</dd>
-                  {change ? <button type="button" onClick={change} className="display min-h-target text-pill text-accent hover:text-accent-hover">Change</button> : <span />}
-                </div>
-              ))}
-            </dl>
-          )}
-          {failure && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
-          <div className="grid gap-2">
-            <div><Button variant="primary" onClick={submit} loading={busy}>Sign for {info.season}</Button></div>
-            <p className="m-0 text-note text-fg-secondary">You can edit your details until registration closes.</p>
-            {draftNote && <p className="m-0 text-note text-fg-secondary">{draftNote}</p>}
+        {order.length === 1 && (
+          <div className="grid gap-4">
+            <p className="m-0 max-w-[60ch] text-base text-fg-muted">We already have everything we need. Register in one tap, and edit your details any time until it closes.</p>
+            {rulesLine}
+            {failure && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
+            <div><Button variant="primary" onClick={() => submit({ identitySaved: true })} loading={busy} disabled={blocked} reason="Accept the rules to register">Register</Button></div>
           </div>
-        </Step>
+        )}
         {failure && !stepIs('review') && <p role="alert" className="mt-4 mb-0 text-cell text-fg">{failure}</p>}
+        {draftNote && <p className="mt-4 mb-0 text-note text-fg-secondary">{draftNote}</p>}
       </div>
     );
   } else {
@@ -482,7 +441,7 @@ function RegistrationFor() {
       <StatusBand window={w} compact={Boolean(status)} headcount={info.headcount} />
       {(() => {
         // The editor carries its own live card, so the side card steps aside while it is on screen.
-        const editorShown = Boolean(state?.player && ((registered && formMode !== 'edit') || (stepIs('review') && editCard)));
+        const editorShown = Boolean(state?.player && registered && formMode !== 'edit');
         return (
           <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-8', !editorShown && 'laptop:grid-cols-[260px_minmax(0,1fr)] laptop:gap-12')}>
             {!editorShown && <aside aria-label="Your card" className="grid justify-items-start laptop:justify-items-center"><SigningCard player={cardPlayer} position={position} /></aside>}

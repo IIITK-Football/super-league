@@ -130,7 +130,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByLabel(/Mobile number/).waitFor();
     // A bad number is refused in the browser, with the dictator's message.
     await page.getByLabel(/Mobile number/).fill('12345');
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Register', exact: true }).click();
     await page.getByText('Enter a 10-digit Indian mobile number').waitFor();
     await shot(page, `${label}-3-details-error`);
     await page.getByLabel(/Mobile number/).fill('9876543210');
@@ -139,11 +139,10 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByRole('button', { name: 'Left', exact: true }).click();
     await page.getByLabel(/Entrance rank/).fill('4821');
     await shot(page, `${label}-4-details-filled`);
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByRole('button', { name: /^Sign for / }).waitFor();
+    await page.getByRole('button', { name: 'Register', exact: true }).waitFor();
     await shot(page, `${label}-5-sign`);
     const submitted = page.waitForResponse((r) => r.url().includes('/api/registration/submit'));
-    await page.getByRole('button', { name: /^Sign for / }).click();
+    await page.getByRole('button', { name: 'Register', exact: true }).click();
     const answer = await submitted;
     assert.ok(answer.ok(), `submit answered ${answer.status()}: ${await answer.text()}`);
     // The signing moment, sampled while it plays.
