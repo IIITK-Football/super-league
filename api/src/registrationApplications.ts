@@ -27,6 +27,21 @@ async function applicant(request: Request) {
   return { supabase, user, season: scope.season.id, division: scope.division.id };
 }
 
+// The signed-in caller alone: the account's details belong to no season.
+function accountRoute(name: string, run: (ctx: { supabase: Client; user: { id: string } }, request: Request) => Promise<unknown>) {
+  return async (request: Request) => {
+    try {
+      if (!request.headers.get('authorization')) throw { status: 401 };
+      const supabase = requestClient(request);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw { status: 401 };
+      return Response.json({ success: true, data: await run({ supabase, user }, request) });
+    } catch (error) {
+      return handleError(error, name);
+    }
+  };
+}
+
 function applicantRoute(name: string, run: (ctx: Awaited<ReturnType<typeof applicant>>, request: Request) => Promise<unknown>) {
   return async (request: Request) => {
     try {
@@ -85,14 +100,14 @@ const searchPlayers = applicantRoute('registration_player_search', async ({ supa
 });
 
 // The account's own details, saved when entered and reused by every season. Identity locks at the first accepted registration.
-const detailsGet = applicantRoute('account_details', async ({ supabase, user }) => {
+const detailsGet = accountRoute('account_details', async ({ supabase, user }) => {
   const { data, error } = await supabase.from('account_private_profiles')
     .select('legal_name, roll_number, phone, residence, hostel_id, room, locked_at').eq('user_id', user.id).maybeSingle();
   if (error) throw error;
   return data;
 });
 
-const detailsPut = applicantRoute('account_details_save', async ({ supabase }, request) => {
+const detailsPut = accountRoute('account_details_save', async ({ supabase }, request) => {
   const body = await jsonBody(request);
   const text = (value: unknown) => (typeof value === 'string' ? value : null);
   if (isObject(body.identity)) {

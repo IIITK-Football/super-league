@@ -34,6 +34,7 @@ import { LEGACY_REDIRECTS, LegacyRedirect } from './routes/legacyRedirects';
 import { notePath } from './lib/siteVisit';
 import { SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
+import { RegistrationPage } from './pages/registration/RegistrationPage';
 import { PageSkeleton } from './components/ui/states';
 
 // A smart wrapper to protect routes that require login
@@ -109,6 +110,7 @@ function App() {
             <Route path="/:division/:season/stats" element={<ProtectedRoute><SectionGate section="stats"><Leaderboard /></SectionGate></ProtectedRoute>} />
             <Route path="/:division/:season/news" element={<PublicRoute><SectionGate section="news"><Vault /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/rules" element={<PublicRoute width="narrow"><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/registration" element={<PublicRoute><SectionGate section="registration"><RegistrationPage /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
             <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />

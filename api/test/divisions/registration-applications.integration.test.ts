@@ -114,7 +114,7 @@ describe('registering', () => {
   it('remembers identity and contact on the account, and locks the identity once registered', async () => {
     const handlers = (await import('../../src/registrationApplications')) as any;
     const details = async (method: string, body?: unknown) => {
-      const response = await handlers.accountDetails[method](new Request(`http://localhost/api/me/details${query}`, {
+      const response = await handlers.accountDetails[method](new Request(`http://localhost/api/me/details`, {
         method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.captain}` }, body: body === undefined ? undefined : JSON.stringify(body),
       }));
       return { status: response.status, message: (await response.json()).message as string | undefined, data: undefined as any };
