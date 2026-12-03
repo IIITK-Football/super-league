@@ -24,7 +24,7 @@ async function uploadOwnPortrait(file) {
 }
 
 const start = (player) => ({
-  displayName: player.display_name || '',
+  displayName: player.display_name || [player.first_name, player.last_name].filter(Boolean).join(' '),
   rating: player.overall_rating == null ? '' : String(player.overall_rating),
   card: cardDraft(player.attributes),
 });
@@ -48,7 +48,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   const problems = useMemo(() => {
     const found = {};
     const name = draft.displayName.trim();
-    if (name && (name.length < 2 || name.length > 40)) found.displayName = 'A display name is 2 to 40 characters, or leave it empty.';
+    if (name.length < 2 || name.length > 40) found.displayName = 'Enter the name for your card, 2 to 40 characters.';
     if (!whole(draft.rating.trim())) found.rating = 'Enter your overall rating, 1 to 99.';
     for (const { key } of CARD_STATS) {
       const text = draft.card.stats[key].trim();
@@ -128,9 +128,9 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
       <div className="grid min-w-0 max-w-[640px] content-start gap-8">
         {intro && <p className="m-0 max-w-[60ch] text-base text-fg-muted">{intro}</p>}
         <div className="grid gap-5">
-          <Field label="Name on your card (optional)" value={draft.displayName} maxLength={40} autoComplete="off" onChange={(e) => change({ displayName: e.target.value })}
+          <Field label="Name on your card" value={draft.displayName} maxLength={40} autoComplete="off" onChange={(e) => change({ displayName: e.target.value })}
             error={shown('displayName')} />
-          <p className="-mt-3 m-0 text-note text-fg-secondary">Shown wherever your name appears publicly. Empty shows {[player.first_name, player.last_name].filter(Boolean).join(' ')}.</p>
+          <p className="-mt-3 m-0 text-note text-fg-secondary">Shown wherever your name appears publicly.</p>
         </div>
         <fieldset className="m-0 grid gap-4 border-0 p-0">
           <legend className={`${caption} mb-3 p-0`}>Ratings</legend>

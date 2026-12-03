@@ -62,13 +62,13 @@ describe('your player card', () => {
     fetch.mockResolvedValue({ ok: true, json: async () => ({ success: true, imageUrl: 'https://media.example/players/p1.png?v2' }) });
     render(<MyPlayerCard />);
     await waitFor(() => expect(screen.getByLabelText('Overall')).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Name on your card (optional)'), { target: { value: 'The Striker' } });
+    fireEvent.change(screen.getByLabelText('Name on your card'), { target: { value: 'The Striker' } });
     expect(within(card()).getAllByText('The Striker').length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByLabelText('Name on your card (optional)'), { target: { value: 'x' } });
+    fireEvent.change(screen.getByLabelText('Name on your card'), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
     expect(await screen.findByText(/2 to 40 characters/)).toBeTruthy();
     expect(rpc).not.toHaveBeenCalledWith('update_my_player', expect.anything());
-    fireEvent.change(screen.getByLabelText('Name on your card (optional)'), { target: { value: 'The Striker' } });
+    fireEvent.change(screen.getByLabelText('Name on your card'), { target: { value: 'The Striker' } });
     fireEvent.change(screen.getByLabelText('Overall'), { target: { value: '75' } });
     fireEvent.change(screen.getByLabelText('Shooting'), { target: { value: '66' } });
     fireEvent.click(screen.getByRole('button', { name: 'Left' }));
