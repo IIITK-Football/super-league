@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { clubPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton } from './ui';
 import { Timeline } from './match/Timeline';
 import { GoalBurst } from './celebrate/GoalBurst';
@@ -22,13 +23,13 @@ export default function MatchTimeline() {
     const fetchTimeline = async ({ quiet = false } = {}) => {
       const raw = sessionStorage.getItem('selectedMatch');
       // Default to returning to teams if something goes wrong
-      if (!raw && !id) { navigate('/matches', { replace: true }); return; }
+      if (!raw && !id) { navigate('/', { replace: true }); return; }
       const matchId = id || JSON.parse(raw).id;
 
       try {
         const { data: match, error: matchError } = await supabase
           .from('matches')
-          .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(section_flags, division:divisions!inner(id))')
+          .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
           .eq('id', matchId)
           .eq('season.visibility', 'public').is('season.archived_at', null)
           .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
@@ -109,6 +110,8 @@ export default function MatchTimeline() {
     refresh.current = () => fetchTimeline({ quiet: true });
   }, [id, navigate]);
 
+  const divisionSlug = matchData?.season?.division?.slug;
+  const seasonSlug = matchData?.season?.slug;
   const watching = matchData?.status === 'live';
   useEffect(() => {
     if (!watching) return undefined;
@@ -119,7 +122,7 @@ export default function MatchTimeline() {
   // SMART BACK BUTTON: Reads where the user came from, defaults to 'matches'
   const handleBack = () => {
     const source = sessionStorage.getItem('matchSource') || 'matches';
-    navigate(source === 'teams' ? '/teams' : '/matches');
+    navigate(source === 'teams' ? sectionPath(divisionSlug, seasonSlug, 'teams') : sectionPath(divisionSlug, seasonSlug, 'fixtures'));
   };
 
   if (loading) return <Skeleton shape="scoreline" label="Loading the match" />;
@@ -134,7 +137,7 @@ export default function MatchTimeline() {
   const winner = !over || by === 0 ? null : by > 0 ? matchData.home_team_id : matchData.away_team_id;
   const onPenalties = over && matchData.home_penalties != null && matchData.away_penalties != null;
   const side = (team) => (
-    <Link to={`/teams?team=${team.id}`} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline">
+    <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline">
       <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={72} /></span>
       <h2 className={`display m-0 break-words text-base leading-tight sm:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
     </Link>

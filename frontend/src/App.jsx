@@ -10,7 +10,8 @@ import { TestMode } from './components/dev/TestMode';
 import { GlobalAuthRedirect } from './components/GlobalAuthRedirect';
 
 // Pages
-import { DivisionRedirect, StandingsRedirect } from './routes/DivisionRedirect';
+import { DivisionRedirect, OldSectionRedirect } from './routes/DivisionRedirect';
+import { OLD_PAGES } from './lib/routes';
 import { Standings } from './pages/Standings';
 import { Teams } from './pages/Teams';
 import { Fantasy } from './pages/fantasy/Fantasy';
@@ -96,22 +97,30 @@ function App() {
             {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
 
             {/* Public App Routes */}
+            {/* Every page of a division names its season: /<division>/<season>[/<page>] (D-12). */}
             <Route path="/" element={<HomePage />} />
             <Route path="/:division" element={<DivisionRedirect />} />
-            <Route path="/:division/:season" element={<DivisionRedirect />} />
+            <Route path="/:division/:season" element={<HomePage />} />
+            <Route path="/:division/:season/fixtures" element={<PublicRoute><SectionGate section="fixtures"><Matches /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/standings" element={<PublicRoute><SectionGate section="standings"><Standings /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/teams" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/teams/:team" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/teams/:team/:player" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/stats" element={<ProtectedRoute><SectionGate section="stats"><Leaderboard /></SectionGate></ProtectedRoute>} />
+            <Route path="/:division/:season/news" element={<PublicRoute><SectionGate section="news"><Vault /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/rules" element={<PublicRoute width="narrow"><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
             <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />
             <Route path="/dictator" element={<RoleWorkspace requiredRole="dictator" />} />
-            <Route path="/standings" element={<StandingsRedirect />} />
-            <Route path="/standings/:division" element={<PublicRoute><SectionGate section="standings"><Standings /></SectionGate></PublicRoute>} />
-            <Route path="/teams" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
-            
-            {/* Navigation Sections */}
-            <Route path="/matches" element={<PublicRoute><SectionGate section="fixtures"><Matches /></SectionGate></PublicRoute>} />
+
+            {/* The addresses from before the season was in the path lead to the same pages. */}
+            {Object.entries(OLD_PAGES).map(([from, section]) => <Route key={from} path={from} element={<OldSectionRedirect section={section} />} />)}
+            <Route path="/standings/:division" element={<OldSectionRedirect section="standings" />} />
+
+            {/* A match and an article carry their own season, so their addresses name neither. */}
             <Route path="/matches/:id" element={<PublicRoute width="narrow"><MatchTimeline /></PublicRoute>} />
-            <Route path="/vault" element={<PublicRoute><SectionGate section="news"><Vault /></SectionGate></PublicRoute>} />
-            <Route path="/rules" element={<PublicRoute width="narrow"><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
             
             {/* Note the :id syntax! This catches /article/12345 */}
             <Route path="/article/:id" element={<PublicRoute width="narrow"><SectionGate section="news"><ArticleView /></SectionGate></PublicRoute>} />
@@ -119,8 +128,6 @@ function App() {
             <Route path="/wc" element={<ArchiveFrame><WorldCup /></ArchiveFrame>} />
             
             {/* Protected Routes (Require Login/Profile) */}
-            <Route path="/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
-            <Route path="/leaderboard" element={<ProtectedRoute><SectionGate section="stats"><Leaderboard /></SectionGate></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             
             {/* Catch-all for bad URLs */}

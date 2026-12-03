@@ -19,7 +19,7 @@ export function RegionBar({ divisions, currentSlug, account, open, onOpen, divis
         {orderDivisions(divisions).map((division) => {
           const on = division.slug === currentSlug;
           return (
-            <Link key={division.slug} to={divisionHref(division.slug)} aria-current={on ? 'page' : undefined} aria-label={on ? undefined : division.name}
+            <Link key={division.slug} to={divisionHref(division.slug, division)} aria-current={on ? 'page' : undefined} aria-label={on ? undefined : division.name}
               style={on && division.primary_color ? { '--color-division': division.primary_color, '--color-on-division': 'var(--color-fg)' } : undefined}
               className={cn('display flex h-[52px] items-center justify-center gap-2 whitespace-nowrap border-r-2 border-fg-on-chrome px-2 text-pill no-underline sm:px-3 sm:text-base',
                 on ? 'shrink-0' : 'min-w-0 max-w-max grow basis-11',

@@ -1,9 +1,11 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useLeague } from '../../context/LeagueContext';
 import { useApi } from '../../hooks/useApi';
 import { Button, Crest, ErrorState, LeagueTable, MatchDays, PillTabs, SeasonSelect, Skeleton, Spotlight } from '../../components/ui';
+import { clubPath, inSeason } from '../../lib/routes';
 import { Squad } from './Squad';
 
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
@@ -23,6 +25,8 @@ const leaderRows = (players, key, club) => [...players].filter((p) => p[key] > 0
 // One club's season: where it stands, what is next, the squad and who leads it.
 export function ClubPage({ team, players, standings, playerId, onBack }) {
   const { seasonScope, setSeasonSlug } = useLeague();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const matches = useApi(`/teams/${team.id}/matches`);
   const club = { name: team.name, logoUrl: team.logo_url, color: team.team_color };
   const table = standings ?? [];
@@ -47,7 +51,7 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
       </header>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PillTabs tabs={[{ key: 'squad', label: 'Squad' }, { key: 'matches', label: 'Matches' }]} value={tab} onChange={setTab} label="Club" idPrefix="club" />
-        <SeasonSelect seasons={seasonScope.seasons} value={seasonScope.season?.slug} onChange={(slug) => setSeasonSlug(slug, seasonScope.division)} />
+        <SeasonSelect seasons={seasonScope.seasons} value={seasonScope.season?.slug} onChange={(slug) => { setSeasonSlug(slug, seasonScope.division); navigate(inSeason(pathname, seasonScope.division, slug)); }} />
       </div>
 
       <div role="tabpanel" id={`club-panel-${tab}`} aria-labelledby={`club-tab-${tab}`} className="grid gap-4">
@@ -64,7 +68,7 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
             {matches.loading ? <Skeleton shape="card" label="Loading matches" />
               : matches.failure ? <ErrorState thing="the matches" onRetry={matches.refetch} />
                 : <MatchDays matches={list.map(toResult)} scope={`${team.id}/${seasonScope.season?.id}`} empty="No matches found." />}
-            <LeagueTable rows={table} compact mine={team.id} href={(r) => `/teams?division=${seasonScope.division}&team=${r.teamId}`} />
+            <LeagueTable rows={table} compact mine={team.id} href={(r) => clubPath(seasonScope.division, seasonScope.season?.slug, r.teamId)} />
           </>
         )}
       </div>

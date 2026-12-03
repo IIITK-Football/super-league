@@ -5,6 +5,7 @@ import { useLeague } from '../../context/LeagueContext';
 import { useDivisions } from '../../hooks/useDivisions';
 import { supabase } from '../../lib/supabase';
 import { RegionBar, Sheet, sectionLinks, sheetLink } from '../ui';
+import { seasonPath } from '../../lib/routes';
 import { workspaceLinks } from './siteLinks';
 
 function useMyPlayer(user) {
@@ -23,7 +24,7 @@ function useMyPlayer(user) {
 export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const { user, roles } = useAuth();
   const { seasonScope } = useLeague();
-  const { divisions } = useDivisions({ publicOnly: true });
+  const { divisions } = useDivisions({ publicOnly: true, withSeasons: true });
   const { pathname } = useLocation();
   const mine = useMyPlayer(user);
   const [sheet, setSheet] = useState(null);
@@ -41,7 +42,7 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
     <>
       <Sheet id="sl-sheet-menu" label="Menu" open={sheet === 'menu'} onClose={() => setSheet(null)}>
         <nav aria-label="Menu" className="grid">
-          {item(division && pathname !== '/' ? `/?division=${division}` : '/', 'Home')}
+          {item(division && season && pathname !== '/' ? seasonPath(division, season.slug) : '/', 'Home')}
           {links.map((l) => item(l.href, l.label))}
           {item('/wc', 'World Cup')}
         </nav>

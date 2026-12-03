@@ -3,11 +3,12 @@
 // holds what the whole page shares; each section below the video is its own file in sections/, shown only when the
 // season enables it. A new section is a new file and one line here.
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useLeague } from '../../context/LeagueContext';
 import { useApi } from '../../hooks/useApi';
 import { useSiteHeader } from '../../components/site/useSiteHeader';
 import { Button, EmptyState, ErrorState, Footer, NowBar, SeasonSelect, SectionHead, Showcase, Skeleton, nowMatches } from '../../components/ui';
+import { seasonPath } from '../../lib/routes';
 import { shapeMatches, teamIndex } from './divisionData';
 import { FOOTAGE } from './footage';
 import { Block } from './sections/Frame';
@@ -17,20 +18,22 @@ import { FantasySection } from './sections/FantasySection';
 
 // The video, the carousel's `stories` and the division marked current come from the dictator's settings.
 export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, startDocked }) {
-  const [params] = useSearchParams();
+  // /<division>/<season> chooses the division and season; the site's own home (/) shows the division the dictator set.
+  const { division: wanted, season: wantedSeason } = useParams();
+  const navigate = useNavigate();
   const { setDivision, setSeasonSlug, seasonScope } = useLeague();
-  const wanted = params.get('division');
   useEffect(() => { if (wanted) setDivision(wanted); }, [wanted, setDivision]);
-  const wantedSeason = params.get('season');
-  useEffect(() => { if (wanted) setSeasonSlug(wantedSeason, wanted); }, [wanted, wantedSeason, setSeasonSlug]);
+  useEffect(() => { if (wanted) setSeasonSlug(wantedSeason ?? null, wanted); }, [wanted, wantedSeason, setSeasonSlug]);
 
   const { division, season, seasons, sections, divisionRecord } = seasonScope;
+  // Choosing a season puts it in the address, so the page can be shared; the site's own home (/) just selects it.
+  const chooseSeason = (slug) => (wanted ? navigate(seasonPath(division, slug)) : setSeasonSlug(slug, division));
   const dashboard = useApi('/home/dashboard');
   const standings = useApi('/standings');
   const teams = useApi('/teams');
   const { header, sheets, links } = useSiteHeader({
     currentDivision,
-    divisionHref: (slug) => `/?division=${slug}`,
+    divisionHref: (slug, next) => (next?.landing_season ? seasonPath(slug, next.landing_season) : `/${slug}`),
   });
 
   const clubs = teamIndex(teams.data?.data, standings.data?.data?.standings);
@@ -50,19 +53,19 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
         {!seasonScope.ready && <Block><Skeleton shape="table" label="Loading the division" /></Block>}
         {missing && <Block><ErrorState thing="the division" /></Block>}
         {on('news') && <NewsSection label={labelOf('news')} href={href('news')} stories={stories} />}
-        <StatsCentre division={division} season={season} seasons={seasons} setSeasonSlug={setSeasonSlug}
+        <StatsCentre division={division} season={season} seasons={seasons} setSeasonSlug={chooseSeason}
           on={on} labelOf={labelOf} href={href} clubs={clubs} matches={matches} standings={standings} />
         {seasonScope.ready && divisionRecord && !season && (
           <Block>
             <SectionHead title={divisionRecord.name} placement="title-block"
-              action={<SeasonSelect seasons={seasons} value="" onChange={(slug) => setSeasonSlug(slug, division)} />} />
+              action={<SeasonSelect seasons={seasons} value="" onChange={chooseSeason} />} />
             <EmptyState body={seasonScope.seasonMissing ? `There is no season "${seasonScope.requestedSeasonSlug}" in ${divisionRecord.name}. Choose one above.`
               : seasons.length ? 'Choose a season above.' : 'No public seasons yet.'}
-              action={seasonScope.seasonMissing && seasonScope.currentSeason ? <Button href={`/?division=${division}`}>Go to the current season</Button> : null} />
+              action={seasonScope.seasonMissing && seasonScope.currentSeason ? <Button href={seasonPath(division, seasonScope.currentSeason.slug)}>Go to the current season</Button> : null} />
           </Block>
         )}
         {season && !['standings', 'fixtures', 'stats'].some(on) && (
-          <Block><SeasonSelect seasons={seasons} value={season.slug} onChange={(slug) => setSeasonSlug(slug, division)} /></Block>
+          <Block><SeasonSelect seasons={seasons} value={season.slug} onChange={chooseSeason} /></Block>
         )}
         {on('fantasy') && <FantasySection label={labelOf('fantasy')} href={href('fantasy')} request={dashboard} clubs={clubs} />}
         <Footer divisionName={divisionRecord?.name} links={links}

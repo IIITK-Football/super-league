@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 const auth = { user: { id: 'u', email: 'ada@example.test' }, profile: { nickname: 'Ada' }, roles: ['scorer'], signOut: vi.fn() };
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('../../context/LeagueContext', () => ({ useLeague: () => ({ seasonScope: { division: 'wsl', season: null, sections: [{ key: 'fantasy', label: 'Fantasy', enabled: true, navVisible: true, order: 1 }] } }) }));
+vi.mock('../../context/LeagueContext', () => ({ useLeague: () => ({ seasonScope: { division: 'wsl', season: { slug: '2026' }, sections: [{ key: 'fantasy', label: 'Fantasy', enabled: true, navVisible: true, order: 1 }] } }) }));
 vi.mock('../../hooks/useApi', () => ({ useApi: () => ({ data: null, loading: false }) }));
 vi.mock('../../hooks/useDivisions', () => ({ useDivisions: () => ({ divisions: [] }) }));
 const query = { select: () => query, eq: () => Promise.resolve({ data: [] }) };
@@ -26,7 +26,7 @@ it('opens on the card editor from the account cell, with everything else a pill 
   fireEvent.click(screen.getByRole('tab', { name: 'Password' }));
   expect(shown('password form')).toBe(true);
   expect(shown('card editor')).toBe(false);
-  expect(screen.getByRole('link', { name: 'Fantasy' }).getAttribute('href')).toContain('/fantasy');
+  expect(screen.getByRole('link', { name: 'Fantasy' }).getAttribute('href')).toBe('/wsl/2026/fantasy');
   expect(screen.getByRole('link', { name: 'Scorer workspace' }).getAttribute('href')).toBe('/workspaces/scorer/live');
   expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy();
 });

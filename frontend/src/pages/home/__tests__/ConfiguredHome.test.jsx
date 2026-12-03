@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LeagueProvider, useLeague } from '../../../context/LeagueContext';
 import { ConfiguredHome } from '../ConfiguredHome';
@@ -29,7 +29,9 @@ vi.mock('../DivisionHome', () => ({
   },
 }));
 const Site = () => <p>site: {useLeague().division}</p>;
-const open = (path = '/') => render(<MemoryRouter initialEntries={[path]}><LeagueProvider><Site /><ConfiguredHome /></LeagueProvider></MemoryRouter>);
+const open = (path = '/') => render(<MemoryRouter initialEntries={[path]}><LeagueProvider><Site />
+  <Routes><Route path="/" element={<ConfiguredHome />} /><Route path="/:division/:season" element={<ConfiguredHome />} /></Routes>
+</LeagueProvider></MemoryRouter>);
 const answer = (data) => vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: data !== null, json: () => Promise.resolve({ data }) })));
 afterEach(() => { cleanup(); window.sessionStorage.clear(); vi.unstubAllGlobals(); });
 
@@ -49,7 +51,7 @@ describe('configured home', () => {
 
   it('prefers a division named in the address', async () => {
     answer({ currentDivision: 'two', video: null, news: [] });
-    open('/?division=four');
+    open('/four/2026');
     expect((await screen.findByRole('button')).textContent).toMatch(/^four .*home-v1.* 0\/2\/4 0 two$/);
   });
 

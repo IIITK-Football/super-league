@@ -3,12 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Share2, Check } from 'lucide-react';
 import { Button, EmptyState, Skeleton } from '../components/ui';
 import { API_BASE_URL } from '../lib/api';
+import { useSectionPath } from '../hooks/useSectionPath';
 
 const API_URL = API_BASE_URL;
 
 export function ArticleView() {
   const { id } = useParams(); // Grab the ID directly from the URL
   const navigate = useNavigate();
+  const newsPath = useSectionPath()('news');
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -44,7 +46,7 @@ export function ArticleView() {
   if (loading) return <Skeleton shape="article" label="Loading the article" />;
 
   if (!article) {
-    return <EmptyState body="Article not found." action={<Button href="/vault">Back to Newsletter</Button>} />;
+    return <EmptyState body="Article not found." action={<Button href={newsPath}>Back to Newsletter</Button>} />;
   }
 
   // Safely extract fields
@@ -59,7 +61,7 @@ export function ArticleView() {
   return (
     <article className="pb-10">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Button onClick={() => navigate('/vault')}><ArrowLeft aria-hidden="true" className="size-4" />Back to Newsletter</Button>
+        <Button onClick={() => navigate(newsPath)}><ArrowLeft aria-hidden="true" className="size-4" />Back to Newsletter</Button>
         <Button onClick={handleShare}>
           {copied ? <Check aria-hidden="true" className="size-4" /> : <Share2 aria-hidden="true" className="size-4" />}
           {copied ? 'Link copied' : 'Share'}

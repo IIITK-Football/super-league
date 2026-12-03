@@ -11,7 +11,7 @@ import { useSiteHeader } from './useSiteHeader';
 export function SiteShell({ children, width = 'content' }) {
   const { pathname } = useLocation();
   const { seasonScope } = useLeague();
-  const { header, sheets, links } = useSiteHeader({ divisionHref: (slug) => divisionTarget(pathname, slug) });
+  const { header, sheets, links } = useSiteHeader({ divisionHref: (slug, division) => divisionTarget(pathname, division ?? { slug }) });
   useImmersiveMeta();
   return (
     <div className="sl-root flex min-h-screen flex-col bg-surface-page">

@@ -8,6 +8,7 @@ import { PageHead } from '../components/site/PageHead';
 import { Champion } from '../components/celebrate/Champion';
 import { DEFAULT_STANDINGS_CONFIG, STANDINGS_CONFIG } from '../data/standingsConfig';
 import { scopeQuery } from '../context/LeagueContext';
+import { clubPath } from '../lib/routes';
 
 const Logos = createContext(new Map());
 const score = (value) => (value === '' || value === undefined || value === null ? '' : value);
@@ -219,7 +220,7 @@ export function Standings() {
     let body;
     if (loading) body = <Skeleton shape="table" label="Loading the table" />;
     else if (failure) body = <ErrorState thing="the table" onRetry={refetch} />;
-    else body = <LeagueTable goals rows={standings} href={() => `/teams?${scopeQuery(seasonScope)}`} />;
+    else body = <LeagueTable goals rows={standings} href={(row) => clubPath(division, seasonScope.season?.slug, row.teamId)} />;
 
     return (
         <>

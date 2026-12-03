@@ -2,7 +2,7 @@
 // A club page: the squad in playing order as cards, one player's details open at a time under their card, the next and
 // last matches, and the season picker.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Teams } from '../Teams';
 import { squadOrder } from '../club/squadGroups';
@@ -28,7 +28,9 @@ describe('club', () => {
   });
 
   it('lists plain rows with the first player open, and opens any other in place, one at a time', () => {
-    render(<MemoryRouter><Teams /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/one/2026/teams']}><Routes>
+      <Route path="/:division/:season/teams" element={<Teams />} /><Route path="/:division/:season/teams/:team" element={<Teams />} />
+    </Routes></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /Reds/ }));
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Squad', 'Matches']);
     expect(screen.getByLabelText('Season')).toBeTruthy();

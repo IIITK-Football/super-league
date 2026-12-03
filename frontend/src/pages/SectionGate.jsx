@@ -1,31 +1,39 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
+import { SLUG, seasonPath } from '../lib/routes';
+import { EmptyState } from '../components/ui';
 import { PageSkeleton } from '../components/ui/states';
 
+// A page of a division's season (/<division>/<season>/<page>). The address is the selection: it chooses the division and
+// season for everything below, then the page shows once those are loaded and the season has the section enabled.
 export function SectionGate({ section, children }) {
   const { seasonScope, setDivision, setSeasonSlug } = useLeague();
-  const { search } = useLocation();
-  const params = new URLSearchParams(search);
-  const { division: routeDivision } = useParams();
-  const explicitDivision = params.get('division');
-  const division = routeDivision || explicitDivision;
-  const season = params.get('season') || null;
+  const { division, season } = useParams();
+  // A page with no season in its address (an article) follows the season the visitor has selected.
+  const named = Boolean(division);
+  const valid = !named || (SLUG.test(division) && SLUG.test(season ?? ''));
 
   useEffect(() => {
-    if (!division) return;
+    if (!named || !valid) return;
     setDivision(division);
-    if (explicitDivision) setSeasonSlug(season, division);
-  }, [division, explicitDivision, season, setDivision, setSeasonSlug]);
+    setSeasonSlug(season, division);
+  }, [named, valid, division, season, setDivision, setSeasonSlug]);
 
-  if (division && (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(division)
-    || (season && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(season)))) {
-    return <p role="status" className="p-6">Season not found.</p>;
-  }
-  if (!seasonScope.ready || (division && (division !== seasonScope.division || (explicitDivision && season !== seasonScope.requestedSeasonSlug)))) {
+  if (!valid) return <p role="status" className="p-6">Season not found.</p>;
+  if (!seasonScope.ready || (named && (division !== seasonScope.division || season !== seasonScope.requestedSeasonSlug))) {
     return <PageSkeleton label="Loading seasons" />;
   }
   if (seasonScope.error) return <p role="alert" className="p-6">The season could not be loaded.</p>;
+  if (!seasonScope.divisionRecord) return <EmptyState body="That division was not found." />;
+  if (!seasonScope.season) {
+    const current = seasonScope.currentSeason ?? seasonScope.seasons[0];
+    return (
+      <EmptyState body={`${seasonScope.divisionRecord.name} has no season "${season ?? seasonScope.requestedSeasonSlug}".`}
+        action={current ? <Link className="text-accent" to={seasonPath(seasonScope.division, current.slug)}>Go to {current.name}</Link> : null} />
+    );
+  }
   const available = seasonScope.sections.find((item) => item.key === section)?.enabled;
   if (!available) return <p role="status" className="p-6">This section is not available for this season.</p>;
   return children;

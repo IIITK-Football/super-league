@@ -139,7 +139,7 @@ describe('Footer and section links', () => {
   it('links only the enabled sections, with their configured labels and order, and each club', () => {
     const links = sectionLinks(sections, { division: 'wsl', season: '2026' });
     expect(links.map((l) => l.label)).toEqual(['Table', 'Stories']);
-    expect(links[0].href).toBe('/standings/wsl?division=wsl&season=2026');
+    expect(links[0].href).toBe('/wsl/2026/standings');
     show(<Footer teams={[{ id: '1', name: 'Reds', href: '/teams/1' }]} divisionName="Women" links={links} />);
     expect(screen.getByRole('link', { name: 'Reds' }).getAttribute('href')).toBe('/teams/1');
     expect(screen.getAllByRole('link')).toHaveLength(3);
