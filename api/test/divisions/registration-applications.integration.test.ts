@@ -132,6 +132,24 @@ describe('registering', () => {
     expect((await details('PUT', { contact: { phone: '9123456789' } })).status).toBe(200);
   });
 
+  it('never asks for a name: the roll number alone is saved under the sign-up name, and a correction names only the roll', async () => {
+    const handlers = (await import('../../src/registrationApplications')) as any;
+    await admin.from('user_profiles').update({ real_name: 'Dee Ictator' }).eq('id', users.dictator);
+    const saved = await handlers.accountDetails.PUT(new Request('http://localhost/api/me/details', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.dictator}` }, body: JSON.stringify({ identity: { roll_number: '2030dic0001' } }),
+    }));
+    expect(saved.status).toBe(200);
+    expect((await call('dictator', 'registrationMine', 'GET', undefined, '/me')).data.identity).toMatchObject({ legal_name: 'Dee Ictator', roll_number: '2030dic0001' });
+    const correction = await handlers.registrationIdentityChange.POST(new Request('http://localhost/api/registration/identity-change', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.dictator}` }, body: JSON.stringify({ rollNumber: '2030dic0099' }),
+    }));
+    expect(correction.status).toBe(200);
+    const { data: request } = await admin.from('application_identity_requests').select('details').eq('user_id', users.dictator).eq('status', 'open').single();
+    expect(request!.details).toEqual({ legal_name: 'Dee Ictator', roll_number: '2030dic0099' });
+    await admin.from('application_identity_requests').delete().eq('user_id', users.dictator);
+    await admin.from('account_private_profiles').delete().eq('user_id', users.dictator);
+  });
+
   it('refuses what the interface would not send, with the message to show', async () => {
     const bad = await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '2030abc0002' }, answers: answers({ phone: '12345' }) }, '/submit');
     expect(bad.status).toBe(400);

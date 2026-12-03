@@ -54,6 +54,12 @@ function applicantRoute(name: string, run: (ctx: Awaited<ReturnType<typeof appli
 
 // The caller's own registration state: the application, the saved identity, open identity requests and the rules
 // version they would accept.
+const accountName = (realName: unknown, user: { user_metadata?: Record<string, unknown> }) => {
+  const meta = user.user_metadata ?? {};
+  const name = [realName, meta.full_name, meta.name].find((v) => typeof v === 'string' && v.trim().length >= 2) as string | undefined;
+  return name ? name.trim().replace(/\s+/g, ' ') : null;
+};
+
 const mine = applicantRoute('registration_me', async ({ supabase, user, season }) => {
   const [application, profile, requests, rules] = await Promise.all([
     supabase.from('player_applications').select(APPLICATION_FIELDS).eq('season_id', season).eq('user_id', user.id).maybeSingle(),
@@ -84,7 +90,8 @@ const mine = applicantRoute('registration_me', async ({ supabase, user, season }
     player: player.data,
     // An earlier player record is waiting for this email and is linked on registration, so nothing is asked about it.
     legacyPlayerFound: hint.data === true,
-    account: account.data,
+    // The name the card takes: the sign-up real name, else the name the sign-in provider gave. Null asks the person once.
+    account: { ...(account.data ?? {}), name: accountName(account.data?.real_name, user) },
     requests: requests.data,
     rules: rules.data ? { id: rules.data.id, version: rules.data.version } : null,
   };
@@ -158,9 +165,10 @@ const withdraw = applicantRoute('registration_withdraw', async ({ supabase, seas
 });
 
 const identityChange = applicantRoute('registration_identity_change', async ({ supabase }, request) => {
+  // The name comes from the account; only the roll number is corrected. An older client may still send a name.
   const { legalName, rollNumber } = await jsonBody(request);
-  if (typeof legalName !== 'string' || typeof rollNumber !== 'string') throw { status: 400 };
-  const { data, error } = await supabase.rpc('request_identity_change', { p_legal_name: legalName, p_roll_number: rollNumber });
+  if (typeof rollNumber !== 'string' || (legalName != null && typeof legalName !== 'string')) throw { status: 400 };
+  const { data, error } = await supabase.rpc('request_identity_change', { p_legal_name: legalName ?? null, p_roll_number: rollNumber });
   if (error) throw error;
   return { id: data };
 });
