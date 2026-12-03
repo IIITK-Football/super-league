@@ -1,0 +1,162 @@
+// Player registration for the signed-in applicant, and the dictator's list and exception queue. Every call uses the
+// caller's own client, so row-level security and the audit actor are the person; answers are checked in the database
+// against the form version the application keeps, and the server clock closes registration inside each write.
+import { handleError } from './lib/errorHandler';
+import { scopeFromUrl } from './lib/scope';
+import { publicClient, requestClient } from './lib/supabase/clients';
+
+type Client = ReturnType<typeof requestClient>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const LIST_FIELDS = 'id, user_id, player_id, status, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, room, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
+const APPLICATION_FIELDS = 'id, status, draft, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, room, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
+
+async function jsonBody(request: Request) {
+  const parsed = await request.json().catch(() => null);
+  if (!isObject(parsed)) throw { status: 400 };
+  return parsed;
+}
+
+// The signed-in caller and the season the request names. The registration section must be on for that season.
+async function applicant(request: Request) {
+  if (!request.headers.get('authorization')) throw { status: 401 };
+  const supabase = requestClient(request);
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw { status: 401 };
+  const scope = await scopeFromUrl(publicClient(), request, { section: 'registration' });
+  return { supabase, user, season: scope.season.id, division: scope.division.id };
+}
+
+function applicantRoute(name: string, run: (ctx: Awaited<ReturnType<typeof applicant>>, request: Request) => Promise<unknown>) {
+  return async (request: Request) => {
+    try {
+      return Response.json({ success: true, data: await run(await applicant(request), request) });
+    } catch (error) {
+      return handleError(error, name);
+    }
+  };
+}
+
+// The caller's own registration state: the application, the saved identity, open identity requests and the rules
+// version they would accept.
+const mine = applicantRoute('registration_me', async ({ supabase, user, season }) => {
+  const [application, profile, requests, rules] = await Promise.all([
+    supabase.from('player_applications').select(APPLICATION_FIELDS).eq('season_id', season).eq('user_id', user.id).maybeSingle(),
+    supabase.from('account_private_profiles').select('legal_name, roll_number, phone, residence, hostel_id, room').eq('user_id', user.id).maybeSingle(),
+    supabase.from('application_identity_requests').select('id, kind, status, details, created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
+    supabase.rpc('season_rules', { p_season: season }),
+  ]);
+  for (const result of [application, profile, requests, rules]) if (result.error) throw result.error;
+  const player = await supabase.rpc('my_player');
+  if (player.error) throw player.error;
+  return {
+    application: application.data,
+    identity: profile.data,
+    player: player.data,
+    requests: requests.data,
+    rules: rules.data ? { id: rules.data.id, version: rules.data.version } : null,
+  };
+});
+
+const saveDraft = applicantRoute('registration_draft', async ({ supabase, season }, request) => {
+  const body = await jsonBody(request);
+  const { error } = await supabase.rpc('save_application_draft', {
+    p_season: season, p_identity: isObject(body.identity) ? body.identity : {}, p_answers: isObject(body.answers) ? body.answers : {},
+  });
+  if (error) throw error;
+  return null;
+});
+
+const submit = applicantRoute('registration_submit', async ({ supabase, season }, request) => {
+  const body = await jsonBody(request);
+  if (!isObject(body.answers) || (body.identity != null && !isObject(body.identity))
+    || (body.rulesVersion != null && (typeof body.rulesVersion !== 'string' || !UUID.test(body.rulesVersion)))) throw { status: 400 };
+  const { data, error } = await supabase.rpc('submit_registration', {
+    p_season: season, p_identity: body.identity ?? {}, p_answers: body.answers, p_rules_version: body.rulesVersion ?? null,
+  });
+  if (error) throw error;
+  return data;
+});
+
+const update = applicantRoute('registration_update', async ({ supabase, season }, request) => {
+  const body = await jsonBody(request);
+  if (!isObject(body.answers)) throw { status: 400 };
+  const { error } = await supabase.rpc('update_my_registration', { p_season: season, p_answers: body.answers });
+  if (error) throw error;
+  return null;
+});
+
+const withdraw = applicantRoute('registration_withdraw', async ({ supabase, season }) => {
+  const { error } = await supabase.rpc('withdraw_registration', { p_season: season });
+  if (error) throw error;
+  return null;
+});
+
+const identityChange = applicantRoute('registration_identity_change', async ({ supabase }, request) => {
+  const { legalName, rollNumber } = await jsonBody(request);
+  if (typeof legalName !== 'string' || typeof rollNumber !== 'string') throw { status: 400 };
+  const { data, error } = await supabase.rpc('request_identity_change', { p_legal_name: legalName, p_roll_number: rollNumber });
+  if (error) throw error;
+  return { id: data };
+});
+
+// Dictator -------------------------------------------------------------------------------------------------------
+
+async function dictator(request: Request): Promise<Client> {
+  if (!request.headers.get('authorization')) throw { status: 401 };
+  const supabase = requestClient(request);
+  const [{ data: { user } }, { data: allowed, error }] = await Promise.all([supabase.auth.getUser(), supabase.rpc('is_dictator')]);
+  if (!user) throw { status: 401 };
+  if (error) throw error;
+  if (!allowed) throw { status: 403, message: 'Only a dictator can manage registration.' };
+  return supabase;
+}
+
+const STATUSES = ['draft', 'review', 'confirmed', 'refused', 'withdrawn'];
+
+// A season's applications, newest submission first, and its open identity requests. Private answers are the dictator's.
+async function applications(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const supabase = await dictator(request);
+    const { id } = await context.params;
+    if (!UUID.test(id)) throw { status: 400 };
+    const status = new URL(request.url).searchParams.get('status');
+    if (status && !STATUSES.includes(status)) throw { status: 400 };
+    let query = supabase.from('player_applications').select(LIST_FIELDS)
+      .eq('season_id', id).order('submitted_at', { ascending: false, nullsFirst: false }).limit(500);
+    if (status) query = query.eq('status', status);
+    const open = await supabase.from('application_identity_requests')
+      .select('id, application_id, user_id, kind, details, created_at').eq('status', 'open').order('created_at');
+    const list = await query;
+    if (list.error) throw list.error;
+    if (open.error) throw open.error;
+    const ids = new Set((list.data ?? []).map((a) => a.id));
+    // Corrections belong to no season; every other request belongs to an application of this season.
+    const requests = (open.data ?? []).filter((r) => r.kind === 'correction' || ids.has(r.application_id));
+    return Response.json({ success: true, data: { applications: list.data, requests } });
+  } catch (error) {
+    return handleError(error, 'registration_applications');
+  }
+}
+
+async function resolve(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const supabase = await dictator(request);
+    const { id } = await context.params;
+    if (!UUID.test(id)) throw { status: 400 };
+    const { decision, player } = await jsonBody(request);
+    if (typeof decision !== 'string' || (player != null && (typeof player !== 'string' || !UUID.test(player)))) throw { status: 400 };
+    const { error } = await supabase.rpc('resolve_identity_request', { p_request: id, p_decision: decision, p_player: player ?? null });
+    if (error) throw error;
+    return Response.json({ success: true, data: null });
+  } catch (error) {
+    return handleError(error, 'registration_resolve');
+  }
+}
+
+export const registrationMine = { GET: mine, PUT: update, DELETE: withdraw };
+export const registrationDraft = { PUT: saveDraft };
+export const registrationSubmit = { POST: submit };
+export const registrationIdentityChange = { POST: identityChange };
+export const registrationApplications = { GET: applications };
+export const registrationResolve = { POST: resolve };

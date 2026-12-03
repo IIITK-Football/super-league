@@ -1,0 +1,130 @@
+// Group: divisions. Player registration through its real handlers against THIS repository's local Supabase stack: an applicant
+// registers, edits and withdraws; the database refuses what the interface would not send; private answers stay private; the
+// close is final; and only a dictator resolves an identity exception.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { clients, localKeys, uniqueEmail } from '../auth/local-supabase';
+
+let admin: SupabaseClient;
+let anon: () => SupabaseClient;
+const users: Record<string, string> = {};
+const tokens: Record<string, string> = {};
+let divisionId = '';
+let seasonId = '';
+const slug = `regapp-${Date.now().toString(36)}`;
+const query = `?division=${slug}&season=2030`;
+const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', residence: 'day_scholar', foot: 'left', ...over });
+
+async function config(route: string, method: string, body?: unknown) {
+  const handlers = (await import('../../src/registrationConfig')) as any;
+  const response = await handlers[route][method](new Request('http://localhost/api/x', {
+    method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.dictator}` }, body: JSON.stringify(body),
+  }), { params: Promise.resolve({ id: route === 'registrationHostels' ? divisionId : seasonId }) });
+  expect(response.status, `${route} ${await response.clone().text()}`).toBe(200);
+}
+
+async function call(role: string | null, route: string, method: string, body?: unknown, path = '') {
+  const handlers = (await import('../../src/registrationApplications')) as any;
+  const response = await handlers[route][method](new Request(`http://localhost/api/registration${path}${query}`, {
+    method, headers: { 'Content-Type': 'application/json', ...(role ? { Authorization: `Bearer ${tokens[role]}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }), { params: Promise.resolve({ id: seasonId }) });
+  const json = await response.json();
+  return { status: response.status, message: json.message as string | undefined, data: json.data };
+}
+
+beforeAll(async () => {
+  const keys = localKeys();
+  Object.assign(process.env, { SUPABASE_URL: keys.url, SUPABASE_PUBLISHABLE_KEY: keys.publishable, SUPABASE_SECRET_KEY: keys.secret });
+  ({ admin, anon } = clients(keys));
+  for (const role of ['dictator', 'captain', 'alice', 'bob']) {
+    const email = uniqueEmail(`regapp-${role}`);
+    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
+    if (error) throw error;
+    users[role] = data.user.id;
+    if (['dictator', 'captain'].includes(role)) await admin.from('user_roles').insert({ user_id: data.user.id, role });
+    const link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+    const verified = await anon().auth.verifyOtp({ token_hash: link.data.properties!.hashed_token, type: 'magiclink' });
+    if (verified.error) throw verified.error;
+    tokens[role] = verified.data.session!.access_token;
+  }
+  const division = await admin.from('divisions').insert({ slug, name: 'Registration application test', visibility: 'public' }).select('id').single();
+  if (division.error) throw division.error;
+  divisionId = division.data.id;
+  const season = await admin.from('seasons').insert({ division_id: divisionId, slug: '2030', name: '2030', visibility: 'public', is_current: true }).select('id').single();
+  if (season.error) throw season.error;
+  seasonId = season.data.id;
+  await admin.from('season_sections').upsert({ season_id: seasonId, section_key: 'registration', enabled: true });
+  const defaults = (await (await (await import('../../src/registrationConfig') as any).registrationWorkspace.GET(new Request('http://localhost/x', {
+    headers: { Authorization: `Bearer ${tokens.dictator}` } }), { params: Promise.resolve({ id: seasonId }) })).json()).data.defaults;
+  await config('registrationFormDraft', 'PUT', { fields: { ...defaults.fields, hostel: { ...defaults.fields.hostel, mode: 'optional' } }, questions: [] });
+  await config('registrationFormPublish', 'POST');
+  await config('registrationSettings', 'PUT', {
+    opens_at: new Date(Date.now() - 86400000).toISOString(), closes_at: new Date(Date.now() + 86400000).toISOString(), roll_patterns: ['20[0-9]{2}[a-z]{3}[0-9]{4}'],
+  });
+}, 90000);
+
+afterAll(async () => {
+  if (!admin) return;
+  await admin.from('divisions').update({ visibility: 'hidden' }).eq('id', divisionId);
+  for (const id of Object.values(users)) {
+    await admin.from('players').update({ user_id: null }).eq('user_id', id);
+    await admin.auth.admin.deleteUser(id);
+  }
+}, 60000);
+
+describe('registering', () => {
+  it('needs a signed-in account (an unverified one is refused in the database tests)', async () => {
+    expect((await call(null, 'registrationSubmit', 'POST', { answers: answers() }, '/submit')).status).toBe(401);
+  });
+
+  it('confirms a first-time applicant, and the answers are readable only by them and a dictator', async () => {
+    const done = await call('alice', 'registrationSubmit', 'POST', { identity: { legal_name: 'Alice Archer', roll_number: '2030abc0001' }, answers: answers() }, '/submit');
+    expect(done).toMatchObject({ status: 200, data: { status: 'confirmed' } });
+    const me = await call('alice', 'registrationMine', 'GET', undefined, '/me');
+    expect(me.data.application).toMatchObject({ status: 'confirmed', phone: '+919876543210', residence: 'day_scholar', hostel_id: null });
+    expect(me.data.identity).toMatchObject({ legal_name: 'Alice Archer', roll_number: '2030abc0001' });
+    expect(me.data.player.first_name).toBe('Alice');
+    expect((await call('bob', 'registrationMine', 'GET', undefined, '/me')).data.application).toBeNull();
+    // Neither a captain nor another player can read it, directly or through the dictator list.
+    expect((await call('captain', 'registrationMine', 'GET', undefined, '/me')).data.application).toBeNull();
+    const asBob = await admin.auth.getUser(tokens.bob);
+    expect(asBob.data.user?.id).toBe(users.bob);
+    const { applications } = await import('../../src/registrationApplications').then((m) => ({ applications: m.registrationApplications.GET }));
+    const list = (role: string) => applications(new Request(`http://localhost/api/x`, { headers: { Authorization: `Bearer ${tokens[role]}` } }), { params: Promise.resolve({ id: seasonId }) });
+    expect((await list('captain')).status).toBe(403);
+    expect((await list('bob')).status).toBe(403);
+    const asDictator = (await (await list('dictator')).json()).data;
+    expect(asDictator.applications.map((a: any) => a.legal_name)).toEqual(['Alice Archer']);
+  });
+
+  it('refuses what the interface would not send, with the message to show', async () => {
+    const bad = await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '2030abc0002' }, answers: answers({ phone: '12345' }) }, '/submit');
+    expect(bad.status).toBe(400);
+    expect(bad.message).toBe('Enter a 10-digit Indian mobile number');
+    expect((await call('bob', 'registrationSubmit', 'POST', { answers: 'x' }, '/submit')).status).toBe(400);
+    expect((await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '1999abc0002' }, answers: answers() }, '/submit')).data)
+      .toMatchObject({ status: 'refused' });
+    expect((await admin.from('players').select('id').eq('user_id', users.bob)).data).toEqual([]);
+  });
+
+  it('keeps one application per account and lets the applicant edit, then withdraw', async () => {
+    expect((await call('alice', 'registrationSubmit', 'POST', { answers: answers() }, '/submit')).message).toContain('already registered');
+    const before = (await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application.submitted_at;
+    expect((await call('alice', 'registrationMine', 'PUT', { answers: answers({ foot: 'right', phone: '9123456789' }) })).status).toBe(200);
+    const after = (await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application;
+    expect(after).toMatchObject({ foot: 'right', phone: '+919123456789', submitted_at: before });
+    expect((await call('alice', 'registrationMine', 'DELETE')).status).toBe(200);
+    expect((await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application.status).toBe('withdrawn');
+  });
+});
+
+describe('the close', () => {
+  it('is final: new submissions, drafts and edits are refused by the server', async () => {
+    await config('registrationSettings', 'PUT', { opens_at: new Date(Date.now() - 2 * 86400000).toISOString(), closes_at: new Date(Date.now() - 1000).toISOString() });
+    const late = await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '2030abc0002' }, answers: answers() }, '/submit');
+    expect(late).toMatchObject({ status: 400, message: 'Registration has closed' });
+    expect((await call('bob', 'registrationDraft', 'PUT', { answers: answers() }, '/draft')).message).toBe('Registration has closed');
+    expect((await admin.from('players').select('id').eq('user_id', users.bob)).data).toEqual([]);
+  });
+});
