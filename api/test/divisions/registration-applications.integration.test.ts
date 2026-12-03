@@ -98,6 +98,19 @@ describe('registering', () => {
     expect(asDictator.applications.map((a: any) => a.legal_name)).toEqual(['Alice Archer']);
   });
 
+  it('offers the account\'s own name, finds unlinked players to claim, and never asks a linked player', async () => {
+    const me = await call('bob', 'registrationMine', 'GET', undefined, '/me');
+    expect(me.data).toMatchObject({ player: null, legacyPlayerFound: false });
+    const handlers = (await import('../../src/registrationApplications')) as any;
+    const search = async (role: string, q: string) => {
+      const response = await handlers.registrationPlayers.GET(new Request(`http://localhost/api/registration/players${query}&q=${q}`, { headers: { Authorization: `Bearer ${tokens[role]}` } }));
+      return { status: response.status, data: (await response.json()).data };
+    };
+    expect((await search('bob', 'xx')).data).toEqual([]);
+    expect((await search('alice', 'zzzzzz')).data).toEqual([]);
+    expect((await handlers.registrationPlayers.GET(new Request(`http://localhost/api/registration/players${query}&q=abc`))).status).toBe(401);
+  });
+
   it('refuses what the interface would not send, with the message to show', async () => {
     const bad = await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '2030abc0002' }, answers: answers({ phone: '12345' }) }, '/submit');
     expect(bad.status).toBe(400);

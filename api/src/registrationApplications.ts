@@ -47,15 +47,31 @@ const mine = applicantRoute('registration_me', async ({ supabase, user, season }
     supabase.rpc('season_rules', { p_season: season }),
   ]);
   for (const result of [application, profile, requests, rules]) if (result.error) throw result.error;
-  const player = await supabase.rpc('my_player');
-  if (player.error) throw player.error;
+  const [player, hint, account] = await Promise.all([
+    supabase.rpc('my_player'),
+    supabase.rpc('registration_legacy_hint'),
+    supabase.from('user_profiles').select('real_name, nickname').eq('id', user.id).maybeSingle(),
+  ]);
+  for (const result of [player, hint, account]) if (result.error) throw result.error;
   return {
     application: application.data,
     identity: profile.data,
     player: player.data,
+    // An earlier player record is waiting for this email and is linked on registration, so nothing is asked about it.
+    legacyPlayerFound: hint.data === true,
+    account: account.data,
     requests: requests.data,
     rules: rules.data ? { id: rules.data.id, version: rules.data.version } : null,
   };
+});
+
+// Players no account is linked to, by name, for an applicant who has played before and was not matched by email.
+const searchPlayers = applicantRoute('registration_player_search', async ({ supabase }, request) => {
+  const q = new URL(request.url).searchParams.get('q') ?? '';
+  if (q.length > 60) throw { status: 400 };
+  const { data, error } = await supabase.rpc('search_unlinked_players', { p_query: q });
+  if (error) throw error;
+  return data;
 });
 
 const saveDraft = applicantRoute('registration_draft', async ({ supabase, season }, request) => {
@@ -155,6 +171,7 @@ async function resolve(request: Request, context: { params: Promise<{ id: string
 }
 
 export const registrationMine = { GET: mine, PUT: update, DELETE: withdraw };
+export const registrationPlayers = { GET: searchPlayers };
 export const registrationDraft = { PUT: saveDraft };
 export const registrationSubmit = { POST: submit };
 export const registrationIdentityChange = { POST: identityChange };
