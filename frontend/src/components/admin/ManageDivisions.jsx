@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, Check, Layers, Loader2, Plus, RotateCcw, Save, ScrollText, Star, Trash2 } from 'lucide-react';
+import { Archive, Check, ClipboardList, Layers, Loader2, Plus, RotateCcw, Save, ScrollText, Star, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { fetchApi } from '../../hooks/useApi';
+import ManageRegistration from './ManageRegistration';
 import ManageRules from './ManageRules';
 import DivisionLogo from './DivisionLogo';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
@@ -69,11 +70,13 @@ export default function ManageDivisions() {
   const [sections, setSections] = useState([]);
   const [sectionsLoading, setSectionsLoading] = useState(false);
   const [rulesSeasonId, setRulesSeasonId] = useState(null);
+  const [registrationSeasonId, setRegistrationSeasonId] = useState(null);
   const seasonLoad = useRef(0);
   const sectionLoad = useRef(0);
   const selectedDivision = divisions.find(({ id }) => id === selectedDivisionId);
   const selectedSeason = seasons.find(({ id }) => id === selectedSeasonId);
   const rulesSeason = seasons.find(({ id }) => id === rulesSeasonId);
+  const registrationSeason = seasons.find(({ id }) => id === registrationSeasonId);
 
   const report = (err, success) => {
     if (err) { setMessage(''); setError(describeError(err)); return false; }
@@ -353,6 +356,7 @@ export default function ManageDivisions() {
             <button type="button" onClick={() => saveSeason(s)} disabled={!!busy} className={ghostButton}><Save size={13} /> Save</button>
             <button type="button" onClick={() => chooseSeason(s)} disabled={!!busy} className={ghostButton}><Layers size={13} /> Sections</button>
             <button type="button" onClick={() => setRulesSeasonId(rulesSeasonId === s.id ? null : s.id)} disabled={!!busy} className={ghostButton}><ScrollText size={13} /> Rules</button>
+            <button type="button" onClick={() => setRegistrationSeasonId(registrationSeasonId === s.id ? null : s.id)} disabled={!!busy} className={ghostButton}><ClipboardList size={13} /> Registration</button>
             {!s.is_current && !s.archived_at && s.visibility === 'public' && <button type="button" onClick={() => makeCurrent(s)} disabled={!!busy} className={ghostButton}><Star size={13} /> Make current</button>}
             {lifecycleButtons(s, patchSeason)}
             {orderButtons(s.name, index, seasons.length, (offset) => reorder('seasons', seasons, index, offset))}
@@ -377,5 +381,6 @@ export default function ManageDivisions() {
     </section>}
 
     {rulesSeason && <ManageRules key={rulesSeason.id} season={rulesSeason} />}
+    {registrationSeason && <ManageRegistration key={registrationSeason.id} season={registrationSeason} />}
   </div>;
 }
