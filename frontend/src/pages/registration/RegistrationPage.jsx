@@ -106,7 +106,13 @@ const REFUSALS = {
   withdrawn: ['Withdrawn', 'You have withdrawn from this season.'],
 };
 
+// Everything the page holds belongs to one account, so switching account (test mode, signing out and in) starts it afresh.
 export function RegistrationPage() {
+  const { user } = useAuth();
+  return <RegistrationFor key={user?.id ?? 'visitor'} />;
+}
+
+function RegistrationFor() {
   const { seasonScope } = useLeague();
   const { user, loading: authLoading } = useAuth();
   const location = useLocation();
