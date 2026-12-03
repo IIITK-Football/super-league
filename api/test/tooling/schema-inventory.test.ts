@@ -83,15 +83,15 @@ describe('schema inventory on the local database', () => {
   });
 
   it('reports what the migrations create in the public schema', () => {
-    expect(by('table')).toHaveLength(39); // 33 + the home settings and carousel (20261208000000) + 4 for registration settings and forms (20261209000000)
+    expect(by('table')).toHaveLength(42); // 33 + the home settings and carousel (20261208000000) + 4 for registration settings and forms (20261209000000) + 3 for applications (20261209000001)
     expect(by('view')).toHaveLength(2);
     // 63 + 7 from Phase 3 (team_details_for_edit, captain_update_team_details, create_awarded_match, grade_match,
     // regrade_all_predictions, prediction_points, prediction_player_hits).
     // + 9 for the division and season lifecycle (20261206000000) and 9 for versioned rules (20261207000000).
     // + save_home_settings (20261208000000).
-    // + 16 for registration settings and forms (20261209000000).
-    expect(by('function')).toHaveLength(105);
-    expect(by('policy')).toHaveLength(62);
+    // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001).
+    expect(by('function')).toHaveLength(117);
+    expect(by('policy')).toHaveLength(65);
     // the division and season model (20261119000000_divisions_and_seasons.sql)
     for (const t of ['divisions', 'seasons', 'section_types', 'season_sections', 'team_entries', 'division_flairs']) {
       expect(by('table').map((r) => r.object), t).toContain(`public.${t}`);
@@ -114,7 +114,7 @@ describe('schema inventory on the local database', () => {
 
   it('includes row level security flags, constraints and indexes', () => {
     expect(by('table').every((t) => /rls=(true|false)/.test(t.detail))).toBe(true);
-    expect(by('table').filter((t) => t.detail.includes('rls=true'))).toHaveLength(39);
+    expect(by('table').filter((t) => t.detail.includes('rls=true'))).toHaveLength(42);
     expect(by('constraint').length).toBeGreaterThan(40);
     expect(by('index').length).toBeGreaterThan(15);
   });
@@ -127,7 +127,7 @@ describe('schema inventory on the local database', () => {
     expect(triggers).toContain('public.teams.audit_teams');
     expect(triggers).toContain('public.newsletter.audit_newsletter');
     expect(triggers).toContain('public.user_profiles.audit_user_profiles');
-    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(50);
+    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(54);
   });
 
   it('includes function bodies and security-definer settings used to judge drift', () => {
