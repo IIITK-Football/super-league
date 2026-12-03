@@ -17,17 +17,19 @@ async function publicRegistration(request: Request) {
   const supabase = publicClient();
   try {
     const scope = await scopeFromUrl(supabase, request, { section: 'registration' });
-    const [window, form, hostels] = await Promise.all([
+    const [window, form, hostels, headcount] = await Promise.all([
       supabase.rpc('season_registration_window', { p_season: scope.season.id }),
       supabase.rpc('registration_form', { p_season: scope.season.id }),
       supabase.from('hostels').select('id, name').eq('division_id', scope.division.id).is('retired_at', null).order('name'),
+      supabase.rpc('registration_headcount', { p_season: scope.season.id }),
     ]);
+    if (headcount.error) throw headcount.error;
     if (window.error) throw window.error;
     if (form.error) throw form.error;
     if (hostels.error) throw hostels.error;
     return Response.json({
       success: true,
-      data: { season: scope.season.name, window: window.data ?? null, form: form.data ?? null, hostels: hostels.data },
+      data: { season: scope.season.name, window: window.data ?? null, form: form.data ?? null, hostels: hostels.data, headcount: headcount.data ?? 0 },
     });
   } catch (error) {
     return handleError(error, 'registration_public');

@@ -34,6 +34,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/rules', () => import('./seasonRules').then((module) => module.rulesPublic)],
   ['/registration', () => import('./registrationConfig').then((module) => module.registrationPublic)],
   ['/registration/me', () => import('./registrationApplications').then((module) => module.registrationMine)],
+  ['/me/details', () => import('./registrationApplications').then((module) => module.accountDetails)],
   ['/registration/players', () => import('./registrationApplications').then((module) => module.registrationPlayers)],
   ['/registration/draft', () => import('./registrationApplications').then((module) => module.registrationDraft)],
   ['/registration/submit', () => import('./registrationApplications').then((module) => module.registrationSubmit)],

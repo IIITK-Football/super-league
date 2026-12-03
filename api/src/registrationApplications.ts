@@ -53,7 +53,17 @@ const mine = applicantRoute('registration_me', async ({ supabase, user, season }
     supabase.from('user_profiles').select('real_name, nickname').eq('id', user.id).maybeSingle(),
   ]);
   for (const result of [player, hint, account]) if (result.error) throw result.error;
+  // What the account already told us: last season's answers (to prefill), and the player's goals and assists so far.
+  const [last, stats] = await Promise.all([
+    supabase.from('player_applications').select('positions, foot, jersey, custom').eq('user_id', user.id).neq('season_id', season)
+      .in('status', ['confirmed', 'review']).order('submitted_at', { ascending: false }).limit(1).maybeSingle(),
+    player.data?.id ? supabase.from('season_player_stats').select('goals, assists').eq('player_id', player.data.id) : Promise.resolve({ data: [], error: null }),
+  ]);
+  for (const result of [last, stats]) if (result.error) throw result.error;
+  const career = (stats.data ?? []).reduce((sum, row) => ({ goals: sum.goals + (row.goals ?? 0), assists: sum.assists + (row.assists ?? 0) }), { goals: 0, assists: 0 });
   return {
+    last: last.data,
+    career,
     application: application.data,
     identity: profile.data,
     player: player.data,
@@ -72,6 +82,30 @@ const searchPlayers = applicantRoute('registration_player_search', async ({ supa
   const { data, error } = await supabase.rpc('search_unlinked_players', { p_query: q });
   if (error) throw error;
   return data;
+});
+
+// The account's own details, saved when entered and reused by every season. Identity locks at the first accepted registration.
+const detailsGet = applicantRoute('account_details', async ({ supabase, user }) => {
+  const { data, error } = await supabase.from('account_private_profiles')
+    .select('legal_name, roll_number, phone, residence, hostel_id, room, locked_at').eq('user_id', user.id).maybeSingle();
+  if (error) throw error;
+  return data;
+});
+
+const detailsPut = applicantRoute('account_details_save', async ({ supabase }, request) => {
+  const body = await jsonBody(request);
+  const text = (value: unknown) => (typeof value === 'string' ? value : null);
+  if (isObject(body.identity)) {
+    const { error } = await supabase.rpc('save_my_identity', { p_legal_name: text(body.identity.legal_name), p_roll_number: text(body.identity.roll_number) });
+    if (error) throw error;
+  }
+  if (isObject(body.contact)) {
+    const c = body.contact;
+    if (c.hostel_id != null && (typeof c.hostel_id !== 'string' || !UUID.test(c.hostel_id))) throw { status: 400 };
+    const { error } = await supabase.rpc('save_my_contact', { p_phone: text(c.phone), p_residence: text(c.residence), p_hostel: c.hostel_id ?? null, p_room: text(c.room) });
+    if (error) throw error;
+  }
+  return null;
 });
 
 const saveDraft = applicantRoute('registration_draft', async ({ supabase, season }, request) => {
@@ -171,6 +205,7 @@ async function resolve(request: Request, context: { params: Promise<{ id: string
 }
 
 export const registrationMine = { GET: mine, PUT: update, DELETE: withdraw };
+export const accountDetails = { GET: detailsGet, PUT: detailsPut };
 export const registrationPlayers = { GET: searchPlayers };
 export const registrationDraft = { PUT: saveDraft };
 export const registrationSubmit = { POST: submit };

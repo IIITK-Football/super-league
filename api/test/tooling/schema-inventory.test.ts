@@ -89,8 +89,8 @@ describe('schema inventory on the local database', () => {
     // regrade_all_predictions, prediction_points, prediction_player_hits).
     // + 9 for the division and season lifecycle (20261206000000) and 9 for versioned rules (20261207000000).
     // + save_home_settings (20261208000000).
-    // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001) and 2 for the player match (20261209000002).
-    expect(by('function')).toHaveLength(119);
+    // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001) , 2 for the player match (20261209000002) and 3 for account details (20261209000003).
+    expect(by('function')).toHaveLength(122);
     expect(by('policy')).toHaveLength(65);
     // the division and season model (20261119000000_divisions_and_seasons.sql)
     for (const t of ['divisions', 'seasons', 'section_types', 'season_sections', 'team_entries', 'division_flairs']) {

@@ -111,6 +111,27 @@ describe('registering', () => {
     expect((await handlers.registrationPlayers.GET(new Request(`http://localhost/api/registration/players${query}&q=abc`))).status).toBe(401);
   });
 
+  it('remembers identity and contact on the account, and locks the identity once registered', async () => {
+    const handlers = (await import('../../src/registrationApplications')) as any;
+    const details = async (method: string, body?: unknown) => {
+      const response = await handlers.accountDetails[method](new Request(`http://localhost/api/me/details${query}`, {
+        method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.captain}` }, body: body === undefined ? undefined : JSON.stringify(body),
+      }));
+      return { status: response.status, message: (await response.json()).message as string | undefined, data: undefined as any };
+    };
+    expect((await details('PUT', { contact: { phone: '9876543210' } })).status).toBe(404);
+    expect((await details('PUT', { identity: { legal_name: 'Cap Tain', roll_number: '2030cap0001' } })).status).toBe(200);
+    expect((await details('PUT', { contact: { phone: '98765 43210', residence: 'day_scholar' } })).status).toBe(200);
+    const me = await call('captain', 'registrationMine', 'GET', undefined, '/me');
+    expect(me.data.identity).toMatchObject({ legal_name: 'Cap Tain', phone: '+919876543210', residence: 'day_scholar' });
+    expect(me.data.career).toEqual({ goals: 0, assists: 0 });
+    // Registering reuses the saved identity: nothing is typed again.
+    expect((await call('captain', 'registrationSubmit', 'POST', { answers: answers() }, '/submit')).data).toMatchObject({ status: 'confirmed' });
+    const locked = await details('PUT', { identity: { legal_name: 'Cap Other', roll_number: '2030cap0002' } });
+    expect(locked.status).toBe(400);
+    expect((await details('PUT', { contact: { phone: '9123456789', residence: 'day_scholar' } })).status).toBe(200);
+  });
+
   it('refuses what the interface would not send, with the message to show', async () => {
     const bad = await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '2030abc0002' }, answers: answers({ phone: '12345' }) }, '/submit');
     expect(bad.status).toBe(400);
