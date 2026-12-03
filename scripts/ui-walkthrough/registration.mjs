@@ -248,7 +248,7 @@ await worker(`${base}/settings`, dictator.token, 'PUT', { opens_at: new Date(Dat
   step('After the close the page offers no edit and the server refuses one');
 }
 
-evidence.database.applications = (await db.select("player_applications", `season_id=eq.${season}&status=neq.draft&select=status,submitted_at,updated_at`)).length;
+evidence.database.applications = (await db.select("player_applications", `season_id=eq.${season}&status=neq.draft&user_id=in.(${ids.join(',')})&select=status,submitted_at,updated_at`)).length;
 evidence.database.rosterPlaces = (await db.select('roster_memberships', `season_id=eq.${season}&select=id`)).length;
 const players = await db.select('players', `user_id=in.(${ids.join(',')})&select=id`);
 evidence.database.players = players.length;
