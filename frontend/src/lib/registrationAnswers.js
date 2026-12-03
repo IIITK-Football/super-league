@@ -6,7 +6,7 @@ import { CARD_STATS, statValue } from './playerCard';
 
 export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'];
 export const CONTACT_KEYS = ['phone', 'residence', 'hostel'];
-export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'];
+export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'CF', 'ST']; // the EA FC positions
 export const FOOT_CHOICES = [{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }, { value: 'both', label: 'Both' }];
 export const RESIDENCE_CHOICES = [{ value: 'hostel', label: 'Hostel' }];
 const TITLES = { phone: 'Mobile number', residence: 'Residence', hostel: 'Hostel', positions: 'Preferred positions', foot: 'Preferred foot', jersey: 'Preferred jersey number' };
@@ -57,7 +57,7 @@ export function problems(form, answers, roll, hostels, strict = true) {
     const rules = {
       phone: (v) => (/^\+?[0-9 -]{8,20}$/.test(String(v)) ? null : 'Enter a valid mobile number.'),
       hostel: (v) => (hostels.some((h) => h.id === v) ? null : 'Choose a hostel from the list.'),
-      positions: (v) => (Array.isArray(v) && v.length <= 2 ? null : 'Choose up to two positions.'),
+      positions: (v) => (Array.isArray(v) && v.length === 1 && POSITIONS.includes(v[0]) ? null : 'Choose your position.'),
       jersey: (v) => (/^[0-9]{1,2}$/.test(String(v).trim()) ? null : 'Jersey number is 0 to 99.'),
     };
     check(key, labelOf(key, field), answers[key], rules[key], field.mode === 'required', field.pattern, field.patternMessage);
@@ -100,7 +100,7 @@ export function answerBody(form, answers, roll) {
 export function answersFromApplication(app) {
   return {
     phone: app.phone || '', residence: app.residence || '', hostel: app.hostel_id || '',
-    positions: app.positions || [], foot: app.foot || '', jersey: app.jersey == null ? '' : String(app.jersey), custom: { ...(app.custom || {}) },
+    positions: (app.positions || []).filter((p) => POSITIONS.includes(p)).slice(0, 1), foot: app.foot || '', jersey: app.jersey == null ? '' : String(app.jersey), custom: { ...(app.custom || {}) },
   };
 }
 export const emptyAnswers = () => ({ phone: '', residence: '', hostel: '', positions: [], foot: '', jersey: '', custom: {} });

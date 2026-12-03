@@ -13,7 +13,7 @@ let divisionId = '';
 let seasonId = '';
 const slug = `regapp-${Date.now().toString(36)}`;
 const query = `?division=${slug}&season=2030`;
-const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', foot: 'left', positions: ['MID'], jersey: 10, ...over });
+const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', foot: 'left', positions: ['CDM'], jersey: 10, ...over });
 
 async function config(route: string, method: string, body?: unknown) {
   const handlers = (await import('../../src/registrationConfig')) as any;
@@ -136,6 +136,11 @@ describe('registering', () => {
     const bad = await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '2030abc0002' }, answers: answers({ phone: '12345' }) }, '/submit');
     expect(bad.status).toBe(400);
     expect(bad.message).toBe('Enter a 10-digit Indian mobile number');
+    // One position, from the pitch list: two, or an old line name, are refused (none is 'required').
+    for (const positions of [['CDM', 'ST'], ['MID']]) {
+      const refused = await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '2030abc0002' }, answers: answers({ positions }) }, '/submit');
+      expect(refused).toMatchObject({ status: 400, message: 'Choose one preferred position' });
+    }
     expect((await call('bob', 'registrationSubmit', 'POST', { answers: 'x' }, '/submit')).status).toBe(400);
     expect((await call('bob', 'registrationSubmit', 'POST', { identity: { legal_name: 'Bob Banner', roll_number: '1999abc0002' }, answers: answers() }, '/submit')).data)
       .toMatchObject({ status: 'refused' });

@@ -7,7 +7,7 @@ import { fetchApi, useApi } from '../../hooks/useApi';
 import { PageHead } from '../../components/site/PageHead';
 import { Button, EmptyState, ErrorState, Field, Skeleton } from '../../components/ui';
 import { cn } from '../../utils/cn';
-import { CONTACT_KEYS, FIELD_KEYS, answerBody, blankFill, fillProblems, missingCard, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
+import { CONTACT_KEYS, FIELD_KEYS, answerBody, POSITIONS, blankFill, fillProblems, missingCard, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
 import { DetailsForm } from './DetailsForm';
 import { PlayerMatch } from './PlayerMatch';
 import { MissingCard } from './MissingCard';
@@ -150,7 +150,7 @@ function RegistrationFor() {
     // What the account already holds, and an earlier season's answers: nothing known is asked again.
     const held = {
       ...(saved ? { phone: saved.phone || '', residence: saved.residence || '', hostel: saved.hostel_id || '' } : {}),
-      ...(last ? { positions: last.positions || [], foot: last.foot || '', jersey: last.jersey == null ? '' : String(last.jersey) } : {}),
+      ...(last ? { positions: (last.positions || []).filter((p) => POSITIONS.includes(p)).slice(0, 1), foot: last.foot || '', jersey: last.jersey == null ? '' : String(last.jersey) } : {}),
     };
     const start = draft
       ? { ...emptyAnswers(), ...held, ...(draft.answers || {}), custom: { ...(draft.answers?.custom || {}) } }

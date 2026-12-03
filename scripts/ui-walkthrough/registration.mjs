@@ -135,7 +135,7 @@ for (const engine of ['chromium', 'webkit']) {
     await shot(page, `${label}-3-details-error`);
     await page.getByLabel(/Mobile number/).fill('9876543210');
     await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
-    await page.getByRole('button', { name: 'MID', exact: true }).click();
+    await page.getByRole('button', { name: 'CDM', exact: true }).click();
     await page.getByRole('button', { name: 'Left', exact: true }).click();
     await page.getByLabel(/jersey number/i).fill('10');
     await page.getByLabel(/Entrance rank/).fill('4821');
@@ -164,7 +164,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByText('Withdrawn', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Register again' }).click();
     await page.getByLabel(/Entrance rank/).fill('4821');
-    await page.getByRole('button', { name: 'MID', exact: true }).click();
+    await page.getByRole('button', { name: 'CDM', exact: true }).click();
     await page.getByRole('button', { name: 'Left', exact: true }).click();
     await page.getByLabel(/jersey number/i).fill('10');
     // The player exists now, so the FUT details their card lacks are asked too, and all of them are required.
