@@ -163,10 +163,6 @@ function RegistrationFor() {
       }));
     }
     if (saved) setIdentity((i) => ({ ...i, legal_name: i.legal_name || saved.legal_name, roll_number: i.roll_number || saved.roll_number }));
-    else {
-      const known = state.player ? `${state.player.first_name} ${state.player.last_name}`.trim() : state.account?.real_name;
-      if (known) setIdentity((i) => ({ ...i, legal_name: i.legal_name || known }));
-    }
     // Someone who might have played before is asked once, even when their name is already saved.
     if (saved && (saved.locked_at || state.player || state.legacyPlayerFound)) setStep('details');
   }, [state, application, saved]);
@@ -311,7 +307,15 @@ function RegistrationFor() {
   // Contact on the account is shown as saved rows when it still satisfies this season's form.
   const contactKnown = Boolean(saved && (saved.phone || saved.hostel_id) && form
     && !Object.keys(problems(form, answers, roll, hostels)).some((k) => CONTACT_KEYS.includes(k)));
-  const knownRows = [['Mobile', answers.phone], ['Hostel', hostels.find((h) => h.id === answers.hostel)?.name]].filter(([, v]) => v);
+  // Answers the database already holds from an earlier registration are shown as known, never typed into a field.
+  const earlier = state?.last;
+  const seasonKnown = Boolean(earlier && form && !application && Object.keys(problems(form, answers, roll, hostels)).every((k) => CONTACT_KEYS.includes(k)));
+  const footLabel = answers.foot ? answers.foot[0].toUpperCase() + answers.foot.slice(1) : '';
+  const knownRows = [
+    ...(contactKnown ? [['Mobile', answers.phone], ['Hostel', hostels.find((h) => h.id === answers.hostel)?.name]] : []),
+    ...(seasonKnown ? [['Positions', answers.positions.join(' / ')], ['Foot', footLabel], ['Shirt', answers.jersey]] : []),
+  ].filter(([, v]) => v);
+  const hiddenKeys = changingContact ? [] : [...(contactKnown ? CONTACT_KEYS : []), ...(seasonKnown ? ['positions', 'foot', 'jersey'] : [])];
 
   let body;
   if (!user) {
@@ -396,8 +400,8 @@ function RegistrationFor() {
         </Step>
         <Step number={numberOf('details')} title="Your details" open={stepIs('details')} done={order.indexOf(step) > order.indexOf('details')} onEdit={() => setStep('details')}
           summary={[answers.phone, hostels.find((h) => h.id === answers.hostel)?.name, answers.positions.join(' / ')].filter(Boolean).join(' · ')}>
-          {contactKnown && !changingContact && <KnownDetails rows={knownRows} onChange={() => setChangingContact(true)} />}
-          <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={[...(contactKnown && !changingContact ? CONTACT_KEYS : []), ...(state?.player ? ['foot'] : [])]} />
+          {knownRows.length > 0 && !changingContact && <KnownDetails rows={knownRows} onChange={() => setChangingContact(true)} />}
+          <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={[...hiddenKeys, ...(state?.player ? ['foot'] : [])]} />
           {failure && stepIs('details') && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
           <div><Button variant="primary" onClick={() => next('details')} loading={busy}>Continue</Button></div>
         </Step>
