@@ -41,8 +41,8 @@ export default function FutCard({ player, position, portrait, details = false, s
   const attributes = canonicalAttributes(player.attributes);
   const rating = player.overall_rating === '' || player.overall_rating == null ? null : Number(player.overall_rating);
   const text = cardTextColor(rating);
-  const name = String(player.first_name || player.last_name || '').trim();
-  const fullName = [player.first_name, player.last_name].map((p) => String(p || '').trim()).filter(Boolean).join(' ') || 'Unnamed player';
+  const name = String(player.display_name || player.first_name || player.last_name || '').trim();
+  const fullName = String(player.display_name || '').trim() || [player.first_name, player.last_name].map((p) => String(p || '').trim()).filter(Boolean).join(' ') || 'Unnamed player';
   const image = portrait?.url || player.image_url;
   const style = catalogStyle(attributes.playStyle);
   const noDrag = { onContextMenu: (e) => e.preventDefault(), draggable: 'false' };

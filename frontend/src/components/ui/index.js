@@ -1,5 +1,6 @@
 // The design system's primitives. Pages import from here when they adopt it.
 export { Button } from './Button';
+export { Choices } from './Choices';
 export { Crest } from './Crest';
 export { DayStepper } from './DayStepper';
 export { Field } from './Field';

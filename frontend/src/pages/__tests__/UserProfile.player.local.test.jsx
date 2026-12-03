@@ -111,12 +111,12 @@ describe.skipIf(!TARGET)(`your player card through the real Data API (${TARGET ?
   it('a linked player changes their preferred foot and removes their portrait; nothing else changes', async () => {
     holder.client = linked.client;
     render(<MyPlayerCard />);
-    const foot = await screen.findByLabelText('Preferred foot', {}, { timeout: 10000 });
-    expect(foot.value).toBe('Right');
+    const right = await screen.findByRole('button', { name: 'Right' }, { timeout: 10000 });
+    expect(right.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText(/Email:/).textContent).toContain(linked.email); // the account's email, read-only
-    fireEvent.change(foot, { target: { value: 'Both' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Remove portrait' }));
-    fireEvent.click(screen.getByRole('button', { name: /save card/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Both' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/saved/), { timeout: 10000 });
     const { data } = await admin.from('players').select('image_url, overall_rating, attributes, first_name').eq('id', playerId).single();
     expect(data).toEqual({ image_url: null, overall_rating: 71, first_name: tag,
@@ -127,8 +127,8 @@ describe.skipIf(!TARGET)(`your player card through the real Data API (${TARGET ?
     holder.client = unlinked.client;
     render(<MyPlayerCard />);
     await waitFor(() => expect(screen.getByText(/No player is linked to your account/)).toBeTruthy(), { timeout: 10000 });
-    expect(screen.queryByLabelText('Preferred foot')).toBeNull();
-    const refused = await unlinked.client.rpc('update_my_player', { p_image_url: null, p_preferred_foot: 'Left' });
+    expect(screen.queryByRole('button', { name: 'Left' })).toBeNull();
+    const refused = await unlinked.client.rpc('update_my_player', { p_image_url: null, p_display_name: null, p_overall_rating: null, p_stats: {}, p_preferred_foot: 'Left', p_play_style: null });
     expect(refused.error?.code).toBe('42501');
   }, 30000);
 });

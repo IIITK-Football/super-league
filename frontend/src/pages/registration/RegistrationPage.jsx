@@ -11,6 +11,7 @@ import { cn } from '../../utils/cn';
 import { CONTACT_KEYS, answerBody, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
 import { DetailsForm, KnownDetails } from './DetailsForm';
 import { PlayerMatch } from './PlayerMatch';
+import { CardEditor } from '../../components/players/CardEditor';
 import { SigningCard, SigningMoment } from './SigningCard';
 
 const caption = 'text-label font-bold uppercase text-fg-secondary';
@@ -77,7 +78,7 @@ function RulesReader() {
 }
 
 // The page opens on the person: their name and card, and what the account already knows about them.
-function Welcome({ state, saved, season, phase }) {
+function Welcome({ state, saved, season, phase, signed = false }) {
   const player = state?.player;
   const first = (text) => String(text || '').trim().split(/\s+/)[0] || '';
   const name = player ? `${player.first_name} ${player.last_name}`.trim()
@@ -86,7 +87,7 @@ function Welcome({ state, saved, season, phase }) {
   const career = state?.career;
   const line = [last && `${last.team} · ${last.season}`, career?.goals > 0 && `${career.goals} ${career.goals === 1 ? 'goal' : 'goals'}`, career?.assists > 0 && `${career.assists} ${career.assists === 1 ? 'assist' : 'assists'}`].filter(Boolean).join(' · ');
   const lead = player
-    ? `Your card is ready for ${season}.${phase === 'open' ? ' Check your details and sign.' : ''}`
+    ? signed ? `You are signed for ${season}. Make the card yours below.` : `Your card is ready for ${season}.${phase === 'open' ? ' Check your details and sign.' : ''}`
     : state?.legacyPlayerFound ? 'We found your earlier player record. It is linked to your account when you sign.'
       : 'Your card fills in as you answer. We remember what you tell us, so next season is one tap.';
   return (
@@ -233,6 +234,8 @@ function RegistrationFor() {
         } catch (error) { setFailure(error.message); setBusy(false); return; }
         setBusy(false);
       }
+      setStep(state?.player ? 'card' : state?.rules ? 'rules' : 'review');
+    } else if (from === 'card') {
       setStep(state?.rules ? 'rules' : 'review');
     } else {
       setStep('review');
@@ -303,6 +306,8 @@ function RegistrationFor() {
   const status = application && application.status !== 'draft' ? REFUSALS[application.status] : null;
   const identityDone = Boolean(saved) || step !== 'identity';
   const stepIs = (name) => step === name;
+  const order = ['identity', 'details', state?.player && 'card', state?.rules && 'rules', 'review'].filter(Boolean);
+  const numberOf = (name) => String(order.indexOf(name) + 1);
   // Contact on the account is shown as saved rows when it still satisfies this season's form.
   const contactKnown = Boolean(saved && (saved.phone || saved.hostel_id) && form
     && !Object.keys(problems(form, answers, roll, hostels)).some((k) => CONTACT_KEYS.includes(k)));
@@ -349,6 +354,12 @@ function RegistrationFor() {
           {registered && <Button variant="danger" onClick={withdraw} loading={busy}>Withdraw</Button>}
           {!registered && open && <Button variant="primary" onClick={() => { hydrated.current = true; setStep(saved ? 'details' : 'identity'); setAnswers(application.status === 'refused' ? answersFromApplication(application) : emptyAnswers()); me.refetch(); setNotice(''); }}>{application.status === 'refused' ? 'Correct and resubmit' : 'Register again'}</Button>}
         </div>
+        {registered && state?.player && (
+          <section aria-label="Your card" className="grid gap-6 border-t border-rule pt-6">
+            <h2 className="display m-0 text-card-title text-fg">Make your card yours</h2>
+            <CardEditor player={state.player} position={application.positions?.[0]} onSaved={me.refetch} />
+          </section>
+        )}
         {registered && saved && (
           correction ? (
             <div className="grid max-w-[480px] gap-4 border-t border-rule pt-5">
@@ -364,7 +375,7 @@ function RegistrationFor() {
   } else if (formMode === 'new') {
     body = (
       <div>
-        <Step number="1" title={state?.player ? 'Confirm your name and roll number' : 'What should we call you on the card?'} open={stepIs('identity')} done={identityDone} onEdit={() => setStep('identity')}
+        <Step number={numberOf('identity')} title={state?.player ? 'Confirm your name and roll number' : 'What should we call you on the card?'} open={stepIs('identity')} done={identityDone} onEdit={() => setStep('identity')}
           summary={`${saved?.legal_name || identity.legal_name} · ${saved?.roll_number || identity.roll_number}`}>
           {fixed ? (
             <div className="grid gap-1 border border-rule p-4">
@@ -383,22 +394,28 @@ function RegistrationFor() {
           {identityErrors.played && <p role="alert" className="m-0 text-cell text-fg">{identityErrors.played}</p>}
           <div><Button variant="primary" onClick={() => next('identity')} loading={busy}>Continue</Button></div>
         </Step>
-        <Step number="2" title="Your details" open={stepIs('details')} done={stepIs('rules') || stepIs('review')} onEdit={() => setStep('details')}
+        <Step number={numberOf('details')} title="Your details" open={stepIs('details')} done={order.indexOf(step) > order.indexOf('details')} onEdit={() => setStep('details')}
           summary={[answers.phone, hostels.find((h) => h.id === answers.hostel)?.name, answers.positions.join(' / ')].filter(Boolean).join(' · ')}>
           {contactKnown && !changingContact && <KnownDetails rows={knownRows} onChange={() => setChangingContact(true)} />}
-          <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={contactKnown && !changingContact ? CONTACT_KEYS : []} />
+          <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} hide={[...(contactKnown && !changingContact ? CONTACT_KEYS : []), ...(state?.player ? ['foot'] : [])]} />
           {failure && stepIs('details') && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
           <div><Button variant="primary" onClick={() => next('details')} loading={busy}>Continue</Button></div>
         </Step>
+        {state?.player && (
+          <Step number={numberOf('card')} title="Your card" open={stepIs('card')} done={order.indexOf(step) > order.indexOf('card')} onEdit={() => setStep('card')} summary="Edit anything on your card now, or later from your profile.">
+            <CardEditor player={state.player} position={answers.positions[0]} onSaved={me.refetch} intro="This is your card. Make it yours: your name, ratings, foot, play style and portrait. Your captain sets your team and shirt." />
+            <div><Button variant="primary" onClick={() => next('card')}>Continue</Button></div>
+          </Step>
+        )}
         {state?.rules && (
-          <Step number="3" title="The rules" open={stepIs('rules')} done={stepIs('review')} onEdit={() => setStep('rules')} summary={accepted ? `Accepted version ${state.rules.version}` : 'Not accepted yet'}>
+          <Step number={numberOf('rules')} title="The rules" open={stepIs('rules')} done={order.indexOf(step) > order.indexOf('rules')} onEdit={() => setStep('rules')} summary={accepted ? `Accepted version ${state.rules.version}` : 'Not accepted yet'}>
             <button type="button" onClick={() => setShowRules(!showRules)} aria-expanded={showRules} className="display min-h-target w-fit text-pill text-accent hover:text-accent-hover">{showRules ? 'Hide the rules' : `Read the rules (version ${state.rules.version})`}</button>
             {showRules && <RulesReader />}
             <label className="flex min-h-target items-center gap-3 text-base text-fg"><input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="size-5" /> I have read and accept the rules</label>
             <div><Button variant="primary" onClick={() => next('rules')} disabled={!accepted} reason={accepted ? undefined : 'Accept the rules to continue'}>Continue</Button></div>
           </Step>
         )}
-        <Step number={state?.rules ? '4' : '3'} title="Sign" open={stepIs('review')} done={false}>
+        <Step number={numberOf('review')} title="Sign" open={stepIs('review')} done={false}>
           <p className="m-0 max-w-[60ch] text-base text-fg-muted">Submitting registers you for the season. You can edit your details until registration closes.</p>
           {failure && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
           <div className="grid gap-2">
@@ -416,12 +433,18 @@ function RegistrationFor() {
   return (
     <>
       <PageHead title="Registration" season />
-      <Welcome state={state} saved={saved} season={info.season} phase={w.phase} />
+      <Welcome state={state} saved={saved} season={info.season} phase={w.phase} signed={Boolean(registered)} />
       <StatusBand window={w} compact={Boolean(status)} headcount={info.headcount} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 laptop:grid-cols-[260px_minmax(0,1fr)] laptop:gap-12">
-        <aside aria-label="Your card" className="grid justify-items-start laptop:justify-items-center"><SigningCard player={cardPlayer} position={position} /></aside>
-        <div className="min-w-0 max-w-[720px]">{body}</div>
-      </div>
+      {(() => {
+        // The editor carries its own live card, so the side card steps aside while it is on screen.
+        const editorShown = Boolean(state?.player && ((registered && formMode !== 'edit') || stepIs('card')));
+        return (
+          <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-8', !editorShown && 'laptop:grid-cols-[260px_minmax(0,1fr)] laptop:gap-12')}>
+            {!editorShown && <aside aria-label="Your card" className="grid justify-items-start laptop:justify-items-center"><SigningCard player={cardPlayer} position={position} /></aside>}
+            <div className={cn('min-w-0', editorShown ? 'max-w-[1000px]' : 'max-w-[720px]')}>{body}</div>
+          </div>
+        );
+      })()}
       {signed && state?.player && user && (
         <SigningMoment id={`signed:${seasonScope.season?.id}:${user.id}`} player={cardPlayer} position={position}
           line={`${seasonScope.divisionRecord?.name ?? ''} · ${seasonScope.season?.name ?? ''}`} onDone={onDone} />

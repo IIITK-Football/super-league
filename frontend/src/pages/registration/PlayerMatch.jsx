@@ -1,8 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect, useState } from 'react';
 import { fetchApi } from '../../hooks/useApi';
-import { Button, Field } from '../../components/ui';
-import { Choices } from './DetailsForm';
+import { Button, Choices, Field } from '../../components/ui';
 
 // "Have you played in Super League before?" Yes opens a search of the players no account is linked to; the person picks
 // their own record (name and latest team), and an organiser confirms it with one click. When they cannot find themselves
