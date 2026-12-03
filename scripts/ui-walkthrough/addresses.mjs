@@ -24,6 +24,15 @@ if (!local) {
 }
 const access = local ? {} : accessHeaders();
 
+// The service token is sent only to the staging site, from here. The browser gets the site's own Access cookie, scoped to
+// that host, so neither the token nor the cookie reaches a third-party host such as fonts or analytics.
+let accessCookie = '';
+if (!local) {
+  const response = await fetch(`${site}/`, { headers: access, redirect: 'manual' });
+  accessCookie = (response.headers.getSetCookie?.() ?? []).map((c) => /^CF_Authorization=([^;]+)/.exec(c)?.[1]).find(Boolean) ?? '';
+  if (!accessCookie) throw new Error(`Cloudflare Access gave no session cookie (status ${response.status}); check the service token`);
+}
+
 const PAGES = ['fixtures', 'standings', 'teams', 'news', 'rules'];
 const OLD = [['/matches', 'fixtures'], ['/teams', 'teams'], ['/vault', 'news'], ['/rules', 'rules'], ['/standings', 'standings']];
 const evidence = { target, site, commit: null, checked: [], redirects: [], header: [] };
@@ -45,11 +54,14 @@ async function device(browser, viewport) {
   const base = await (await probe.newPage()).evaluate(() => navigator.userAgent);
   await probe.close();
   const context = await browser.newContext({ viewport, userAgent: `${base} sl-walkthrough-${devices}` });
-  if (!local) await context.route(`${site}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...access } }));
+  if (!local) await context.addCookies([{ name: 'CF_Authorization', value: accessCookie, url: site, httpOnly: true, secure: true }]);
   return { context, page: await context.newPage() };
 }
 
 async function visit(page, path, label) {
+  // Leaving the previous page aborts its requests, which WebKit reports as errors; settle that on a blank page first so
+  // only this page's own requests are judged.
+  await page.goto('about:blank');
   const problems = [];
   const onConsole = (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); };
   // A request the page itself abandoned (leaving the page, pausing the video) is not a failure.
@@ -61,8 +73,8 @@ async function visit(page, path, label) {
   page.off('console', onConsole); page.off('requestfailed', onFail); page.off('response', onResponse);
   assert.equal(new URL(page.url()).pathname, path, `${label}: ${path} stayed at its address`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, `${label}: ${path} scrolls sideways`);
-  // Third-party fonts are not this site's pages.
-  assert.deepEqual(problems.filter((p) => !/favicon|ResizeObserver|Failed to load resource|fonts\.g/.test(p)), [], `${label}: ${path}`);
+  // Third-party fonts and Cloudflare's analytics beacon are not this site's pages.
+  assert.deepEqual(problems.filter((p) => !/favicon|ResizeObserver|Failed to load resource|fonts\.g|cloudflareinsights/.test(p)), [], `${label}: ${path}`);
 }
 
 const list = await listDivisions();
@@ -79,7 +91,8 @@ for (const engine of ['chromium', 'webkit']) {
       for (const section of PAGES) {
         await visit(page, `/${slug}/${season}/${section}`, label);
         // A section a season has switched off says so; it is never a blank page or a 404.
-        assert.ok((await page.locator('main').innerText()).trim().length > 0, `${label}: /${slug}/${season}/${section} is blank`);
+        await page.waitForFunction(() => (document.querySelector('main')?.innerText ?? '').trim().length > 0, null, { timeout: 20000 })
+          .catch(() => assert.fail(`${label}: /${slug}/${season}/${section} is blank`));
         evidence.checked.push(`${label} /${slug}/${season}/${section}`);
       }
       await context.close();
