@@ -156,7 +156,10 @@ export function RegistrationPage() {
       }));
     }
     if (saved) setIdentity((i) => ({ ...i, legal_name: i.legal_name || saved.legal_name, roll_number: i.roll_number || saved.roll_number }));
-    else if (state.account?.real_name) setIdentity((i) => ({ ...i, legal_name: i.legal_name || state.account.real_name }));
+    else {
+      const known = state.player ? `${state.player.first_name} ${state.player.last_name}`.trim() : state.account?.real_name;
+      if (known) setIdentity((i) => ({ ...i, legal_name: i.legal_name || known }));
+    }
     // Someone who might have played before is asked once, even when their name is already saved.
     if (saved && (saved.locked_at || state.player || state.legacyPlayerFound)) setStep('details');
   }, [state, application, saved]);
@@ -357,7 +360,7 @@ export function RegistrationPage() {
   } else if (formMode === 'new') {
     body = (
       <div>
-        <Step number="1" title={state?.player ? 'Who you are' : 'What should we call you on the card?'} open={stepIs('identity')} done={identityDone} onEdit={() => setStep('identity')}
+        <Step number="1" title={state?.player ? 'Confirm your name and roll number' : 'What should we call you on the card?'} open={stepIs('identity')} done={identityDone} onEdit={() => setStep('identity')}
           summary={`${saved?.legal_name || identity.legal_name} · ${saved?.roll_number || identity.roll_number}`}>
           {fixed ? (
             <div className="grid gap-1 border border-rule p-4">
