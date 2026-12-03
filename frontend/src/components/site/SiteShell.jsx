@@ -2,6 +2,7 @@
 import { useLocation } from 'react-router-dom';
 import { useLeague } from '../../context/LeagueContext';
 import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
+import { PageFade } from '../ui/motion/PageFade';
 import { cn } from '../../utils/cn';
 import { Footer } from '../ui';
 import { divisionTarget } from './siteLinks';
@@ -17,7 +18,7 @@ export function SiteShell({ children, width = 'content' }) {
     <div className="sl-root flex min-h-screen flex-col bg-surface-page">
       {header}
       <main className={cn('mx-auto w-full flex-1 px-gutter py-6 sm:px-gutter-md laptop:px-gutter-lg',
-        width === 'narrow' ? 'max-w-3xl' : 'max-w-content')}>{children}</main>
+        width === 'narrow' ? 'max-w-3xl' : 'max-w-content')}><PageFade>{children}</PageFade></main>
       <Footer divisionName={seasonScope.divisionRecord?.name} links={links} />
       {sheets}
     </div>

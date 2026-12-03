@@ -35,11 +35,13 @@
   --font-body: "Archivo", sans-serif;
 
   /* Broadcast scale: headings, the live score and the leading figure are set big (owner, 2026-12-01). */
-  --text-h1: clamp(2.25rem, 10vw, 3.5rem);
+  --text-h1: clamp(1.75rem, 9vw, 3.5rem);
   --text-h1-lg: 5rem;
   --text-giant: clamp(7rem, 34vw, 11rem);
   --text-livescore: 2.25rem;
   --text-stat: 3rem;
+  /* One question at a time: the prompt over the answer. */
+  --text-prompt: clamp(1.5rem, 7vw, 2.75rem);
   --text-score: 1.5rem;
   --text-card-title: 1.15rem;
   --text-name: 1rem;
@@ -67,6 +69,17 @@
   --duration-hover: 100ms;
   --duration-zoom: 600ms;
   --duration-fade: 700ms;
+  /* The motion standard: four lengths and two curves. Everything that moves uses these. */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 240ms;
+  --duration-slow: 480ms;
+  --duration-stage: 900ms;
+
+  /* Depth: things sit on the page like objects. Each level is a soft shadow falling below, and a faint lit top edge. */
+  --elevation-1: 0 1px 0 0 color-mix(in srgb, var(--color-fg) 5%, transparent) inset, 0 6px 14px -8px rgb(0 0 0 / 0.8);
+  --elevation-2: 0 1px 0 0 color-mix(in srgb, var(--color-fg) 7%, transparent) inset, 0 14px 30px -14px rgb(0 0 0 / 0.9), 0 3px 8px -4px rgb(0 0 0 / 0.6);
+  --elevation-3: 0 1px 0 0 color-mix(in srgb, var(--color-fg) 9%, transparent) inset, 0 30px 60px -24px rgb(0 0 0 / 0.95), 0 8px 18px -8px rgb(0 0 0 / 0.7);
 
   --z-content: 2;
   --z-nowbar: 3;
@@ -112,4 +125,13 @@
   font-variant-numeric: tabular-nums;
   & ::selection { background: var(--color-accent); color: var(--color-fg-on-accent); }
   & :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}
+
+/* A control that answers a press: it gives a little under the finger and springs back. Colours still change at hover
+   speed. Less motion keeps it still. */
+@utility press {
+  transition: color var(--duration-hover) linear, background-color var(--duration-hover) linear,
+    border-color var(--duration-hover) linear, scale var(--duration-base) var(--ease-out-expo);
+  &:active:not([aria-disabled="true"]) { scale: 0.96; }
+  @media (prefers-reduced-motion: reduce) { &:active:not([aria-disabled="true"]) { scale: 1; } }
 }

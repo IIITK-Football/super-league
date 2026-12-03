@@ -68,7 +68,7 @@ describe('the colour set', () => {
 });
 
 it('sets headings and the leading figure at broadcast scale, fluid between phone and laptop', () => {
-  expect(theme.match(/--text-h1:\s*([^;]+);/)[1]).toContain('clamp(2.25rem');
+  expect(theme.match(/--text-h1:\s*([^;]+);/)[1]).toContain('clamp(1.75rem');
   expect(theme).toMatch(/--text-h1-lg:\s*5rem;/);
   expect(theme).toMatch(/--text-giant:\s*clamp\(/);
   expect(read('../../utils/cn.js')).toContain("'giant'");

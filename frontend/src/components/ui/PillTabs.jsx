@@ -1,12 +1,15 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
 import { cn } from '../../utils/cn';
+import { SPRING } from './motion/presets';
 
-// Pills that do not fit wrap onto the next line; they never scroll sideways.
+// Pills that do not fit wrap onto the next line; they never scroll sideways. The filled pill slides to the new tab.
 // Tabs: [{ key, label, hidden }]. A section the season does not enable is passed hidden. Panels use the id
 // `${idPrefix}-panel-${key}` and are labelled by `${idPrefix}-tab-${key}`.
 export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', className }) {
   const list = useRef(null);
+  const group = useId();
   const shown = tabs.filter((tab) => !tab.hidden);
   const selected = shown.some((tab) => tab.key === value) ? value : shown[0]?.key;
   const onKeyDown = (event) => {
@@ -19,18 +22,21 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', clas
     list.current.querySelector(`[data-key="${next.key}"]`)?.focus();
   };
   return (
+    <LayoutGroup id={group}>
     <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('font-body flex flex-wrap gap-3', className)}>
       {shown.map((tab) => {
         const on = tab.key === selected;
         return (
           <button key={tab.key} type="button" role="tab" data-key={tab.key} id={`${idPrefix}-tab-${tab.key}`}
             aria-selected={on} aria-controls={`${idPrefix}-panel-${tab.key}`} tabIndex={on ? 0 : -1} onClick={() => onChange(tab.key)}
-            className={cn('display min-h-target shrink-0 rounded-pill border px-4 text-pill transition-colors duration-100 laptop:text-base',
-              on ? 'border-accent bg-accent text-fg-on-accent' : 'border-rule bg-transparent text-fg-secondary hover:text-fg')}>
+            className={cn('display press relative isolate min-h-target shrink-0 rounded-pill border px-4 text-pill laptop:text-base',
+              on ? 'border-accent text-fg-on-accent' : 'border-rule bg-transparent text-fg-secondary hover:text-fg')}>
+            {on && <motion.span aria-hidden="true" layoutId="fill" transition={SPRING} className="absolute inset-0 -z-10 rounded-pill bg-accent" />}
             {tab.label}
           </button>
         );
       })}
     </div>
+    </LayoutGroup>
   );
 }

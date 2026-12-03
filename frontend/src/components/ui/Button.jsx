@@ -25,7 +25,7 @@ export function Button({ variant = 'secondary', href, onClick, arrow = false, lo
     if (blocked) { event.preventDefault(); return; }
     onClick?.(event);
   };
-  const classes = cn('display inline-flex min-h-target items-center justify-center gap-2 py-2 text-base no-underline transition-colors duration-100',
+  const classes = cn('display press inline-flex min-h-target items-center justify-center gap-2 py-2 text-base no-underline',
     VARIANTS[variant], disabled && 'cursor-not-allowed opacity-55', className);
   const content = (
     <>

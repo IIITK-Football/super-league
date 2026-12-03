@@ -13,6 +13,7 @@
   --animate-fade-in: fade-in 0.6s ease-out forwards;
   --animate-slide-right: slide-right 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-float: float 6s ease-in-out infinite;
+  --animate-caret: caret 1.06s steps(1, end) infinite;
   --animate-sign-card: sign-card 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-sign-word: sign-word 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.55s both;
   
@@ -64,6 +65,10 @@
   @keyframes sign-word {
     0% { opacity: 0; translate: 0 12px; }
     100% { opacity: 1; translate: 0 0; }
+  }
+  @keyframes caret {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
   }
   @keyframes float {
     0%, 100% { transform: translateY(0); }

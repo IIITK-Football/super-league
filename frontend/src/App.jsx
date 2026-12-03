@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LeagueProvider } from './context/LeagueContext';
@@ -82,6 +83,7 @@ function AuthenticatedRoute({ children }) {
 
 function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <AuthProvider>
       <LeagueProvider>
         <BrowserRouter>
@@ -139,6 +141,7 @@ function App() {
         </BrowserRouter>
       </LeagueProvider>
     </AuthProvider>
+    </MotionConfig>
   );
 }
 

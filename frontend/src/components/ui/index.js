@@ -24,3 +24,5 @@ export { dayLabel, matchDays, openingDay, timeLabel } from './matchDays';
 export { minuteLabel } from './matchSummary';
 export { nowMatches } from './nowMatches';
 export { orderDivisions, sectionLinks, twoLines } from './sectionLinks';
+export { CountUp } from './CountUp';
+export { Odometer, PageFade, Reveal, RevealItem, Tilt, TypeOn } from './motion';
