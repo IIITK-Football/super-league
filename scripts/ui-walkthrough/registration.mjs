@@ -438,5 +438,7 @@ assert.equal(evidence.database.applications, 10, 'eight applicants, the legacy p
 assert.equal(evidence.database.players, 10, 'one player each, none for the returning check or the refused direct call');
 assert.equal(evidence.database.rosterPlaces, 0);
 assert.equal(evidence.database.roles, 0);
-await rpc('update_division', { p_division: divisionId, p_fields: { visibility: 'hidden' } });
+// Leave nothing in the dashboard: both seasons and the reused division are archived (a later run brings the division back).
+for (const id of [season, season2]) await rpc('update_season', { p_season: id, p_fields: { archived: true } });
+await rpc('update_division', { p_division: divisionId, p_fields: { archived: true } });
 console.log(JSON.stringify(evidence, null, 2));
