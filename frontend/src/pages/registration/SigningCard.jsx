@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import FutCard from '../../components/players/FutCard';
 import { hasCelebrated, markCelebrated } from '../../components/celebrate/once';
@@ -13,12 +13,16 @@ export const SIGN_MS = 3200;
 export function SigningMoment({ id, player, position, line, onDone }) {
   const less = useLessMotion();
   const [open, setOpen] = useState(() => Boolean(id) && !hasCelebrated(id));
+  // The close time is fixed when the moment opens, so a re-render of the page never holds it open longer.
+  const [closesAt] = useState(() => Date.now() + SIGN_MS);
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
     if (!open) return undefined;
     markCelebrated(id);
-    const timer = setTimeout(() => { setOpen(false); onDone?.(); }, SIGN_MS);
+    const timer = setTimeout(() => { setOpen(false); done.current?.(); }, Math.max(0, closesAt - Date.now()));
     return () => clearTimeout(timer);
-  }, [open, id, onDone]);
+  }, [open, id, closesAt]);
   if (!open) return null;
   const close = () => { setOpen(false); onDone?.(); };
   const still = less;

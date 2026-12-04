@@ -367,7 +367,10 @@ function RegistrationFor() {
   } else if (status) {
     const refused = status === 'refused';
     const heading = { confirmed: 'See you on the pitch.', review: 'See you on the pitch.', refused: 'Not accepted', withdrawn: 'Withdrawn' }[status];
-    const line = { confirmed: null, review: 'An organiser is checking your roll number.', refused: application.refusal_reason, withdrawn: null }[status];
+    // What the organiser is checking: a roll number another account holds, or which earlier player is this person.
+    const checking = state?.requests?.find((r) => r.status === 'open' && r.kind !== 'correction')?.kind;
+    const reviewLine = checking === 'roll_conflict' ? 'An organiser is checking your roll number.' : 'An organiser is matching you to your earlier player.';
+    const line = { confirmed: null, review: reviewLine, refused: application.refusal_reason, withdrawn: null }[status];
     const toggle = (name) => setPanel((p) => (p === name ? null : name));
     body = (
       <div className="grid justify-items-start gap-8">
