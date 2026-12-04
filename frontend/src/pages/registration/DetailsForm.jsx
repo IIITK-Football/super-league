@@ -28,7 +28,7 @@ export function DetailsForm({ form, hostels, answers, roll, errors, onChange, hi
       {visible.residence && <Choices hideLabel={quiet} label={labelOf('residence', f.residence)} required={f.residence.mode === 'required'} choices={RESIDENCE_CHOICES}
         value={answers.residence} onChange={(v) => set('residence', v)} error={errors.residence} help={quiet ? null : help('residence')} />}
       {visible.hostel && <Field big={quiet} hideLabel={quiet} label={optional(f.hostel, labelOf('hostel', f.hostel))} value={answers.hostel} onChange={(e) => set('hostel', e.target.value)} error={errors.hostel}
-        options={[{ value: '', label: 'Choose your hostel' }, ...hostels.map((h) => ({ value: h.id, label: h.name }))]} />}
+        options={[{ value: '', label: quiet ? 'Choose one' : 'Choose your hostel' },...hostels.map((h) => ({ value: h.id, label: h.name }))]} />}
       {visible.positions && <Choices hideLabel={quiet} label={labelOf('positions', f.positions)} required={f.positions.mode === 'required'} 
         choices={POSITIONS.map((p) => ({ value: p, label: p }))} value={answers.positions[0] || ''} onChange={(v) => set('positions', v ? [v] : [])} error={errors.positions} help={quiet ? null : help('positions')} />}
       {visible.foot && <Choices hideLabel={quiet} label={labelOf('foot', f.foot)} required={f.foot.mode === 'required'} choices={FOOT_CHOICES} value={answers.foot} onChange={(v) => set('foot', v)} error={errors.foot} help={quiet ? null : help('foot')} />}
