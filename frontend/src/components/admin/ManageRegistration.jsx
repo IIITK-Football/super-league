@@ -1,8 +1,10 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Loader2, Plus, Save, Send, Trash2 } from 'lucide-react';
 import { fetchApi } from '../../hooks/useApi';
 import { Skeleton } from '../ui/states';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
+import RegistrationActivity from './RegistrationActivity';
 import {
   FIELD_KEYS, FIELD_NAMES, PATTERN_FIELDS, PRESETS, QUESTION_TYPES, cleanForm, conditionTargets, formProblem,
   fromLocalInput, newQuestion, patternMatches, patternProblem, sameForm, toLocalInput, FUT_KEYS,
@@ -69,13 +71,13 @@ function FieldRow({ fieldKey, field, fields, questions, onChange }) {
   return <li className="space-y-3 rounded-card border border-rule p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h4 className="display m-0 text-base">{FIELD_NAMES[fieldKey]}</h4>
-      <div role="radiogroup" aria-label={`${FIELD_NAMES[fieldKey]} requirement`} className="flex gap-1">
+      <div role="radiogroup" aria-label={`${FIELD_NAMES[fieldKey]} requirement`} className="flex flex-wrap gap-1">
         {FUT_KEYS.includes(fieldKey) ? <span className={`${labelClass} px-2`}>Always required</span> : MODES.map(([mode, label]) => <button key={mode} type="button" role="radio" aria-checked={field.mode === mode} onClick={() => set({ mode })}
           className={`${ghostButton} ${field.mode === mode ? 'border-accent' : ''}`}>{label}</button>)}
       </div>
     </div>
     {field.mode !== 'hidden' && <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className={`block ${labelClass}`}>Label<input value={field.label || ''} onChange={(e) => set({ label: e.target.value })} className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
         <label className={`block ${labelClass}`}>Help text<input value={field.help || ''} onChange={(e) => set({ help: e.target.value })} className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
       </div>
@@ -98,11 +100,11 @@ function QuestionRow({ q, index, count, fields, questions, onChange, onMove, onR
         <button type="button" className={ghostButton} aria-label={`Remove question ${index + 1}`} onClick={onRemove}><Trash2 size={13} /></button>
       </div>
     </div>
-    <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_180px]">
       <label className={`block ${labelClass}`}>Question<input value={q.label} onChange={(e) => set({ label: e.target.value })} className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
       <label className={`block ${labelClass}`}>Type<select value={q.type} onChange={(e) => set({ type: e.target.value })} className={`${inputClass} mt-1`}>{QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
     </div>
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <label className={`block ${labelClass}`}>Help text<input value={q.help || ''} onChange={(e) => set({ help: e.target.value })} className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
       <label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={q.required} onChange={(e) => set({ required: e.target.checked })} /> Required</label>
     </div>
@@ -211,19 +213,21 @@ export default function ManageRegistration({ season }) {
     await load();
   }, 'Hostels saved.');
 
-  return <section aria-label={`Registration of ${season.name}`} className="space-y-6 rounded-card border border-rule bg-surface-card p-5">
+  return <section aria-label={`Registration of ${season.name}`} className="space-y-6 rounded-card border border-rule bg-surface-card p-3 sm:p-5">
     <h3 className="display m-0 text-card-title">Registration of {season.name}</h3>
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
     {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
+    <RegistrationActivity seasonId={season.id} />
+
     <section aria-label="Window and limits" className="space-y-3">
       <h4 className="display m-0 text-base">Window and limits</h4>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {[['opens_at', 'Registration opens'], ['closes_at', 'Registration closes'], ['teaming_closes_at', 'Teaming closes']].map(([key, label]) => <label key={key} className={`block ${labelClass}`}>{label}
           <input type="datetime-local" value={settings[key]} onChange={(e) => setSettings({ ...settings, [key]: e.target.value })} className={`${inputClass} mt-1`} /></label>)}
       </div>
       <p className="text-note text-fg-secondary">After the close time the server refuses new registrations and edits. There is no capacity and no waitlist.</p>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {[['squad_min', 'Minimum squad'], ['squad_max', 'Maximum squad'], ['max_teams', 'Team limit (optional)']].map(([key, label]) => <label key={key} className={`block ${labelClass}`}>{label}
           <input inputMode="numeric" value={settings[key]} onChange={(e) => setSettings({ ...settings, [key]: e.target.value })} className={`${inputClass} mt-1`} /></label>)}
       </div>

@@ -10,6 +10,8 @@ vi.mock('../../../hooks/useApi', () => ({
     api.calls.push([options.method || 'GET', path, body]);
     const { state } = api;
     if (state.fail) throw new Error(state.fail);
+    if (path.endsWith('/funnel')) return { data: { statuses: { started: 0, draft: 0, confirmed: 0, review: 0, refused: 0, withdrawn: 0 }, hostels: [], years: [] } };
+    if (path.includes('/applications')) return { data: { applications: [], requests: [] } };
     if (options.method === 'PUT' && path.endsWith('/settings')) { state.settings = { ...body }; return { data: null }; }
     if (options.method === 'PUT') { state.draft = { ...body, based_on_version: state.versions[0]?.version ?? null }; return { data: null }; }
     if (path.endsWith('/publish')) { const version = state.versions.length + 1; state.versions.unshift({ id: `v${version}`, version, published_at: '2026-12-03T10:00:00Z' }); state.draft.based_on_version = version; return { data: { version } }; }

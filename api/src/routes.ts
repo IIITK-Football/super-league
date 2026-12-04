@@ -65,6 +65,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/seasons/:id/registration/applications', () => import('./registrationApplications').then((module) => module.registrationApplications)],
   ['/admin/seasons/:id/registration/funnel', () => import('./registrationApplications').then((module) => module.registrationFunnel)],
   ['/admin/registration/identity-requests/:id', () => import('./registrationApplications').then((module) => module.registrationResolve)],
+  ['/admin/registration/players', () => import('./registrationApplications').then((module) => module.registrationLinkSearch)],
   ['/admin/divisions/:id/hostels', () => import('./registrationConfig').then((module) => module.registrationHostels)],
   ['/admin/home', () => import('./handlers/admin-home')],
   ['/admin/matches', () => import('./handlers/admin-matches')],

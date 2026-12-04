@@ -207,20 +207,28 @@ async function applications(request: Request, context: { params: Promise<{ id: s
     if (status) query = query.eq('status', status);
     if (hostel) query = hostel === 'none' ? query.is('hostel_id', null) : query.eq('hostel_id', hostel);
     if (year) query = year === 'none' ? query.is('roll_year', null) : query.eq('roll_year', Number(year));
-    const open = await supabase.from('application_identity_requests')
-      .select('id, application_id, user_id, kind, details, created_at').eq('status', 'open').order('created_at');
-    const list = await query;
+    const [list, queue] = await Promise.all([query, supabase.rpc('registration_review_queue', { p_season: id })]);
     if (list.error) throw list.error;
-    if (open.error) throw open.error;
-    // Corrections belong to no season; every other request belongs to an application of this season. Every request is
-    // shown whatever the list's filters, so the queue does not hide behind a figure.
-    const all = await supabase.from('player_applications').select('id').eq('season_id', id);
-    if (all.error) throw all.error;
-    const ids = new Set((all.data ?? []).map((a) => a.id));
-    const requests = (open.data ?? []).filter((r) => r.kind === 'correction' || ids.has(r.application_id));
+    if (queue.error) throw queue.error;
+    // Every open request is shown whatever the list's filters, so the queue never hides behind a figure.
+    const requests = queue.data ?? [];
     return Response.json({ success: true, data: { applications: list.data, requests } });
   } catch (error) {
     return handleError(error, 'registration_applications');
+  }
+}
+
+// Unlinked players by name, for a dictator linking an applicant by hand.
+async function linkSearch(request: Request) {
+  try {
+    const supabase = await dictator(request);
+    const q = new URL(request.url).searchParams.get('q') ?? '';
+    if (q.length > 60) throw { status: 400 };
+    const { data, error } = await supabase.rpc('registration_link_search', { p_query: q });
+    if (error) throw error;
+    return Response.json({ success: true, data });
+  } catch (error) {
+    return handleError(error, 'registration_link_search');
   }
 }
 
@@ -262,3 +270,4 @@ export const registrationIdentityChange = { POST: identityChange };
 export const registrationApplications = { GET: applications };
 export const registrationResolve = { POST: resolve };
 export const registrationFunnel = { GET: funnel };
+export const registrationLinkSearch = { GET: linkSearch };

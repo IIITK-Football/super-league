@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { clients, localKeys, uniqueEmail } from '../auth/local-supabase';
+import { insertLocal } from '../local-fixtures';
 
 let admin: SupabaseClient;
 let anon: () => SupabaseClient;
@@ -37,7 +38,7 @@ beforeAll(async () => {
   const keys = localKeys();
   Object.assign(process.env, { SUPABASE_URL: keys.url, SUPABASE_PUBLISHABLE_KEY: keys.publishable, SUPABASE_SECRET_KEY: keys.secret });
   ({ admin, anon } = clients(keys));
-  for (const role of ['dictator', 'captain', 'alice', 'bob']) {
+  for (const role of ['dictator', 'captain', 'alice', 'bob', 'cara']) {
     const email = uniqueEmail(`regapp-${role}`);
     const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
     if (error) throw error;
@@ -201,6 +202,41 @@ describe('registering', () => {
     expect(after).toMatchObject({ foot: 'right', phone: '+919123456789', submitted_at: before });
     expect((await call('alice', 'registrationMine', 'DELETE')).status).toBe(200);
     expect((await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application.status).toBe('withdrawn');
+  });
+});
+
+describe('the review queue', () => {
+  it('shows a claim with the claimed player, finds players to link, and only a dictator resolves it', async () => {
+    const handlers = (await import('../../src/registrationApplications')) as any;
+    // A legacy player with no account, written as the seed writes them (local only).
+    const [made] = insertLocal<{ id: string }>('players', [{ first_name: 'Claimy', last_name: `Earlier${Date.now().toString(36)}` }]);
+    const claimed = { data: { id: made.id, last_name: (await admin.from('players').select('last_name').eq('id', made.id).single()).data!.last_name as string } };
+    const sent = await call('cara', 'registrationSubmit', 'POST', {
+      identity: { legal_name: 'Cara Claimer', roll_number: '2030abc0003', played_before: { player_id: claimed.data.id, team: 'Reds' } }, answers: answers(),
+    }, '/submit');
+    expect(sent.data).toMatchObject({ status: 'review' });
+    const asRole = async (handler: any, role: string, url = 'http://localhost/api/x', init: RequestInit = {}) => {
+      const response = await handler(new Request(url, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens[role]}` } }),
+        { params: Promise.resolve({ id: init.method === 'POST' ? requestId : seasonId }) });
+      return { status: response.status, data: (await response.json()).data };
+    };
+    let requestId = '';
+    const { data } = await asRole(handlers.registrationApplications.GET, 'dictator');
+    const request = data.requests.find((r: any) => r.user_id === users.cara);
+    requestId = request.id;
+    expect(request).toMatchObject({ kind: 'played_before', applicant: { legal_name: 'Cara Claimer', roll_year: 2030, status: 'review' } });
+    expect(request.candidates.map((c: any) => c.id)).toEqual([claimed.data.id]);
+    // The dictator's search finds unlinked players; nobody else may search.
+    const search = `http://localhost/api/admin/registration/players?q=${claimed.data.last_name}`;
+    expect((await asRole(handlers.registrationLinkSearch.GET, 'dictator', search)).data.map((p: any) => p.id)).toEqual([claimed.data.id]);
+    expect((await asRole(handlers.registrationLinkSearch.GET, 'captain', search)).status).toBe(403);
+    // A captain cannot resolve; the dictator links the claimed player and the application is confirmed.
+    const resolve = (role: string) => asRole(handlers.registrationResolve.POST, role, 'http://localhost/api/x', { method: 'POST', body: JSON.stringify({ decision: 'link' }) });
+    expect((await resolve('captain')).status).toBe(403);
+    expect((await resolve('dictator')).status).toBe(200);
+    expect((await call('cara', 'registrationMine', 'GET', undefined, '/me')).data.application.status).toBe('confirmed');
+    expect((await admin.from('players').select('id').eq('user_id', users.cara)).data).toEqual([{ id: claimed.data.id }]);
+    expect((await asRole(handlers.registrationApplications.GET, 'dictator')).data.requests.some((r: any) => r.user_id === users.cara)).toBe(false);
   });
 });
 
