@@ -1,6 +1,7 @@
 -- The dictator's live registration funnel and the lists it opens, from one view.
 --   * registration_applicants: one row per application with the applicant's name, roll number, roll year and hostel
---     resolved from the application, falling back to the account's saved identity and contact. It runs with the
+--     resolved from the application, falling back to the account's saved identity and contact (a saved hostel counts
+--     only when it belongs to the season's division). It runs with the
 --     caller's rights, so the base tables' row-level security applies: dictators see every row, an applicant only
 --     their own, everyone else nothing.
 --   * registration_roll_year: the entry year a roll number starts with (2023bcs0001 -> 2023), or null.
@@ -28,7 +29,7 @@ SELECT
   COALESCE(a.legal_name, p.legal_name) AS legal_name,
   COALESCE(a.roll_number, p.roll_number) AS roll_number,
   public.registration_roll_year(COALESCE(a.roll_number, p.roll_number)) AS roll_year,
-  COALESCE(a.hostel_id, p.hostel_id) AS hostel_id,
+  h.id AS hostel_id,
   h.name AS hostel_name,
   COALESCE(a.phone, p.phone) AS phone,
   a.positions,
@@ -42,7 +43,8 @@ SELECT
 FROM public.player_applications a
 LEFT JOIN public.account_private_profiles p ON p.user_id = a.user_id
 LEFT JOIN public.players pl ON pl.id = a.player_id
-LEFT JOIN public.hostels h ON h.id = COALESCE(a.hostel_id, p.hostel_id);
+JOIN public.seasons s ON s.id = a.season_id
+LEFT JOIN public.hostels h ON h.id = COALESCE(a.hostel_id, p.hostel_id) AND h.division_id = s.division_id;
 COMMENT ON VIEW public.registration_applicants IS 'One row per application, with name, roll year and hostel resolved. The funnel and the dictator''s lists both read it.';
 
 REVOKE ALL ON public.registration_applicants FROM anon, public;

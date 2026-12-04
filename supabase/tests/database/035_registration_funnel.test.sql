@@ -2,7 +2,7 @@
 -- that equal the rows of the view the dictator's lists read, the name and hostel falling back to the account, and
 -- access (dictators every row, an applicant their own, a captain nothing, anon refused). Rolled back.
 BEGIN;
-SELECT plan(19);
+SELECT plan(20);
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 SELECT ('c3500000-0000-4000-8000-00000000000' || n)::uuid, 'authenticated', 'authenticated',
@@ -18,6 +18,11 @@ INSERT INTO public.hostels (id, division_id, name) VALUES
   ('c35e0000-0000-4000-8000-000000000001', 'c35a0000-0000-4000-8000-000000000001', 'Block A'),
   ('c35e0000-0000-4000-8000-000000000002', 'c35a0000-0000-4000-8000-000000000001', 'Block B');
 INSERT INTO public.players (id, first_name, last_name, display_name) VALUES ('c3590000-0000-4000-8000-000000000003', 'Pat', 'Player', 'Patty');
+-- Account 5's saved hostel belongs to another division, so it is no hostel here.
+INSERT INTO public.divisions (id, slug, name, visibility) VALUES ('c35a0000-0000-4000-8000-000000000002', 'fn-other', 'FN Other', 'public');
+INSERT INTO public.hostels (id, division_id, name) VALUES ('c35e0000-0000-4000-8000-000000000009', 'c35a0000-0000-4000-8000-000000000002', 'Elsewhere');
+INSERT INTO public.account_private_profiles (user_id, legal_name, roll_number, hostel_id)
+VALUES ('c3500000-0000-4000-8000-000000000005', 'Ola Other', '2024abc0005', 'c35e0000-0000-4000-8000-000000000009');
 -- Account 4 has its hostel and roll number only on its saved profile, not on the application.
 INSERT INTO public.account_private_profiles (user_id, legal_name, roll_number, hostel_id)
 VALUES ('c3500000-0000-4000-8000-000000000004', 'Sam Saved', '2024abc0004', 'c35e0000-0000-4000-8000-000000000002');
@@ -72,6 +77,9 @@ SELECT is((SELECT (h ->> 'started')::int FROM jsonb_array_elements(pg_temp.funne
 SELECT is((SELECT (y ->> 'started')::int FROM jsonb_array_elements(pg_temp.funnel() -> 'years') y WHERE y -> 'year' = 'null'::jsonb),
   pg_temp.listed('roll_year IS NULL'), 'the unknown year equals its list');
 SELECT is((SELECT (y ->> 'confirmed')::int FROM jsonb_array_elements(pg_temp.funnel() -> 'years') y WHERE y ->> 'year' = '2025'), 1, 'confirmed by year');
+
+SELECT is(pg_temp.as_user(1, $q$SELECT coalesce(hostel_id::text, 'none') FROM public.registration_applicants WHERE user_id = 'c3500000-0000-4000-8000-000000000005'$q$), 'none',
+  'a saved hostel of another division is no hostel in this season');
 
 -- Names: the player's card name first, then the legal name, then the account's saved name.
 SELECT is(pg_temp.as_user(1, $q$SELECT name FROM public.registration_applicants WHERE user_id = 'c3500000-0000-4000-8000-000000000003' AND season_id = 'c35b0000-0000-4000-8000-000000000001'$q$), 'Patty', 'the name on the card');
