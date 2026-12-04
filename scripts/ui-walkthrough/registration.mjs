@@ -5,7 +5,10 @@
 // A dictator configures a throwaway season through the real Worker routes (window, hostel, form with a first-year
 // question). A new applicant then registers through every screen at 320, 390, 768 and 1280 px: signed out, who you are,
 // details with an error, the rules-free review, the signing moment mid-animation, the confirmed status, an edit, and the
-// closed state. The database state is checked at the end (one player, no roster place, no role). Prints one JSON document.
+// closed state. Then: a legacy player matched by email, a claimer the dictator links from the Review queue, the funnel's
+// figures against the lists they open, a returning player in a second season with published rules and a card edit, a
+// bad mobile number sent straight to the Worker, and an edit after the close. The database state is checked at the end
+// (one player per account, no roster place, no role). Prints one JSON document.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -27,6 +30,18 @@ const problems = localProblems(keys, readFileSync(join(root, 'api/.dev.vars'), '
 if (problems.length) throw new Error(problems.join('; '));
 const db = serverApi({ url: keys.API_URL, secretKey: keys.SECRET_KEY, publishableKey: keys.PUBLISHABLE_KEY });
 
+// Legacy players (no account, as the seed writes them) can only be made with a direct LOCAL database session.
+const LOCAL_DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+function localInsert(table, rows) {
+  const json = JSON.stringify(rows);
+  assert.ok(!json.includes('$fx$'));
+  const cols = Object.keys(rows[0]);
+  const sql = `WITH r AS (INSERT INTO public.${table} (${cols.join(', ')}) SELECT ${cols.map((c) => `(x).${c}`).join(', ')} FROM (SELECT jsonb_populate_record(NULL::public.${table}, e) AS x FROM jsonb_array_elements($fx$${json}$fx$::jsonb) e) s RETURNING *) SELECT coalesce(json_agg(r), '[]') FROM r`;
+  const res = spawnSync('psql', [LOCAL_DB, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
+  if (res.status !== 0) throw new Error(`local insert into ${table} failed: ${res.stderr}`);
+  return JSON.parse(res.stdout.trim());
+}
+
 const tag = `sl-check-reg-${Date.now().toString(36)}`;
 const slug = 'sl-check-registration';
 const evidence = { site, steps: [], shots: [], database: {} };
@@ -38,6 +53,11 @@ async function worker(path, token, method = 'GET', body) {
   const json = await response.json();
   assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${json.message}`);
   return json.data;
+}
+
+async function workerRaw(path, token, method = 'GET', body) {
+  const response = await fetch(`${site}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  return { status: response.status, ...(await response.json()) };
 }
 
 const dictator = await db.account(`${tag}-dictator@iiitkottayam.ac.in`);
@@ -114,7 +134,7 @@ async function answerShown(page, values) {
   for (const stat of ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']) await fill(stat, values.stat, true);
   if (await has(page.getByLabel(/Hostel/)) && !(await page.getByLabel(/Hostel/).inputValue())) await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
   if (await has(page.getByLabel('Play style')) && !(await page.getByLabel('Play style').inputValue())) await page.getByLabel('Play style').selectOption({ index: 1 });
-  for (const choice of ['No, first time', 'Hostel', 'CDM', 'Left']) {
+  for (const choice of [values.played === 'yes' ? 'Yes' : 'No, first time', 'Hostel', 'CDM', 'Left']) {
     const b = page.getByRole('button', { name: choice, exact: true });
     if (await has(b) && (await b.getAttribute('aria-pressed')) === 'false') await b.click();
   }
@@ -233,6 +253,164 @@ for (const engine of ['chromium', 'webkit']) {
   step('A returning account is greeted and is not asked for its name, roll number or mobile again');
 }
 
+const short = tag.replace(/[^a-z0-9]/g, '').slice(-8);
+const asked = (page, label) => page.evaluate((text) => [...document.querySelectorAll('label, legend, [data-question]')].some((e) => e.textContent.includes(text)), label);
+
+// A legacy player waiting for this email: never asked whether they played before, and linked on registering.
+const legacyAccount = await db.account(`${tag}-legacy@iiitkottayam.ac.in`);
+ids.push(legacyAccount.id);
+const [legacyPlayer] = localInsert('players', [{ first_name: 'Lena', last_name: `Legacy${short}` }]);
+localInsert('player_link_keys', [{ player_id: legacyPlayer.id, email: legacyAccount.email.toLowerCase() }]);
+{
+  const browser = await playwright.webkit.launch();
+  const { page, context, problemsSeen } = await device(browser, { width: 390, height: 800 }, legacyAccount);
+  await page.goto(`${site}${path}`, { waitUntil: 'load' });
+  let playedAsked = false;
+  await answerUntilRegister(page, { name: 'Lena L', roll: `2030lg${short}`, phone: '9876500001', jersey: '4', rank: '1200', rating: '68', stat: '55' },
+    async () => { playedAsked ||= await asked(page, 'played in Super League before'); });
+  assert.equal(playedAsked, false, 'a legacy player matched by email is never asked whether they played before');
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
+  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
+  await shot(page, 'webkit-390-10-legacy-confirmed');
+  await context.close();
+  await browser.close();
+  assert.deepEqual(problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource/.test(p)), [], 'legacy: page problems');
+  const [linked] = await db.select('players', `id=eq.${legacyPlayer.id}&select=user_id`);
+  assert.equal(linked.user_id, legacyAccount.id, 'the legacy player is linked to the account');
+  step('A legacy player matched by email registered without being asked about earlier seasons, and their record was linked');
+}
+
+// A claimer: picks their earlier player, waits in review, and the dictator links them from the Review queue.
+const claimer = await db.account(`${tag}-claimer@iiitkottayam.ac.in`);
+ids.push(claimer.id);
+const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Claimable${short}` }]);
+{
+  const browser = await playwright.chromium.launch();
+  const applicant = await device(browser, { width: 390, height: 800 }, claimer);
+  const { page } = applicant;
+  await page.goto(`${site}${path}`, { waitUntil: 'load' });
+  await answerUntilRegister(page, { played: 'yes', name: 'Clem C', roll: `2030cl${short}`, phone: '9876500002', jersey: '6', rank: '1300', rating: '66', stat: '57' }, async () => {
+    const search = page.getByLabel('Search for your name');
+    if (await has(search) && !(await search.inputValue())) {
+      await search.fill(`Claimable${short}`);
+      await page.getByRole('button', { name: new RegExp(`Clem Claimable${short}`) }).click();
+    }
+  });
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
+  await page.getByText('An organiser is matching you to your earlier player.').waitFor();
+  await shot(page, 'chromium-390-11-claim-in-review');
+
+  // The dictator, in the dashboard: the funnel's figures equal the lists they open, then the claim is linked.
+  const admin = await device(browser, { width: 1280, height: 900 }, dictator);
+  const a = admin.page;
+  await a.goto(`${site}/dictator`, { waitUntil: 'load' });
+  await a.getByRole('button', { name: 'Divisions & Seasons' }).click();
+  await a.getByRole('list', { name: 'Divisions', exact: true }).getByRole('listitem').filter({ hasText: `/${slug}` }).getByRole('button', { name: /Seasons/ }).click();
+  await a.getByRole('list', { name: 'Seasons', exact: true }).getByRole('listitem').filter({ has: a.getByLabel(`Name of season ${tag}`, { exact: true }) })
+    .getByRole('button', { name: 'Registration', exact: true }).click();
+  const applicants = a.getByRole('region', { name: 'Applicants', exact: true });
+  await applicants.getByRole('list', { name: 'Applicants' }).waitFor();
+  const figures = applicants.locator('button[aria-pressed]');
+  const checked = [];
+  for (let i = 0; i < await figures.count(); i += 1) {
+    const figure = figures.nth(i);
+    // A status figure is its number; a hostel or year row is "2 · 1 confirmed" with the count in bold.
+    const value = Number((await (await has(figure.locator('b')) ? figure.locator('b') : figure.locator('.tabular-nums')).first().innerText()).trim());
+    const label = (await figure.innerText()).replace(/\s+/g, ' ').trim();
+    const listed = a.waitForResponse((r) => r.url().includes('/registration/applications'));
+    await figure.click();
+    await listed;
+    if (value === 0) await applicants.getByText('No applicants here.').waitFor();
+    else await applicants.getByRole('list', { name: 'Applicants' }).waitFor();
+    const shown = value === 0 ? 0 : await applicants.getByRole('list', { name: 'Applicants' }).getByRole('listitem').count();
+    assert.equal(shown, value, `${label}: the figure equals the list it opens`);
+    checked.push(`${label} = ${shown}`);
+  }
+  evidence.funnel = checked;
+  assert.ok(checked.length >= 7, 'the five status figures and the breakdowns were each opened');
+  await shot(a, 'chromium-1280-12-funnel');
+  const review = a.getByRole('region', { name: 'Review', exact: true });
+  const card = review.getByRole('listitem').filter({ hasText: 'Says they played before' }).filter({ hasText: `2030cl${short}` });
+  a.once('dialog', (d) => d.accept());
+  await card.getByRole('listitem').filter({ hasText: `Clem Claimable${short}` }).getByRole('button', { name: 'Link' }).click();
+  await review.getByText(/is linked to Clem Claimable/).waitFor();
+  await shot(a, 'chromium-1280-13-review-linked');
+  assert.deepEqual(admin.problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource|\/api\/players\?division=/.test(p)), [], 'dictator: page problems');
+  await admin.context.close();
+
+  await page.reload({ waitUntil: 'load' });
+  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
+  assert.equal(await page.getByText('An organiser is matching you').count(), 0, 'the claimer is confirmed');
+  await applicant.context.close();
+  await browser.close();
+  const [linked] = await db.select('players', `id=eq.${claimable.id}&select=user_id`);
+  assert.equal(linked.user_id, claimer.id, 'the claimed player is linked to the claimer');
+  step('A claimer waited in review; the dictator opened every funnel figure (each equal to its list) and linked the claim from the Review queue');
+}
+
+// A bad mobile number sent straight to the Worker, the interface bypassed, is refused with the dictator's message.
+{
+  const direct = await db.account(`${tag}-direct@iiitkottayam.ac.in`);
+  ids.push(direct.id);
+  const refused = await workerRaw(`/registration/submit?division=${slug}&season=${tag}`, direct.token, 'POST', {
+    identity: { legal_name: 'Direct Dee', roll_number: `2030dr${short}` },
+    answers: { phone: '12345', positions: ['CM'], foot: 'right', jersey: 8, custom: { entrance_rank: '1' } },
+  });
+  assert.equal(refused.status, 400);
+  assert.equal(refused.message, 'Enter a 10-digit Indian mobile number');
+  step('A bad mobile number sent to the Worker without the interface was refused with the form’s message');
+}
+
+// A returning player in a second season with published rules: asked nothing they gave before, must accept the rules,
+// keeps their player, and edits their card.
+const season2Slug = `${tag}-b`;
+const season2 = await rpc('create_season', { p_division: divisionId, p_slug: season2Slug, p_name: 'Registration 2031', p_starts_on: null, p_ends_on: null, p_format: 'league' });
+await rpc('update_season', { p_season: season2, p_fields: { visibility: 'public' } });
+await db.call(`/rest/v1/season_sections?season_id=eq.${season2}&section_key=in.(registration,rules)`, { method: 'PATCH', body: JSON.stringify({ enabled: true, nav_visible: true }) });
+const base2 = `/admin/seasons/${season2}/registration`;
+const config2 = await worker(base2, dictator.token);
+await worker(`${base2}/form/draft`, dictator.token, 'PUT', { fields: config2.defaults.fields, questions: [] });
+await worker(`${base2}/form/publish`, dictator.token, 'POST');
+await worker(`${base2}/settings`, dictator.token, 'PUT', { ...open, squad_min: 7, squad_max: 12 });
+await rpc('save_rules_draft', { p_season: season2, p_blocks: [{ id: 'a', type: 'notice', hidden: false, tone: 'info', body: 'Play fair.' }] });
+await rpc('publish_rules', { p_season: season2 });
+const [rules2] = await db.select('season_rules_versions', `season_id=eq.${season2}&select=id`);
+{
+  const browser = await playwright.webkit.launch();
+  const { page, context, problemsSeen } = await device(browser, { width: 390, height: 800 }, firstApplicant);
+  await page.goto(`${site}/${slug}/${season2Slug}/registration`, { waitUntil: 'load' });
+  let identityAsked = false;
+  await answerUntilRegister(page, { jersey: '10' }, async () => {
+    for (const label of ['Roll number', 'Mobile number', 'Player name']) identityAsked ||= await has(page.getByLabel(label));
+  });
+  assert.equal(identityAsked, false, 'a returning player is not asked their name, roll number or mobile again');
+  assert.equal(await page.getByRole('button', { name: 'Register', exact: true }).getAttribute('aria-disabled'), 'true', 'Register waits for the rules');
+  await page.getByRole('button', { name: 'Register', exact: true }).click({ force: true });
+  await page.getByText('Agree to the rules first').waitFor();
+  assert.equal((await db.select('player_applications', `season_id=eq.${season2}&user_id=eq.${firstApplicant.id}&status=neq.draft&select=id`)).length, 0, 'nothing is sent before the rules are accepted');
+  assert.equal(await page.getByRole('link', { name: 'rules', exact: true }).getAttribute('target'), '_blank', 'the rules open in a new tab');
+  await shot(page, 'webkit-390-14-rules-required');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
+  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
+  // The card editor saves to the player.
+  await page.getByRole('button', { name: 'Your card' }).click();
+  await page.getByLabel('Overall').fill('77');
+  const saved = page.waitForResponse((r) => r.url().includes('update_my_player'));
+  await page.getByRole('button', { name: 'Save my card' }).click();
+  assert.ok((await saved).ok(), 'the card saved');
+  await shot(page, 'webkit-390-15-card-saved');
+  await context.close();
+  await browser.close();
+  assert.deepEqual(problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource/.test(p)), [], 'second season: page problems');
+  const [first] = await db.select('player_applications', `season_id=eq.${season}&user_id=eq.${firstApplicant.id}&select=player_id`);
+  const [second] = await db.select('player_applications', `season_id=eq.${season2}&user_id=eq.${firstApplicant.id}&select=player_id,status,rules_version_id`);
+  assert.deepEqual(second, { player_id: first.player_id, status: 'confirmed', rules_version_id: rules2.id }, 'same player, confirmed, with the accepted rules version');
+  const [card] = await db.select('players', `id=eq.${first.player_id}&select=overall_rating`);
+  assert.equal(card.overall_rating, 77, 'the card edit is stored');
+  step('A returning player registered for a second season without retyping, had to accept the published rules, kept their player and saved a card edit');
+}
+
 // Closed: the server refuses, and the page says so.
 await worker(`${base}/settings`, dictator.token, 'PUT', { opens_at: new Date(Date.now() - 3 * 86400000).toISOString(), closes_at: new Date(Date.now() - 1000).toISOString() });
 {
@@ -240,11 +418,14 @@ await worker(`${base}/settings`, dictator.token, 'PUT', { opens_at: new Date(Dat
   const { page, context } = await device(browser, { width: 390, height: 800 }, firstApplicant);
   await page.goto(`${site}${path}`, { waitUntil: 'load' });
   await page.getByRole('status', { name: 'Closed' }).waitFor();
-  await page.getByText('See you on the pitch.', { exact: true }).waitFor();
+  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await shot(page, 'chromium-390-8-closed');
   await context.close();
   await browser.close();
+  const late = await workerRaw(`/registration/me?division=${slug}&season=${tag}`, firstApplicant.token, 'PUT', { answers: { phone: '9000000000', positions: ['CM'], foot: 'right', jersey: 9 } });
+  assert.equal(late.status, 400);
+  assert.equal(late.message, 'Registration has closed');
   step('After the close the page offers no edit and the server refuses one');
 }
 
@@ -253,8 +434,8 @@ evidence.database.rosterPlaces = (await db.select('roster_memberships', `season_
 const players = await db.select('players', `user_id=in.(${ids.join(',')})&select=id`);
 evidence.database.players = players.length;
 evidence.database.roles = (await db.select('user_roles', `user_id=in.(${ids.filter((i) => i !== dictator.id).join(',')})&select=role`)).length;
-assert.equal(evidence.database.applications, 8);
-assert.equal(evidence.database.players, 8);
+assert.equal(evidence.database.applications, 10, 'eight applicants, the legacy player and the claimer');
+assert.equal(evidence.database.players, 10, 'one player each, none for the returning check or the refused direct call');
 assert.equal(evidence.database.rosterPlaces, 0);
 assert.equal(evidence.database.roles, 0);
 await rpc('update_division', { p_division: divisionId, p_fields: { visibility: 'hidden' } });
