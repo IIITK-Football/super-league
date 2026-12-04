@@ -106,6 +106,25 @@ const searchPlayers = applicantRoute('registration_player_search', async ({ supa
   return data;
 });
 
+// Every registration of the account, newest first, with its season and the rules version it accepted, and the saved
+// identity and contact with the hostel's name, for the profile. Row-level security limits both to the caller.
+const myRegistrations = accountRoute('my_registrations', async ({ supabase, user }) => {
+  const [applications, identity, requests] = await Promise.all([
+    supabase.from('player_applications')
+      .select('id, status, submitted_at, updated_at, refusal_reason, season:seasons(slug, name, division:divisions(slug, name)), rules:season_rules_versions(version)')
+      .eq('user_id', user.id).order('created_at', { ascending: false }),
+    supabase.from('account_private_profiles').select('legal_name, roll_number, phone, locked_at, hostel:hostels(name)').eq('user_id', user.id).maybeSingle(),
+    supabase.from('application_identity_requests').select('id, kind, details, created_at').eq('user_id', user.id).eq('status', 'open').eq('kind', 'correction'),
+  ]);
+  for (const result of [applications, identity, requests]) if (result.error) throw result.error;
+  return {
+    // A season the caller can no longer see (hidden by the dictator) is left out rather than shown without a name.
+    applications: (applications.data ?? []).filter((a: any) => a.season?.division),
+    identity: identity.data,
+    correction: requests.data?.[0] ?? null,
+  };
+});
+
 // The account's own details, saved when entered and reused by every season. Identity locks at the first accepted registration.
 const detailsGet = accountRoute('account_details', async ({ supabase, user }) => {
   const { data, error } = await supabase.from('account_private_profiles')
@@ -164,7 +183,8 @@ const withdraw = applicantRoute('registration_withdraw', async ({ supabase, seas
   return null;
 });
 
-const identityChange = applicantRoute('registration_identity_change', async ({ supabase }, request) => {
+// A correction belongs to the account, not to a season, so it needs no season in the address.
+const identityChange = accountRoute('registration_identity_change', async ({ supabase }, request) => {
   // The name comes from the account; only the roll number is corrected. An older client may still send a name.
   const { legalName, rollNumber } = await jsonBody(request);
   if (typeof rollNumber !== 'string' || (legalName != null && typeof legalName !== 'string')) throw { status: 400 };
@@ -263,6 +283,7 @@ async function resolve(request: Request, context: { params: Promise<{ id: string
 
 export const registrationMine = { GET: mine, PUT: update, DELETE: withdraw };
 export const accountDetails = { GET: detailsGet, PUT: detailsPut };
+export const myRegistrationsRoute = { GET: myRegistrations };
 export const registrationPlayers = { GET: searchPlayers };
 export const registrationDraft = { PUT: saveDraft };
 export const registrationSubmit = { POST: submit };

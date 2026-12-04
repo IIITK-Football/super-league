@@ -7,6 +7,7 @@ import { useDivisions } from '../hooks/useDivisions';
 import { supabase } from '../lib/supabase';
 import { PasswordSettings } from '../components/PasswordSettings';
 import MyPlayerCard from '../components/players/MyPlayerCard';
+import { MyRegistrations } from './registration/MyRegistrations';
 import { Link } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
 import { Crest, PillTabs, sectionLinks } from '../components/ui';
@@ -145,6 +146,7 @@ export function UserProfile() {
             {status.busy ? 'Saving...' : changed ? 'Save changes' : 'No changes'}
           </button>
         </form>
+        <div className={`${panel} mt-6`}><MyRegistrations /></div>
       </div>
       <div {...part('password')}><div className={panel}><PasswordSettings /></div></div>
     </div>

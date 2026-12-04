@@ -240,6 +240,30 @@ describe('the review queue', () => {
   });
 });
 
+describe('the profile', () => {
+  it('lists only the caller\'s own registrations with the season, and takes a correction without a season', async () => {
+    const handlers = (await import('../../src/registrationApplications')) as any;
+    const mine = async (role: string | null) => {
+      const response = await handlers.myRegistrationsRoute.GET(new Request('http://localhost/api/me/registrations', { headers: role ? { Authorization: `Bearer ${tokens[role]}` } : {} }));
+      return { status: response.status, data: (await response.json()).data };
+    };
+    expect((await mine(null)).status).toBe(401);
+    const cara = (await mine('cara')).data;
+    expect(cara.applications).toEqual([expect.objectContaining({ status: 'confirmed', season: { slug: '2030', name: '2030', division: { slug, name: 'Registration application test' } } })]);
+    expect(cara.identity).toMatchObject({ legal_name: 'Cara Claimer', roll_number: '2030abc0003' });
+    expect(cara.correction).toBeNull();
+    // Nobody sees another account's registrations.
+    expect((await mine('dictator')).data.applications).toEqual([]);
+    // A correction from the profile names no season.
+    const sent = await handlers.registrationIdentityChange.POST(new Request('http://localhost/api/registration/identity-change', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.cara}` }, body: JSON.stringify({ rollNumber: '2030abc0033' }),
+    }));
+    expect(sent.status).toBe(200);
+    expect((await mine('cara')).data.correction).toMatchObject({ kind: 'correction', details: { roll_number: '2030abc0033' } });
+    await admin.from('application_identity_requests').delete().eq('user_id', users.cara).eq('kind', 'correction');
+  });
+});
+
 describe('the close', () => {
   it('is final: new submissions, drafts and edits are refused by the server', async () => {
     await config('registrationSettings', 'PUT', { opens_at: new Date(Date.now() - 2 * 86400000).toISOString(), closes_at: new Date(Date.now() - 1000).toISOString() });
