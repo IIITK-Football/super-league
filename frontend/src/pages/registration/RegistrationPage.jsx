@@ -8,7 +8,7 @@ import { fetchApi, useApi } from '../../hooks/useApi';
 import { PageHead } from '../../components/site/PageHead';
 import { Button, EmptyState, ErrorState, Field, Skeleton } from '../../components/ui';
 import { cn } from '../../utils/cn';
-import { CONTACT_KEYS, FIELD_KEYS, answerBody, POSITIONS, blankFill, fillProblems, missingCard, answersFromApplication, countdown, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
+import { CONTACT_KEYS, FIELD_KEYS, answerBody, POSITIONS, blankFill, fillProblems, missingCard, answersFromApplication, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
 import { DetailsForm } from './DetailsForm';
 import { PlayerMatch } from './PlayerMatch';
 import { MissingCard } from './MissingCard';
@@ -19,43 +19,12 @@ import { SigningMoment } from './SigningCard';
 import { CardStage } from './CardStage';
 import { QuestionDeck } from './QuestionDeck';
 import { flyTo } from './fly';
-import { Odometer } from '../../components/ui/motion';
+import { WindowChip } from './WindowChip';
 
 const ROLL = /^[a-z0-9]{3,30}$/i;
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 
 // Re-renders every second while a deadline is ahead.
-function useNow(active) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return undefined;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
-  return now;
-}
-
-// The window in one chip: open with the time left, opening soon, or closed.
-function WindowChip({ window: w }) {
-  const target = w.phase === 'open' ? w.closes_at : w.phase === 'upcoming' ? w.opens_at : null;
-  const now = useNow(Boolean(target));
-  const left = target ? countdown(target, now) : null;
-  const word = { open: 'Closes in', upcoming: 'Opens in', closed: 'Closed' }[w.phase];
-  return (
-    <p role="status" aria-label={left ? `${word} ${left.days} days and ${left.clock}` : word}
-      className="m-0 inline-flex min-h-target items-center gap-3 rounded-pill border border-rule bg-surface-card px-4 text-pill shadow-(--elevation-1)">
-      <span aria-hidden="true" className={cn('size-2 rounded-full', w.phase === 'open' ? 'bg-accent motion-safe:animate-pulse' : 'bg-fg-muted')} />
-      <span className="display text-fg-secondary">{word}</span>
-      {left && (
-        <span aria-hidden="true" className="display-italic flex items-baseline tabular-nums text-fg">
-          {left.days > 0 && <><Odometer value={left.days} label="" /><span className="mr-1 text-fg-secondary">D</span></>}
-          <Odometer value={left.clock} label="" />
-        </span>
-      )}
-    </p>
-  );
-}
-
 // A row of what the account already holds, as chips.
 function Known({ items }) {
   return (

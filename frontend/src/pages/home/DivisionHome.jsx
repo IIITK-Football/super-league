@@ -8,13 +8,14 @@ import { useLeague } from '../../context/LeagueContext';
 import { useApi } from '../../hooks/useApi';
 import { useSiteHeader } from '../../components/site/useSiteHeader';
 import { Button, EmptyState, ErrorState, Footer, NowBar, SeasonSelect, SectionHead, Showcase, Skeleton, nowMatches } from '../../components/ui';
-import { seasonPath } from '../../lib/routes';
+import { seasonPath, sectionPath } from '../../lib/routes';
 import { shapeMatches, teamIndex } from './divisionData';
 import { FOOTAGE } from './footage';
 import { Block } from './sections/Frame';
 import { NewsSection } from './sections/NewsSection';
 import { StatsCentre } from './sections/StatsCentre';
 import { FantasySection } from './sections/FantasySection';
+import { RegistrationSection } from './sections/RegistrationSection';
 
 // The video, the carousel's `stories` and the division marked current come from the dictator's settings.
 export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, startDocked }) {
@@ -52,6 +53,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
       <Showcase footage={footage} header={header} band={band} startDocked={startDocked}>
         {!seasonScope.ready && <Block><Skeleton shape="table" label="Loading the division" /></Block>}
         {missing && <Block><ErrorState thing="the division" /></Block>}
+        {season && on('registration') && <RegistrationSection key={`${division}/${season.slug}`} href={sectionPath(division, season.slug, 'registration')} />}
         {on('news') && <NewsSection label={labelOf('news')} href={href('news')} stories={stories} />}
         <StatsCentre division={division} season={season} seasons={seasons} setSeasonSlug={chooseSeason}
           on={on} labelOf={labelOf} href={href} clubs={clubs} matches={matches} standings={standings} />
