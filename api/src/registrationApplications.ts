@@ -8,7 +8,7 @@ import { publicClient, requestClient } from './lib/supabase/clients';
 type Client = ReturnType<typeof requestClient>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-const LIST_FIELDS = 'id, user_id, player_id, status, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
+const LIST_FIELDS = 'id, user_id, player_id, status, submitted_at, created_at, form_version_id, rules_version_id, name, legal_name, roll_number, roll_year, phone, hostel_id, hostel_name, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
 const APPLICATION_FIELDS = 'id, status, draft, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
 
 async function jsonBody(request: Request) {
@@ -188,27 +188,53 @@ async function dictator(request: Request): Promise<Client> {
 const STATUSES = ['draft', 'review', 'confirmed', 'refused', 'withdrawn'];
 
 // A season's applications, newest submission first, and its open identity requests. Private answers are the dictator's.
+// The list reads registration_applicants, the view the funnel counts, so a figure always equals the list it opens:
+// `status`, `hostel` (an id, or `none`) and `year` (a roll year, or `none`) narrow it.
 async function applications(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const supabase = await dictator(request);
     const { id } = await context.params;
     if (!UUID.test(id)) throw { status: 400 };
-    const status = new URL(request.url).searchParams.get('status');
+    const params = new URL(request.url).searchParams;
+    const status = params.get('status');
+    const hostel = params.get('hostel');
+    const year = params.get('year');
     if (status && !STATUSES.includes(status)) throw { status: 400 };
-    let query = supabase.from('player_applications').select(LIST_FIELDS)
-      .eq('season_id', id).order('submitted_at', { ascending: false, nullsFirst: false }).limit(500);
+    if (hostel && hostel !== 'none' && !UUID.test(hostel)) throw { status: 400 };
+    if (year && year !== 'none' && !/^20[0-9]{2}$/.test(year)) throw { status: 400 };
+    let query = supabase.from('registration_applicants').select(LIST_FIELDS)
+      .eq('season_id', id).order('submitted_at', { ascending: false, nullsFirst: false }).limit(1000);
     if (status) query = query.eq('status', status);
+    if (hostel) query = hostel === 'none' ? query.is('hostel_id', null) : query.eq('hostel_id', hostel);
+    if (year) query = year === 'none' ? query.is('roll_year', null) : query.eq('roll_year', Number(year));
     const open = await supabase.from('application_identity_requests')
       .select('id, application_id, user_id, kind, details, created_at').eq('status', 'open').order('created_at');
     const list = await query;
     if (list.error) throw list.error;
     if (open.error) throw open.error;
-    const ids = new Set((list.data ?? []).map((a) => a.id));
-    // Corrections belong to no season; every other request belongs to an application of this season.
+    // Corrections belong to no season; every other request belongs to an application of this season. Every request is
+    // shown whatever the list's filters, so the queue does not hide behind a figure.
+    const all = await supabase.from('player_applications').select('id').eq('season_id', id);
+    if (all.error) throw all.error;
+    const ids = new Set((all.data ?? []).map((a) => a.id));
     const requests = (open.data ?? []).filter((r) => r.kind === 'correction' || ids.has(r.application_id));
     return Response.json({ success: true, data: { applications: list.data, requests } });
   } catch (error) {
     return handleError(error, 'registration_applications');
+  }
+}
+
+// The live funnel: counts by status, hostel and roll year, from the same view as the list.
+async function funnel(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const supabase = await dictator(request);
+    const { id } = await context.params;
+    if (!UUID.test(id)) throw { status: 400 };
+    const { data, error } = await supabase.rpc('registration_funnel', { p_season: id });
+    if (error) throw error;
+    return Response.json({ success: true, data });
+  } catch (error) {
+    return handleError(error, 'registration_funnel');
   }
 }
 
@@ -235,3 +261,4 @@ export const registrationSubmit = { POST: submit };
 export const registrationIdentityChange = { POST: identityChange };
 export const registrationApplications = { GET: applications };
 export const registrationResolve = { POST: resolve };
+export const registrationFunnel = { GET: funnel };

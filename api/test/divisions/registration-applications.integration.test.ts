@@ -165,6 +165,34 @@ describe('registering', () => {
     expect((await admin.from('players').select('id').eq('user_id', users.bob)).data).toEqual([]);
   });
 
+  it('counts the funnel from the view the list reads, so every figure equals the list it opens (dictators only)', async () => {
+    const handlers = (await import('../../src/registrationApplications')) as any;
+    const get = async (handler: any, role: string | null, search = '') => {
+      const response = await handler.GET(new Request(`http://localhost/api/x${search}`, { headers: role ? { Authorization: `Bearer ${tokens[role]}` } : {} }),
+        { params: Promise.resolve({ id: seasonId }) });
+      return { status: response.status, data: (await response.json()).data };
+    };
+    const list = async (search: string) => (await get(handlers.registrationApplications, 'dictator', search)).data.applications.length;
+    const { status, data: funnel } = await get(handlers.registrationFunnel, 'dictator');
+    expect(status).toBe(200);
+    // Alice and the captain are confirmed; Bob's roll number was refused and starts with no year.
+    expect(funnel.statuses).toMatchObject({ started: 3, confirmed: 2, refused: 1, review: 0 });
+    expect(funnel.statuses.started).toBe(await list(''));
+    expect(funnel.statuses.confirmed).toBe(await list('?status=confirmed'));
+    for (const year of funnel.years) expect(year.started).toBe(await list(`?year=${year.year ?? 'none'}`));
+    for (const hostel of funnel.hostels) expect(hostel.started).toBe(await list(`?hostel=${hostel.id ?? 'none'}`));
+    expect(funnel.years).toEqual([{ year: 2030, started: 2, confirmed: 2 }, { year: null, started: 1, confirmed: 0 }]);
+    const row = (await get(handlers.registrationApplications, 'dictator', '?status=confirmed')).data.applications.find((a: any) => a.legal_name === 'Alice Archer');
+    expect(row).toMatchObject({ roll_year: 2030, roll_number: '2030abc0001' });
+    expect(row.name).toBeTruthy();
+    // Bad filters are refused; nobody but a dictator gets a figure.
+    expect((await get(handlers.registrationApplications, 'dictator', '?hostel=block-a')).status).toBe(400);
+    expect((await get(handlers.registrationApplications, 'dictator', '?year=30')).status).toBe(400);
+    expect((await get(handlers.registrationFunnel, 'captain')).status).toBe(403);
+    expect((await get(handlers.registrationFunnel, 'alice')).status).toBe(403);
+    expect((await get(handlers.registrationFunnel, null)).status).toBe(401);
+  });
+
   it('keeps one application per account and lets the applicant edit, then withdraw', async () => {
     expect((await call('alice', 'registrationSubmit', 'POST', { answers: answers() }, '/submit')).message).toContain('already registered');
     const before = (await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application.submitted_at;
