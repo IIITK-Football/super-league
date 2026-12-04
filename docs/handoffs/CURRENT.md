@@ -4,6 +4,11 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Next session (2026-12-05): start at [2026-12-05-dashboard-menus.md](2026-12-05-dashboard-menus.md)
+
+The owner rejected the division and season wheels (`bcf641a`). Tomorrow: replace them with one solid drop-down menu,
+with each division shown by its crest, then the remaining dashboard pages. Nothing is pushed.
+
 ## Dictator dashboard redesign (2026-12-04, in progress: waiting for the owner's look at the first pages)
 
 The owner called the dashboard unusable ("goes down forever"). Plan: `~/.claude/plans/plan-the-next-things-quirky-lake-of-7bb0b492-dedc-4ee3-8adb-d04963ba4112.md`.
