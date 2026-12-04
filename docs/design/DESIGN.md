@@ -133,8 +133,24 @@ Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote
 
 ## Motion
 
-One authored moment: the home Showcase, shown on every division. Elsewhere only hover: a 100ms row tint and a 600ms
-picture zoom.
+Motion is a site-wide standard (owner, 2026-12-03), used where it informs: a change, an arrival or a confirmation,
+never as decoration. It comes from one set of primitives in `components/ui/motion`, so every page moves the same way:
+
+- `Odometer`: a figure whose digits roll in their own clipped slots when it changes (live scores, countdowns).
+- `Reveal` / `RevealItem`: a fade and a 16px rise the first time content scrolls into view, once; one per section.
+- `PageFade`: a page fades in (opacity only) when the visitor moves to it; never on the first page of a visit.
+- `Tilt`: a card held in the hand, leaning toward the pointer and lifting briefly when an answer lands on it.
+- `TypeOn`: letters arriving one after another, for a prompt being asked.
+
+Hover stays quiet: a 100ms row tint and a 600ms picture zoom. The glass look (blur, frosted surfaces, a floating dock)
+was tried and rejected (2026-12-03).
+
+**Registration.** One question at a time: the prompt assembles word by word, the answer is typed large on an underline,
+Continue appears once there is an answer, and each answer lands on the living card. Registering plays the signing
+moment once per registration: the card turns in and settles under "See you on the pitch." for about three seconds, and
+a tap ends it. No exposition, greeting, signature or stamp.
+
+The home Showcase is the one long authored moment, shown on every division:
 
 **The video.** One stitched HLS video stored sideways, muted and looping, opening at the next of its configured start
 times on each visit. It plays through hls.js wherever the browser supports it (current Safari included); only an older
