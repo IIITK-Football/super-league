@@ -4,7 +4,73 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-03, late: Claude, registration redesign and a rejected app-style round)
+## Current status (2026-12-04: Claude, registration finished locally, waiting for the owner's review)
+
+Everything is committed on `develop` and **not pushed**: the five commits from 2026-12-03 (`62bbeea`..`92032ba`) plus
+this session's `8f48e6f`..`e7096c9`. The owner reviews before the push. `main` and production are untouched.
+
+### Done this session (one commit each)
+- `8f48e6f` The hostel prompt no longer cuts off at 320/390 ("Choose one" on the one-question deck). Your report "Register
+  does not click" was not reproduced: the linked Player persona registers in Chromium and WebKit. On the last question
+  Register shows with the hostel unanswered, and pressing it says "Choose a hostel from the list.", which is correct.
+- `2f8e83f` Funnel: migration `20261209000010` (view `registration_applicants`, `registration_roll_year`,
+  `registration_funnel(season)`), `GET /admin/seasons/:id/registration/funnel`, list filters `hostel` and `year` read from
+  the same view. pgTAP `035`.
+- `926c063` Dictator screens: `RegistrationActivity.jsx` at the top of the season's Registration panel (status figures,
+  hostel and year breakdowns that each open their list, the applicants list, the Review queue with Link, Find another
+  player, New player, Refuse and Approve correction). Migration `20261209000011` (`registration_review_queue`,
+  `registration_link_search`), `GET /admin/registration/players`. pgTAP `036`. The panel no longer scrolls sideways at
+  320 (its grids and the field requirement buttons now shrink and wrap).
+- `ff146d6` "Registration is open" / "You're registered" card with the countdown on the home and season pages, only while
+  the window is open (`sections/RegistrationSection.jsx`; the chip moved to `registration/WindowChip.jsx`).
+- `9800581` Profile → Details → Registration: each season with status and accepted rules version, the saved details, and
+  "Correct my roll number". `GET /me/registrations`; `POST /registration/identity-change` no longer needs a season.
+- `279dbee` Defect found by the walkthrough: an applicant matched by email to a legacy player, with no sign-up name, was
+  stuck at the roll number ("Add your name to your profile first"). Migration `20261209000012` names the account from
+  that waiting player. pgTAP `037`.
+- `06f5285` The funnel counted a hostel saved on the account even when it belonged to another division (two "Ganga Block"
+  rows). Fixed in `20261209000010` itself (never shipped).
+- `762a76b` The signing moment closes on a deadline fixed when it opens (it once stayed up over 8s); the in-review line
+  says "An organiser is matching you to your earlier player." unless the roll number is what is checked.
+- `522326e` Walkthrough `scripts/ui-walkthrough/registration.mjs local` now also covers a legacy player matched by email,
+  a claimer linked by the dictator from the Review queue, every funnel figure against its list, a bad mobile number sent
+  straight to the Worker, a returning player in a second season with published rules and a card edit, and an edit after
+  the close. **Passes** on the served local checkout.
+- `e7096c9` CLAUDE.md routes and player self-edit lines; DESIGN.md Motion now describes site-wide motion and registration.
+
+### Owner review (step 7 of the plan)
+Renders are in `~/sl-review/2026-12-04-registration/` (`applicant/` every step in both engines at 320, 390, 768 and
+1280 px, plus legacy, claim in review, rules required and card saved; `dictator/` funnel and review; `home-entry/`;
+`profile/`). Sign off the applicant page, then say yes to the push.
+
+### After the owner's yes (step 8)
+1. Push `develop` over HTTPS (staging gets `20261209000009` to `20261209000012` and the seed). Do not poll CI.
+2. The walkthrough has no staging mode yet (it signs accounts in with the local server key); add one, or walk staging by hand
+   with the test accounts, and record it.
+3. `pnpm work done SL-045` writes `docs/walkthroughs/SL-045.md`; paste the R10 text below into it, add the staging run,
+   and the owner attests C1 (`pnpm work attest`). Then SL-104 the same way, then `pnpm work phase 6 --base 36b0376` once
+   SL-113, SL-114, SL-050 and SL-054 are done.
+4. Then the ten basic design changes (list below, unchanged).
+
+R10 text for SL-045 (local part):
+- Served commit: `522326e` (local Vite 5173 and Worker 8787 from this checkout, local Supabase 54322), Chromium and WebKit.
+- Roles: visitor, first-time applicant (8 accounts, one per engine and width), returning account, legacy player matched by
+  email, claimer, dictator, a direct Worker caller.
+- Steps and result: see the walkthrough's JSON steps. Each funnel figure equalled its list (12 started, 9 confirmed, 1 in
+  review, 0 refused, 0 withdrawn, each hostel and year). Database at the end: 10 applications, 10 players (one per
+  account), 0 roster places, 0 roles; the legacy and claimed players are linked to their accounts; the second season keeps
+  the same player and the accepted rules version; the card edit stored overall 77; a bad mobile number and an edit after
+  the close are refused by the Worker.
+
+### Local notes (2026-12-04)
+- Migrations `0010` to `0012` were applied to the local database by psql (the guard blocks `migration up`); a reset
+  applies them normally.
+- pgTAP `029` ("one hostel is offered") and `030` fail one count each locally because walkthrough runs leave hostels and
+  applications behind; both pass after a reset. The API test "defaults to the first division" fails while the
+  `registration-preview` division exists (expected).
+- The phone header strip leaves an empty cell when it wraps at 320 px: part of basic change 3 below.
+
+## Previous status (2026-12-03, late: Claude, registration redesign and a rejected app-style round)
 
 Four local commits on `develop`, **not pushed** (the owner reviews first): `62bbeea` motion primitives, depth tokens and a
 living FUT card; `89faf3b` registration takes the name from the account (migration `20261209000009`, applied to the
