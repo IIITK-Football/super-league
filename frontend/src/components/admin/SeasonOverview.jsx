@@ -1,0 +1,149 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+// The season at a glance: how far it has got (teams, matches, registration and what waits for review), its settings,
+// and the way into each job. The season's details are edited in the panel, not on the page.
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '../../lib/supabase';
+import { fetchApi } from '../../hooks/useApi';
+import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../ui/controls';
+import { Badge, EditPanel, Facts, Figure, PageHeader, Section, useConfirm } from './kit';
+import { useDashboardScope } from './kit/scope';
+import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './ManageDivisions';
+import { seasonPath as publicSeasonPath } from '../../lib/routes';
+
+const STATUS_NAMES = { planned: 'Planned', registration: 'Registration', active: 'Active', completed: 'Completed' };
+const formatName = (value) => SEASON_FORMATS.find((f) => f.value === value)?.label ?? value;
+const day = (value) => (value ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
+
+function useSeasonCounts(seasonId) {
+  const [counts, setCounts] = useState(null);
+  const load = useCallback(async () => {
+    const count = (query) => query.then(({ count: n, error }) => (error ? null : n ?? 0));
+    const [teams, matches, played, funnel, queue] = await Promise.all([
+      count(supabase.from('team_entries').select('id', { count: 'exact', head: true }).eq('season_id', seasonId)),
+      count(supabase.from('matches').select('id', { count: 'exact', head: true }).eq('season_id', seasonId)),
+      count(supabase.from('matches').select('id', { count: 'exact', head: true }).eq('season_id', seasonId).eq('status', 'completed')),
+      fetchApi(`/admin/seasons/${seasonId}/registration/funnel`).then((r) => r.data).catch(() => null),
+      supabase.rpc('registration_review_queue', { p_season: seasonId }).then(({ data, error }) => (error ? null : data?.length ?? 0)),
+    ]);
+    setCounts({ teams, matches, played, funnel, queue });
+  }, [seasonId]);
+  useEffect(() => { load(); }, [load]);
+  return counts;
+}
+
+function SeasonEditor({ season, open, onClose, onSaved }) {
+  const scope = useDashboardScope();
+  const confirm = useConfirm();
+  const navigate = useNavigate();
+  const start = { name: season.name, starts_on: season.starts_on ?? '', ends_on: season.ends_on ?? '', status: season.status, format: season.format, visibility: season.visibility };
+  const [draft, setDraft] = useState(start);
+  const [state, setState] = useState({ busy: false, error: '' });
+  useEffect(() => { if (open) { setDraft(start); setState({ busy: false, error: '' }); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = JSON.stringify(draft) !== JSON.stringify(start);
+  const set = (key) => (event) => setDraft({ ...draft, [key]: event.target.value });
+
+  const save = async (event) => {
+    event.preventDefault();
+    const invalid = validateSeason({ ...draft, slug: season.slug });
+    if (invalid) { setState({ busy: false, error: invalid }); return; }
+    setState({ busy: true, error: '' });
+    try {
+      await fetchApi(`/admin/seasons/${season.id}`, { method: 'PATCH', body: JSON.stringify({
+        name: draft.name.trim(), status: draft.status, format: draft.format, starts_on: draft.starts_on || null, ends_on: draft.ends_on || null,
+      }) });
+      if (draft.visibility !== season.visibility) {
+        await fetchApi(`/admin/seasons/${season.id}`, { method: 'PATCH', body: JSON.stringify({ visibility: draft.visibility }) });
+      }
+      await onSaved('Season saved.');
+      onClose();
+    } catch (failure) { setState({ busy: false, error: failure.message }); }
+  };
+
+  const archive = async () => {
+    if (!(await confirm({ title: `Archive ${season.name}?`, body: 'It leaves the site and this dashboard. You can restore it from Divisions & seasons.', confirmLabel: 'Archive', danger: true }))) return;
+    setState({ busy: true, error: '' });
+    try {
+      await fetchApi(`/admin/seasons/${season.id}`, { method: 'PATCH', body: JSON.stringify({ archived: true }) });
+      await scope.reload();
+      onClose();
+      navigate(`/dictator/${scope.division.slug}`, { replace: true });
+    } catch (failure) { setState({ busy: false, error: failure.message }); }
+  };
+
+  return (
+    <EditPanel id="season-editor" open={open} title={`Edit ${season.name}`} onClose={onClose} dirty={dirty} error={state.error}
+      footer={<>
+        <button type="submit" form="season-form" disabled={state.busy || !dirty} className={primaryClass}>{state.busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" disabled={state.busy} onClick={archive} className={`${secondaryClass} ml-auto text-danger`}>Archive</button>
+      </>}>
+      <form id="season-form" onSubmit={save} className="grid grid-cols-1 gap-4">
+        <label className={`grid gap-2 ${fieldLabelClass}`}>Name<input value={draft.name} onChange={set('name')} maxLength={80} className={`${fieldClass} normal-case`} /></label>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className={`grid gap-2 ${fieldLabelClass}`}>Starts<input type="date" value={draft.starts_on} onChange={set('starts_on')} className={fieldClass} /></label>
+          <label className={`grid gap-2 ${fieldLabelClass}`}>Ends<input type="date" value={draft.ends_on} onChange={set('ends_on')} className={fieldClass} /></label>
+        </div>
+        <label className={`grid gap-2 ${fieldLabelClass}`}>Status
+          <select value={draft.status} onChange={set('status')} className={`${fieldClass} normal-case`}>{SEASON_STATUSES.map((s) => <option key={s} value={s}>{STATUS_NAMES[s] ?? s}</option>)}</select></label>
+        <label className={`grid gap-2 ${fieldLabelClass}`}>Format
+          <select value={draft.format} onChange={set('format')} className={`${fieldClass} normal-case`}>{SEASON_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
+        <label className={`grid gap-2 ${fieldLabelClass}`}>Visibility
+          <select value={draft.visibility} onChange={set('visibility')} className={`${fieldClass} normal-case`}>
+            <option value="public">Public</option><option value="hidden">Hidden</option></select></label>
+      </form>
+    </EditPanel>
+  );
+}
+
+export default function SeasonOverview() {
+  const scope = useDashboardScope();
+  const { division, season } = scope;
+  const counts = useSeasonCounts(season.id);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const saved = async (message) => { await scope.reload(); setNotice(message); };
+  const makeCurrent = async () => {
+    setError(''); setNotice('');
+    try {
+      await fetchApi(`/admin/seasons/${season.id}/current`, { method: 'POST' });
+      await saved(`${season.name} is now the current season.`);
+    } catch (failure) { setError(failure.message); }
+  };
+  const f = counts?.funnel?.statuses;
+  const dates = [day(season.starts_on), day(season.ends_on)].filter(Boolean).join(' – ');
+  const canBeCurrent = !season.is_current && season.visibility === 'public';
+
+  return (
+    <div className="grid grid-cols-1 gap-8">
+      <PageHeader title={season.name} meta={`${division.name} · ${formatName(season.format)}`}
+        action={<>
+          {canBeCurrent && <button type="button" onClick={makeCurrent} className={secondaryClass}>Make current</button>}
+          <button type="button" onClick={() => setEditing(true)} className={primaryClass}>Edit season</button>
+        </>} />
+      {(error || notice) && <p role={error ? 'alert' : 'status'} className={`m-0 rounded-input border p-3 text-cell ${error ? 'border-danger' : 'border-accent'}`}>{error || notice}</p>}
+
+      <Section label="Figures">
+        <div className="grid grid-cols-2 gap-2 laptop:grid-cols-4">
+          <Figure label="Teams" value={counts ? counts.teams ?? '—' : '·'} to={scope.seasonPath('teams')} />
+          <Figure label="Matches played" value={counts ? `${counts.played ?? 0}/${counts.matches ?? 0}` : '·'} to={scope.seasonPath('fixtures')} />
+          <Figure label="Registered" value={counts ? f?.confirmed ?? 0 : '·'} to={scope.seasonPath('registration')} />
+          <Figure label="To review" value={counts ? counts.queue ?? 0 : '·'} to={scope.seasonPath('registration', 'review')} />
+        </div>
+      </Section>
+
+      <Section title="Details">
+        <Facts items={[
+          ['Status', <Badge key="s" tone={season.status === 'active' ? 'good' : 'plain'}>{STATUS_NAMES[season.status] ?? season.status}</Badge>],
+          ['Dates', dates || 'Not set'],
+          ['Format', formatName(season.format)],
+          ['Visibility', season.visibility === 'public' ? 'Public' : 'Hidden'],
+          ['Current season', season.is_current ? 'Yes' : 'No'],
+          ['Address', <a key="a" href={publicSeasonPath(division.slug, season.slug)} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">{publicSeasonPath(division.slug, season.slug)}</a>],
+        ]} />
+      </Section>
+
+      <SeasonEditor season={season} open={editing} onClose={() => setEditing(false)} onSaved={saved} />
+    </div>
+  );
+}
