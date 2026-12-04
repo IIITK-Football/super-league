@@ -2,49 +2,47 @@
 // The parts every dictator page is made of: a header with its sub-pages, compact rows that open one thing, facts read
 // at a glance, and the one panel where anything is edited or added. Built from the design system (Sheet, controls,
 // row-hover), so every page reads and behaves the same.
-import { Link, NavLink } from 'react-router-dom';
+import { createContext, useContext } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { Sheet } from '../../ui/Sheet';
 import { errorClass, noticeClass } from '../../ui/controls';
 import { cn } from '../../../utils/cn';
+import { HeadingDepth } from '../../ui/JumpRail';
 import { useConfirm } from './confirm';
 
 export { ConfirmProvider, useConfirm } from './confirm';
 
-// Title, one line of context, the page's one action, and its sub-pages as tabs.
-export function PageHeader({ title, meta, action, tabs }) {
+// What sits beside every page title: on season pages, the season wheel (the dashboard provides it).
+export const HeaderLead = createContext(null);
+
+// Title (with the season wheel beside it on season pages), one line of context, and the page's one action.
+export function PageHeader({ title, meta, action }) {
+  const lead = useContext(HeaderLead);
   return (
-    <header className={cn('grid gap-3 border-b border-rule', !tabs && 'pb-4')}>
+    <header className="grid gap-3 border-b border-rule pb-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="grid min-w-0 gap-1">
-          <h1 className="display m-0 text-[1.75rem] leading-none [overflow-wrap:anywhere] laptop:text-[2rem]">{title}</h1>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+            <h1 className="display m-0 text-[1.75rem] leading-none [overflow-wrap:anywhere] laptop:text-[2rem]">{title}</h1>
+            {lead}
+          </div>
           {meta && <p className="m-0 text-cell text-fg-secondary">{meta}</p>}
         </div>
         {action && <div className="flex flex-wrap gap-2">{action}</div>}
       </div>
-      {tabs && (
-        <nav aria-label={`${title} pages`} className="-mb-px flex flex-wrap gap-x-6">
-          {tabs.map((tab) => (
-            <NavLink key={tab.to} to={tab.to} end={tab.end ?? true}
-              className={({ isActive }) => cn('display flex min-h-target items-center gap-2 border-b-2 text-pill no-underline transition-colors duration-(--duration-fast)',
-                isActive ? 'border-accent text-fg' : 'border-transparent text-fg-secondary hover:text-fg')}>
-              {tab.label}
-              {tab.badge ? <span className="grid min-w-5 place-items-center rounded-pill bg-accent px-1.5 text-note font-bold tabular-nums text-fg-on-accent">{tab.badge}</span> : null}
-            </NavLink>
-          ))}
-        </nav>
-      )}
     </header>
   );
 }
 
 // A titled part of a page.
 export function Section({ title, action, children, className, label }) {
+  const Heading = useContext(HeadingDepth) > 2 ? 'h3' : 'h2';
   return (
     <section aria-label={label ?? title} className={cn('grid grid-cols-1 gap-3', className)}>
       {(title || action) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {title && <h2 className="m-0 text-label font-bold uppercase tracking-[0.04em] text-fg-secondary">{title}</h2>}
+          {title && <Heading className="m-0 text-label font-bold uppercase tracking-[0.04em] text-fg-secondary">{title}</Heading>}
           {action}
         </div>
       )}

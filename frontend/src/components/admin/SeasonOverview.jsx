@@ -1,7 +1,8 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // The season at a glance: how far it has got (teams, matches, registration and what waits for review), its settings,
 // and the way into each job. The season's details are edited in the panel, not on the page.
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { staleClass, useStaleWhileLoading } from '../ui/useStaleWhileLoading';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { fetchApi } from '../../hooks/useApi';
@@ -15,9 +16,9 @@ const STATUS_NAMES = { planned: 'Planned', registration: 'Registration', active:
 const formatName = (value) => SEASON_FORMATS.find((f) => f.value === value)?.label ?? value;
 const day = (value) => (value ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 
+// The season's figures. Another season keeps the last figures on screen, dimmed, until its own arrive.
 function useSeasonCounts(seasonId) {
-  const [counts, setCounts] = useState(null);
-  const load = useCallback(async () => {
+  return useStaleWhileLoading(async () => {
     const count = (query) => query.then(({ count: n, error }) => (error ? null : n ?? 0));
     const [teams, matches, played, funnel, queue] = await Promise.all([
       count(supabase.from('team_entries').select('id', { count: 'exact', head: true }).eq('season_id', seasonId)),
@@ -26,10 +27,8 @@ function useSeasonCounts(seasonId) {
       fetchApi(`/admin/seasons/${seasonId}/registration/funnel`).then((r) => r.data).catch(() => null),
       supabase.rpc('registration_review_queue', { p_season: seasonId }).then(({ data, error }) => (error ? null : data?.length ?? 0)),
     ]);
-    setCounts({ teams, matches, played, funnel, queue });
+    return { teams, matches, played, funnel, queue };
   }, [seasonId]);
-  useEffect(() => { load(); }, [load]);
-  return counts;
 }
 
 function SeasonEditor({ season, open, onClose, onSaved }) {
@@ -98,10 +97,12 @@ function SeasonEditor({ season, open, onClose, onSaved }) {
 export default function SeasonOverview() {
   const scope = useDashboardScope();
   const { division, season } = scope;
-  const counts = useSeasonCounts(season.id);
+  const load = useSeasonCounts(season.id);
+  const counts = load.data;
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  useEffect(() => { setNotice(''); setError(''); }, [season.id]);
   const saved = async (message) => { await scope.reload(); setNotice(message); };
   const makeCurrent = async () => {
     setError(''); setNotice('');
@@ -116,19 +117,19 @@ export default function SeasonOverview() {
 
   return (
     <div className="grid grid-cols-1 gap-8">
-      <PageHeader title={season.name} meta={`${division.name} · ${formatName(season.format)}`}
+      <PageHeader title="Overview" meta={`${division.name} · ${formatName(season.format)}`}
         action={<>
           {canBeCurrent && <button type="button" onClick={makeCurrent} className={secondaryClass}>Make current</button>}
           <button type="button" onClick={() => setEditing(true)} className={primaryClass}>Edit season</button>
         </>} />
       {(error || notice) && <p role={error ? 'alert' : 'status'} className={`m-0 rounded-input border p-3 text-cell ${error ? 'border-danger' : 'border-accent'}`}>{error || notice}</p>}
 
-      <Section label="Figures">
+      <Section label="Figures" className={staleClass(load.refreshing)}>
         <div className="grid grid-cols-2 gap-2 laptop:grid-cols-4">
           <Figure label="Teams" value={counts ? counts.teams ?? '—' : '·'} to={scope.seasonPath('teams')} />
           <Figure label="Matches played" value={counts ? `${counts.played ?? 0}/${counts.matches ?? 0}` : '·'} to={scope.seasonPath('fixtures')} />
           <Figure label="Registered" value={counts ? f?.confirmed ?? 0 : '·'} to={scope.seasonPath('registration')} />
-          <Figure label="To review" value={counts ? counts.queue ?? 0 : '·'} to={scope.seasonPath('registration', 'review')} />
+          <Figure label="To review" value={counts ? counts.queue ?? 0 : '·'} to={`${scope.seasonPath('registration')}#review`} />
         </div>
       </Section>
 

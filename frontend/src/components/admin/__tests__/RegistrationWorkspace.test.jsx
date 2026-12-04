@@ -1,19 +1,23 @@
 // @vitest-environment jsdom
-// Group: frontend-components. The dictator's Registration page: each part at its own address, figures that open the
-// lists they count, identity requests decided in the panel, the window and hostels, and the form edited one field or
-// question at a time in the panel, then saved and published.
+// Group: frontend-components. The dictator's Registration page: one page in four parts with a rail to jump between
+// them (an old sub-page address opens the same part), figures that open the lists they count, identity requests decided
+// in the panel, the window and hostels, and the form edited one field or question at a time in the panel, then saved
+// and published.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const api = vi.hoisted(() => ({ state: null, calls: [], sub: null }));
+const api = vi.hoisted(() => ({ state: null, calls: [] }));
 vi.mock('../../../lib/supabase', () => ({ supabase: { rpc: async () => ({ data: api.state.requests, error: null }) } }));
-vi.mock('../kit/scope', () => ({
-  useDashboardScope: () => ({
-    where: { sub: api.sub }, division: { name: 'Harbor League', slug: 'harbor-league' },
-    seasonPath: (page, sub) => `/dictator/harbor-league/2026/${page}${sub ? `/${sub}` : ''}`,
-  }),
-}));
+vi.mock('../kit/scope', async () => {
+  const { useLocation: where } = await import('react-router-dom');
+  return {
+    useDashboardScope: () => ({
+      where: { sub: where().pathname.split('/')[5] ?? null }, division: { name: 'Harbor League', slug: 'harbor-league' },
+      seasonPath: (page, sub) => `/dictator/harbor-league/2026/${page}${sub ? `/${sub}` : ''}`,
+    }),
+  };
+});
 vi.mock('../../../hooks/useApi', () => ({
   fetchApi: async (path, options = {}) => {
     const body = options.body ? JSON.parse(options.body) : undefined;
@@ -55,7 +59,6 @@ const season = { id: 's1', name: 'Winter' };
 
 beforeEach(() => {
   api.calls = [];
-  api.sub = null;
   const state = {
     settings: null, draft: null, versions: [], hostels: [],
     funnel: {
@@ -79,21 +82,31 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-const show = (sub = null) => {
-  api.sub = sub;
-  return render(<MemoryRouter><ConfirmProvider><RegistrationWorkspace season={season} /></ConfirmProvider></MemoryRouter>);
-};
+function Where() { const { pathname, hash } = useLocation(); return <output aria-label="address">{pathname + hash}</output>; }
+const show = (path = '/dictator/harbor-league/2026/registration') => render(
+  <MemoryRouter initialEntries={[path]}><ConfirmProvider>
+    <Routes><Route path="/dictator/*" element={<><RegistrationWorkspace season={season} /><Where /></>} /></Routes>
+  </ConfirmProvider></MemoryRouter>,
+);
 const panel = () => screen.getByRole('dialog');
 const confirmYes = async (name) => fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }));
 const applicants = () => within(screen.getByRole('list', { name: 'Applicants' })).getAllByRole('listitem');
 
-it('links each part of registration by its address and counts what waits for review', async () => {
+it('shows the four parts on one page, with a rail and a wheel to jump between them, and counts what waits for review', async () => {
   show();
-  const nav = screen.getByRole('navigation', { name: 'Registration pages' });
-  expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual([
-    '/dictator/harbor-league/2026/registration', '/dictator/harbor-league/2026/registration/review',
-    '/dictator/harbor-league/2026/registration/window', '/dictator/harbor-league/2026/registration/form']);
-  await waitFor(() => expect(within(nav).getByRole('link', { name: /Review/ }).textContent).toBe('Review1'));
+  for (const name of ['Applicants', 'Review', 'Window & hostels', 'Form']) expect(screen.getByRole('region', { name })).toBeTruthy();
+  const rail = screen.getByRole('navigation', { name: 'On this page' });
+  expect(within(rail).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#applicants', '#review', '#window', '#form']);
+  await waitFor(() => expect(within(rail).getByRole('link', { name: /Review/ }).textContent).toBe('Review1'));
+  expect(screen.getByRole('button', { name: 'Part of the page: Applicants' })).toBeTruthy();
+  fireEvent.click(within(rail).getByRole('link', { name: 'Form' }));
+  expect(within(rail).getByRole('link', { name: 'Form' }).getAttribute('aria-current')).toBe('location');
+});
+
+it('opens an old sub-page address on the same part of the one page', async () => {
+  show('/dictator/harbor-league/2026/registration/review');
+  await waitFor(() => expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('/dictator/harbor-league/2026/registration#review'));
+  expect(screen.getByRole('region', { name: 'Review' })).toBeTruthy();
 });
 
 it('opens the list each figure counts, and an applicant\'s answers in the panel', async () => {
@@ -112,7 +125,7 @@ it('opens the list each figure counts, and an applicant\'s answers in the panel'
 });
 
 it('links a claim to the player the system found, in the panel', async () => {
-  show('review');
+  show();
   fireEvent.click(within(await screen.findByRole('list', { name: 'Requests to review' })).getByRole('button'));
   expect(within(panel()).getByText('Says they played before')).toBeTruthy();
   fireEvent.click(within(within(panel()).getByRole('list', { name: /could be/ })).getByRole('button', { name: 'Link' }));
@@ -123,7 +136,7 @@ it('links a claim to the player the system found, in the panel', async () => {
 
 it('finds another player, asks before linking, and shows a refusal from the server in the panel', async () => {
   api.state.refuseResolve = true;
-  show('review');
+  show();
   fireEvent.click(within(await screen.findByRole('list', { name: 'Requests to review' })).getByRole('button'));
   fireEvent.change(within(panel()).getByLabelText('Find another player'), { target: { value: 'Found' } });
   fireEvent.click(within(panel()).getByRole('button', { name: /Find/ }));
@@ -134,7 +147,7 @@ it('finds another player, asks before linking, and shows a refusal from the serv
 });
 
 it('tests a value against the phone pattern, and refuses an unsafe pattern without calling the server', async () => {
-  show('form');
+  show();
   fireEvent.click(await screen.findByRole('button', { name: /Mobile number: Required/ }));
   const box = within(panel()).getByLabelText('Test a value for Mobile number');
   fireEvent.change(box, { target: { value: '12345' } });
@@ -150,7 +163,7 @@ it('tests a value against the phone pattern, and refuses an unsafe pattern witho
 });
 
 it('adds a first-year question and makes the mobile optional in the panel, then saves and publishes', async () => {
-  show('form');
+  show();
   fireEvent.click(await screen.findByRole('button', { name: /Add question/ }));
   fireEvent.change(within(panel()).getByLabelText('Question'), { target: { value: 'Entrance rank' } });
   fireEvent.click(within(panel()).getByRole('button', { name: 'Only show when…' }));
@@ -179,14 +192,14 @@ it('adds a first-year question and makes the mobile optional in the panel, then 
 });
 
 it('a question added and then closed without Done is not kept', async () => {
-  show('form');
+  show();
   fireEvent.click(await screen.findByRole('button', { name: /Add question/ }));
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close' }));
   expect(screen.getByText('No questions of your own.')).toBeTruthy();
 });
 
 it('saves the window in the panel, refusing a close before the open, and adds a hostel', async () => {
-  show('window');
+  show();
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
   fireEvent.change(within(panel()).getByLabelText('Registration opens'), { target: { value: '2026-12-10T09:00' } });
   fireEvent.change(within(panel()).getByLabelText('Registration closes'), { target: { value: '2026-12-09T09:00' } });
@@ -212,9 +225,10 @@ it('saves the window in the panel, refusing a close before the open, and adds a 
 
 it('shows a load failure with a way to try again', async () => {
   api.state.fail = 'The server is unavailable';
-  show('window');
-  expect((await screen.findByRole('alert')).textContent).toMatch(/unavailable/);
+  show();
+  const window = screen.getByRole('region', { name: 'Window & hostels' });
+  expect((await within(window).findByRole('alert')).textContent).toMatch(/unavailable/);
   api.state.fail = null;
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  fireEvent.click(within(window).getByRole('button', { name: 'Try again' }));
   await screen.findByRole('region', { name: 'Window and limits' });
 });

@@ -1,14 +1,16 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // Who has registered: the funnel's figures, each opening the applicants it counts (figures and lists come from one view,
 // so they always agree), the hostel and year breakdowns, and each applicant's answers in the panel.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { fetchApi } from '../../../hooks/useApi';
 import { Skeleton } from '../../ui/states';
 import { secondaryClass } from '../../ui/controls';
 import { cn } from '../../../utils/cn';
+import { staleClass } from '../../ui/useStaleWhileLoading';
 import { Badge, EditPanel, Facts, Figure, Row, RowList, Section } from '../kit';
 
+const SHORT = 8;
 const FIGURES = [['started', 'Started'], ['confirmed', 'Confirmed'], ['review', 'In review'], ['refused', 'Refused'], ['withdrawn', 'Withdrawn']];
 export const STATUS = { draft: ['Not sent', 'quiet'], review: ['In review', 'plain'], confirmed: ['Confirmed', 'good'], refused: ['Refused', 'bad'], withdrawn: ['Withdrawn', 'quiet'] };
 const FOOT = { left: 'Left', right: 'Right', both: 'Both' };
@@ -71,15 +73,21 @@ export function Applicants({ season, questions = [], refreshKey }) {
   const [filter, setFilter] = useState({ kind: 'all' });
   const [list, setList] = useState({ loading: true, error: '', rows: [] });
   const [open, setOpen] = useState(null);
+  const [all, setAll] = useState(false);
+  const ticket = useRef(0);
   const load = useCallback(async (which) => {
+    const mine = ++ticket.current; // a slower answer for an earlier season or filter is dropped
     setList((s) => ({ ...s, loading: true, error: '' }));
     try {
       const [{ data: counts }, { data: listed }] = await Promise.all([fetchApi(`${base}/funnel`), fetchApi(`${base}/applications${query(which)}`)]);
+      if (mine !== ticket.current) return;
       setFunnel(counts);
       setList({ loading: false, error: '', rows: listed.applications || [] });
-    } catch (failure) { setList({ loading: false, error: failure.message, rows: [] }); }
+    } catch (failure) { if (mine === ticket.current) setList({ loading: false, error: failure.message, rows: [] }); }
   }, [base]);
-  useEffect(() => { load(filter); }, [filter, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(filter); }, [filter, refreshKey, base]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Another season starts from everyone, with the list short again.
+  useEffect(() => { setFilter({ kind: 'all' }); setAll(false); }, [base]);
 
   if (!funnel && list.loading) return <Skeleton shape="table" label="Loading applicants" />;
   if (!funnel) return <div role="alert" className="flex flex-wrap items-center gap-3 text-cell text-fg"><span>{list.error}</span><button type="button" className={secondaryClass} onClick={() => load(filter)}>Try again</button></div>;
@@ -88,9 +96,10 @@ export function Applicants({ season, questions = [], refreshKey }) {
   const hostels = funnel.hostels.map((h) => ({ key: h.id ?? 'none', label: h.name ?? 'No hostel', started: h.started, confirmed: h.confirmed, filter: { kind: 'hostel', value: h.id ?? 'none' } }));
   const years = funnel.years.map((y) => ({ key: y.year ?? 'none', label: y.year ? `Joined ${y.year}` : 'Year unknown', started: y.started, confirmed: y.confirmed, filter: { kind: 'year', value: y.year ? String(y.year) : 'none' } }));
 
+  const shown = all ? list.rows : list.rows.slice(0, SHORT);
   return (
-    <div className="grid grid-cols-1 gap-8">
-      <section aria-label="Applicants" className="grid grid-cols-1 gap-6">
+    <div className={cn('grid grid-cols-1 gap-8', staleClass(list.loading))} aria-busy={list.loading || undefined}>
+      <div className="grid grid-cols-1 gap-6">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 laptop:grid-cols-5">
           {FIGURES.map(([key, label]) => <div key={key} className={key === 'started' ? 'col-span-2 grid sm:col-span-1' : 'grid'}><Figure label={label} value={funnel.statuses[key]} on={same(filter, statusFilter(key))} onClick={() => setFilter(statusFilter(key))} /></div>)}
         </div>
@@ -103,19 +112,23 @@ export function Applicants({ season, questions = [], refreshKey }) {
         <Section title={filter.kind === 'all' ? 'Everyone' : 'Matching'} label="List"
           action={<button type="button" className={secondaryClass} disabled={list.loading} onClick={() => load(filter)}><RefreshCw aria-hidden="true" className={cn('size-4', list.loading && 'motion-safe:animate-spin')} /> Refresh</button>}>
           {list.error ? <p role="alert" className="m-0 text-cell text-danger">{list.error}</p>
-            : list.loading ? <Skeleton shape="row" count={4} label="Loading applicants" />
-              : !list.rows.length ? <p className="m-0 text-cell text-fg-secondary">No applicants here.</p> : (
+            : list.loading && !list.rows.length ? <Skeleton shape="row" count={4} label="Loading applicants" />
+              : !list.rows.length ? <p className="m-0 text-cell text-fg-secondary">No applicants here.</p> : (<>
                 <RowList label="Applicants">
-                  {list.rows.map((a) => {
+                  {shown.map((a) => {
                     const [status, tone] = STATUS[a.status] ?? [a.status, 'plain'];
                     return <Row key={a.id} title={a.name || a.legal_name || 'No name yet'}
                       meta={[a.roll_number, a.hostel_name, a.submitted_at && when(a.submitted_at)].filter(Boolean).join(' · ') || null}
                       aside={<Badge tone={tone}>{status}</Badge>} onOpen={() => setOpen(a)} />;
                   })}
                 </RowList>
-              )}
+                {list.rows.length > SHORT && (
+                  <button type="button" onClick={() => setAll(!all)} className={cn(secondaryClass, 'justify-self-start')}>
+                    {all ? 'Show fewer' : `Show all ${list.rows.length}`}</button>
+                )}
+              </>)}
         </Section>
-      </section>
+      </div>
       <ApplicantPanel applicant={open} questions={questions} onClose={() => setOpen(null)} />
     </div>
   );

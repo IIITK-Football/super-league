@@ -121,7 +121,7 @@ export function Review({ season, onChanged }) {
   if (failed && !requests) return <div role="alert" className="flex flex-wrap items-center gap-3 text-cell"><span>{failed}</span><button type="button" className={secondaryClass} onClick={load}>Try again</button></div>;
   if (!requests) return <Skeleton shape="row" count={3} label="Loading requests" />;
   return (
-    <section aria-label="Review" className="grid grid-cols-1 gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Notice>{notice}</Notice>
       {!requests.length ? <p className="m-0 text-cell text-fg-secondary">Nothing to review.</p> : (
         <RowList label="Requests to review">
@@ -130,6 +130,6 @@ export function Review({ season, onChanged }) {
         </RowList>
       )}
       <RequestPanel request={open} busy={busy} error={panelError} onDecide={decide} onClose={() => setOpen(null)} />
-    </section>
+    </div>
   );
 }

@@ -19,8 +19,8 @@ import AuditHistory from '../components/admin/AuditHistory';
 import ManageHome from '../components/admin/ManageHome';
 import SeasonOverview from '../components/admin/SeasonOverview';
 import RegistrationWorkspace from '../components/admin/registration/RegistrationWorkspace';
-import { ConfirmProvider, PageHeader } from '../components/admin/kit';
-import { DashboardScopeProvider, ScopePicker, useDashboardScope } from '../components/admin/kit/scope';
+import { ConfirmProvider, HeaderLead, PageHeader } from '../components/admin/kit';
+import { DashboardScopeProvider, DivisionWheel, SeasonWheel, useDashboardScope } from '../components/admin/kit/scope';
 import { EmptyState, ErrorState, PageSkeleton, Skeleton } from '../components/ui/states';
 import { Button } from '../components/ui';
 
@@ -73,16 +73,19 @@ function Dashboard({ homeLink }) {
     body = <EmptyState body={`${division.name} has no seasons yet.`} action={<Button variant="primary" href={scope.clubPath('divisions')}>Add a season</Button>} />;
   } else {
     const known = SEASON_PAGES.find((p) => p.id === page);
+    // Pages are kept by page, not by season: another season swaps their content in place. The season wheel sits beside
+    // the title of the pages that follow it (the pages not yet redesigned still choose their own season).
     if (!known) body = <Navigate to={scope.seasonPath('overview')} replace />;
-    else if (known.id === 'overview') body = <SeasonOverview key={season.id} />;
-    else if (known.id === 'registration') body = <RegistrationWorkspace key={season.id} season={season} />;
+    else if (known.id === 'overview') body = <SeasonOverview />;
+    else if (known.id === 'registration') body = <RegistrationWorkspace season={season} />;
     else if (known.id === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
     else { const Legacy = known.legacy; body = <LegacyPage title={known.label}><Legacy /></LegacyPage>; }
+    if (known && !known.legacy) body = <HeaderLead.Provider value={<SeasonWheel />}>{body}</HeaderLead.Provider>;
   }
 
   return (
     <WorkspaceShell title="Dictator" nav={nav} value={current} onSignOut={signOut} homeLink={homeLink}
-      bar={<ScopePicker className="flex-1 border-l-0 sm:border-l-2" />}>
+      bar={<DivisionWheel className="flex-1 border-l-0 border-fg-on-chrome sm:border-l-2" />}>
       {body}
     </WorkspaceShell>
   );

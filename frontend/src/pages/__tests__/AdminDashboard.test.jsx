@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const state = vi.hoisted(() => ({ roles: ['dictator'] }));
+const state = vi.hoisted(() => ({ roles: ['dictator'], mounts: 0 }));
 const DIVISIONS = [
   { id: 'd1', slug: 'harbor-league', name: 'Harbor League', short_name: 'HL', visibility: 'public', archived_at: null, sort_order: 1 },
   { id: 'd2', slug: 'ridge-cup', name: 'Ridge Cup', short_name: 'RC', visibility: 'public', archived_at: null, sort_order: 2 },
@@ -45,7 +45,12 @@ vi.mock('../../components/admin/ManageRosters', () => ({ default: () => <p>roste
 vi.mock('../../components/admin/ManageRules', () => ({ default: ({ season }) => <p>rules of {season.id}</p> }));
 vi.mock('../../components/admin/AuditHistory', () => ({ default: () => <p>audit panel</p> }));
 vi.mock('../../components/admin/ManageHome', () => ({ default: () => null }));
-vi.mock('../../components/admin/SeasonOverview', () => ({ default: () => <p>overview panel</p> }));
+vi.mock('../../components/admin/SeasonOverview', async () => {
+  const { useEffect } = await import('react');
+  const { PageHeader } = await import('../../components/admin/kit');
+  // Counts its mounts: another season must swap the page's content in place, not mount it again.
+  return { default: function Overview() { useEffect(() => { state.mounts += 1; }, []); return <><PageHeader title="Overview" /><p>overview panel</p></>; } };
+});
 vi.mock('../../components/admin/registration/RegistrationWorkspace', () => ({ default: ({ season }) => <p>registration of {season.id}</p> }));
 
 import { AdminDashboard, ScorerWorkspace } from '../AdminDashboard';
@@ -68,7 +73,8 @@ describe('the dictator dashboard', () => {
     open('/dictator');
     expect(await screen.findByText('overview panel')).toBeTruthy();
     await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/overview'));
-    expect(screen.getByRole('button', { name: /Division and season: Harbor League, 2026/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Division: Harbor League' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Season: 2026' })).toBeTruthy();
   });
 
   it('lists every job as a link with its own address', async () => {
@@ -109,14 +115,26 @@ describe('the dictator dashboard', () => {
     await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/captains'));
   });
 
-  it('changes division and season in the bar and keeps the page', async () => {
+  it('turns the division wheel in the bar and keeps the page, on the division\'s current season', async () => {
     state.roles = ['dictator'];
-    open('/dictator/harbor-league/2026/fixtures');
+    open('/dictator/harbor-league/2025/fixtures');
     await screen.findByText('fixtures panel');
-    fireEvent.click(screen.getByRole('button', { name: /Division and season/ }));
-    const sheet = screen.getByRole('dialog', { name: 'Division and season' });
-    fireEvent.click(await within(within(sheet).getByRole('region', { name: 'Ridge Cup' })).findByRole('button', { name: /2026/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Division: Harbor League' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('option', { name: 'Ridge Cup' }));
     await waitFor(() => expect(address()).toBe('/dictator/ridge-cup/2026/fixtures'));
+  });
+
+  it('turns the season wheel beside the title and swaps the page in place', async () => {
+    state.roles = ['dictator'];
+    state.mounts = 0;
+    open('/dictator/harbor-league/2026/overview');
+    await screen.findByText('overview panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Season: 2026' }));
+    fireEvent.click(screen.getByRole('option', { name: '2025' }));
+    await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2025/overview'));
+    expect(screen.getByRole('button', { name: 'Season: 2025' })).toBeTruthy();
+    expect(state.mounts).toBe(1);
   });
 });
 

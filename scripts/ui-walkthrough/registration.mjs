@@ -303,7 +303,7 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   // The dictator, in the dashboard: the funnel's figures equal the lists they open, then the claim is linked.
   const admin = await device(browser, { width: 1280, height: 900 }, dictator);
   const a = admin.page;
-  // Every dashboard page has its own address: the season's Registration, then its Review.
+  // Every dashboard page has its own address: the season's Registration, one page in parts.
   await a.goto(`${site}/dictator/${slug}/${tag}/registration`, { waitUntil: 'load' });
   const applicants = a.getByRole('region', { name: 'Applicants', exact: true });
   await applicants.getByRole('list', { name: 'Applicants' }).waitFor();
@@ -319,8 +319,11 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
     await a.waitForFunction((want) => {
       const list = document.querySelector('ul[aria-label="Applicants"]');
       const empty = [...document.querySelectorAll('p')].some((p) => p.textContent === 'No applicants here.');
-      return want === 0 ? empty : list?.children.length === want;
+      return want === 0 ? empty : list?.children.length === Math.min(want, 8);
     }, value, { timeout: 8000 }).catch(() => {});
+    // The list shows its first eight rows until "Show all" is pressed.
+    const more = applicants.getByRole('button', { name: /^Show all/ });
+    if (await has(more)) await more.click();
     const shown = value === 0 && await has(applicants.getByText('No applicants here.')) ? 0
       : await applicants.getByRole('list', { name: 'Applicants' }).getByRole('listitem').count();
     assert.equal(shown, value, `${label}: the figure equals the list it opens`);
@@ -329,7 +332,8 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   evidence.funnel = checked;
   assert.ok(checked.length >= 7, 'the five status figures and the breakdowns were each opened');
   await shot(a, 'chromium-1280-12-funnel');
-  await a.getByRole('navigation', { name: 'Registration pages' }).getByRole('link', { name: /Review/ }).click();
+  // Registration is one page: the rail jumps to its Review part.
+  await a.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: /Review/ }).click();
   const review = a.getByRole('region', { name: 'Review', exact: true });
   await review.getByRole('list', { name: 'Requests to review' }).getByRole('listitem').filter({ hasText: `2030cl${short}` }).getByRole('button').click();
   const panel = a.getByRole('dialog');

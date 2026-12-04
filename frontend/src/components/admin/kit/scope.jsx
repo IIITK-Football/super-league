@@ -5,10 +5,8 @@
 // so back, forward, reload and a shared link keep the place. Chosen once, in the bar, for every page.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Check } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
-import { Sheet } from '../../ui/Sheet';
-import { cn } from '../../../utils/cn';
+import { Wheel } from '../../ui/Wheel';
 
 const ScopeContext = createContext(null);
 export const CLUB = 'club';
@@ -45,10 +43,13 @@ export function DashboardScopeProvider({ children }) {
       .select('id, slug, name, starts_on, ends_on, status, format, is_current, visibility, archived_at, sort_order, division_id')
       .eq('division_id', divisionId).is('archived_at', null)
       .order('sort_order', { ascending: true }).order('slug', { ascending: false });
-    if (error) { setFailure(error.message); return; }
+    if (error) { setFailure(error.message); return null; }
     setSeasons((all) => ({ ...all, [divisionId]: data ?? [] }));
+    return data ?? [];
   }, []);
   useEffect(() => { loadDivisions(); }, [loadDivisions]);
+  // Every division's seasons up front (there are few), so turning the division wheel changes the page at once.
+  useEffect(() => { divisions?.forEach((d) => loadSeasons(d.id)); }, [divisions, loadSeasons]);
 
   // The division and season in the address, else the last ones used, else the first division's landing season.
   const wantedDivision = where.club ? remembered.division : where.division;
@@ -87,6 +88,15 @@ export function DashboardScopeProvider({ children }) {
     // The same page in another division and season.
     choose: (divisionSlug, seasonSlug) => navigate(seasonPath(where.club ? 'overview' : (where.page ?? 'overview'),
       where.club ? undefined : where.sub, { division: divisionSlug, season: seasonSlug })),
+    // Another division, on its landing season.
+    chooseDivision: async (divisionSlug) => {
+      const next = (divisions ?? []).find((d) => d.slug === divisionSlug);
+      if (!next) return;
+      const list = seasons[next.id] ?? await loadSeasons(next.id) ?? [];
+      const landing = landingSeason(list);
+      if (where.club || !landing) { setRemembered({ division: next.slug, season: landing?.slug ?? null }); if (!where.club) navigate(`/dictator/${encodeURIComponent(next.slug)}`); return; }
+      navigate(seasonPath(where.page ?? 'overview', where.sub, { division: next.slug, season: landing.slug }));
+    },
   }), [where, divisions, divisionSeasons, division, season, ready, failure, seasonPath, loadDivisions, loadSeasons, seasons, navigate]);
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
 }
@@ -97,47 +107,27 @@ export function useDashboardScope() {
   return scope;
 }
 
-// The bar's division and season: one control that opens every division with its seasons.
-export function ScopePicker({ className }) {
+// The division wheel for the bar. On a season page it moves to the same page in the chosen division's landing season;
+// on a club page it only changes the division the season pages will open on.
+export function DivisionWheel({ className }) {
   const scope = useDashboardScope();
-  const [open, setOpen] = useState(false);
-  const { divisions, division, season, allSeasons } = scope;
-  useEffect(() => { if (open) divisions.forEach((d) => scope.seasonsOf(d.id)); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const label = division ? `${division.short_name || division.name}${season ? ` · ${season.name}` : ''}` : 'Choose a division';
+  const { divisions, division } = scope;
+  if (!division) return null;
   return (
-    <>
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
-        aria-label={`Division and season: ${division?.name ?? 'none'}${season ? `, ${season.name}` : ''}`}
-        className={cn('display flex min-h-[52px] min-w-0 items-center gap-2 border-l-2 border-fg-on-chrome bg-surface-chrome px-3 text-base text-fg-on-chrome hover:bg-surface-chrome-hover', className)}>
-        <span className="min-w-0 truncate">{label}</span>
-        <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
-      </button>
-      <Sheet id="dashboard-scope" label="Division and season" open={open} onClose={() => setOpen(false)}>
-        <h2 className="display m-0 text-card-title">Division and season</h2>
-        <div className="grid gap-6">
-          {divisions.map((d) => (
-            <section key={d.id} aria-label={d.name} className="grid gap-1">
-              <h3 className="m-0 flex items-baseline justify-between gap-3 text-label font-bold uppercase text-fg-secondary">
-                {d.name}{d.visibility !== 'public' && <span className="font-normal normal-case">Hidden</span>}
-              </h3>
-              {!allSeasons[d.id] ? <span className="h-11 animate-pulse rounded-input bg-surface-card" aria-label="Loading seasons" />
-                : !allSeasons[d.id].length ? <p className="m-0 py-2 text-cell text-fg-secondary">No seasons yet</p>
-                  : allSeasons[d.id].map((s) => {
-                    const on = d.id === division?.id && s.id === season?.id;
-                    return (
-                      <button key={s.id} type="button" aria-current={on ? 'true' : undefined}
-                        onClick={() => { setOpen(false); scope.choose(d.slug, s.slug); }}
-                        className={cn('row-hover flex min-h-target items-center justify-between gap-3 rounded-input px-3 text-left text-base',
-                          on ? 'bg-surface-card text-accent' : 'text-fg')}>
-                        <span className="min-w-0 break-words">{s.name}{s.is_current && <span className="ml-2 text-note text-fg-secondary">Current</span>}</span>
-                        {on && <Check aria-hidden="true" className="size-4 shrink-0" />}
-                      </button>
-                    );
-                  })}
-            </section>
-          ))}
-        </div>
-      </Sheet>
-    </>
+    <Wheel label="Division" tone="chrome" className={className} value={division.slug}
+      options={divisions.map((d) => ({ value: d.slug, label: d.name, note: d.visibility === 'public' ? null : 'Hidden' }))}
+      onChange={scope.chooseDivision} />
+  );
+}
+
+// The season wheel beside a season page's title.
+export function SeasonWheel({ className }) {
+  const scope = useDashboardScope();
+  const { seasons, season, division } = scope;
+  if (!season) return null;
+  return (
+    <Wheel label="Season" className={className} value={season.slug}
+      options={seasons.map((s) => ({ value: s.slug, label: s.name, note: s.is_current ? 'Current' : null }))}
+      onChange={(slug) => scope.choose(division.slug, slug)} />
   );
 }
