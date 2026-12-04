@@ -4,6 +4,25 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Dictator dashboard redesign (2026-12-04, in progress: waiting for the owner's look at the first pages)
+
+The owner called the dashboard unusable ("goes down forever"). Plan: `~/.claude/plans/plan-the-next-things-quirky-lake-of-7bb0b492-dedc-4ee3-8adb-d04963ba4112.md`.
+Done (local, unpushed):
+- `8dabe3d` The registration walkthrough archives what it creates. The local leftovers (17 divisions, 44 seasons) were archived by psql.
+- `7669ca5` The kit in `components/admin/kit/`: PageHeader with sub-page tabs, Row/RowList, Facts, Figure, Badge, Notice,
+  EditPanel (Sheet, asks before discarding), ConfirmProvider/useConfirm (replaces `window.confirm`), and scope
+  (`/dictator/<division>/<season>/<page>[/<sub>]`, `/dictator/club/<page>`, ScopePicker). Fields no longer inherit bold
+  capitals from their labels (`ui/controls.js`).
+- `cd4a6f7` Registration as four pages: Applicants, Review (rows open a panel), Window & hostels, and Form (one row per
+  field or question, each edited in the panel). `ManageRegistration` and `RegistrationActivity` are gone.
+- `f61649a` The shell: division and season in the bar, a sentence-case menu of "This season" and "Club", and an
+  Overview page (figures, details, Edit season and Archive in the panel, Make current). Other pages run their old
+  components inside the new frame until their own step.
+Renders for the owner: `~/sl-review/2026-12-04-dashboard/`. Next, after the owner's yes: Divisions (club), Sections,
+Rules, Teams & rosters, Captains, Fixtures/Live/Grading, People and Site onto the kit, then the audit pass, DESIGN.md
+"Dashboard", and the other walkthroughs (`divisions.mjs`, `rules.mjs`, `division-logo.mjs`, `test-mode.mjs`, `roles.mjs`
+still use the old "Divisions & Seasons" button and will fail until then).
+
 ## Current status (2026-12-04: Claude, registration finished locally, waiting for the owner's review)
 
 Everything is committed on `develop` and **not pushed**: the five commits from 2026-12-03 (`62bbeea`..`92032ba`) plus
