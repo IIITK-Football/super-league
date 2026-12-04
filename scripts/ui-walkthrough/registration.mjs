@@ -303,11 +303,8 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   // The dictator, in the dashboard: the funnel's figures equal the lists they open, then the claim is linked.
   const admin = await device(browser, { width: 1280, height: 900 }, dictator);
   const a = admin.page;
-  await a.goto(`${site}/dictator`, { waitUntil: 'load' });
-  await a.getByRole('button', { name: 'Divisions & Seasons' }).click();
-  await a.getByRole('list', { name: 'Divisions', exact: true }).getByRole('listitem').filter({ hasText: `/${slug}` }).getByRole('button', { name: /Seasons/ }).click();
-  await a.getByRole('list', { name: 'Seasons', exact: true }).getByRole('listitem').filter({ has: a.getByLabel(`Name of season ${tag}`, { exact: true }) })
-    .getByRole('button', { name: 'Registration', exact: true }).click();
+  // Every dashboard page has its own address: the season's Registration, then its Review.
+  await a.goto(`${site}/dictator/${slug}/${tag}/registration`, { waitUntil: 'load' });
   const applicants = a.getByRole('region', { name: 'Applicants', exact: true });
   await applicants.getByRole('list', { name: 'Applicants' }).waitFor();
   const figures = applicants.locator('button[aria-pressed]');
@@ -317,24 +314,30 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
     // A status figure is its number; a hostel or year row is "2 · 1 confirmed" with the count in bold.
     const value = Number((await (await has(figure.locator('b')) ? figure.locator('b') : figure.locator('.tabular-nums')).first().innerText()).trim());
     const label = (await figure.innerText()).replace(/\s+/g, ' ').trim();
-    const listed = a.waitForResponse((r) => r.url().includes('/registration/applications'));
     await figure.click();
-    await listed;
-    if (value === 0) await applicants.getByText('No applicants here.').waitFor();
-    else await applicants.getByRole('list', { name: 'Applicants' }).waitFor();
-    const shown = value === 0 ? 0 : await applicants.getByRole('list', { name: 'Applicants' }).getByRole('listitem').count();
+    // The list settles on what the figure counts; if it never does, the count it shows is the failure.
+    await a.waitForFunction((want) => {
+      const list = document.querySelector('ul[aria-label="Applicants"]');
+      const empty = [...document.querySelectorAll('p')].some((p) => p.textContent === 'No applicants here.');
+      return want === 0 ? empty : list?.children.length === want;
+    }, value, { timeout: 8000 }).catch(() => {});
+    const shown = value === 0 && await has(applicants.getByText('No applicants here.')) ? 0
+      : await applicants.getByRole('list', { name: 'Applicants' }).getByRole('listitem').count();
     assert.equal(shown, value, `${label}: the figure equals the list it opens`);
     checked.push(`${label} = ${shown}`);
   }
   evidence.funnel = checked;
   assert.ok(checked.length >= 7, 'the five status figures and the breakdowns were each opened');
   await shot(a, 'chromium-1280-12-funnel');
+  await a.getByRole('navigation', { name: 'Registration pages' }).getByRole('link', { name: /Review/ }).click();
   const review = a.getByRole('region', { name: 'Review', exact: true });
-  const card = review.getByRole('listitem').filter({ hasText: 'Says they played before' }).filter({ hasText: `2030cl${short}` });
-  a.once('dialog', (d) => d.accept());
-  await card.getByRole('listitem').filter({ hasText: `Clem Claimable${short}` }).getByRole('button', { name: 'Link' }).click();
+  await review.getByRole('list', { name: 'Requests to review' }).getByRole('listitem').filter({ hasText: `2030cl${short}` }).getByRole('button').click();
+  const panel = a.getByRole('dialog');
+  await panel.getByText('Says they played before').waitFor();
+  await shot(a, 'chromium-1280-13-review-panel');
+  await panel.getByRole('list', { name: /could be/ }).getByRole('listitem').filter({ hasText: `Clem Claimable${short}` }).getByRole('button', { name: 'Link' }).click();
   await review.getByText(/is linked to Clem Claimable/).waitFor();
-  await shot(a, 'chromium-1280-13-review-linked');
+  await shot(a, 'chromium-1280-14-review-linked');
   assert.deepEqual(admin.problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource|\/api\/players\?division=/.test(p)), [], 'dictator: page problems');
   await admin.context.close();
 
