@@ -115,23 +115,23 @@ describe('the dictator dashboard', () => {
     await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/captains'));
   });
 
-  it('turns the division wheel in the bar and keeps the page, on the division\'s current season', async () => {
+  it('chooses from the division menu in the bar and keeps the page, on the division\'s current season', async () => {
     state.roles = ['dictator'];
     open('/dictator/harbor-league/2025/fixtures');
     await screen.findByText('fixtures panel');
     fireEvent.click(screen.getByRole('button', { name: 'Division: Harbor League' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByRole('option', { name: 'Ridge Cup' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Ridge Cup/ }));
     await waitFor(() => expect(address()).toBe('/dictator/ridge-cup/2026/fixtures'));
   });
 
-  it('turns the season wheel beside the title and swaps the page in place', async () => {
+  it('chooses from the season menu beside the title and swaps the page in place', async () => {
     state.roles = ['dictator'];
     state.mounts = 0;
     open('/dictator/harbor-league/2026/overview');
     await screen.findByText('overview panel');
     fireEvent.click(screen.getByRole('button', { name: 'Season: 2026' }));
-    fireEvent.click(screen.getByRole('option', { name: '2025' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^2025/ }));
     await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2025/overview'));
     expect(screen.getByRole('button', { name: 'Season: 2025' })).toBeTruthy();
     expect(state.mounts).toBe(1);

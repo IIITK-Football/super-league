@@ -13,10 +13,10 @@ import { useConfirm } from './confirm';
 
 export { ConfirmProvider, useConfirm } from './confirm';
 
-// What sits beside every page title: on season pages, the season wheel (the dashboard provides it).
+// What sits beside every page title: on season pages, the season menu (the dashboard provides it).
 export const HeaderLead = createContext(null);
 
-// Title (with the season wheel beside it on season pages), one line of context, and the page's one action.
+// Title (with the season menu beside it on season pages), one line of context, and the page's one action.
 export function PageHeader({ title, meta, action }) {
   const lead = useContext(HeaderLead);
   return (

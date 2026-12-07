@@ -1,11 +1,11 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // One page in short parts instead of tabs. On wide screens the parts are listed in a rail beside the page; below that,
-// a sticky wheel under the bar names the part in view and turns to another. Either way the page scrolls there in place
+// a sticky menu under the bar names the part in view and turns to another. Either way the page scrolls there in place
 // and the address keeps the part (#review), so a reload or a shared link opens on it.
 // sections: [{ id, label, badge }]; children: one <RailSection> per part, in the same order.
 import { createContext, useEffect, useRef, useState } from 'react';
 import { cn } from '../../utils/cn';
-import { Wheel } from './Wheel';
+import { Menu } from './Menu';
 import { useLessMotion } from './motion/presets';
 
 // The level of the headings inside a part: a part is a level-2 heading, so what it holds starts at 3.
@@ -63,7 +63,7 @@ export function JumpRail({ sections, label = 'On this page', children }) {
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_150px] xl:gap-10">
       <div className="sticky top-[56px] z-(--z-content) -mx-gutter border-b border-rule bg-surface-page px-gutter sm:-mx-gutter-md sm:px-gutter-md laptop:-mx-gutter-lg laptop:px-gutter-lg xl:hidden">
-        <Wheel label="Part of the page" value={active} onChange={jump} className="-ml-3 w-full max-w-[20rem]"
+        <Menu label="Part of the page" value={active} onChange={jump} className="-ml-3 max-w-full"
           options={sections.map((s) => ({ value: s.id, label: s.label, note: s.badge ? String(s.badge) : null }))} />
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-12">{children}</div>

@@ -6,7 +6,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
-import { Wheel } from '../../ui/Wheel';
+import { Menu } from '../../ui/Menu';
+import { Crest } from '../../ui/Crest';
 
 const ScopeContext = createContext(null);
 export const CLUB = 'club';
@@ -32,7 +33,7 @@ export function DashboardScopeProvider({ children }) {
 
   const loadDivisions = useCallback(async () => {
     const { data, error } = await supabase.from('divisions')
-      .select('id, slug, name, short_name, visibility, archived_at, sort_order')
+      .select('id, slug, name, short_name, visibility, archived_at, sort_order, logo_url, primary_color')
       .is('archived_at', null).order('sort_order', { ascending: true }).order('name', { ascending: true });
     if (error) { setFailure(error.message); return; }
     setFailure('');
@@ -48,7 +49,7 @@ export function DashboardScopeProvider({ children }) {
     return data ?? [];
   }, []);
   useEffect(() => { loadDivisions(); }, [loadDivisions]);
-  // Every division's seasons up front (there are few), so turning the division wheel changes the page at once.
+  // Every division's seasons up front (there are few), so choosing another division changes the page at once.
   useEffect(() => { divisions?.forEach((d) => loadSeasons(d.id)); }, [divisions, loadSeasons]);
 
   // The division and season in the address, else the last ones used, else the first division's landing season.
@@ -107,27 +108,31 @@ export function useDashboardScope() {
   return scope;
 }
 
-// The division wheel for the bar. On a season page it moves to the same page in the chosen division's landing season;
-// on a club page it only changes the division the season pages will open on.
-export function DivisionWheel({ className }) {
+// The division menu for the bar, each division shown by its crest. On a season page it moves to the same page in the
+// chosen division's landing season; on a club page it only changes the division the season pages will open on.
+export function DivisionMenu({ className }) {
   const scope = useDashboardScope();
   const { divisions, division } = scope;
   if (!division) return null;
   return (
-    <Wheel label="Division" tone="chrome" className={className} value={division.slug}
-      options={divisions.map((d) => ({ value: d.slug, label: d.name, note: d.visibility === 'public' ? null : 'Hidden' }))}
+    <Menu label="Division" tone="chrome" className={className} value={division.slug}
+      options={divisions.map((d) => ({
+        value: d.slug, label: d.name, note: d.visibility === 'public' ? null : 'Hidden',
+        icon: <Crest name={d.name} logoUrl={d.logo_url} color={d.primary_color} size={28} />,
+      }))}
       onChange={scope.chooseDivision} />
   );
 }
 
-// The season wheel beside a season page's title.
-export function SeasonWheel({ className }) {
+// The season menu beside a season page's title, newest first.
+export function SeasonMenu({ className }) {
   const scope = useDashboardScope();
   const { seasons, season, division } = scope;
   if (!season) return null;
+  const newestFirst = [...seasons].sort((a, b) => String(b.starts_on ?? b.slug).localeCompare(String(a.starts_on ?? a.slug)));
   return (
-    <Wheel label="Season" className={className} value={season.slug}
-      options={seasons.map((s) => ({ value: s.slug, label: s.name, note: s.is_current ? 'Current' : null }))}
+    <Menu label="Season" className={className} value={season.slug}
+      options={newestFirst.map((s) => ({ value: s.slug, label: s.name, note: s.is_current ? 'Current' : null }))}
       onChange={(slug) => scope.choose(division.slug, slug)} />
   );
 }

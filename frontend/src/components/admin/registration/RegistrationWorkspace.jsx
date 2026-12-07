@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // The season's registration on one page, in four short parts: Applicants (the live funnel), Review (identity
-// exceptions, with a count), Window & hostels, and Form. A rail (a wheel on smaller screens) jumps between them and the
+// exceptions, with a count), Window & hostels, and Form. A rail (a menu on smaller screens) jumps between them and the
 // address keeps the part (/…/registration#review). Another season swaps the content in place.
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
