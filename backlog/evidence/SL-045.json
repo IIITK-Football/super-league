@@ -1,0 +1,88 @@
+{
+  "head": "c8e04924d363ec21b6a0a0bce21ded4638681c33",
+  "tree": "4dafbf85a2a161498075c7c443431823075786c6",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-08T18:34:44.795Z",
+  "groups": [
+    {
+      "name": "divisions",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
+          "exit": 0,
+          "ms": 24491
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
+          "exit": 0,
+          "ms": 3416
+        }
+      ]
+    },
+    {
+      "name": "player-accounts",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/player-accounts",
+          "exit": 0,
+          "ms": 8167
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run --no-file-parallelism src/components/admin/__tests__/ManageRosters.links.local.test.jsx src/pages/__tests__/UserProfile.player.local.test.jsx",
+          "exit": 0,
+          "ms": 7950
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 805
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 35045
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 15113
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "divisions",
+    "player-accounts",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-045",
+  "base": "892ea81"
+}
