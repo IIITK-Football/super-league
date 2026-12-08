@@ -18,7 +18,7 @@ const MoreLink = ({ to, children }) => (
   </Link>
 );
 
-export function StatsCentre({ division, season, seasons, on, labelOf, href, clubs: pageClubs, matches: pageMatches, standings: pageStandings }) {
+export function StatsCentre({ division, season, seasons, on, labelOf, href, clubs: pageClubs, matches: pageMatches, standings: pageStandings, quietGoals }) {
   // Its own season: another one is fetched here for this section only.
   const own = useSectionSeason(division, season, seasons);
   const scoped = (path) => (own.query ? `${path}${path.includes('?') ? '&' : '?'}${own.query}` : path);
@@ -57,7 +57,7 @@ export function StatsCentre({ division, season, seasons, on, labelOf, href, club
         </>}</Loaded>}
         {shownTab === 'fixtures' && (
           <Loaded request={schedule.failure ? schedule : standings} thing="fixtures" shape="card">{() => <>
-            <MatchDays matches={matches} scope={shown?.id} />
+            <MatchDays matches={matches} scope={shown?.id} quietGoals={own.query ? undefined : quietGoals} />
             <MoreLink to={href('fixtures')}>All fixtures</MoreLink>
           </>}</Loaded>
         )}

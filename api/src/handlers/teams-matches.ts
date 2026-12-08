@@ -14,7 +14,7 @@ export async function GET(
     let query = supabase
       .from('matches')
       .select(`
-        id, date, venue, status, home_score, away_score,
+        id, date, venue, status, home_score, away_score, home_penalties, away_penalties, minute,
         season:seasons!inner(section_flags),
         home_team:teams!matches_home_team_id_fkey ( id, name, logo_url ),
         away_team:teams!matches_away_team_id_fkey ( id, name, logo_url )
@@ -36,6 +36,9 @@ export async function GET(
       status: m.status,
       home_score: m.home_score,
       away_score: m.away_score,
+      home_penalties: m.home_penalties,
+      away_penalties: m.away_penalties,
+      minute: m.minute,
       home_team: m.home_team?.name || 'TBD',
       away_team: m.away_team?.name || 'TBD',
       home_team_id: m.home_team?.id,

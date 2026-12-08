@@ -15,7 +15,7 @@ export function Matches() {
     if (!seasonId) return;
     const { data, error } = await supabase
       .from('matches')
-      .select('id, status, date, home_score, away_score, minute, home_team_id, away_team_id, season_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url)')
+      .select('id, status, date, home_score, away_score, home_penalties, away_penalties, minute, home_team_id, away_team_id, season_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url)')
       .eq('season_id', seasonId)
       .order('date', { ascending: true });
     setState({ season: seasonId, rows: data || [], error: Boolean(error) });

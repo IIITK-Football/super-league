@@ -56,7 +56,8 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
         {season && on('registration') && <RegistrationSection key={`${division}/${season.slug}`} href={sectionPath(division, season.slug, 'registration')} />}
         {on('news') && <NewsSection label={labelOf('news')} href={href('news')} stories={stories} />}
         <StatsCentre division={division} season={season} seasons={seasons}
-          on={on} labelOf={labelOf} href={href} clubs={clubs} matches={matches} standings={standings} />
+          on={on} labelOf={labelOf} href={href} clubs={clubs} matches={matches} standings={standings}
+          quietGoals={band && now.kind === 'live' ? now.matches.slice(0, 2).map((match) => match.id) : undefined} />
         {seasonScope.ready && divisionRecord && !season && (
           <Block>
             <SectionHead title={divisionRecord.name} placement="title-block"

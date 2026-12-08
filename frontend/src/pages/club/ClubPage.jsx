@@ -13,6 +13,7 @@ const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 
 export const toResult = (match) => ({
   id: match.id, date: match.date, minute: match.minute, status: match.status === 'forfeited' ? 'completed' : match.status,
   homeScore: match.home_score ?? 0, awayScore: match.away_score ?? 0,
+  homePenalties: match.home_penalties, awayPenalties: match.away_penalties,
   home: { name: match.home_team }, away: { name: match.away_team },
 });
 

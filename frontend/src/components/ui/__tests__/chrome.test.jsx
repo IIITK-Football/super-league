@@ -113,7 +113,7 @@ describe('NowBar', () => {
   it('stacks matches instead of scrolling them sideways, showing two', () => {
     const view = show(<NowBar kind="live" matches={[live, { ...live, id: 'l2' }, { ...live, id: 'l3' }]} allHref="/matches" />);
     expect(view.container.querySelector('ul').className).not.toMatch(/overflow|snap/);
-    expect([...view.container.querySelectorAll('li')].map((li) => li.className.split(' ').includes('hidden'))).toEqual([false, false, true]);
+    expect(view.container.querySelectorAll('li')).toHaveLength(2);
   });
 
   it('shows a dot only when live, greys it when stale, and hides without matches', () => {

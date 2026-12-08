@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Crest } from '../Crest';
@@ -84,8 +84,46 @@ describe('ResultCard', () => {
     const [live, scheduled, done] = screen.getAllByRole('link').map((a) => a.getAttribute('aria-label'));
     expect(live).toBe('Reds 2–1 Blues, live, 67′');
     expect(scheduled).toMatch(/^Reds v Blues, /);
-    expect(done).toMatch(/^Reds 2–1 Blues, full time, /);
+    expect(done).toMatch(/^Reds 2–1 Blues, full time, .*Reds won$/);
     expect(screen.getAllByTestId('live-dot')).toHaveLength(1);
+  });
+
+  it('emphasizes a shootout winner and leaves a draw level', () => {
+    const draw = { ...match, homeScore: 1, status: 'completed' };
+    show(<><ResultCard match={{ ...draw, homePenalties: 3, awayPenalties: 4 }} /><ResultCard match={draw} /></>);
+    const [shootout, level] = screen.getAllByRole('link');
+    expect(shootout.getAttribute('aria-label')).toMatch(/Blues won$/);
+    expect(shootout.querySelector('.font-black').textContent).toContain('Blues');
+    expect(level.getAttribute('aria-label')).not.toMatch(/won/);
+    expect(level.querySelector('.font-black')).toBeNull();
+  });
+
+  it('announces a live increase once, restores the minute after 60 seconds, and clears a correction', () => {
+    vi.useFakeTimers();
+    try {
+      const live = { ...match, status: 'live', minute: 63 };
+      const view = show(<ResultCard match={live} />);
+      const update = (homeScore, awayScore, minute) => view.rerender(<MemoryRouter>
+        <ResultCard match={{ ...live, homeScore, awayScore, minute }} />
+      </MemoryRouter>);
+      const status = screen.getByRole('status');
+      expect(status.textContent).toBe('');
+      update(3, 1, 63);
+      expect(status.textContent).toBe('Goal, Reds 3–1 Blues, 63′');
+      const goal = within(screen.getByRole('link')).getByText('Goal');
+      expect(goal.parentElement.textContent).toContain('Reds');
+      act(() => vi.advanceTimersByTime(40_000));
+      update(3, 1, 64);
+      expect(status.textContent).toBe('Goal, Reds 3–1 Blues, 63′');
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(status.textContent).toBe('');
+      expect(screen.getByText('Live 64′')).toBeTruthy();
+      update(3, 2, 65);
+      expect(status.textContent).toBe('Goal, Reds 3–2 Blues, 65′');
+      update(2, 3, 65);
+      expect(status.textContent).toBe('');
+      expect(screen.queryByText('Goal')).toBeNull();
+    } finally { vi.useRealTimers(); }
   });
 
   it('is a toggle when it is picked from', () => {
