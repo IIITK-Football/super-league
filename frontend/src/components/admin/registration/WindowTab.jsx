@@ -3,11 +3,12 @@
 // division's hostels as rows (retired, never deleted).
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
+import { useToast } from '../../ui/Toast';
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { fetchApi } from '../../../hooks/useApi';
 import { fieldClass, fieldLabelClass, secondaryClass } from '../../ui/controls';
-import { Badge, EditPanel, Facts, Notice, Row, RowList, Section } from '../kit';
+import { Badge, EditPanel, Facts, Row, RowList, Section } from '../kit';
 import { fromLocalInput, patternProblem, toLocalInput } from '../registrationForm';
 
 const when = (value) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : null);
@@ -38,12 +39,13 @@ function windowState(s) {
 }
 
 export function WindowTab({ season, data, reload }) {
+  const toast = useToast();
   const base = `/admin/seasons/${season.id}/registration`;
   const s = data.settings;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(settingsFrom(s));
   const [hostel, setHostel] = useState(null);
-  const [state, setState] = useState({ busy: false, error: '', notice: '' });
+  const [state, setState] = useState({ busy: false, error: '' });
   const [panelError, setPanelError] = useState('');
   useEffect(() => { if (editing) { setDraft(settingsFrom(s)); setPanelError(''); } }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(draft) !== JSON.stringify(settingsFrom(s));
@@ -62,12 +64,13 @@ export function WindowTab({ season, data, reload }) {
       }) });
       await reload();
       setEditing(false);
-      setState({ busy: false, error: '', notice: 'Settings saved.' });
+      setState({ busy: false, error: '' });
+      toast('Settings saved.');
     } catch (failure) { setPanelError(failure.message); setState((x) => ({ ...x, busy: false })); }
   };
 
   const openHostel = (item = { name: '' }) => {
-    setState({ busy: false, error: '', notice: '' });
+    setState({ busy: false, error: '' });
     setHostel(item);
   };
   const saveHostel = async (event) => {
@@ -75,14 +78,15 @@ export function WindowTab({ season, data, reload }) {
     const { id, retired_at: retiredAt } = hostel;
     const name = hostel.name.trim();
     const payload = id ? { id, name, retired: !retiredAt } : { name };
-    setState({ busy: true, error: '', notice: '' });
+    setState({ busy: true, error: '' });
     try {
       await fetchApi(`/admin/divisions/${data.season.division_id}/hostels`, { method: 'POST', body: JSON.stringify(payload) });
       await reload();
       const notice = id ? (retiredAt ? `${name} is back.` : `${name} retired.`) : `${name} added.`;
-      setState({ busy: false, error: '', notice });
+      setState({ busy: false, error: '' });
       setHostel(null);
-    } catch (failure) { setState({ busy: false, error: failure.message, notice: '' }); }
+      toast(notice);
+    } catch (failure) { setState({ busy: false, error: failure.message }); }
   };
 
   const [phase, tone] = windowState(s);
@@ -91,7 +95,6 @@ export function WindowTab({ season, data, reload }) {
 
   return (
     <div className="grid grid-cols-1 gap-8">
-      <Notice>{state.notice}</Notice>
       <Section title="Window and limits" action={<button type="button" onClick={() => setEditing(true)} className={secondaryClass}>Edit</button>}>
         <Facts items={[
           ['Registration', <Badge key="p" tone={tone}>{phase}</Badge>],

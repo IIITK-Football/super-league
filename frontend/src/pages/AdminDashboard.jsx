@@ -25,6 +25,7 @@ import { ConfirmProvider, HeaderLead, PageHeader } from '../components/admin/kit
 import { DashboardScopeProvider, DivisionMenu, SeasonMenu, landingSeason, useDashboardScope } from '../components/admin/kit/scope';
 import { EmptyState, ErrorState, PageSkeleton, Skeleton } from '../components/ui/states';
 import { Button } from '../components/ui';
+import { ToastProvider } from '../components/ui/Toast';
 
 // The menu, by job. Each page holds everything that job needs, so nothing is asked twice and related work is not spread
 // over several pages. Old addresses lead to the page that now holds their job.
@@ -125,7 +126,7 @@ function Dashboard({ homeLink }) {
   return (
     <WorkspaceShell title="Dictator" nav={nav} value={current} onSignOut={signOut} homeLink={homeLink}
       bar={<DivisionMenu className="flex-1" />}>
-      {body}
+      <ToastProvider>{body}</ToastProvider>
     </WorkspaceShell>
   );
 }

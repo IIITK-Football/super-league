@@ -343,7 +343,7 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   await shot(a, 'chromium-1280-13-review-panel');
   await panel.getByRole('list', { name: /could be/ }).getByRole('button', { name: `Link Clem Claimable${short}` }).click();
   await a.getByRole('alertdialog').getByRole('button', { name: 'Link', exact: true }).click();
-  await review.getByText(/is linked to Clem Claimable/).waitFor();
+  await a.getByRole('status').filter({ hasText: /is linked to Clem Claimable/ }).waitFor();
   await shot(a, 'chromium-1280-14-review-linked');
   assert.deepEqual(admin.problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource|\/api\/players\?division=/.test(p)), [], 'dictator: page problems');
   await admin.context.close();
@@ -361,6 +361,7 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   await shot(mobile, 'chromium-390-registration-window-switch');
   await editor.getByRole('button', { name: 'Save' }).click();
   await windowSection.getByText('Allowed', { exact: true }).waitFor();
+  await mobile.getByRole('status').filter({ hasText: 'Settings saved.' }).waitFor();
   assert.equal((await worker(base, dictator.token)).settings.captain_applications, true);
   await windowSection.getByRole('button', { name: 'Edit' }).click();
   await editor.getByText('Applicants may ask to captain', { exact: true }).click();
@@ -369,6 +370,15 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   const hostelList = mobile.getByRole('list', { name: 'Hostel list' });
   await hostelList.getByRole('button', { name: 'Ganga Block', exact: true }).click();
   await editor.getByRole('button', { name: 'Retire', exact: true }).click();
+  const retired = mobile.getByRole('status').filter({ hasText: 'Ganga Block retired.' });
+  await retired.waitFor();
+  const toastBox = await retired.locator('p').boundingBox();
+  assert.ok(toastBox.y + toastBox.height <= 844 - 16, 'the toast sits above the bottom of the viewport');
+  await mobile.mouse.move(toastBox.x + toastBox.width / 2, toastBox.y + toastBox.height / 2);
+  await mobile.mouse.down();
+  await mobile.mouse.move(toastBox.x + toastBox.width / 2, toastBox.y + toastBox.height / 2 + 48);
+  await mobile.mouse.up();
+  await retired.waitFor({ state: 'hidden', timeout: 1000 });
   await hostelList.getByRole('button', { name: 'Ganga Block Retired' }).click();
   await editor.getByRole('button', { name: 'Bring back' }).click();
   await hostelList.getByRole('button', { name: 'Ganga Block', exact: true }).waitFor();

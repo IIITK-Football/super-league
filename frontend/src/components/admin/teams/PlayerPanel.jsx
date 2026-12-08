@@ -3,6 +3,7 @@
 // fields, the portrait, the linked account, and the rarer changes (another team, off the roster, delete) at the foot,
 // each asking first. Saving sends the card and the place in one database call, so a refusal changes nothing.
 import { Button } from '../../ui/Button';
+import { useToast } from '../../ui/Toast';
 import { useEffect, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
@@ -18,6 +19,7 @@ const dangerClass = cn(secondaryClass, 'border-danger text-danger hover:bg-surfa
 
 export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onChanged }) {
   const confirm = useConfirm();
+  const toast = useToast();
   const [draft, setDraft] = useState(() => (place ? placeDraft(place) : null));
   const [state, setState] = useState({ busy: '', error: '', notice: '' });
   const [portrait, setPortrait] = useState(null); // { file, url, status: 'uploading' | 'failed' }
@@ -77,6 +79,7 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
     if (error || !data?.length) refuse(error || { code: '42501' });
     await onChanged();
     onClose();
+    toast(`${name} moved to ${target.name}.`);
   });
 
   const remove = () => run('remove', async () => {
@@ -85,6 +88,7 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
     if (error || !data?.length) refuse(error || { code: '42501' });
     await onChanged();
     onClose();
+    toast(`${name} taken off the roster.`);
   });
 
   const destroy = () => run('delete', async () => {
@@ -93,6 +97,7 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
     if (error) refuse(error);
     await onChanged();
     onClose();
+    toast(`${name} deleted.`);
   });
 
   const busy = Boolean(state.busy);

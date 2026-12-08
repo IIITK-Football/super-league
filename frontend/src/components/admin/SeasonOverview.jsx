@@ -2,6 +2,7 @@
 // Where the dictator starts: what needs them in this season (each item leads to the part that deals with it), then the
 // season itself in one list of facts. The season's details are edited in the panel, not on the page.
 import { Button } from '../ui/Button';
+import { useToast } from '../ui/Toast';
 import { useEffect, useState } from 'react';
 import { staleClass, useStaleWhileLoading } from '../ui/useStaleWhileLoading';
 import { useNavigate } from 'react-router-dom';
@@ -36,6 +37,7 @@ function useSeasonCounts(seasonId) {
 function SeasonEditor({ season, open, onClose, onSaved }) {
   const scope = useDashboardScope();
   const confirm = useConfirm();
+  const toast = useToast();
   const navigate = useNavigate();
   const start = { name: season.name, starts_on: season.starts_on ?? '', ends_on: season.ends_on ?? '', status: season.status, format: season.format, visibility: season.visibility };
   const [draft, setDraft] = useState(start);
@@ -56,8 +58,9 @@ function SeasonEditor({ season, open, onClose, onSaved }) {
       if (draft.visibility !== season.visibility) {
         await fetchApi(`/admin/seasons/${season.id}`, { method: 'PATCH', body: JSON.stringify({ visibility: draft.visibility }) });
       }
-      await onSaved('Season saved.');
+      await onSaved();
       onClose();
+      toast('Season saved.');
     } catch (failure) { setState({ busy: false, error: failure.message }); }
   };
 
@@ -69,6 +72,7 @@ function SeasonEditor({ season, open, onClose, onSaved }) {
       await scope.reload();
       onClose();
       navigate(`/dictator/${scope.division.slug}`, { replace: true });
+      toast(`${season.name} archived.`);
     } catch (failure) { setState({ busy: false, error: failure.message }); }
   };
 
@@ -106,12 +110,13 @@ export default function SeasonOverview() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   useEffect(() => { setNotice(''); setError(''); }, [season.id]);
-  const saved = async (message) => { await scope.reload(); needs.reload?.(); setNotice(message); };
+  const saved = async () => { await scope.reload(); needs.reload?.(); };
   const makeCurrent = async () => {
     setError(''); setNotice('');
     try {
       await fetchApi(`/admin/seasons/${season.id}/current`, { method: 'POST' });
-      await saved(`${season.name} is now the current season.`);
+      await saved();
+      setNotice(`${season.name} is now the current season.`);
     } catch (failure) { setError(failure.message); }
   };
   const f = counts?.funnel?.statuses;

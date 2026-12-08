@@ -5,8 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { fetchApi } from '../../../hooks/useApi';
 import { Skeleton } from '../../ui/states';
+import { useToast } from '../../ui/Toast';
 import { fieldClass, primaryClass, secondaryClass } from '../../ui/controls';
-import { Badge, EditPanel, Facts, Notice, Row, RowList, useConfirm } from '../kit';
+import { Badge, EditPanel, Facts, Row, RowList, useConfirm } from '../kit';
 import { when } from './Applicants';
 
 const KIND = {
@@ -92,12 +93,12 @@ const ASK = {
 
 export function Review({ season, onChanged }) {
   const confirm = useConfirm();
+  const toast = useToast();
   const [requests, setRequests] = useState(null);
   const [failed, setFailed] = useState('');
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [panelError, setPanelError] = useState('');
-  const [notice, setNotice] = useState('');
   const load = useCallback(async () => {
     try { setRequests((await fetchApi(`/admin/seasons/${season.id}/registration/applications?status=review`)).data.requests || []); setFailed(''); }
     catch (failure) { setFailed(failure.message); }
@@ -110,8 +111,8 @@ export function Review({ season, onChanged }) {
     setBusy(true); setPanelError('');
     try {
       await fetchApi(`/admin/registration/identity-requests/${request.id}`, { method: 'POST', body: JSON.stringify({ decision, ...(player ? { player: player.id } : {}) }) });
-      setNotice(RESULTS[decision](name, player));
       setOpen(null);
+      toast(RESULTS[decision](name, player));
       await load();
       onChanged?.();
     } catch (failure) { setPanelError(failure.message); } finally { setBusy(false); }
@@ -121,7 +122,6 @@ export function Review({ season, onChanged }) {
   if (!requests) return <Skeleton shape="row" count={3} label="Loading requests" />;
   return (
     <div className="grid grid-cols-1 gap-4">
-      <Notice>{notice}</Notice>
       {!requests.length ? <p className="m-0 text-cell text-fg-secondary">Nothing to review.</p> : (
         <RowList label="Requests to review">
           {requests.map((r) => <Row key={r.id} title={nameOf(r)} meta={[KIND[r.kind], r.applicant?.roll_number].filter(Boolean).join(' · ')}

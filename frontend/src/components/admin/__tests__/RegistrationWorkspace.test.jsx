@@ -51,6 +51,7 @@ vi.mock('../../../hooks/useApi', () => ({
 
 import RegistrationWorkspace from '../registration/RegistrationWorkspace';
 import { ConfirmProvider } from '../kit';
+import { ToastProvider } from '../../ui/Toast';
 
 const key = (mode, extra = {}) => ({ mode, ...extra });
 const defaults = () => ({
@@ -89,9 +90,9 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 function Where() { const { pathname, hash } = useLocation(); return <output aria-label="address">{pathname + hash}</output>; }
 const show = (path = '/dictator/harbor-league/2026/registration') => render(
-  <MemoryRouter initialEntries={[path]}><ConfirmProvider>
+  <MemoryRouter initialEntries={[path]}><ConfirmProvider><ToastProvider>
     <Routes><Route path="/dictator/*" element={<><RegistrationWorkspace season={season} /><Where /></>} /></Routes>
-  </ConfirmProvider></MemoryRouter>,
+  </ToastProvider></ConfirmProvider></MemoryRouter>,
 );
 const panel = () => screen.getByRole('dialog');
 const confirmYes = async (name) => fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }));
@@ -136,7 +137,8 @@ it('links a claim to the player the system found, in the panel', async () => {
   fireEvent.click(within(within(panel()).getByRole('list', { name: /could be/ })).getByRole('button', { name: 'Link Cara Earlier' }));
   expect(api.calls.some(([method]) => method === 'POST')).toBe(false);
   await confirmYes('Link');
-  await screen.findByText('Cara is linked to Cara Earlier and confirmed.');
+  expect((await screen.findByText('Cara is linked to Cara Earlier and confirmed.')).closest('[role="status"]')).toBeTruthy();
+  expect(screen.queryByRole('dialog')).toBeNull();
   expect(api.calls.find(([m]) => m === 'POST')).toEqual(['POST', '/admin/registration/identity-requests/r1', { decision: 'link', player: 'p1' }]);
   expect(screen.getByText('Nothing to review.')).toBeTruthy();
 });
