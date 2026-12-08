@@ -85,6 +85,27 @@ describe('your player card', () => {
     });
   });
 
+  it('raises no error while typing in a field not yet left; once left, the error follows each keystroke', async () => {
+    rpc.mockImplementation(async (name) => (name === 'my_player' ? { data: me, error: null } : { data: null, error: null }));
+    render(<MyPlayerCard />);
+    await waitFor(() => expect(screen.getByLabelText('Overall')).toBeTruthy());
+    const name = screen.getByLabelText('Name on your card');
+    fireEvent.change(name, { target: { value: 'x' } });
+    fireEvent.change(screen.getByLabelText('Shooting'), { target: { value: '' } });
+    expect(screen.queryByText(/2 to 40 characters/)).toBeNull();
+    expect(screen.queryByText('Enter 1 to 99.')).toBeNull();
+    fireEvent.blur(name);
+    expect(screen.getByText(/2 to 40 characters/)).toBeTruthy();
+    expect(screen.queryByText('Enter 1 to 99.')).toBeNull(); // Shooting not yet left
+    fireEvent.change(name, { target: { value: 'Ada S' } });
+    expect(screen.queryByText(/2 to 40 characters/)).toBeNull();
+    // Saving shows every remaining problem and takes the visitor to the first, with no summary box.
+    fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
+    expect(screen.getByText('Enter 1 to 99.')).toBeTruthy();
+    expect(screen.queryByText(/highlighted/)).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Shooting')));
+  });
+
   it('a failed upload saves nothing and offers a retry', async () => {
     rpc.mockResolvedValue({ data: me, error: null });
     fetch.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ message: 'Choose a 500 x 500 PNG image.' }) });

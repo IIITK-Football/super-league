@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
@@ -7,6 +7,7 @@ import { CARD_STATS, FEET, applyCardDraft, cardDraft } from '../../lib/playerCar
 import { PLAY_STYLES } from '../../data/playStyles';
 import { Button, Choices, Field } from '../ui';
 import FutCard from './FutCard';
+import { useFieldErrors } from '../ui/useFieldErrors';
 
 const caption = 'text-label font-bold uppercase text-fg-secondary';
 const whole = (text) => /^[0-9]{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 99;
@@ -40,10 +41,9 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [touched, setTouched] = useState(false);
 
   // A saved change or another device's change comes back as a new player; the form follows it.
-  useEffect(() => { setDraft(start(player)); setPortrait(null); setRemovePortrait(false); setTouched(false); }, [player]);
+  useEffect(() => { setDraft(start(player)); setPortrait(null); setRemovePortrait(false); }, [player]);
 
   const problems = useMemo(() => {
     const found = {};
@@ -59,6 +59,10 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     return found;
   }, [draft]);
 
+  const errors = useFieldErrors(problems);
+  const form = useRef(null);
+  const { reset } = errors;
+  useEffect(() => { reset(); }, [player, reset]);
   const previewAttributes = applyCardDraft(player.attributes || {}, { ...draft.card, stats: Object.fromEntries(Object.entries(draft.card.stats).map(([k, v]) => [k, whole(v.trim()) ? v.trim() : ''])) });
   const preview = {
     ...player,
@@ -69,7 +73,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   };
   const saved = start(player);
   const changed = JSON.stringify(draft) !== JSON.stringify(saved) || Boolean(portrait) || removePortrait;
-  const change = (patch) => { setDraft((d) => ({ ...d, ...patch })); setTouched(true); setMessage(''); };
+  const change = (patch) => { setDraft((d) => ({ ...d, ...patch })); setMessage(''); };
   const setCard = (patch) => change({ card: { ...draft.card, ...patch } });
 
   const choose = (file) => {
@@ -80,8 +84,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   };
 
   const save = async () => {
-    setTouched(true);
-    if (Object.keys(problems).length) { setError('Fix the highlighted fields first.'); return; }
+    if (!errors.check(form.current)) { setError(''); return; }
     setSaving(true); setError(''); setMessage('');
     let imageUrl = removePortrait ? null : player.image_url;
     if (portrait) {
@@ -109,7 +112,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     onSaved?.();
   };
 
-  const shown = (key) => (touched ? problems[key] : undefined);
+  const { shown, leave } = errors;
   return (
     <div className="grid gap-8 laptop:grid-cols-[260px_minmax(0,1fr)] laptop:gap-12">
       <div className="grid content-start justify-items-start gap-4 laptop:sticky laptop:top-24 laptop:justify-items-center">
@@ -125,25 +128,25 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
         </div>
         <p className="m-0 text-note text-fg-secondary">500 × 500 PNG, shoulders up.</p>
       </div>
-      <div className="grid min-w-0 max-w-[640px] content-start gap-8">
+      <div ref={form} className="grid min-w-0 max-w-[640px] content-start gap-8">
         {intro && <p className="m-0 max-w-[60ch] text-base text-fg-muted">{intro}</p>}
         <div className="grid gap-5">
-          <Field label="Name on your card" value={draft.displayName} maxLength={40} autoComplete="off" onChange={(e) => change({ displayName: e.target.value })}
+          <Field label="Name on your card" value={draft.displayName} maxLength={40} autoComplete="off" enterKeyHint="next" onBlur={leave('displayName')} onChange={(e) => change({ displayName: e.target.value })}
             error={shown('displayName')} />
           <p className="-mt-3 m-0 text-note text-fg-secondary">Shown wherever your name appears publicly.</p>
         </div>
         <fieldset className="m-0 grid gap-4 border-0 p-0">
           <legend className={`${caption} mb-3 p-0`}>Ratings</legend>
-          <Field label="Overall" inputMode="numeric" autoComplete="off" value={draft.rating} onChange={(e) => change({ rating: e.target.value.replace(/\D/g, '').slice(0, 2) })} error={shown('rating')} className="max-w-[160px]" />
+          <Field label="Overall" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" autoComplete="off" onBlur={leave('rating')} value={draft.rating} onChange={(e) => change({ rating: e.target.value.replace(/\D/g, '').slice(0, 2) })} error={shown('rating')} className="max-w-[160px]" />
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {CARD_STATS.map(({ key, short }) => (
-              <Field key={key} label={short} aria-label={key} inputMode="numeric" autoComplete="off" value={draft.card.stats[key]}
+              <Field key={key} label={short} aria-label={key} inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" autoComplete="off" onBlur={leave(key)} value={draft.card.stats[key]}
                 onChange={(e) => setCard({ stats: { ...draft.card.stats, [key]: e.target.value.replace(/\D/g, '').slice(0, 2) } })} error={shown(key)} />
             ))}
           </div>
         </fieldset>
         <Choices label="Preferred foot" required error={shown('preferredFoot')} choices={FEET.map((f) => ({ value: f, label: f }))} value={draft.card.preferredFoot} onChange={(v) => setCard({ preferredFoot: v })} />
-        <Field label="Play style" value={draft.card.playStyle} error={shown('playStyle')} onChange={(e) => setCard({ playStyle: e.target.value })}
+        <Field label="Play style" value={draft.card.playStyle} error={shown('playStyle')} onBlur={leave('playStyle')} onChange={(e) => setCard({ playStyle: e.target.value })}
           options={[{ value: '', label: 'Choose a play style' }, ...PLAY_STYLES.map((s) => ({ value: s.name, label: s.name }))]} />
         {error && <p role="alert" className="m-0 text-cell text-fg">{error}</p>}
         {message && <p role="status" className="m-0 text-cell text-fg">{message}</p>}
