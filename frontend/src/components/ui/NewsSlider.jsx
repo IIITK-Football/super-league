@@ -149,7 +149,7 @@ export function NewsSlider({ stories, articleHref = (story) => `/article/${story
             {slides.map((story, i) => (
               <Link key={story.id} ref={(element) => { links.current[i] = element; }} to={articleHref(story)}
                 aria-hidden={i === index ? undefined : true} tabIndex={i === index ? 0 : -1} draggable="false"
-                className="relative block h-full w-full shrink-0 text-fg no-underline">
+                className={cn('relative block h-full w-full shrink-0 text-fg no-underline', i !== index && 'pointer-events-none')}>
                 {story.image_url && <img src={story.image_url} alt="" draggable="false" decoding="async" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} className="size-full object-cover transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.06]" />}
                 <span className="absolute inset-x-0 bottom-0 grid justify-items-start gap-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pt-12">
                   {story.category && <span className="rounded-card bg-accent px-2 py-0.5 text-note font-extrabold uppercase text-fg-on-accent">{story.category}</span>}

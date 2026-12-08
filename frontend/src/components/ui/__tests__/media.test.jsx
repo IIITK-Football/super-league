@@ -53,7 +53,9 @@ describe('NewsSlider', () => {
     render(<MemoryRouter><NewsSlider stories={stories} /></MemoryRouter>);
     const frame = screen.getByRole('region');
     expect(screen.getAllByRole('link')).toHaveLength(1);
+    const first = screen.getByRole('link');
     fireEvent.keyDown(frame, { key: 'ArrowRight' });
+    expect(first.classList.contains('pointer-events-none')).toBe(true);
     expect(screen.getByRole('link').getAttribute('href')).toBe('/article/2');
     expect(screen.getByRole('button', { name: 'Show story 2' }).getAttribute('aria-current')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Story 3/ }));
