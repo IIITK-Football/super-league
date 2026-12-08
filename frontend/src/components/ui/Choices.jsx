@@ -26,8 +26,9 @@ export function Choices({ label, choices, value, onChange, multiple = false, max
               <button key={c.value} type="button" aria-pressed={on} onClick={() => choose(c.value)}
                 className={cn('display press relative isolate min-h-target rounded-pill border px-4 text-pill laptop:text-base',
                   on ? 'border-accent text-fg-on-accent' : 'border-rule bg-transparent text-fg-secondary hover:text-fg')}>
-                {on && <motion.span aria-hidden="true" layoutId={multiple ? undefined : 'fill'} transition={SPRING}
-                  initial={multiple ? { scale: 0.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
+                {/* One choice: the fill slides to the new pill. Several: each fill fades in where it is, never grows. */}
+                {on && <motion.span aria-hidden="true" layoutId={multiple ? undefined : 'fill'} transition={multiple ? { duration: 0.12, ease: 'easeOut' } : SPRING}
+                  initial={multiple ? { opacity: 0 } : false} animate={{ opacity: 1 }}
                   className="absolute inset-0 -z-10 rounded-pill bg-accent" />}
                 {c.label}
               </button>

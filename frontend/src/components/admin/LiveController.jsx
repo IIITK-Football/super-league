@@ -243,7 +243,7 @@ export default function LiveController() {
           >
             <div className="flex justify-between text-xs display text-fg-secondary mb-2">
               <span>{m.division_name} {m.season_name}</span>
-              <span className={m.status === 'live' ? 'text-danger motion-safe:animate-pulse' : ''}>{m.status}</span>
+              <span className={m.status === 'live' ? 'text-danger' : ''}>{m.status}</span>
             </div>
             <div className="font-bold text-lg">{m.home_team_name} vs {m.away_team_name}</div>
           </button>
@@ -284,7 +284,9 @@ export default function LiveController() {
             <div className="flex items-center justify-between border-b border-rule pb-4">
               <h4 className="display tracking-normal text-sm text-fg-secondary">Match Clock</h4>
               <div className="flex items-center gap-3">
-                <span className={`text-4xl font-bold tabular-nums ${timerRunning ? 'text-danger motion-safe:animate-pulse' : 'text-fg'}`}>
+                {/* Nothing pulses: a running clock says so in words beside its still figure. */}
+                <span className="text-note font-bold uppercase text-fg-secondary">{timerRunning ? 'Running' : 'Paused'}</span>
+                <span className="text-4xl font-bold tabular-nums text-fg">
                   {displayTime || `${liveMinute}'`}
                 </span>
               </div>
