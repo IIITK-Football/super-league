@@ -22,7 +22,7 @@ import AccountMatches from '../components/admin/AccountMatches';
 import ManualLink from '../components/admin/ManualLink';
 import { JumpRail, RailSection } from '../components/ui/JumpRail';
 import { ConfirmProvider, HeaderLead, PageHeader } from '../components/admin/kit';
-import { DashboardScopeProvider, DivisionMenu, SeasonMenu, useDashboardScope } from '../components/admin/kit/scope';
+import { DashboardScopeProvider, DivisionMenu, SeasonMenu, landingSeason, useDashboardScope } from '../components/admin/kit/scope';
 import { EmptyState, ErrorState, PageSkeleton, Skeleton } from '../components/ui/states';
 import { Button } from '../components/ui';
 
@@ -101,15 +101,18 @@ function Dashboard({ homeLink }) {
   } else if (!season) {
     body = <EmptyState body={`${division.name} has no seasons yet.`} action={<Button variant="primary" href={scope.clubPath('divisions')}>Add a season</Button>} />;
   } else {
-    // Pages are kept by page, not by season: another season swaps their content in place. The season menu sits beside
-    // the title of the pages that follow it (the pages not yet redesigned still choose their own season).
-    let follows = true;
-    if (page === 'overview') body = <SeasonOverview />;
+    // Pages are kept by page, not by season: another season swaps their content in place. Only the pages whose work
+    // changes by season carry the season menu, beside their title; the Overview and Rules are always the division's
+    // current season (an address naming another season leads there).
+    let follows = page === 'registration' || page === 'teams';
+    const landing = landingSeason(scope.seasons);
+    if ((page === 'overview' || page === 'rules') && landing && landing.slug !== season.slug) {
+      body = <Navigate to={scope.seasonPath(page, undefined, { division: division.slug, season: landing.slug })} replace />;
+    } else if (page === 'overview') body = <SeasonOverview />;
     else if (page === 'registration') body = <RegistrationWorkspace season={season} />;
     else if (page === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
     else if (page === 'teams') body = <TeamsWorkspace />;
     else if (page === 'matches') {
-      follows = false;
       body = <PartsPage title="Matches" parts={[
         { id: 'fixtures', label: 'Fixtures', body: <ScheduleMatches /> },
         { id: 'live', label: 'Live', body: <LiveController /> },
@@ -121,7 +124,7 @@ function Dashboard({ homeLink }) {
 
   return (
     <WorkspaceShell title="Dictator" nav={nav} value={current} onSignOut={signOut} homeLink={homeLink}
-      bar={<DivisionMenu className="flex-1 border-l-0 border-fg-on-chrome sm:border-l-2" />}>
+      bar={<DivisionMenu className="flex-1" />}>
       {body}
     </WorkspaceShell>
   );
