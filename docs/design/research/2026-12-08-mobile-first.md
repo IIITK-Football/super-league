@@ -196,7 +196,7 @@ Each item below gives one recommendation, the weak point it fixes on a 390 px ph
 **12. Footer.**
 - **Spec:**
   - Two left-aligned columns of 44 px links on phones, centred from `sm`.
-  - Add Home and World Cup.
+  - Add Home. (No World Cup link: the owner keeps the archive reachable only at /wc, 2026-12-08.)
   - Bottom padding includes the safe area.
 
 ## Batch D: controls and forms
