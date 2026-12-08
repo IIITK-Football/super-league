@@ -7,6 +7,12 @@ export function openingDay(days) {
 }
 
 export const dayLabel = (value) => new Date(value).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+// "Today", "Tomorrow" or "Yesterday" when true (the most useful anchor on a phone), else the date.
+export function relativeDay(value, now = new Date()) {
+  const start = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const away = Math.round((start(new Date(value)) - start(now)) / 86400000);
+  return { 0: 'Today', 1: 'Tomorrow', [-1]: 'Yesterday' }[away] ?? dayLabel(value);
+}
 export const timeLabel = (value) => new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 // Matches in date order, grouped into days for the stepper.
@@ -21,6 +27,6 @@ export function matchDays(matches) {
   return days.map((day) => {
     const live = day.matches.some((m) => m.status === 'live');
     const upcoming = day.matches.some((m) => m.status === 'scheduled' || m.status === 'upcoming');
-    return { ...day, live, upcoming, note: live ? 'Live' : upcoming ? 'Fixtures' : 'Results' };
+    return { ...day, label: relativeDay(day.matches[0].date), live, upcoming, note: live ? 'Live' : upcoming ? 'Fixtures' : 'Results' };
   });
 }

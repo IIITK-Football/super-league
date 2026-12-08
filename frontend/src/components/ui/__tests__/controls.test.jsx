@@ -74,7 +74,7 @@ describe('DayStepper', () => {
   it('stops at both ends', () => {
     const onChange = vi.fn();
     render(<DayStepper days={days} value={0} onChange={onChange} />);
-    expect(screen.getByRole('button', { name: 'Previous match day' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Previous match day' }).getAttribute('aria-disabled')).toBe('true'); // still focusable
     fireEvent.click(screen.getByRole('button', { name: 'Next match day' }));
     expect(onChange).toHaveBeenCalledWith(1);
   });
