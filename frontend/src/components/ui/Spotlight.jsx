@@ -18,7 +18,7 @@ function Stage({ row, rank, tied, player, label, statLabel, onClose }) {
         <span className="display block text-label text-fg-secondary">{rankText({ rank, tied })}</span>
         <b className="display block break-words text-xl">{row.title}</b>
         {row.sub && <span className="block text-label text-fg-muted">{row.sub}</span>}
-        <CountUp value={row.stat} className={cn('display-italic block py-1 pr-3 leading-[0.85] text-accent', String(row.stat).length > 2 ? 'text-h1-lg' : 'text-giant')} />
+        <CountUp value={row.stat} className={cn('display-italic block py-1 leading-[0.85] text-accent', String(row.stat).length > 2 ? 'text-h1-lg' : 'text-giant')} />
         {statLabel && <span className="display block pt-1 text-label text-fg-secondary">{statLabel}</span>}
       </Words>
     </PlayerStage>
@@ -68,7 +68,7 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, loadPlayer, e
                     <b className="block truncate text-name">{row.title}</b>
                     {row.sub && <span className="block truncate text-label text-fg-secondary group-hover:text-fg-muted">{row.sub}</span>}
                   </span>
-                  <span aria-hidden="true" className="display-italic text-right text-xl text-accent">{row.stat}</span>
+                  <span aria-hidden="true" className="display-italic min-w-[3ch] text-right text-xl text-accent tabular-nums">{row.stat}</span>
                 </button>
               )}
             </li>

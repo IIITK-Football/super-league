@@ -1,7 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect, useRef, useState } from 'react';
-
-const LENGTH = 900;
+import { cn } from '../../utils/cn';
 
 // A figure that counts up the first time it is scrolled into view. Nothing moves or changes size, so it can never
 // run over what is around it. A figure already in view, less motion or an older browser shows it as it is.
@@ -11,8 +10,9 @@ export function CountUp({ value, className }) {
 
   useEffect(() => {
     setCounted(null);
-    const whole = Number.isInteger(value) && value > 0;
-    if (!whole || !window.IntersectionObserver || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const canCount = Number.isInteger(value) && value >= 3;
+    if (!canCount || !window.IntersectionObserver || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const duration = value <= 10 ? 600 : 900;
     let frame = 0;
     let waiting = false;
     const watch = new window.IntersectionObserver(([entry]) => {
@@ -22,7 +22,7 @@ export function CountUp({ value, className }) {
       let from = null;
       const step = (now) => {
         from ??= now;
-        const t = Math.min(1, (now - from) / LENGTH);
+        const t = Math.min(1, (now - from) / duration);
         setCounted(Math.round(value * (1 - (1 - t) ** 3)));
         if (t < 1) frame = requestAnimationFrame(step);
       };
@@ -32,5 +32,5 @@ export function CountUp({ value, className }) {
     return () => { watch.disconnect(); cancelAnimationFrame(frame); };
   }, [value]);
 
-  return <span ref={box} className={className}>{counted ?? value}</span>;
+  return <span ref={box} className={cn('inline-block tabular-nums', className)} style={{ inlineSize: `${String(value ?? '').length}ch` }}>{counted ?? value}</span>;
 }
