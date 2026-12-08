@@ -85,6 +85,8 @@ INSERT INTO public.match_events (match_id, team_id, kind, minute) VALUES ('e4630
 SELECT throws_ok($$SELECT pg_temp.award(3, 1, 'walkover', 3, 0, 'x')$$, '23514', NULL, 'a match with goal events is not awarded until they are voided');
 
 -- Shootout and regrade -----------------------------------------------------------------------------------------------
+-- A shootout follows a level score (the penalty rule of 20261213000000), so the away side levels it first.
+INSERT INTO public.match_events (match_id, team_id, kind, minute) VALUES ('e4630000-0000-4000-8000-000000000001', (SELECT tb FROM _w), 'goal', 20);
 SELECT is(pg_temp.as_user(3, $q$UPDATE public.matches SET home_penalties = 4, away_penalties = 3 WHERE id = 'e4630000-0000-4000-8000-000000000001' RETURNING home_penalties || '-' || away_penalties$q$), '4-3', 'the scorer corrects the shootout totals');
 INSERT INTO public.scorer_assignments (user_id, match_id) VALUES ('e46b0000-0000-4000-8000-000000000003', 'e4630000-0000-4000-8000-000000000003');
 INSERT INTO public.predictions (user_id, match_id, predicted_home_score, predicted_away_score, points_awarded, status, graded_events_version)
