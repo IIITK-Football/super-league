@@ -920,4 +920,67 @@ SELECT public.backfill_season_rules();
 -- or a rebuild points the home page at it again (only when nothing is published yet).
 UPDATE public.home_settings SET video_version = 3, video_starts = '{0,4,8}' WHERE video_version IS NULL;
 
+-- Competition formats. Harbor League stays a league with no stages (its implicit stage). Ridge Cup is a knockout: eight
+-- teams, quarter-finals, semi-finals and a final, its ties mapped to existing fixtures between the same clubs, one
+-- quarter-final level and decided on penalties, one semi-final level with no penalties yet (pending). Summit Trophy is
+-- a league (its 56 matches) whose top four go on to semi-finals and a final, not drawn yet. Stage and slot ids are
+-- fixed, so a rerun changes nothing; nothing here changes a score.
+CREATE TEMP TABLE _mega_comp ON COMMIT DROP AS
+SELECT
+  (SELECT season_id FROM _mega_seasons WHERE division = 'womens') AS ridge,
+  (SELECT season_id FROM _mega_seasons WHERE division = 'freshers') AS summit,
+  md5('mega-stage:ridge-cup:knockout')::uuid AS ridge_ko,
+  md5('mega-stage:summit-trophy:league')::uuid AS summit_league,
+  md5('mega-stage:summit-trophy:knockout')::uuid AS summit_ko;
+
+UPDATE public.seasons s SET format = 'league_knockout' FROM _mega_comp c
+WHERE s.id = c.summit AND s.format <> 'league_knockout'
+  AND NOT EXISTS (SELECT 1 FROM public.competition_stages st WHERE st.season_id = s.id);
+
+INSERT INTO public.competition_stages (id, season_id, kind, name, sort_order, advance_top_n)
+SELECT ridge_ko, ridge, 'knockout', 'Knockout', 1, NULL::smallint FROM _mega_comp
+UNION ALL SELECT summit_league, summit, 'league', 'League', 1, 4 FROM _mega_comp
+UNION ALL SELECT summit_ko, summit, 'knockout', 'Knockout', 2, NULL FROM _mega_comp
+ON CONFLICT (id) DO NOTHING;
+
+-- A Ridge Cup tie: the fixture where the first-named club was at home.
+CREATE FUNCTION pg_temp.ridge_match(home text, away text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $f$
+  SELECT md5('mega-match:womens:' || md5('mega-team:womens:' || home)::uuid::text || ':' || md5('mega-team:womens:' || away)::uuid::text)::uuid
+$f$;
+
+INSERT INTO public.bracket_slots (id, stage_id, code, round_label, round_order, position, home_source, away_source, match_id)
+SELECT md5('mega-slot:ridge-cup:' || v.code)::uuid, c.ridge_ko, v.code, v.round_label, v.round_order, v.position,
+       v.home_source::jsonb, v.away_source::jsonb, (SELECT m.id FROM public.matches m WHERE m.id = v.match_id
+         AND NOT EXISTS (SELECT 1 FROM public.bracket_slots x WHERE x.match_id = m.id))
+FROM _mega_comp c CROSS JOIN (VALUES
+  ('QF1', 'Quarter-finals', 1, 1, NULL, NULL, pg_temp.ridge_match('COBB', 'MARONI')),
+  ('QF2', 'Quarter-finals', 1, 2, NULL, NULL, pg_temp.ridge_match('CITYHALL', 'DOCKS')),
+  ('QF3', 'Quarter-finals', 1, 3, NULL, NULL, pg_temp.ridge_match('CROWN', 'ICEBERG')),
+  ('QF4', 'Quarter-finals', 1, 4, NULL, NULL, pg_temp.ridge_match('FALCONE', 'GCPD')),
+  ('SF1', 'Semi-finals', 2, 1, '{"kind":"winner","slot":"QF1"}', '{"kind":"winner","slot":"QF2"}', pg_temp.ridge_match('CITYHALL', 'MARONI')),
+  ('SF2', 'Semi-finals', 2, 2, '{"kind":"winner","slot":"QF3"}', '{"kind":"winner","slot":"QF4"}', pg_temp.ridge_match('FALCONE', 'ICEBERG')),
+  ('F', 'Final', 3, 1, '{"kind":"winner","slot":"SF1"}', '{"kind":"winner","slot":"SF2"}', NULL)
+) AS v(code, round_label, round_order, position, home_source, away_source, match_id)
+ON CONFLICT (id) DO NOTHING;
+
+-- Quarter-final 4 finished level: Falcone Family won it 4-3 on penalties.
+UPDATE public.matches SET home_penalties = 4, away_penalties = 3
+WHERE id = pg_temp.ridge_match('FALCONE', 'GCPD') AND home_penalties IS NULL AND home_score = away_score;
+
+UPDATE public.matches m SET stage_id = b.stage_id
+FROM public.bracket_slots b WHERE b.match_id = m.id AND b.stage_id = (SELECT ridge_ko FROM _mega_comp) AND m.stage_id IS NULL;
+UPDATE public.matches m SET stage_id = c.summit_league
+FROM _mega_comp c WHERE m.season_id = c.summit AND m.stage_id IS NULL
+  AND EXISTS (SELECT 1 FROM public.competition_stages WHERE id = c.summit_league);
+
+INSERT INTO public.bracket_slots (id, stage_id, code, round_label, round_order, position, home_source, away_source)
+SELECT md5('mega-slot:summit-trophy:' || v.code)::uuid, c.summit_ko, v.code, v.round_label, v.round_order, v.position,
+       replace(v.home_source, '@league', c.summit_league::text)::jsonb, replace(v.away_source, '@league', c.summit_league::text)::jsonb
+FROM _mega_comp c CROSS JOIN (VALUES
+  ('SF1', 'Semi-finals', 1, 1, '{"kind":"seed","stage":"@league","rank":1}', '{"kind":"seed","stage":"@league","rank":4}'),
+  ('SF2', 'Semi-finals', 1, 2, '{"kind":"seed","stage":"@league","rank":2}', '{"kind":"seed","stage":"@league","rank":3}'),
+  ('F', 'Final', 2, 1, '{"kind":"winner","slot":"SF1"}', '{"kind":"winner","slot":"SF2"}')
+) AS v(code, round_label, round_order, position, home_source, away_source)
+ON CONFLICT (id) DO NOTHING;
+
 COMMIT;
