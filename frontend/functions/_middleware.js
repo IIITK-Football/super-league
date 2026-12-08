@@ -93,16 +93,30 @@ const MATCH_METADATA = {
     }
 };
 
+// The division pages share the screenshots taken of the matching page (home, matches, standings, fantasy, rules).
+const SECTION_PAGE = /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z]+)?)?$/;
+const SECTION_SHARE = {
+    fixtures: { name: "Fixtures", image: "matches", description: "Official fixtures, live scores, and historical match data." },
+    standings: { name: "Standings", image: "standings", description: "Current team standings, points table, and goal differences." },
+    teams: { name: "Clubs", image: "home", description: "Team rosters, squad details, and individual FUT profiles." },
+    stats: { name: "Stats", image: "home", description: "Comprehensive player and team statistics." },
+    fantasy: { name: "Fantasy", image: "fantasy", description: "Predict match scores, winners, and top scorers." },
+    news: { name: "News", image: "home", description: "League news and match reports." },
+    rules: { name: "Rules", image: "rules", description: "Official tournament regulations and fantasy scoring guidelines." },
+    registration: { name: "Registration", image: "home", description: "Register for the season." },
+};
+
 export async function onRequest(context) {
     const { request, next, env } = context;
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, "") || "/";
     const optionParam = url.searchParams.get("option")?.toUpperCase() || url.searchParams.get("option");
 
+    // Only a real article id is looked up; anything else gets the default tags (and nothing reaches the filter).
     let articleId = null;
     if (path.startsWith("/article/")) {
-        const pathParts = path.split("/");
-        articleId = pathParts[2];
+        const candidate = path.split("/")[2] || "";
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(candidate)) articleId = candidate;
     }
 
     const response = await next();
@@ -124,7 +138,7 @@ export async function onRequest(context) {
         try {
             // Publishable keys are not JWTs: send them as `apikey` only, never as an Authorization Bearer token.
             const supabaseResponse = await fetch(
-                `${env.SUPABASE_URL}/rest/v1/newsletter?id=eq.${articleId}&select=title,summary,image_url`,
+                `${env.SUPABASE_URL}/rest/v1/newsletter?id=eq.${encodeURIComponent(articleId)}&select=title,summary,image_url`,
                 {
                     headers: {
                         apikey: env.SUPABASE_PUBLISHABLE_KEY
@@ -178,6 +192,15 @@ export async function onRequest(context) {
         currentTags.title = `${pageName} | Super League`;
         currentTags.image = `${IMAGE_BASE}/${filename}.png`;
         currentTags.description = descriptions[path] || currentTags.description;
+    } else if (SECTION_PAGE.test(path)) {
+        // A division's pages: /<division>, /<division>/<season> and /<division>/<season>/<section>.
+        const section = path.split("/")[3];
+        const page = SECTION_SHARE[section];
+        if (page) {
+            currentTags.title = `${page.name} | Super League`;
+            currentTags.description = page.description;
+            currentTags.image = `${IMAGE_BASE}/${page.image}.png`;
+        }
     }
 
     return new HTMLRewriter().on("meta", new MetaTagRewriter(currentTags)).transform(response);
