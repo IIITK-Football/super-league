@@ -128,7 +128,12 @@ case "$cmd" in
         die "port $EXPECTED_PORT is already in use by another process; stop it yourself. Not starting."
       fi
       google_env_defaults
-      (cd "$PROJECT_DIR" && quiet_sb start)
+      if [ -n "${SL_STREAM:-}" ]; then
+        # A stream stack is lean (about 1 GB): no Studio, analytics, logging, image, function, pooler or metadata services.
+        (cd "$PROJECT_DIR" && quiet_sb start -x studio,logflare,vector,imgproxy,edge-runtime,supavisor,postgres-meta)
+      else
+        (cd "$PROJECT_DIR" && quiet_sb start)
+      fi
       verify_target
     fi ;;
   stop)
