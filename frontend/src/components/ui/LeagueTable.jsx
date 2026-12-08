@@ -24,8 +24,9 @@ const GOALS = [
 ];
 const cell = 'px-1.5 py-0 text-center sm:px-3';
 
-// rows: the standings endpoint's rows. `cut` is the last qualifying rank; `mine` is the viewer's club id.
-export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
+// rows: the standings endpoint's rows. `cut` is the last qualifying rank, drawn only when the season says how many
+// qualify (no guessed line); `mine` is the viewer's club id.
+export function LeagueTable({ rows, cut = null, mine, compact = false, goals = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
   if (!rows?.length) return <EmptyState body={empty} />;
   // `goals` adds goals for and against (the standings page), from tablet width.
   const columns = compact ? [] : goals ? [...FULL.slice(0, 4), ...GOALS, FULL[4]] : FULL;
@@ -46,9 +47,9 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = fals
         <tbody>
           {rows.map((row) => {
             const own = row.teamId === mine;
-            const marked = own || (!mine && row.rank === cut);
+            const marked = own || (!mine && cut != null && row.rank === cut);
             return (
-              <tr key={row.teamId} aria-current={own ? 'true' : undefined} data-cut={!mine && row.rank === cut ? 'true' : undefined}
+              <tr key={row.teamId} aria-current={own ? 'true' : undefined} data-cut={!mine && cut != null && row.rank === cut ? 'true' : undefined}
                 // Rules are borders: Safari does not paint a shadow on a table row.
                 className={cn('group row-hover h-[46px] border-b border-rule hover:border-accent hover:shadow-none!', marked && 'border-b-2 border-accent', own && 'bg-surface-row-hover')}>
                 <td className={cell}>{row.rank}</td>
@@ -66,7 +67,7 @@ export function LeagueTable({ rows, cut = 4, mine, compact = false, goals = fals
           })}
         </tbody>
       </table>
-      {!mine && rows.length > cut && <p className="m-0 px-3 py-3 text-center text-note text-fg-secondary">The blue line marks the top {cut}.</p>}
+      {!mine && cut != null && rows.length > cut && <p className="m-0 px-3 py-3 text-center text-note text-fg-secondary">The blue line marks the top {cut}.</p>}
     </div>
   );
 }

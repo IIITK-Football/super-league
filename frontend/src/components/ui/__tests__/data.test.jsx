@@ -40,6 +40,12 @@ describe('LeagueTable', () => {
     expect(screen.getByText('The blue line marks the top 2.')).toBeTruthy();
   });
 
+  it('draws no qualifying line when the season does not say how many qualify', () => {
+    const view = show(<LeagueTable rows={rows} />);
+    expect(view.container.querySelector('[data-cut]')).toBeNull();
+    expect(screen.queryByText(/blue line/)).toBeNull();
+  });
+
   it("marks the viewer's club instead of the cut, drops columns when compact, and says when empty", () => {
     const view = show(<LeagueTable rows={rows} cut={2} mine="t3" compact />);
     expect(view.container.querySelector('[data-cut]')).toBeNull();

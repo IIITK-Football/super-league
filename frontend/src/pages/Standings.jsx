@@ -225,7 +225,6 @@ export function Standings() {
     return (
         <>
             <PageHead title={config.title} season />
-            <p className="mt-0 mb-5 text-base text-fg-muted">League leader wins the championship. Top 2 clubs qualify for next edition.</p>
             {leader && !loading && !failure && <Champion key={seasonScope.season.id} id={seasonScope.season.id} name={leader.teamName} logoUrl={leader.logoUrl} />}
             {body}
         </>
