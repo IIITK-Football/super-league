@@ -162,3 +162,19 @@ describe('SectionHead and Crest', () => {
     expect(view.container.querySelector('img').getAttribute('alt')).toBe('');
   });
 });
+
+describe('ranks on a board', () => {
+  it('gives players level on the number a shared rank, and the next one skips', () => {
+    const board = [['a', 'Asha', 9], ['b', 'Ben', 7], ['c', 'Cal', 7], ['d', 'Dev', 5]].map(([key, title, stat]) => ({ key, title, stat }));
+    show(<Leaderboard title="Goals" rows={board} statLabel="goals" />);
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows[0]).toContain('Rank 1, Asha, 9 goals');
+    expect(rows[1]).toContain('Joint rank 2, Ben, 7 goals');
+    expect(rows[1]).toContain('=2');
+    expect(rows[2]).toContain('Joint rank 2, Cal, 7 goals');
+    expect(rows[3]).toContain('Rank 4, Dev, 5 goals');
+    cleanup();
+    show(<Spotlight title="Assists" rows={board} statLabel="assists" />);
+    expect(screen.getByRole('button', { name: 'Joint rank 2, Cal, 7 assists' })).toBeTruthy();
+  });
+});

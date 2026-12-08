@@ -6,16 +6,16 @@ import PlayerStage from '../players/PlayerStage';
 import { cn } from '../../utils/cn';
 import { CountUp } from './CountUp';
 import { LeaderCard } from './Leaderboard';
-import { rankLabel } from './rankLabel';
+import { competitionRanks, rankLabel, rankText } from './rankLabel';
 
 // The open row: the shared player stage with rank, name and the board's number.
-function Stage({ row, rank, player, label, statLabel, onClose }) {
+function Stage({ row, rank, tied, player, label, statLabel, onClose }) {
   // With somewhere to go, the card, the name and the figure all lead to the player; otherwise the card closes.
   const Words = row.href ? Link : 'div';
   return (
     <PlayerStage player={player} position={player?.position} club={row.club} label={row.href ? `Open ${row.title}` : label} href={row.href} onClose={onClose} fallback={row.crest}>
       <Words {...(row.href ? { to: row.href, tabIndex: -1, 'aria-label': label, className: 'block text-fg no-underline' } : { 'aria-hidden': true })}>
-        <span className="display block text-label text-fg-secondary">{rank}</span>
+        <span className="display block text-label text-fg-secondary">{rankText({ rank, tied })}</span>
         <b className="display block break-words text-xl">{row.title}</b>
         {row.sub && <span className="block text-label text-fg-muted">{row.sub}</span>}
         <CountUp value={row.stat} className={cn('display-italic block py-1 pr-3 leading-[0.85] text-accent', String(row.stat).length > 2 ? 'text-h1-lg' : 'text-giant')} />
@@ -47,20 +47,22 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, loadPlayer, e
   if (!list.length) {
     return <LeaderCard title={title} titleAs={titleAs} className={className}><p className="m-0 px-2 py-4 text-cell text-fg-muted">{empty}</p></LeaderCard>;
   }
+  const ranks = competitionRanks(list);
   const choose = (key, next) => expandInPlace(expandKey(id, key), () => setOpen(next));
   return (
     <LeaderCard title={title} titleAs={titleAs} more={more} className={className}>
       <ol className="m-0 list-none p-0">
         {list.map((row, i) => {
           const on = row.key === shown;
-          const label = rankLabel({ ...row, rank: i + 1, statLabel });
+          const place = ranks[i];
+          const label = rankLabel({ ...row, ...place, statLabel });
           const player = row.player !== undefined ? row.player : loadPlayer ? loaded[row.key] : null;
           return (
             <li key={row.key} data-expands={expandKey(id, row.key)}>
-              {on ? <Stage row={row} rank={i + 1} player={player} label={label} statLabel={statLabel} onClose={() => choose(row.key, null)} /> : (
+              {on ? <Stage row={row} {...place} player={player} label={label} statLabel={statLabel} onClose={() => choose(row.key, null)} /> : (
                 <button type="button" aria-expanded="false" aria-label={label} onClick={() => choose(row.key, row.key)}
                   className="group row-hover grid min-h-[56px] w-full grid-cols-[26px_44px_1fr_auto] items-center gap-2 border-b border-row-line px-2 text-left text-fg laptop:min-h-[62px]">
-                  <span aria-hidden="true" className="display text-center text-label text-fg-secondary">{i + 1}</span>
+                  <span aria-hidden="true" className="display text-center text-label text-fg-secondary">{rankText(place)}</span>
                   <span aria-hidden="true" className="grid justify-items-center">{row.crest}</span>
                   <span aria-hidden="true" className="min-w-0">
                     <b className="block truncate text-name">{row.title}</b>
