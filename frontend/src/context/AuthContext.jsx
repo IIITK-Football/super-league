@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { createAuthApi } from '../lib/authApi';
-import { COLLEGE_EMAIL_MESSAGE, isCollegeEmail } from '../lib/authRules';
 
 // Roles are independent grants: captain, scorer, editor and dictator. A normal user holds none and no role implies
 // another. Only the agreed roles count; anything else in the list is ignored.
@@ -51,18 +50,13 @@ export function AuthProvider({ children }) {
       const version = ++revision;
       clearTimeout(timer);
       const nextUser = session?.user;
-      if (!nextUser || !isCollegeEmail(nextUser.email)) {
+      // Who may have an account is decided by Auth when it is made; a session that exists is allowed.
+      if (!nextUser) {
         currentUserId = undefined;
         setUser(null);
         setProfile(null);
         setRoles(null);
         setLoading(false);
-        if (nextUser) {
-          timer = setTimeout(() => {
-            void supabase.auth.signOut();
-            alert(`Access Denied: ${COLLEGE_EMAIL_MESSAGE}`);
-          }, 0);
-        }
         return;
       }
 

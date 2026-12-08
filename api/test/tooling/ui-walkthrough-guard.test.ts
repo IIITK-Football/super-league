@@ -81,3 +81,21 @@ describe('versioned rules walkthrough', () => {
     for (const scenario of ['migrated rules', 'build and preview', 'publish and history', 'refusals']) expect(rules).toContain(scenario);
   });
 });
+
+describe('sign-in access walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/allowlist.mjs');
+
+  it('refuses an unknown target before connecting to any service', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('local|staging');
+  });
+
+  it('uses the shared target, both engines and the narrow widths, and removes the accounts it made', () => {
+    const script = readFileSync(runner, 'utf8');
+    expect(script).toContain("from './target.mjs'");
+    expect(script).toMatch(/\['chromium', 390\], \['webkit', 320\]/);
+    expect(script).toMatch(/finally \{[\s\S]*deleteUser/);
+    expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
+  });
+});

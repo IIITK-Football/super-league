@@ -6,6 +6,7 @@ import { Field } from '../components/ui/Field';
 import { LogIn, Mail } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
+import { SIGNIN_REFUSED_MESSAGE } from '../lib/authRules';
 
 export function Login() {
   const { signInWithGoogle, signInWithPassword, signUpWithPassword, requestPasswordReset, roles, loading, user } = useAuth();
@@ -19,6 +20,13 @@ export function Login() {
   const [captchaReset, setCaptchaReset] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Google sends a refused account back here with the reason in the address; say it in plain words.
+  useEffect(() => {
+    const returned = new URLSearchParams(`${location.search}&${location.hash.replace(/^#/, '')}`);
+    const reason = returned.get('error_description') || '';
+    if (/database error saving new user|access denied/i.test(reason)) setError(SIGNIN_REFUSED_MESSAGE);
+  }, [location.search, location.hash]);
 
   // The page the user was sent from, if any. Without one we keep the role-based default below.
   const from = location.state?.from?.pathname;

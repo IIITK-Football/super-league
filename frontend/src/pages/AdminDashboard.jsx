@@ -17,6 +17,7 @@ import { CaptainApplications } from '../components/admin/teams/CaptainApplicatio
 import { TeamingWorkspace } from '../components/admin/teams/TeamingWorkspace';
 import ManageRules from '../components/admin/ManageRules';
 import AuditHistory from '../components/admin/AuditHistory';
+import SigninAccess from '../components/admin/SigninAccess';
 import ManageHome from '../components/admin/ManageHome';
 import SeasonOverview from '../components/admin/SeasonOverview';
 import RegistrationWorkspace from '../components/admin/registration/RegistrationWorkspace';
@@ -46,6 +47,7 @@ const CLUB_PAGES = [
   { id: 'divisions', label: 'Divisions' },
   { id: 'people', label: 'People' },
   { id: 'site', label: 'Site' },
+  { id: 'signin', label: 'Sign-in access' },
   { id: 'audit', label: 'Audit' },
 ];
 export const MOVED = {
@@ -101,6 +103,7 @@ function Dashboard({ homeLink }) {
       { id: 'home', label: 'Home page', body: <ManageHome /> },
       { id: 'newsletter', label: 'Newsletter', body: <ManageNews /> },
     ]} />;
+    else if (page === 'signin') body = <SigninAccess />;
     else if (page === 'audit') body = <LegacyPage title="Audit"><AuditHistory /></LegacyPage>;
     else body = <Navigate to={scope.clubPath('divisions')} replace />;
   } else if (!division) {

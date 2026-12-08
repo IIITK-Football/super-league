@@ -14,6 +14,7 @@ export const AUDITED_TABLES = [
   { value: 'section_types', label: 'Section types' },
   { value: 'team_entries', label: 'Teams in seasons' },
   { value: 'user_roles', label: 'Roles' },
+  { value: 'signin_access_rules', label: 'Sign-in access' },
   { value: 'captain_assignments', label: 'Captain assignments' },
   { value: 'scorer_assignments', label: 'Scorer assignments' },
   { value: 'team_registrations', label: 'Captains (earlier registrations)' },
@@ -59,8 +60,9 @@ const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-
 const labelClass = 'text-note display tracking-normal text-fg-secondary';
 const ghostButton = 'flex items-center gap-1 rounded-input border border-rule px-3 py-2 text-note display tracking-wider text-fg-muted hover:bg-surface-row-hover disabled:opacity-40';
 
-export default function AuditHistory() {
-  const [table, setTable] = useState('');
+// `only` shows one table's history without the filters, for a page that keeps its own record.
+export default function AuditHistory({ only }) {
+  const [table, setTable] = useState(only ?? '');
   const [actor, setActor] = useState('');
   // Everyone in the whole history (not only the loaded page), from the dictator-only audit_actors function.
   const [actors, setActors] = useState([]);
@@ -121,16 +123,16 @@ export default function AuditHistory() {
 
   useEffect(() => { load(); }, [table, actor]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div className="space-y-6 p-6">
-    <div className="flex flex-wrap items-end justify-between gap-3">
+  return <div className={only ? 'space-y-4' : 'space-y-6 p-6'}>
+    {!only && <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 className="sr-only"><History size={20} /> Audit history</h2>
         <p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Who changed configuration, roles, captain and scorer assignments, matches and rosters, and when. The history cannot be edited.</p>
       </div>
       <button type="button" onClick={() => load()} disabled={loading} className={ghostButton}><RefreshCw size={13} /> Refresh</button>
-    </div>
+    </div>}
 
-    <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-2">
+    {!only && <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-2">
       <label className={labelClass}>Table
         <select aria-label="Table" value={table} onChange={(e) => setTable(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
           <option value="">All tables</option>
@@ -144,7 +146,7 @@ export default function AuditHistory() {
         </select>
         {actorsState === 'error' && <span role="status" className="mt-1 block normal-case tracking-normal text-accent">The people list could not be loaded, so the history cannot be filtered by person. <button type="button" onClick={loadActors} className="underline">Try again</button></span>}
       </label>
-    </div>
+    </div>}
 
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
 

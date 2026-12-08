@@ -1,21 +1,21 @@
-// Group: auth-identity. College email and password rules shown to users.
+// Group: auth-identity. Email and password rules shown to users. Which domains may sign up is dictator configuration
+// enforced by Auth, so the browser only checks the shape of the address and explains a refusal.
 import { describe, expect, it } from 'vitest';
-import { COLLEGE_EMAIL_MESSAGE, isCollegeEmail, validateNewPassword } from '../authRules';
+import { EMAIL_MESSAGE, SIGNIN_REFUSED_MESSAGE, isEmailAddress, validateNewPassword } from '../authRules';
 
-describe('isCollegeEmail', () => {
-  it('accepts college addresses regardless of case and padding', () => {
-    expect(isCollegeEmail('a@iiitkottayam.ac.in')).toBe(true);
-    expect(isCollegeEmail(' First.Last@IIITKottayam.ac.in ')).toBe(true);
+describe('isEmailAddress', () => {
+  it('accepts any domain, regardless of case and padding', () => {
+    expect(isEmailAddress('a@iiitkottayam.ac.in')).toBe(true);
+    expect(isEmailAddress(' First.Last@Other.EDU ')).toBe(true);
   });
 
-  it('rejects other domains, look-alikes and sub-domains', () => {
-    for (const e of ['a@gmail.com', 'a@iiitkottayam.ac.in.evil.com', 'a@xiiitkottayam.ac.in', 'a@mail.iiitkottayam.ac.in', '', null, undefined, 'a b@iiitkottayam.ac.in']) {
-      expect(isCollegeEmail(e)).toBe(false);
-    }
+  it('rejects text that is not an address', () => {
+    for (const e of ['plain', 'a@b', '', null, undefined, 'a b@x.edu', 'a@@x.edu']) expect(isEmailAddress(e)).toBe(false);
   });
 
-  it('has a clear message naming the domain', () => {
-    expect(COLLEGE_EMAIL_MESSAGE).toContain('@iiitkottayam.ac.in');
+  it('has plain messages', () => {
+    expect(EMAIL_MESSAGE).toMatch(/email address/i);
+    expect(SIGNIN_REFUSED_MESSAGE).toMatch(/organisers/);
   });
 });
 

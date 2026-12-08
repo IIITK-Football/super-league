@@ -54,13 +54,30 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('Login page', () => {
-  it('shows the college-email message for another domain without calling Supabase', async () => {
-    const sb = setup();
-    fill(/college email/i, 'someone@gmail.com');
+describe('Login page, a refused account', () => {
+  it('says so in plain words when sign-up is refused', async () => {
+    const sb = setup(fakeSupabase({ signUp: vi.fn().mockResolvedValue({ data: {}, error: { message: 'Database error saving new user' } }) }));
+    fireEvent.click(screen.getByRole('button', { name: /create account|sign up/i }));
+    fill(/college email/i, 'someone@other.edu');
     fill(/^password/i, 'long-enough-1');
     submit();
-    expect((await screen.findByRole('alert')).textContent).toMatch(/@iiitkottayam\.ac\.in/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/can't be used here.*organisers/);
+    expect(sb.auth.signUp).toHaveBeenCalled();
+  });
+
+  it('says so when Google sends a refused account back', async () => {
+    setup(fakeSupabase(), '/login?error=server_error&error_description=Database+error+saving+new+user');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/can't be used here/);
+  });
+});
+
+describe('Login page', () => {
+  it('asks for an email address, without calling Supabase', async () => {
+    const sb = setup();
+    fill(/college email/i, 'someone-at-gmail');
+    fill(/^password/i, 'long-enough-1');
+    submit();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/email address/i);
     expect(sb.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
