@@ -55,7 +55,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
         {missing && <Block><ErrorState thing="the division" /></Block>}
         {season && on('registration') && <RegistrationSection key={`${division}/${season.slug}`} href={sectionPath(division, season.slug, 'registration')} />}
         {on('news') && <NewsSection label={labelOf('news')} href={href('news')} stories={stories} />}
-        <StatsCentre division={division} season={season} seasons={seasons} setSeasonSlug={chooseSeason}
+        <StatsCentre division={division} season={season} seasons={seasons}
           on={on} labelOf={labelOf} href={href} clubs={clubs} matches={matches} standings={standings} />
         {seasonScope.ready && divisionRecord && !season && (
           <Block>
@@ -66,10 +66,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
               action={seasonScope.seasonMissing && seasonScope.currentSeason ? <Button href={seasonPath(division, seasonScope.currentSeason.slug)}>Go to the current season</Button> : null} />
           </Block>
         )}
-        {season && !['standings', 'fixtures', 'stats'].some(on) && (
-          <Block><SeasonSelect seasons={seasons} value={season.slug} onChange={chooseSeason} /></Block>
-        )}
-        {on('fantasy') && <FantasySection label={labelOf('fantasy')} href={href('fantasy')} request={dashboard} clubs={clubs} />}
+        {on('fantasy') && <FantasySection label={labelOf('fantasy')} href={href('fantasy')} request={dashboard} clubs={clubs} division={division} season={season} seasons={seasons} />}
         <Footer divisionName={divisionRecord?.name} links={links}
           teams={[...clubs.byId.values()].map((t) => ({ ...t, href: href('teams') }))} />
       </Showcase>

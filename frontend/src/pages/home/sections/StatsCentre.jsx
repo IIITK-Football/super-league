@@ -7,8 +7,10 @@ import { useApi } from '../../../hooks/useApi';
 import {
   LeagueTable, MatchDays, PillTabs, SeasonSelect, SectionHead,
 } from '../../../components/ui';
+import { shapeMatches, teamIndex } from '../divisionData';
 import { PlayerBoards, TeamBoards } from './boards';
 import { Block, Loaded } from './Frame';
+import { useSectionSeason } from './sectionSeason';
 
 const MoreLink = ({ to, children }) => (
   <Link to={to} className="inline-flex min-h-target items-center gap-1 justify-self-center text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
@@ -16,9 +18,18 @@ const MoreLink = ({ to, children }) => (
   </Link>
 );
 
-export function StatsCentre({ division, season, seasons, setSeasonSlug, on, labelOf, href, clubs, matches, standings }) {
-  const schedule = useApi('/schedule?limit=100');
-  const leaders = useApi('/leaderboard');
+export function StatsCentre({ division, season, seasons, on, labelOf, href, clubs: pageClubs, matches: pageMatches, standings: pageStandings }) {
+  // Its own season: another one is fetched here for this section only.
+  const own = useSectionSeason(division, season, seasons);
+  const scoped = (path) => (own.query ? `${path}${path.includes('?') ? '&' : '?'}${own.query}` : path);
+  const schedule = useApi(scoped('/schedule?limit=100'));
+  const leaders = useApi(scoped('/leaderboard'));
+  const otherStandings = useApi(own.query ? scoped('/standings') : null);
+  const otherTeams = useApi(own.query ? scoped('/teams') : null);
+  const standings = own.query ? otherStandings : pageStandings;
+  const clubs = own.query ? teamIndex(otherTeams.data?.data, otherStandings.data?.data?.standings) : pageClubs;
+  const matches = own.query ? shapeMatches(otherStandings.data?.data?.bracketMatches, clubs, null) : pageMatches;
+  const shown = own.shown;
 
   const [tab, setTab] = useState('stats');
   const table = standings.data?.data?.standings ?? [];
@@ -34,8 +45,10 @@ export function StatsCentre({ division, season, seasons, setSeasonSlug, on, labe
   if (!shownTab) return null;
   return (
     <Block>
-      <SectionHead title="Stats centre" placement="title-block"
-        action={<SeasonSelect seasons={seasons} value={season?.slug} onChange={(slug) => setSeasonSlug(slug, division)} />} />
+      <SectionHead title="Stats centre" placement="title-block" className="mb-0 border-b-0 pb-0" />
+      <div className="mb-5 mt-3 flex border-b border-outline pb-4">
+        <SeasonSelect seasons={seasons} value={own.slug} onChange={own.choose} />
+      </div>
       <PillTabs tabs={tabs} value={shownTab} onChange={setTab} label="Season statistics" idPrefix="division" className="mb-5" />
       <div role="tabpanel" id={`division-panel-${shownTab}`} aria-labelledby={`division-tab-${shownTab}`} className="grid gap-4">
         {shownTab === 'standings' && <Loaded request={standings} thing="the table" shape="table">{() => <>
@@ -44,18 +57,18 @@ export function StatsCentre({ division, season, seasons, setSeasonSlug, on, labe
         </>}</Loaded>}
         {shownTab === 'fixtures' && (
           <Loaded request={schedule.failure ? schedule : standings} thing="fixtures" shape="card">{() => <>
-            <MatchDays matches={matches} scope={season?.id} />
+            <MatchDays matches={matches} scope={shown?.id} />
             <MoreLink to={href('fixtures')}>All fixtures</MoreLink>
           </>}</Loaded>
         )}
         {shownTab === 'stats' && (
           <Loaded request={leaders} thing="the leaderboard" shape="boards">{(data) => (
-            <PlayerBoards leaders={data} seasonId={season?.id} clubs={clubs} clubHref={(id) => `${href('teams')}/${id}`} more={{ href: href('stats') }} />
+            <PlayerBoards leaders={data} seasonId={shown?.id} clubs={clubs} clubHref={(id) => `${href('teams')}/${id}`} more={{ href: href('stats') }} />
           )}</Loaded>
         )}
         {shownTab === 'teams' && (
           <Loaded request={standings} thing="the leaderboard" shape="row">{() => (
-            <TeamBoards table={table} seasonId={season?.id} clubs={clubs} href={() => href('teams')} more={{ href: href('stats') }} />
+            <TeamBoards table={table} seasonId={shown?.id} clubs={clubs} href={() => href('teams')} more={{ href: href('stats') }} />
           )}</Loaded>
         )}
       </div>

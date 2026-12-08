@@ -43,7 +43,14 @@ Owner, 2026-11-30:
 - A heading never changes with the pills under or over it. The pills name the view.
 - There is one home page (`/`); division addresses lead to it, and it is called "Home" everywhere. It opens on the
   full footage only for someone arriving there first; coming from another page it is already docked.
-- Every page with seasons shows the season picker, even with one season.
+- A season picker sits only where the content changes by season, under that section's heading, and changes that
+  section alone (owner, 2026-12-08): on the division home the Stats centre and Fantasy each have their own; there is no
+  page-wide picker. In the dictator dashboard only Registration, Teams and Matches pick a season; the Overview and Rules
+  are always the current season. With one season it is plain text.
+- A picker (`ui/Menu`, and `SeasonSelect` built on it) is one surface (owner, 2026-12-08): the pill opens out into the
+  list with the chosen item staying exactly where the control was, in ice blue with a tick; the others unfold around it
+  and it folds back on close. Never a second box under the control repeating the choice. About 260ms open and 170ms
+  close; no motion from the keyboard or with reduced motion.
 - A squad card expands where it is into the player's details. Nothing opens as a second box underneath.
 - Loading never shows words or a page spinner. It is drawn like the content arriving (`Skeleton` shapes: rows
   with crests and numbers, match sides, crest cards, leader boards, news, article, score stage), appears only after

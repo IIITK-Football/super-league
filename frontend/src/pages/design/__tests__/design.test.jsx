@@ -7,17 +7,20 @@ import { fairPlay, shapeMatches, teamIndex } from '../../home/divisionData';
 import { HomePage } from '../../home/HomePage';
 import { applyScorerAction, initialScorer, scoreOf } from '../scorerState';
 
-const api = vi.hoisted(() => ({ answers: {}, loading: false }));
+const api = vi.hoisted(() => ({ answers: {}, loading: false, paths: [], seasons: [], fantasy: false }));
 vi.mock('../../../hooks/useApi', () => ({
-  useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: api.answers[path.split('?')[0]] } }),
+  useApi: (path) => { if (path) api.paths.push(path); return { loading: false, failure: null, refetch: () => {}, data: path ? { data: api.answers[path.split('?')[0]] } : null }; },
 }));
 vi.mock('../../../hooks/useDivisions', () => ({ useDivisions: () => ({ divisions: [{ slug: 'one', name: 'Division one' }] }) }));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../../../context/LeagueContext', () => {
   const section = (key, label, enabled = true) => ({ key, label, enabled, navVisible: true, order: 0 });
   const seasonScope = {
-    ready: true, division: 'one', divisionRecord: { name: 'Division one' }, season: { id: 's', slug: '2026', name: 'Season 2026' }, seasons: [],
-    sections: [section('news', 'Stories'), section('standings', 'The table'), section('fixtures', 'Games'), section('stats', 'Leaders'), section('fantasy', 'Fantasy', false), section('video', 'Video', false)],
+    ready: true, division: 'one', divisionRecord: { name: 'Division one' }, season: { id: 's', slug: '2026', name: 'Season 2026' },
+    get seasons() { return api.seasons; },
+    get sections() {
+      return [section('news', 'Stories'), section('standings', 'The table'), section('fixtures', 'Games'), section('stats', 'Leaders'), section('fantasy', 'Fantasy', api.fantasy), section('video', 'Video', false)];
+    },
   };
   const waiting = { ready: false, division: 'two', divisionRecord: null, season: null, seasons: [], sections: [] };
   return { useLeague: () => ({ seasonScope: api.loading ? waiting : seasonScope, setDivision: () => {}, setSeasonSlug: () => {} }), LeagueProvider: ({ children }) => children };
@@ -46,7 +49,7 @@ beforeEach(() => {
   };
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); api.paths = []; api.seasons = []; api.fantasy = false; });
 const open = (query = '') => render(<MemoryRouter initialEntries={[`/design${query}`]}><DesignFoundations /></MemoryRouter>);
 
 describe('review page', () => {
@@ -118,6 +121,28 @@ describe('review page', () => {
     expect(within(screen.getByRole('tabpanel', { name: 'Games' })).getByRole('link', { name: /^Reds v Blues/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Leaders' })).toBeTruthy();
+  });
+
+  it('gives the Stats centre and Fantasy each their own season picker under the heading, changing only that section', () => {
+    api.seasons = [{ id: 's', slug: '2026', name: 'Season 2026', is_current: true }, { id: 's0', slug: '2025', name: 'Season 2025' }];
+    api.fantasy = true;
+    open('?view=division');
+    const pickers = screen.getAllByRole('button', { name: 'Season: Season 2026' });
+    expect(pickers).toHaveLength(2); // one under each heading, none for the whole page
+    const [stats, fantasy] = pickers;
+    expect(screen.getByRole('heading', { name: 'Stats centre' }).compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Fantasy' }).compareDocumentPosition(fantasy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    api.paths = [];
+    fireEvent.click(stats);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Season 2025/ }));
+    expect(api.paths).toContain('/leaderboard?division=one&season=2025');
+    expect(api.paths).toContain('/standings?division=one&season=2025');
+    expect(api.paths.some((p) => p.startsWith('/home/dashboard?'))).toBe(false); // Fantasy stays on its season
+    expect(screen.getAllByRole('button', { name: /^Season: / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Season: Season 2025', 'Season: Season 2026']);
+    api.paths = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Season: Season 2026' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Season 2025/ }));
+    expect(api.paths).toContain('/home/dashboard?division=one&season=2025');
   });
 
   it('records, then removes with a reason, an event in the scorer example without sending it', () => {
