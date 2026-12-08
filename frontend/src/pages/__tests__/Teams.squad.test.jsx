@@ -15,6 +15,7 @@ const players = [
 ];
 vi.mock('../../hooks/useApi', () => ({
   useApi: (path) => ({ loading: false, failure: null, data: { data: path === '/teams' ? [{ id: 't', name: 'Reds' }] : path === '/players' ? players : path === '/standings' ? { standings: [] } : [] } }),
+  useLiveApi: () => ({ loading: false, failure: null, data: { data: [] } }),
 }));
 vi.mock('../../context/LeagueContext', () => ({
   useLeague: () => ({ seasonScope: { division: 'one', sections: [], seasons: [{ id: 's', slug: '2026', name: '2026' }], season: { id: 's', slug: '2026' } }, setSeasonSlug: () => {} }),

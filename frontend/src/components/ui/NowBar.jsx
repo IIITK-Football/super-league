@@ -10,6 +10,7 @@ import { dayLabel } from './matchDays';
 import { matchSummary } from './matchSummary';
 import { GoalLabel, MatchScore } from './MatchScore';
 import { useMatchGoal } from './useMatchGoal';
+import { staleClass } from './useStaleWhileLoading';
 
 const HEADINGS = { live: () => 'Live now', next: (day) => `Up next · ${day}`, latest: (day) => `Latest result · ${day}` };
 
@@ -45,7 +46,7 @@ function NowMatch({ match, href, className }) {
 }
 
 // The live, next or latest matches. Matches have the ResultCard shape. Hidden when there are none.
-export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSince, loading, className }) {
+export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSince, loading, refreshing, className }) {
   const heading = useId();
   if (loading) return <Skeleton shape="nowbar" className={className} label="Loading matches" />;
   if (!kind || !matches?.length) return null;
@@ -54,7 +55,7 @@ export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSin
       <h2 id={heading} className="display-italic m-0 flex items-center gap-2 text-pill text-accent sm:text-base">
         {kind === 'live' && <LiveDot stale={Boolean(staleSince)} />}{HEADINGS[kind](dayLabel(matches[0].date))}
       </h2>
-      <ul className="order-3 col-span-2 m-0 grid min-w-0 list-none gap-1 p-0 sm:order-none sm:col-span-1 sm:grid-cols-2">
+      <ul className={cn('order-3 col-span-2 m-0 grid min-w-0 list-none gap-1 p-0 sm:order-none sm:col-span-1 sm:grid-cols-2', staleClass(refreshing))}>
         {matches.slice(0, 2).map((match) => (
           <NowMatch key={match.id} match={match} href={matchHref(match)} className={cn('min-w-0 sm:border-l sm:border-outline', matches.length === 1 && 'sm:col-span-2')} />
         ))}

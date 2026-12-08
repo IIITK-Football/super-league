@@ -9,9 +9,10 @@ import { HomePage } from '../../home/HomePage';
 import { applyScorerAction, initialScorer, scoreOf } from '../scorerState';
 
 const api = vi.hoisted(() => ({ answers: {}, loading: false, paths: [], seasons: [], fantasy: false }));
-vi.mock('../../../hooks/useApi', () => ({
-  useApi: (path) => { if (path) api.paths.push(path); return { loading: false, failure: null, refetch: () => {}, data: path ? { data: api.answers[path.split('?')[0]] } : null }; },
-}));
+vi.mock('../../../hooks/useApi', () => {
+  const read = (path) => { if (path) api.paths.push(path); return { loading: false, failure: null, refetch: () => {}, data: path ? { data: api.answers[path.split('?')[0]] } : null }; };
+  return { useApi: read, useLiveApi: read };
+});
 vi.mock('../../../hooks/useDivisions', () => ({ useDivisions: () => ({ divisions: [{ slug: 'one', name: 'Division one' }] }) }));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../../../context/LeagueContext', () => {

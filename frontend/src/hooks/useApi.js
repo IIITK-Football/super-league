@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { scopeQuery, useLeague } from '../context/LeagueContext';
 import { API_BASE_URL } from '../lib/api';
+import { useLiveRead } from './useLiveRead';
+import { holdInitial } from './requestTiming';
 /**
  * A React Hook for standard GET requests to the backend API.
  * Automatically injects the Supabase JWT Authorization header.
@@ -9,28 +11,26 @@ import { API_BASE_URL } from '../lib/api';
  * @param {string} endpoint The API route (e.g., "/matches")
  * @returns {object} { data, failure, loading, refetch }
  */
-// A loading shape is drawn after 300 ms (Skeleton); once drawn it stays at least 400 ms, so an answer that lands just
-// after it appeared does not flash it for a frame. An answer inside 300 ms is never held.
-const SHOWN_AFTER_MS = 300;
-const SHOWN_FOR_MS = 400;
-const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-export const holdFor = (elapsed) => (elapsed > SHOWN_AFTER_MS && elapsed < SHOWN_AFTER_MS + SHOWN_FOR_MS ? SHOWN_AFTER_MS + SHOWN_FOR_MS - elapsed : 0);
-const wait = (ms) => (ms > 0 ? new Promise((done) => { setTimeout(done, ms); }) : null);
-
-export function useApi(endpoint) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState(null);
+function useScopedEndpoint(endpoint) {
   const { seasonScope } = useLeague();
   // An endpoint that names its own division (admin tools) is sent as written. Otherwise the request is scoped to
   // the selected division and season, once the division's seasons are known (so it is not sent twice).
   const explicit = Boolean(endpoint && /[?&]division=/.test(endpoint));
   const scope = explicit ? '' : (seasonScope.ready ? scopeQuery(seasonScope) : null);
+  if (!endpoint || scope === null) return null;
+  return scope ? `${endpoint}${endpoint.includes('?') ? '&' : '?'}${scope}` : endpoint;
+}
+
+export function useApi(endpoint) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState(null);
+  const scoped = useScopedEndpoint(endpoint);
 
   const fetchData = useCallback(async () => {
-    if (!endpoint || scope === null) return;
+    if (!scoped) return;
     
-    const started = now();
+    const started = performance.now();
     let result = null;
     let problem = null;
     try {
@@ -40,21 +40,18 @@ export function useApi(endpoint) {
       
       const headers = session?.access_token ? { 'Authorization': `Bearer ${session.access_token}` } : {};
       
-      const separator = endpoint.includes('?') ? '&' : '?';
-      const url = scope ? `${API_BASE_URL}${endpoint}${separator}${scope}` : `${API_BASE_URL}${endpoint}`;
-      
-      const response = await fetch(url, { headers });
+      const response = await fetch(`${API_BASE_URL}${scoped}`, { headers });
       result = await response.json();
       if (!response.ok || result?.success === false) problem = new Error(result?.message || `API Request Failed: ${response.status}`);
     } catch (err) {
       console.error("API Error:", err);
       problem = err;
     }
-    await wait(holdFor(now() - started));
+    await holdInitial(started);
     if (result !== null) setData(result);
     if (problem) setFailure(problem);
     setLoading(false);
-  }, [endpoint, scope]);
+  }, [scoped]);
 
   useEffect(() => {
     fetchData();
@@ -63,6 +60,17 @@ export function useApi(endpoint) {
   // Named `failure`, not `error`: pages that read an `error` field keep their behaviour until they adopt the
   // design system's error states.
   return { data, failure, loading, refetch: fetchData };
+}
+
+export function useLiveApi(endpoint, shouldPoll) {
+  const scoped = useScopedEndpoint(endpoint);
+  const read = useCallback(async (signal) => {
+    const result = await fetchApi(scoped, { signal });
+    if (result?.success === false) throw new Error(result.message || 'The data could not be loaded.');
+    return result;
+  }, [scoped]);
+  const state = useLiveRead(scoped, read, shouldPoll);
+  return { ...state, loading: state.loading || Boolean(endpoint && !scoped) };
 }
 /**
  * A utility function for mutations (POST, PUT, DELETE) to the backend API.

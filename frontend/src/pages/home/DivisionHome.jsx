@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLeague } from '../../context/LeagueContext';
-import { useApi } from '../../hooks/useApi';
+import { useApi, useLiveApi } from '../../hooks/useApi';
 import { useSiteHeader } from '../../components/site/useSiteHeader';
 import { Button, EmptyState, ErrorState, Footer, NowBar, SeasonSelect, SectionHead, Showcase, Skeleton, nowMatches } from '../../components/ui';
 import { seasonPath, sectionPath } from '../../lib/routes';
@@ -30,7 +30,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
   // Choosing a season puts it in the address, so the page can be shared; the site's own home (/) just selects it.
   const chooseSeason = (slug) => (wanted ? navigate(seasonPath(division, slug)) : setSeasonSlug(slug, division));
   const dashboard = useApi('/home/dashboard');
-  const standings = useApi('/standings');
+  const standings = useLiveApi('/standings');
   const teams = useApi('/teams');
   const { header, sheets, links } = useSiteHeader({
     currentDivision,
@@ -38,7 +38,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
   });
 
   const clubs = teamIndex(teams.data?.data, standings.data?.data?.standings);
-  const matches = shapeMatches(standings.data?.data?.bracketMatches, clubs, dashboard.data?.data?.liveMatch);
+  const matches = shapeMatches(standings.data?.data?.bracketMatches, clubs);
   const now = nowMatches(matches);
   const on = (key) => sections.some((s) => s.key === key && s.enabled);
   const labelOf = (key) => sections.find((s) => s.key === key)?.label;
@@ -46,7 +46,8 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
   // The opening stays mounted while a division loads, so switching divisions never replays it.
   const missing = seasonScope.ready && (seasonScope.error || !divisionRecord);
 
-  const band = on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`} loading={standings.loading} />;
+  const band = on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`}
+    loading={standings.loading && !standings.data} refreshing={standings.refreshing} staleSince={standings.staleSince} />;
 
   return (
     <div className="bg-surface-page">

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { useApi } from '../../../hooks/useApi';
+import { useApi, useLiveApi } from '../../../hooks/useApi';
 import {
   LeagueTable, MatchDays, PillTabs, SeasonSelect, SectionHead,
 } from '../../../components/ui';
@@ -22,9 +22,8 @@ export function StatsCentre({ division, season, seasons, on, labelOf, href, club
   // Its own season: another one is fetched here for this section only.
   const own = useSectionSeason(division, season, seasons);
   const scoped = (path) => (own.query ? `${path}${path.includes('?') ? '&' : '?'}${own.query}` : path);
-  const schedule = useApi(scoped('/schedule?limit=100'));
   const leaders = useApi(scoped('/leaderboard'));
-  const otherStandings = useApi(own.query ? scoped('/standings') : null);
+  const otherStandings = useLiveApi(own.query ? scoped('/standings') : null);
   const otherTeams = useApi(own.query ? scoped('/teams') : null);
   const standings = own.query ? otherStandings : pageStandings;
   const clubs = own.query ? teamIndex(otherTeams.data?.data, otherStandings.data?.data?.standings) : pageClubs;
@@ -56,7 +55,7 @@ export function StatsCentre({ division, season, seasons, on, labelOf, href, club
           <MoreLink to={href('standings')}>Full table</MoreLink>
         </>}</Loaded>}
         {shownTab === 'fixtures' && (
-          <Loaded request={schedule.failure ? schedule : standings} thing="fixtures" shape="card">{() => <>
+          <Loaded request={standings} thing="fixtures" shape="card">{() => <>
             <MatchDays matches={matches} scope={shown?.id} quietGoals={own.query ? undefined : quietGoals} />
             <MoreLink to={href('fixtures')}>All fixtures</MoreLink>
           </>}</Loaded>

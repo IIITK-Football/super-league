@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLeague } from '../../context/LeagueContext';
-import { useApi } from '../../hooks/useApi';
-import { Button, Crest, ErrorState, LeagueTable, MatchDays, PillTabs, SeasonSelect, Skeleton, Spotlight } from '../../components/ui';
+import { useLiveApi } from '../../hooks/useApi';
+import { Button, Crest, ErrorState, LeagueTable, MatchDays, PillTabs, SeasonSelect, Skeleton, Spotlight, StaleNote } from '../../components/ui';
+import { staleClass } from '../../components/ui/useStaleWhileLoading';
 import { clubPath, inSeason } from '../../lib/routes';
 import { Squad } from './Squad';
 
@@ -28,12 +29,12 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
   const { seasonScope, setSeasonSlug } = useLeague();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const matches = useApi(`/teams/${team.id}/matches`);
+  const [tab, setTab] = useState('squad');
+  const matches = useLiveApi(tab === 'matches' ? `/teams/${team.id}/matches` : null);
   const club = { name: team.name, logoUrl: team.logo_url, color: team.team_color };
   const table = standings ?? [];
   const row = table.find((r) => r.teamId === team.id);
   const list = matches.data?.data ?? [];
-  const [tab, setTab] = useState('squad');
 
   // The club's colour is only an accent: the light on its stages and a short rule under its name.
   return (
@@ -66,9 +67,12 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
           </>
         ) : (
           <>
-            {matches.loading ? <Skeleton shape="card" label="Loading matches" />
-              : matches.failure ? <ErrorState thing="the matches" onRetry={matches.refetch} />
-                : <MatchDays matches={list.map(toResult)} scope={`${team.id}/${seasonScope.season?.id}`} empty="No matches found." />}
+            {matches.loading && !matches.data ? <Skeleton shape="card" label="Loading matches" />
+              : matches.failure && !matches.data ? <ErrorState thing="the matches" onRetry={matches.refetch} />
+                : <div className={`grid gap-4 ${staleClass(matches.refreshing)}`}>
+                  {matches.staleSince && <StaleNote since={matches.staleSince} />}
+                  <MatchDays matches={list.map(toResult)} scope={`${team.id}/${seasonScope.season?.id}`} empty="No matches found." />
+                </div>}
             <LeagueTable rows={table} compact mine={team.id} href={(r) => clubPath(seasonScope.division, seasonScope.season?.slug, r.teamId)} />
           </>
         )}
