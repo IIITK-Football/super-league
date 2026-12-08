@@ -117,6 +117,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   step(`${label}: a public season with captain applications on, and four confirmed applicants`);
 
   const browser = await playwright[engine].launch();
+  try {
 
   // 1. An applicant asks to captain a new team from the registration page.
   {
@@ -236,8 +237,12 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   evidence.database[label] = { squad: squad.length, playerRoles: grants.length };
   step(`${label}: the dictator placed the last confirmed player; squad of 4, players hold no role`);
 
-  await browser.close();
-  await rpc('update_division', { p_division: division, p_fields: { archived: true } }).catch(() => {});
+  } finally {
+    // Archived even when a step fails, so no walkthrough division stays in the public bar.
+    await browser.close();
+    await rpc('update_division', { p_division: division, p_fields: { visibility: 'hidden' } }).catch(() => {});
+    await rpc('update_division', { p_division: division, p_fields: { archived: true } }).catch(() => {});
+  }
 }
 
 process.stdout.write(`${JSON.stringify(evidence, null, 2)}\n`);
