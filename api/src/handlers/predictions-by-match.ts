@@ -9,10 +9,11 @@ async function getSupabaseClient(request: Request) {
 
 async function checkFantasySection(matchId: string) {
   const { data, error } = await publicClient().from('matches')
-    .select('season:seasons!inner(section_flags)').eq('id', matchId).maybeSingle();
+    .select('season:seasons!inner(section_flags,is_current)').eq('id', matchId).maybeSingle();
   if (error) throw error;
-  const season = data?.season as unknown as { section_flags?: Record<string, boolean> } | undefined;
+  const season = data?.season as unknown as { section_flags?: Record<string, boolean>; is_current: boolean } | undefined;
   if (!season?.section_flags?.fantasy) throw new ScopeError(404, 'This section is not available for this season');
+  return season;
 }
 
 // ==========================================
@@ -72,10 +73,11 @@ export async function POST(
     }
 
     // 2. MAGIC FIX: Check if they already predicted this match!
-    const [, { data: existingPrediction, error: existingError }] = await Promise.all([
+    const [season, { data: existingPrediction, error: existingError }] = await Promise.all([
       checkFantasySection(match_id),
       supabase.from('predictions').select('id').eq('user_id', user.id).eq('match_id', match_id).maybeSingle(),
     ]);
+    if (!season.is_current) throw new ScopeError(409, 'Predictions are closed for this season.');
     if (existingError) throw existingError;
 
     if (existingPrediction) {

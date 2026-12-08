@@ -14,7 +14,7 @@ vi.mock('../../../context/LeagueContext', () => ({
   useLeague: () => ({ seasonScope: { ready: true, division: 'one', divisionRecord: { id: 'd', name: 'Division one' }, season: state.season, sections: [{ key: 'fantasy', label: 'Predictions' }] } }),
 }));
 vi.mock('../../../hooks/useApi', () => ({
-  useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: state.api[path.split('?')[0]] } }),
+  useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: state.api[path?.split('?')[0]] } }),
   fetchApi: async (path, options) => {
     state.calls.push([path, options?.method ?? 'GET', options?.body && JSON.parse(options.body)]);
     if (path.startsWith('/predictions/history')) return { data: state.history };
@@ -54,13 +54,23 @@ const posts = () => state.calls.filter(([, method]) => method === 'POST');
 describe('fantasy', () => {
   it('opens an earlier season as an archive: leaderboard and your predictions, nothing to predict', async () => {
     state.season = { id: 's0', slug: '2025', is_current: false };
-    open();
+    state.history = [{
+      id: 'archived-pick', status: 'graded', predicted_home_score: 2, predicted_away_score: 0, points_awarded: 300,
+      matches: { date: later, home_team_name: 'Reds', away_team_name: 'Blues', home_score: 2, away_score: 0 },
+    }];
+    const page = open();
     expect(screen.queryByRole('region', { name: 'Predict' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Your persona' })).toBeNull();
     expect(screen.getByText(/Ace \(you\)/, { selector: 'b' })).toBeTruthy();
-    cleanup();
+    expect(await screen.findByText(/Your call 2 - 0/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Pending' }));
+    expect(screen.getByText('No pending predictions for this season.')).toBeTruthy();
     state.season = { id: 's1', slug: '2026', is_current: true };
-    open();
+    state.history = [];
+    page.rerender(<MemoryRouter><Fantasy /></MemoryRouter>);
     expect(screen.getByRole('region', { name: 'Predict' })).toBeTruthy();
+    expect(screen.queryByText(/Your call 2 - 0/)).toBeNull();
+    await screen.findByText(/No prediction is waiting/);
   });
 
   it('shows who you are, your rank, and marks your row on the leaderboard', async () => {

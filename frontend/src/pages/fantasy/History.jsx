@@ -44,8 +44,8 @@ function Prediction({ prediction }) {
 }
 
 // Your predictions this season: waiting for a result, and graded with their points.
-export function History({ history }) {
-  const [tab, setTab] = useState('pending');
+export function History({ history, archive }) {
+  const [tab, setTab] = useState(archive ? 'graded' : 'pending');
   const [all, setAll] = useState(false);
   const rows = history.rows.filter((p) => p.matches);
   const graded = rows.filter((p) => p.status === 'graded');
@@ -55,7 +55,12 @@ export function History({ history }) {
   let body;
   if (history.loading) body = <Skeleton shape="row" count={3} label="Loading your predictions" />;
   else if (history.failed) body = <ErrorState thing="your predictions" onRetry={history.reload} />;
-  else if (!list.length) body = <EmptyState body={tab === 'graded' ? 'Nothing graded yet. Points appear here after the final whistle.' : 'No prediction is waiting. Pick a match above to make one.'} />;
+  else if (!list.length) {
+    const message = archive
+      ? (tab === 'graded' ? 'No graded predictions for this season.' : 'No pending predictions for this season.')
+      : (tab === 'graded' ? 'Nothing graded yet. Points appear here after the final whistle.' : 'No prediction is waiting. Pick a match above to make one.');
+    body = <EmptyState body={message} />;
+  }
   else {
     body = (
       <>
