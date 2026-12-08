@@ -90,6 +90,8 @@ Owner, 2026-11-30:
 - Phones first (2026-12-08). Hover exists only where a pointer can hover; a touched row shows its lift while pressed.
   A tap never flashes the browser's grey highlight: the control's press answers it (scale 0.97, at once, settling in
   170ms). Going forward opens a page at its top with focus on its title; Back returns to where the visitor was.
+- Every page is drawn edge to edge (`viewport-fit=cover` in index.html). Each fixed or sticky edge pads itself with
+  the safe-area insets: header, sheet, footer. Page heights use `svh`; only the home opening's stage uses `lvh`.
 - Every home tab and section ends in a link to its page. Pictures zoom on hover: news slide and thumbnail, the
   spotlight player card and footer crests.
 

@@ -15,7 +15,7 @@ export function SiteShell({ children, width = 'content' }) {
   const { header, sheets, links } = useSiteHeader({ divisionHref: (slug, division) => divisionTarget(pathname, division ?? { slug }) });
   useImmersiveMeta();
   return (
-    <div className="sl-root flex min-h-screen flex-col bg-surface-page">
+    <div className="sl-root flex min-h-svh flex-col bg-surface-page">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-(--z-chrome) focus:rounded-input focus:bg-surface-chrome focus:px-4 focus:py-3 focus:text-fg-on-chrome">Skip to content</a>
       {header}
       <main id="main" tabIndex={-1} className={cn('mx-auto w-full flex-1 px-gutter py-6 sm:px-gutter-md laptop:px-gutter-lg',

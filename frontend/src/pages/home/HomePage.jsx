@@ -15,7 +15,7 @@ export function HomePage() {
     return <Navigate to={season && SLUG.test(season) ? seasonPath(old, season) : `/${old}`} replace />;
   }
   return (
-    <div className="sl-root min-h-screen bg-surface-page">
+    <div className="sl-root min-h-svh bg-surface-page">
       <main>
         <h1 className="sr-only">Super League</h1>
         <ConfiguredHome />

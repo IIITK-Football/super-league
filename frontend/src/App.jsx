@@ -60,7 +60,7 @@ function PublicRoute({ children, width }) {
 // The finished World Cup archive keeps its own look and navigation.
 function ArchiveFrame({ children }) {
   return (
-    <div className="min-h-screen pt-24 pb-12 px-4 sm:px-6 mx-auto max-w-7xl">
+    <div className="min-h-svh pt-24 pb-12 px-[max(1rem,env(safe-area-inset-left))] sm:px-[max(1.5rem,env(safe-area-inset-left))] mx-auto max-w-7xl">
       <TopNavbar />
       <main>{children}</main>
     </div>

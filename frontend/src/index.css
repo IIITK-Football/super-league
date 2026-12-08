@@ -107,7 +107,7 @@
   html { scroll-padding-top: calc(56px + env(safe-area-inset-top) + 8px); }
   main:focus, main h1:focus { outline: none; }
   body {
-    @apply bg-surface-page text-fg min-h-screen antialiased;
+    @apply bg-surface-page text-fg min-h-svh antialiased;
     font-family: var(--font-body);
   }
 }

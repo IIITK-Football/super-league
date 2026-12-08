@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -71,15 +72,18 @@ describe('review page', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('opens the division page on the video, with the review controls after it, drawn edge to edge', () => {
-    const viewport = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'viewport', content: 'width=device-width' }));
+  it('opens the division page on the video, with the review controls after it, in black browser chrome', () => {
     const view = open();
     const video = screen.getByLabelText('League match footage');
     expect(video.compareDocumentPosition(screen.getByRole('heading', { name: 'Design review' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(viewport.content).toContain('viewport-fit=cover');
+    expect(document.querySelector('meta[name="theme-color"]')?.content).toBe('#000000');
     view.unmount();
-    expect(viewport.content).toBe('width=device-width');
-    viewport.remove();
+    expect(document.querySelector('meta[name="theme-color"]')).toBeNull();
+  });
+
+  it('draws every page edge to edge from the first paint', () => {
+    // The page itself sets it, so a phone never lays out once without the notch and again with it.
+    expect(readFileSync(`${globalThis.process.cwd()}/index.html`, 'utf8')).toMatch(/name="viewport"[^>]*viewport-fit=cover/);
   });
 
   it('keeps the same opening while another division loads', () => {

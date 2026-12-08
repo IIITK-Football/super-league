@@ -16,7 +16,7 @@ export function ConfiguredHome() {
   // A black stage until the settings say which video and division open, so neither changes after it is shown.
   // Opening on the footage waits on black, which the video then fades up from; a docked arrival shows the page's boxes.
   if (settings === undefined) {
-    return startDocked ? <PageSkeleton label="Loading the home page" delay={0} /> : <div role="status" aria-label="Loading the home page" className="min-h-screen bg-black" />;
+    return startDocked ? <PageSkeleton label="Loading the home page" delay={0} /> : <div role="status" aria-label="Loading the home page" className="min-h-svh bg-black" />;
   }
   const footage = settings?.video ? { ...FOOTAGE, ...settings.video } : FOOTAGE;
   return (

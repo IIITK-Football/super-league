@@ -133,9 +133,9 @@ function Dashboard({ homeLink }) {
 // `homeLink` is left out where there is no link home.
 export function AdminDashboard({ homeLink = false }) {
   const { user, hasRole, roles } = useAuth();
-  if (!roles) return <div className="sl-root min-h-screen bg-surface-page"><PageSkeleton label="Verifying clearance" /></div>;
+  if (!roles) return <div className="sl-root min-h-svh bg-surface-page"><PageSkeleton label="Verifying clearance" /></div>;
   if (!user || !hasRole('dictator')) return (
-    <div className="flex min-h-screen flex-col items-center justify-center space-y-4 bg-surface-page p-10 text-fg">
+    <div className="flex min-h-svh flex-col items-center justify-center space-y-4 bg-surface-page p-10 text-fg">
       <h1 className="display text-4xl tracking-normal text-danger">403 Forbidden</h1>
       <p className="text-sm uppercase tracking-normal text-fg-secondary">You do not have command clearance.</p>
     </div>

@@ -36,7 +36,7 @@ export function DesignFoundations() {
   );
 
   return (
-    <div className="sl-root min-h-screen bg-surface-page">
+    <div className="sl-root min-h-svh bg-surface-page">
       {/* The division page opens on its full-screen video, so there the review controls follow it. */}
       {view !== 'division' && controls}
       <main id={embed ? undefined : `view-panel-${view}`} role={embed ? undefined : 'tabpanel'} aria-labelledby={embed ? undefined : `view-tab-${view}`}>

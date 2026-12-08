@@ -6,7 +6,7 @@ import { Crest } from './Crest';
 // teams: [{ id, name, logoUrl, color, href }]; links: the enabled sections from sectionLinks().
 export function Footer({ teams = [], divisionName, links = [], className }) {
   return (
-    <footer className={cn('font-body grid justify-items-center gap-5 bg-surface-footer px-gutter pb-14 pt-10 text-center', className)}>
+    <footer className={cn('font-body grid justify-items-center gap-5 bg-surface-footer px-gutter pb-[calc(56px+env(safe-area-inset-bottom))] pt-10 text-center', className)}>
       <ul className="m-0 flex max-w-[420px] list-none flex-wrap justify-center gap-1 p-0 laptop:max-w-none">
         {teams.map((team) => (
           <li key={team.id}>

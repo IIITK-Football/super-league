@@ -42,8 +42,8 @@ export function WorkspaceShell({ title, nav, value, onChange, onSignOut, homeLin
   const several = nav?.length > 1; // a single section needs no navigation: the bar already names the workspace
   const pick = (id) => { setOpen(false); onChange?.(id); };
   return (
-    <div className="sl-root min-h-screen bg-surface-page">
-      <header className="sticky top-0 z-(--z-chrome) flex border-2 border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-fg-on-chrome">
+    <div className="sl-root min-h-svh bg-surface-page">
+      <header className="sticky top-0 z-(--z-chrome) flex border-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-fg-on-chrome">
         {/* With a bar (the dictator's division), the bar leads and the workspace's name is only read aloud. */}
         <p className={cn('display m-0 min-h-[52px] min-w-0 items-center truncate bg-surface-chrome px-3 text-base text-fg-on-chrome',
           bar ? 'sr-only' : 'flex flex-1')}>{title}</p>
