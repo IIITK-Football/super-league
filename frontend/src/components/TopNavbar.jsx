@@ -24,15 +24,11 @@ export function TopNavbar() {
         { path: '/', label: 'Home' },
         ...seasonScope.sections.filter(({ key, enabled, navVisible }) => enabled && navVisible && sectionPaths[key])
             .map(({ key, label }) => ({ path: sectionPaths[key], label, section: key })),
-        { path: '/wc', id: 'fifa', label: 'World Cup' },
     ];
 
+    // The World Cup archive is reached only by its address, /wc: no menu links to it.
     const handleNav = (v) => {
-        if (v.id === 'fifa') {
-            navigate('/wc');
-        } else {
-            navigate(v.path);
-        }
+        navigate(v.path);
         setMenuOpen(false);
     };
 

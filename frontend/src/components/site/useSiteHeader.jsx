@@ -44,7 +44,6 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
         <nav aria-label="Menu" className="grid">
           {item(division && season && pathname !== '/' ? seasonPath(division, season.slug) : '/', 'Home')}
           {links.map((l) => item(l.href, l.label))}
-          {item('/wc', 'World Cup')}
         </nav>
         {work.length > 0 && (
           <nav aria-label="Your workspaces" className="grid border-t border-rule pt-4">
