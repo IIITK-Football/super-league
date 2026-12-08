@@ -133,6 +133,22 @@ describe('a knockout season', () => {
     await f.admin.from('seasons').delete().eq('id', other);
   });
 
+  it('places a fixture in a stage or the default, but requires remapping a bracket slot first', async () => {
+    const loaded = (await get(dictator)).body.data;
+    const stage = loaded.stages[0].id;
+    const assign = (match: string, stage_id: string | null, token = dictator) =>
+      call('competitionMatchStage', 'PUT', `${base()}/matches/${match}/stage`, token, { id: made.season, match }, { stage_id });
+    const unassigned = await assign(made.matches[2], null);
+    expect(unassigned.status).toBe(200);
+    expect(unassigned.body.data.matches).toContainEqual(expect.objectContaining({ id: made.matches[2], stage_id: null }));
+    const assigned = await assign(made.matches[2], stage);
+    expect(assigned.status).toBe(200);
+    expect(assigned.body.data.matches).toContainEqual(expect.objectContaining({ id: made.matches[2], stage_id: stage }));
+    expect((await assign(made.matches[0], null)).status).toBe(400);
+    expect((await assign(crypto.randomUUID(), stage)).status).toBe(404);
+    expect((await assign(made.matches[2], stage, (await account(f, 'comp-assignment-captain', ['captain'])).token)).status).toBe(403);
+  });
+
   it('keeps a level tie pending until penalties decide it, and refuses penalties on an unlevel score', async () => {
     const [a, b, c, d] = made.teams;
     await goals(made.matches[0], a, 1);

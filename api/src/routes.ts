@@ -69,6 +69,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/seasons/:id/competition/stages', () => import('./competition').then((module) => module.competitionStages)],
   ['/admin/seasons/:id/competition/stages/:stage/slots', () => import('./competition').then((module) => module.competitionSlots)],
   ['/admin/seasons/:id/competition/slots/:slot/match', () => import('./competition').then((module) => module.competitionSlotMatch)],
+  ['/admin/seasons/:id/competition/matches/:match/stage', () => import('./competition').then((module) => module.competitionMatchStage)],
   ['/admin/seasons/:id/competition/slots/:slot/decision', () => import('./competition').then((module) => module.competitionDecision)],
   ['/admin/seasons/:id/competition/fill', () => import('./competition').then((module) => module.competitionFill)],
   ['/admin/seasons/:id/registration', () => import('./registrationConfig').then((module) => module.registrationWorkspace)],

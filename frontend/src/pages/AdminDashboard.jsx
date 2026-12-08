@@ -20,6 +20,7 @@ import AuditHistory from '../components/admin/AuditHistory';
 import ManageHome from '../components/admin/ManageHome';
 import SeasonOverview from '../components/admin/SeasonOverview';
 import RegistrationWorkspace from '../components/admin/registration/RegistrationWorkspace';
+import CompetitionWorkspace from '../components/admin/competition/CompetitionWorkspace';
 import AccountMatches from '../components/admin/AccountMatches';
 import ManualLink from '../components/admin/ManualLink';
 import { JumpRail, RailSection } from '../components/ui/JumpRail';
@@ -38,6 +39,7 @@ const SEASON_PAGES = [
   { id: 'teaming', label: 'Teaming' },
   { id: 'teams', label: 'Teams' },
   { id: 'matches', label: 'Matches' },
+  { id: 'competition', label: 'Stages and brackets' },
   { id: 'rules', label: 'Rules' },
 ];
 const CLUB_PAGES = [
@@ -109,7 +111,7 @@ function Dashboard({ homeLink }) {
     // Pages are kept by page, not by season: another season swaps their content in place. Only the pages whose work
     // changes by season carry the season menu, beside their title; the Overview and Rules are always the division's
     // current season (an address naming another season leads there).
-    let follows = ['registration', 'teams', 'captains', 'teaming'].includes(page);
+    let follows = ['registration', 'teams', 'captains', 'teaming', 'competition'].includes(page);
     const landing = landingSeason(scope.seasons);
     if ((page === 'overview' || page === 'rules') && landing && landing.slug !== season.slug) {
       body = <Navigate to={scope.seasonPath(page, undefined, { division: division.slug, season: landing.slug })} replace />;
@@ -119,6 +121,7 @@ function Dashboard({ homeLink }) {
     else if (page === 'teaming') body = <TeamingWorkspace key={season.id} season={season} />;
     else if (page === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
     else if (page === 'teams') body = <TeamsWorkspace />;
+    else if (page === 'competition') body = <CompetitionWorkspace key={season.id} season={season} />;
     else if (page === 'matches') {
       body = <PartsPage title="Matches" parts={[
         { id: 'fixtures', label: 'Fixtures', body: <ScheduleMatches /> },

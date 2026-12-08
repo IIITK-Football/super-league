@@ -44,6 +44,7 @@ vi.mock('../../components/admin/ManageDivisions', async (importOriginal) => ({ .
 vi.mock('../../components/admin/teams/TeamsWorkspace', () => ({ default: () => <p>teams panel</p> }));
 vi.mock('../../components/admin/teams/CaptainApplications', () => ({ CaptainApplications: ({ season }) => <p>captains of {season.id}</p> }));
 vi.mock('../../components/admin/teams/TeamingWorkspace', () => ({ TeamingWorkspace: ({ season }) => <p>teaming of {season.id}</p> }));
+vi.mock('../../components/admin/competition/CompetitionWorkspace', () => ({ default: ({ season }) => <p>stages of {season.id}</p> }));
 vi.mock('../../components/admin/ManageRules', () => ({ default: ({ season }) => <p>rules of {season.id}</p> }));
 vi.mock('../../components/admin/AuditHistory', () => ({ default: () => <p>audit panel</p> }));
 vi.mock('../../components/admin/AccountMatches', () => ({ default: () => <p>account matches</p> }));
@@ -92,7 +93,7 @@ describe('the dictator dashboard', () => {
     state.roles = ['dictator'];
     open('/dictator/harbor-league/2026/overview');
     await screen.findByText('overview panel');
-    expect(linkNames()).toEqual(['overview', 'registration', 'captains', 'teaming', 'teams', 'matches', 'rules', 'divisions', 'people', 'site', 'audit']);
+    expect(linkNames()).toEqual(['overview', 'registration', 'captains', 'teaming', 'teams', 'matches', 'stages and brackets', 'rules', 'divisions', 'people', 'site', 'audit']);
     expect(within(menu()).getByRole('link', { name: 'Teams' }).getAttribute('href')).toBe('/dictator/harbor-league/2026/teams');
     expect(within(menu()).getByRole('link', { name: 'Audit' }).getAttribute('href')).toBe('/dictator/club/audit');
   });
@@ -104,6 +105,13 @@ describe('the dictator dashboard', () => {
     fireEvent.click(within(menu()).getByRole('link', { name: 'Teaming' }));
     expect(await screen.findByText('teaming of s0')).toBeTruthy();
     expect(address()).toBe('/dictator/harbor-league/2025/teaming');
+  });
+
+  it('opens the stages and brackets for the season named in the address', async () => {
+    state.roles = ['dictator'];
+    open('/dictator/harbor-league/2025/competition');
+    expect(await screen.findByText('stages of s0')).toBeTruthy();
+    expect(within(menu()).getByRole('link', { name: 'Stages and brackets' }).getAttribute('href')).toBe(address());
   });
 
   it('follows the menu, and an address opens its page directly with its season', async () => {

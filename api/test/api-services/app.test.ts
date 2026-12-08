@@ -69,6 +69,12 @@ describe('api worker', () => {
     expect(res.status).toBe(401);
   });
 
+  it('mounts competition fixture assignment as a protected write', async () => {
+    const id = '00000000-0000-0000-0000-000000000000';
+    const res = await call(`/admin/seasons/${id}/competition/matches/${id}/stage`, { method: 'PUT', body: '{"stage_id":null}' });
+    expect(res.status).toBe(401);
+  });
+
   it('refuses a write with a forged token', async () => {
     const res = await call('/admin/matches', { method: 'POST', headers: { Authorization: 'Bearer not-a-token' }, body: '{}' });
     expect(res.status).toBe(401);

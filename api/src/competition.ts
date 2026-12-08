@@ -5,7 +5,7 @@ import { handleError } from './lib/errorHandler';
 import { requestClient } from './lib/supabase/clients';
 import { loadCompetition, type SeasonCompetition } from './lib/competitionData';
 
-type Params = { id: string; stage?: string; slot?: string };
+type Params = { id: string; stage?: string; slot?: string; match?: string };
 type RouteContext = { params: Promise<Params> };
 type Client = ReturnType<typeof requestClient>;
 type Run = (ctx: { supabase: Client; season: { id: string; format: string; name: string }; body: Record<string, unknown>; params: Params }) => Promise<unknown>;
@@ -19,7 +19,7 @@ function dictatorRoute(name: string, run: Run) {
       if (!request.headers.get('authorization')) throw { status: 401 };
       const supabase = requestClient(request);
       const params = await context.params;
-      if (!UUID.test(params.id) || (params.stage && !UUID.test(params.stage)) || (params.slot && !UUID.test(params.slot))) throw { status: 400 };
+      if ([params.id, params.stage, params.slot, params.match].some((value) => value !== undefined && !UUID.test(value))) throw { status: 400 };
       const [{ data: { user } }, { data: allowed, error: roleError }, season] = await Promise.all([
         supabase.auth.getUser(),
         supabase.rpc('is_dictator'),
@@ -86,6 +86,18 @@ const mapSlot = dictatorRoute('map_bracket_slot', async ({ supabase, season, bod
   return view(await load(supabase, season));
 });
 
+const assignStage = dictatorRoute('assign_match_stage', async ({ supabase, season, body, params }) => {
+  const stage = body.stage_id;
+  if (stage !== null && (typeof stage !== 'string' || !UUID.test(stage))) throw invalid('Choose a stage, or the default.');
+  const { data: match, error: matchError } = await supabase.from('matches').select('id')
+    .eq('id', params.match!).eq('season_id', season.id).maybeSingle();
+  if (matchError) throw matchError;
+  if (!match) throw { status: 404, message: 'Match not found in this season.' };
+  const { error } = await supabase.rpc('set_match_stage', { p_match: match.id, p_stage: stage });
+  if (error) throw error;
+  return view(await load(supabase, season));
+});
+
 // Fill every slot advancement can fill (or one, with slot_id): the teams are computed here from the stored results.
 const fill = dictatorRoute('fill_bracket_slots', async ({ supabase, season, body }) => {
   const only = body.slot_id ?? null;
@@ -119,5 +131,6 @@ export const competitionWorkspace = { GET: workspace };
 export const competitionStages = { PUT: saveStages };
 export const competitionSlots = { PUT: saveSlots };
 export const competitionSlotMatch = { PUT: mapSlot };
+export const competitionMatchStage = { PUT: assignStage };
 export const competitionFill = { POST: fill };
 export const competitionDecision = { POST: decide };
