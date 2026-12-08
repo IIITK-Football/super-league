@@ -1,4 +1,4 @@
--- Group: database. Approving and rejecting captain requests (20261211000000): one call approves a short list with a
+-- Group: database. Approving and rejecting captain requests (20261212000001): one call approves a short list with a
 -- result per row; each approval creates or reuses the team, creates the season's entry within the team limit, assigns
 -- the captain (D-03 grant) and places them on the roster; a retry changes nothing; a team that already has a captain
 -- needs review instead of a transfer; a refusal undoes everything for that row only; a rejection leaves the player's

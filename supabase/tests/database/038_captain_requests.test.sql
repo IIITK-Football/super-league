@@ -1,4 +1,4 @@
--- Group: database. Captain requests (20261211000000): a confirmed applicant asks to captain a returning team (one they
+-- Group: database. Captain requests (20261212000001): a confirmed applicant asks to captain a returning team (one they
 -- played for or captained) or a new one while captain applications are on and registration is open; the request changes
 -- nothing else; wrong teams, unconfirmed applicants, a closed window and switched-off applications are refused; only the
 -- owner and dictators read requests and nobody writes them directly. Rolled back.

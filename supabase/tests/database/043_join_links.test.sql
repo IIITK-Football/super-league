@@ -1,4 +1,4 @@
--- Group: database. Join links (20261211000001): a captain makes a link and gets its token once; only a hash is stored and
+-- Group: database. Join links (20261212000002): a captain makes a link and gets its token once; only a hash is stored and
 -- no client reads the table; the public preview shows the team, crest, division and season and never the token, and is
 -- neutral for a revoked, expired or unknown link; using a link places a confirmed free agent, and is refused for a
 -- player who already has a place, after revocation, and outside the window. Rolled back.

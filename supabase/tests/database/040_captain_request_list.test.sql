@@ -1,4 +1,4 @@
--- Group: database. The captain short list (20261211000000): the dictator sees each request with the team proposed, the
+-- Group: database. The captain short list (20261212000001): the dictator sees each request with the team proposed, the
 -- applicant and their public history (past teams and past captaincies) and whether the team already has a captain; the
 -- applicant sees their own request and choices; nobody else sees either. Rolled back.
 BEGIN;

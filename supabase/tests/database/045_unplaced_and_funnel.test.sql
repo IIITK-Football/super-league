@@ -1,4 +1,4 @@
--- Group: database. Leftover players and the teaming figures (20261211000002): at teaming close nothing is placed; the
+-- Group: database. Leftover players and the teaming figures (20261212000003): at teaming close nothing is placed; the
 -- dictator lists every confirmed registrant without a place with a suggested team (a former team with room first), edits
 -- the card by player and places them explicitly; only confirmed registrants are placed this way and only by a dictator;
 -- the funnel's placed, unplaced and teams-under-minimum equal the lists; the registration share preview reads the

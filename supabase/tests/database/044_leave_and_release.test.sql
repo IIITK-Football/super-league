@@ -1,4 +1,4 @@
--- Group: database. Leaving and releasing (20261211000001): during teaming a player leaves and a captain releases a
+-- Group: database. Leaving and releasing (20261212000002): during teaming a player leaves and a captain releases a
 -- player who joined through an offer, a request or a link, both audited; a captain cannot release a player a dictator
 -- placed, another team's player or themselves, nor leave their own team; after the window only a dictator changes the
 -- roster. Rolled back.

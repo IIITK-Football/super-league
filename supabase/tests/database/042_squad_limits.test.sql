@@ -1,4 +1,4 @@
--- Group: database. The squad maximum and the views around it (20261211000001): accepts stop at the squad maximum with
+-- Group: database. The squad maximum and the views around it (20261212000002): accepts stop at the squad maximum with
 -- the reason, an invite to a full squad is refused, a dictator's placement is not bound by it; the player's offers page,
 -- the account badge and the captain's squad board report the same facts; pending offers expire with the window.
 -- (Concurrent accepts are raced through the API in the rosters group.) Rolled back.

@@ -1,4 +1,4 @@
--- Group: database. Team offers (20261211000001): a captain invites a free agent and the player accepts; a player asks a
+-- Group: database. Team offers (20261212000002): a captain invites a free agent and the player accepts; a player asks a
 -- team and its captain accepts; a placement cancels the player's other pending offers; only the receiving side answers
 -- and only the sending side cancels; a wrong-team captain, a captain without the grant and a player acting for another
 -- are refused; only confirmed registrants without a place are free agents; nothing moves outside the teaming window.

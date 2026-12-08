@@ -14,7 +14,7 @@ workflow; not polled):
   asked. Codex's `430d46c` carried it, with tests.
 - **Scorer (SL-050)**: phone workspace at `/workspaces/scorer/live` and `/workspaces/scorer/:matchId`, scorers award
   and correct results on assigned matches (`20261212000000`). Score and clock fit the first phone screen.
-- **Captains and teaming (SL-113, SL-114)**: `20261211000000`–`002`, routes under `/registration/captain`,
+- **Captains and teaming (SL-113, SL-114)**: `20261212000001`–`003`, routes under `/registration/captain`,
   `/registration/offers`, `/captain/squads/…`, `/join/:token`, dictator Captains and Teaming pages; a join link plays
   the signing moment. Status of SL-113/114 is still not-started: they can only start once SL-045 is done.
 - **Competition (SL-054)**: `20261213000000` stages, bracket slots, penalty rule; advancement on read; dictator Stages
