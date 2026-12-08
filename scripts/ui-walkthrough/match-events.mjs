@@ -1,6 +1,6 @@
-// R10 walkthrough for match events (SL-022): drives the REAL app (web on :5173 and API on :3000, started from THIS
+// R10 walkthrough for match events (SL-022): drives the REAL app (web on :5173 and Worker on :8787, started from THIS
 // checkout) with Chromium against this repository's LOCAL Supabase only. A synthetic scorer assigned to one match runs it
-// through the Live tab (+1 goal, attribute it, edit the minute, add a card, void with a reason, -1), a synthetic dictator
+// through the scorer workspace (add a goal, attribute it, edit the minute, add a card, void with a reason, -1), a synthetic dictator
 // grades a prediction and sees "needs regrade" after a correction, and the public timeline shows the result. Everything it
 // creates is removed. Prints one verdict per step, no secrets.
 //
@@ -70,60 +70,66 @@ const browser = await chromium.launch();
 try {
   const p = await page(browser, scorer);
   await p.goto('http://localhost:5173/workspaces/scorer/live');
-  await p.getByRole('heading', { name: 'Live Matches' }).waitFor({ timeout: 20000 });
-  await p.waitForTimeout(4000);
-  await p.getByRole('button', { name: `MEV ${tag}` }).click();
-  await p.getByText(`${tag} Reds vs ${tag} Blues`).first().click();
-  await p.getByText(/Match events \(0\)/).waitFor({ timeout: 15000 });
+  await p.getByRole('heading', { name: 'Your matches' }).waitFor({ timeout: 20000 });
+  await p.getByRole('link', { name: `Score ${tag} Reds v ${tag} Blues` }).click();
+  await p.getByText(/No goals or cards yet/).waitFor({ timeout: 15000 });
   ok('Scorer opens the assigned match and sees an empty event list', true);
 
-  await p.getByRole('button', { name: '+1 Home' }).click();
-  await p.getByText(/1 goal unattributed/).waitFor({ timeout: 15000 });
+  const homeGoal = p.getByRole('button', { name: `Goal for ${tag} Reds` });
+  const awayGoal = p.getByRole('button', { name: `Goal for ${tag} Blues` });
+  const score = (home, away) => p.getByLabel(`Score ${home} to ${away}`, { exact: true }).waitFor();
+  const edit = p.getByRole('dialog', { name: 'Correct the event' });
+  const saveAttribution = async (player, minute) => {
+    await edit.getByLabel('Scorer', { exact: true }).selectOption(player.id);
+    await edit.getByLabel('Minute', { exact: true }).fill(String(minute));
+    await edit.getByRole('button', { name: 'Save correction' }).click();
+    await edit.waitFor({ state: 'hidden' });
+  };
+
+  await homeGoal.click();
+  await score(1, 0);
+  await p.getByText('One goal needs its scorer.').waitFor();
   let m = await matchRow(match);
   ok('+1 Home records an unattributed goal, banner shown, score is 1-0 in the database', m.home_score === 1 && m.away_score === 0 && m.status === 'live', JSON.stringify(m));
   await shot(p, 'mev-1-unattributed');
 
-  await p.getByRole('button', { name: 'Attribute' }).click();
-  await p.getByLabel('Goalscorer').selectOption(players[0].id);
-  await p.getByLabel('Minute').fill('12');
-  await p.getByRole('button', { name: 'Save correction' }).click();
-  await p.getByText(/Event updated/).waitFor({ timeout: 15000 });
+  await p.getByRole('button', { name: 'Add scorer', exact: true }).click();
+  await saveAttribution(players[0], 12);
   let ev = must(await admin.from('match_events').select('player_id, minute, version').eq('match_id', match).single());
   ok('Attributing the goal stores the scorer and minute, version 2, score unchanged', ev.player_id === players[0].id && ev.minute === 12 && ev.version === 2 && (await matchRow(match)).home_score === 1, JSON.stringify(ev));
 
-  await p.getByRole('button', { name: 'Add Card' }).click();
-  await p.getByLabel('Card team').selectOption(teams[1].id);
-  await p.getByLabel('Carded player').selectOption(players[2].id);
-  await p.getByLabel('Card minute').fill('30');
-  await p.getByRole('button', { name: 'Confirm Card' }).click();
-  await p.getByText(/Card recorded/).waitFor({ timeout: 15000 });
+  await p.getByRole('button', { name: `Card for ${tag} Blues` }).click();
+  const card = p.getByRole('dialog', { name: 'Add an event' });
+  await card.getByLabel('Player', { exact: true }).selectOption(players[2].id);
+  await card.getByLabel('Minute', { exact: true }).fill('30');
+  await card.getByRole('button', { name: 'Record' }).click();
+  await card.waitFor({ state: 'hidden' });
   ok('A yellow card is stored and the score is unchanged', must(await admin.from('match_events').select('id').eq('match_id', match).eq('kind', 'yellow')).length === 1 && (await matchRow(match)).home_score === 1);
 
-  await p.getByRole('button', { name: '+1 Away' }).click();
-  await p.getByText(/Goal added; the scorer is not known yet/).waitFor({ timeout: 15000 });
-  await p.getByLabel('Minus one away').click();
-  await p.getByText(/unattributed goal was voided/).waitFor({ timeout: 15000 });
+  await awayGoal.click();
+  await score(1, 1);
+  await p.getByRole('button', { name: `Take a goal from ${tag} Blues` }).click();
+  await score(1, 0);
   m = await matchRow(match);
   ok('+1 Away then -1 Away voids the unattributed goal; the score returns to 1-0 and the event stays voided', m.away_score === 0 && must(await admin.from('match_events').select('id').eq('match_id', match).not('voided_at', 'is', null)).length === 1, JSON.stringify(m));
 
-  await p.getByLabel('Minus one home').click();
-  await p.getByRole('group', { name: 'Choose the goal to correct' }).waitFor({ timeout: 15000 });
+  await p.getByRole('button', { name: `Take a goal from ${tag} Reds` }).click();
+  const chosen = p.getByRole('dialog', { name: 'Which goal should come off?' });
+  await chosen.waitFor({ timeout: 15000 });
   ok('-1 Home with every goal attributed asks which goal to void', true);
-  await p.getByRole('button', { name: 'Void this goal' }).click();
-  await p.getByText(/Event voided and the score adjusted/).waitFor({ timeout: 15000 });
-  ok('Voiding the chosen goal with a reason takes it off the score', (await matchRow(match)).home_score === 0 && must(await admin.from('match_events').select('void_reason').eq('player_id', players[0].id)).some((e) => e.void_reason === 'wrong player'));
+  await chosen.getByRole('button', { name: new RegExp(`${tag}A Striker`) }).click();
+  await score(0, 0);
+  ok('Voiding the chosen goal with a reason takes it off the score', (await matchRow(match)).home_score === 0 && must(await admin.from('match_events').select('void_reason').eq('player_id', players[0].id)).some((e) => e.void_reason === 'Score corrected (-1)'));
   await shot(p, 'mev-2-after-void');
 
   // Re-record the goal for the public timeline and grading.
-  await p.getByRole('button', { name: '+1 Home' }).click();
-  await p.getByText(/1 goal unattributed/).waitFor({ timeout: 15000 });
-  await p.getByRole('button', { name: 'Attribute' }).click();
-  await p.getByLabel('Goalscorer').selectOption(players[1].id);
-  await p.getByLabel('Minute').fill('20');
-  await p.getByRole('button', { name: 'Save correction' }).click();
-  await p.getByText(/Event updated/).waitFor({ timeout: 15000 });
-  await p.getByRole('button', { name: /final whistle/i }).click();
-  await p.waitForTimeout(1500);
+  await homeGoal.click();
+  await score(1, 0);
+  await p.getByRole('button', { name: 'Add scorer', exact: true }).click();
+  await saveAttribution(players[1], 20);
+  await p.getByRole('button', { name: 'Final whistle' }).click();
+  await p.getByRole('dialog', { name: 'Final whistle' }).getByRole('button', { name: 'End the match' }).click();
+  await p.getByRole('button', { name: 'Correct the result' }).waitFor();
   ok('Final whistle completes the match with the derived score 1-0', (await matchRow(match)).status === 'completed' && (await matchRow(match)).home_score === 1);
 
   // Public timeline: events in minute order, the voided one is hidden.
@@ -137,10 +143,9 @@ try {
   // Grading: a dictator grades from the dashboard; a later correction shows "needs regrade".
   must(await admin.from('predictions').insert({ user_id: fan.id, match_id: match, predicted_home_score: 1, predicted_away_score: 0, predicted_scorers: [players[1].id], predicted_assists: [] }));
   const pd = await page(browser, dictator);
-  await pd.goto('http://localhost:5173/dictator');
-  await pd.getByRole('button', { name: 'Grade Fantasy' }).click();
-  await pd.waitForTimeout(3000);
-  await pd.getByRole('button', { name: `MEV ${tag}` }).click();
+  const fixtureDivision = pd.getByRole('group', { name: 'Division' }).getByRole('button', { name: `MEV ${tag}` });
+  await pd.goto(`http://localhost:5173/dictator/${tag}/2026/matches#grading`);
+  await fixtureDivision.click();
   await pd.getByText(`${tag} Reds`).first().waitFor({ timeout: 20000 });
   await pd.getByRole('button', { name: /Grade Match/ }).first().click();
   await pd.getByText(/Already Graded/).waitFor({ timeout: 20000 });
@@ -149,13 +154,10 @@ try {
   await shot(pd, 'mev-4-graded');
 
   // A correction after grading: the scorer moves the goal to the other player; the dictator sees "needs regrade".
-  const goalId = must(await admin.from('match_events').select('id').eq('match_id', match).eq('kind', 'goal').is('voided_at', null).single()).id;
-  const fix = await admin.from('match_events').update({ player_id: players[0].id }).eq('id', goalId);
-  if (fix.error) throw new Error(JSON.stringify(fix.error));
+  await p.getByRole('button', { name: new RegExp(`${tag}B Winger, Goal`) }).click();
+  await saveAttribution(players[0], 20);
   await pd.reload();
-  await pd.getByRole('button', { name: 'Grade Fantasy' }).click();
-  await pd.waitForTimeout(3000);
-  await pd.getByRole('button', { name: `MEV ${tag}` }).click();
+  await fixtureDivision.click();
   await pd.getByText('Needs regrade').waitFor({ timeout: 20000 });
   ok('After a correction the graded match shows "Needs regrade" and the points are not silently changed', must(await admin.from('predictions').select('points_awarded').eq('match_id', match).single()).points_awarded === graded.points_awarded);
   await shot(pd, 'mev-5-needs-regrade');
@@ -178,4 +180,5 @@ try {
   await admin.from('divisions').delete().eq('id', division);
   const failed = results.filter((r) => !r[1]).length;
   console.log(`RESULT: ${failed ? 'FAILED' : 'PASSED'} (${results.length} steps)`);
+  if (failed) process.exitCode = 1;
 }

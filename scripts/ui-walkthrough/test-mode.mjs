@@ -59,11 +59,11 @@ async function main() {
 
     await choose('Scorer');
     await page.goto(`${site}/workspaces/scorer/live`);
-    await page.getByRole('heading', { name: 'Live Matches' }).waitFor();
+    await page.getByRole('heading', { name: 'Your matches' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Sections menu' }).count(), 0);
     await choose('Visitor');
     await page.getByText('Sign in to open this workspace.').waitFor();
-    steps.push('Scorer: Live Matches opens at its dedicated route');
+    steps.push('Scorer: the assigned match list opens at its dedicated route');
 
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 800 });

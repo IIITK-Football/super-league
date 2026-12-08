@@ -116,17 +116,13 @@ try {
   ok('Scorers: assigning a scorer to one match stores the assignment and the scorer grant', s1.length === 1 && s1[0].match_id === match && (await admin.from('user_roles').select('role').eq('user_id', scorer.id).eq('role', 'scorer')).data.length === 1);
   await shot(p, '3-scorer-assigned');
 
-  // --- Scorer: Live Matches only -------------------------------------------------------------------------------
+  // --- Scorer: assigned matches only ---------------------------------------------------------------------------
   const ps = await page(browser, scorer);
   await ps.goto('http://localhost:5173/workspaces/scorer/live');
-  await ps.getByRole('heading', { name: 'Live Matches' }).waitFor({ timeout: 20000 });
-  const sTabs = (await ps.locator('nav button').allInnerTexts()).map((t) => t.trim().toLowerCase());
-  await ps.getByText(/No matches assigned to you in this division/).first().waitFor({ timeout: 15000 }); // the default division has none assigned
-  await ps.waitForTimeout(4000); // let the sign-in events settle
-  await ps.getByRole('button', { name: `UIW ${tag}` }).click();
-  await ps.waitForTimeout(3000);
-  await ps.getByText(`${tag} Reds vs ${tag} Blues`).first().waitFor({ timeout: 15000 });
-  ok('Scorer sees Live Matches only, with just the assigned match', sTabs.length === 0, sTabs.join(' | '));
+  await ps.getByRole('heading', { name: 'Your matches' }).waitFor({ timeout: 20000 });
+  await ps.getByRole('link', { name: `Score ${tag} Reds v ${tag} Blues` }).waitFor({ timeout: 15000 });
+  const matches = await ps.getByRole('link', { name: /^Score / }).count();
+  ok('Scorer sees just the assigned match', matches === 1, String(matches));
   await shot(ps, '4-scorer-live');
 
   // --- Captain: team builder and team details -----------------------------------------------------------------

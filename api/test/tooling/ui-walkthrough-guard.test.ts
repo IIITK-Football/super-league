@@ -1,6 +1,7 @@
 // Group: tooling. The R10 UI walkthrough script refuses anything but this repository's local stack, never prints or
 // writes a key, and removes what it creates, so it can be rerun safely. (The walkthrough itself needs a browser and the
 // running app; it is run by hand or by the agent and recorded in the item's walkthrough.)
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,30 @@ describe('ui walkthrough script', () => {
     expect(script).toMatch(/finally \{[\s\S]*deleteUser[\s\S]*\.delete\(\)/);
   });
   it('covers the dictator, scorer, captain and normal-user flows', () => {
-    for (const step of ['Captains', 'Scorers', 'Access control', 'Live Matches only', 'Captain edits team name', 'normal user']) expect(script).toContain(step);
+    for (const step of ['Captains', 'Scorers', 'Access control', 'just the assigned match', 'Captain edits team name', 'normal user']) expect(script).toContain(step);
+  });
+});
+
+describe('scorer phone walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/scorer.mjs');
+
+  it.each([
+    [['staging'], {}, 'against the local stack'],
+    [['local'], { SL_WALKTHROUGH_PORT: '65536' }, 'valid local Vite port'],
+  ])('rejects a bad invocation before connecting to any service', (args, env, message) => {
+    const result = spawnSync(process.execPath, [runner, ...args], {
+      env: { ...process.env, ...env },
+      encoding: 'utf8',
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(message);
+  });
+
+  it('checks the stack and Worker before writing temporary fixtures', () => {
+    const scorer = readFileSync(runner, 'utf8');
+    expect(scorer).toMatch(/localProblems\(keys,[\s\S]*environment, 'local'[\s\S]*await createFixtures/);
+    expect(scorer).toMatch(/finally \{[\s\S]*cleanupFixtures\(db, made\)/);
+    expect(scorer).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
   });
 });
 
