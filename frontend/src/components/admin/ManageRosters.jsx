@@ -8,8 +8,6 @@ import { CARD_STATS, FEET, applyCardDraft, blankCardDraft, cardDraft } from '../
 import { PLAY_STYLES } from '../../data/playStyles';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import PlayerAccountLink from './PlayerAccountLink';
-import AccountMatches from './AccountMatches';
-import ManualLink from './ManualLink';
 import AccountPicker from './AccountPicker';
 import { fieldClass } from '../ui/controls';
 import { Skeleton } from '../ui/states';
@@ -603,8 +601,6 @@ export default function ManageRosters() {
       </form>
     </section>}
 
-    <AccountMatches onChanged={() => entryId && loadRoster(entryId)} />
-    <ManualLink onChanged={() => entryId && loadRoster(entryId)} />
 
     {!divisionId && !loading.divisions && divisions.length > 0 && <p className="text-fg-secondary">Choose a division to see its seasons and teams.</p>}
     <p className="text-note text-fg-secondary">Players who have scored or assisted in a season keep their place on that season&apos;s roster, and a player who has played is never deleted.</p>

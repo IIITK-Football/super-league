@@ -232,8 +232,6 @@ describe('choosing a division, season and team', () => {
     expect(rpc).toHaveBeenCalledWith('player_link_status', { p_player_ids: expect.arrayContaining(['p1']) });
     pick('Player', 'm1');
     expect(within(screen.getByRole('group', { name: 'Player account' })).getByText(/Linked to/).textContent).toMatch(/ada@iiitkottayam/);
-    expect(screen.getByText('Account matching')).toBeTruthy();
-    expect(screen.getByText('Link an account to a player')).toBeTruthy();
   });
 
   it('lists the team\'s players in a dropdown and opens the chosen one with its card and roster place; the email is read-only', async () => {

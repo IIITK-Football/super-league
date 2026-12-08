@@ -19,29 +19,46 @@ import AuditHistory from '../components/admin/AuditHistory';
 import ManageHome from '../components/admin/ManageHome';
 import SeasonOverview from '../components/admin/SeasonOverview';
 import RegistrationWorkspace from '../components/admin/registration/RegistrationWorkspace';
+import AccountMatches from '../components/admin/AccountMatches';
+import ManualLink from '../components/admin/ManualLink';
+import { JumpRail, RailSection } from '../components/ui/JumpRail';
 import { ConfirmProvider, HeaderLead, PageHeader } from '../components/admin/kit';
 import { DashboardScopeProvider, DivisionMenu, SeasonMenu, useDashboardScope } from '../components/admin/kit/scope';
 import { EmptyState, ErrorState, PageSkeleton, Skeleton } from '../components/ui/states';
 import { Button } from '../components/ui';
 
+// The menu, by job. Each page holds everything that job needs, so nothing is asked twice and related work is not spread
+// over several pages. Old addresses lead to the page that now holds their job.
 const SEASON_PAGES = [
   { id: 'overview', label: 'Overview' },
   { id: 'registration', label: 'Registration' },
-  { id: 'teams', label: 'Teams & rosters', legacy: ManageRosters },
-  { id: 'captains', label: 'Captains', legacy: ManageCaptains },
-  { id: 'fixtures', label: 'Fixtures', legacy: ScheduleMatches },
-  { id: 'live', label: 'Live matches', legacy: LiveController },
-  { id: 'grading', label: 'Fantasy grading', legacy: GradePredictions },
+  { id: 'teams', label: 'Teams' },
+  { id: 'matches', label: 'Matches' },
   { id: 'rules', label: 'Rules' },
 ];
 const CLUB_PAGES = [
-  { id: 'divisions', label: 'Divisions & seasons', legacy: ManageDivisions },
-  { id: 'access', label: 'Access control' },
-  { id: 'scorers', label: 'Scorers', legacy: ManageScorers },
-  { id: 'home', label: 'Home page', legacy: ManageHome },
-  { id: 'news', label: 'Newsletter', legacy: ManageNews },
-  { id: 'audit', label: 'Audit history', legacy: AuditHistory },
+  { id: 'divisions', label: 'Divisions' },
+  { id: 'people', label: 'People' },
+  { id: 'site', label: 'Site' },
+  { id: 'audit', label: 'Audit' },
 ];
+export const MOVED = {
+  captains: ['teams'], fixtures: ['matches'], live: ['matches'], grading: ['matches'],
+  access: ['people', 'roles'], scorers: ['people', 'scorers'], links: ['people', 'links'],
+  home: ['site', 'home'], news: ['site', 'newsletter'],
+};
+
+// A page made of parts that still keep their own layouts, until each part is redesigned.
+function PartsPage({ title, parts }) {
+  return (
+    <div className="grid grid-cols-1 gap-6">
+      <PageHeader title={title} />
+      <JumpRail sections={parts.map(({ id, label }) => ({ id, label }))}>
+        {parts.map((part) => <RailSection key={part.id} id={part.id} label={part.label}>{part.body}</RailSection>)}
+      </JumpRail>
+    </div>
+  );
+}
 
 // A page that still has its own layout inside the dashboard's frame, until it is redesigned.
 function LegacyPage({ title, children }) {
@@ -60,27 +77,47 @@ function Dashboard({ homeLink }) {
   const current = where.club ? `club:${page}` : page;
 
   let body;
+  const moved = MOVED[page];
   if (failure && !ready) body = <ErrorState thing="the divisions" onRetry={scope.reload} />;
   else if (!ready) body = <Skeleton shape="table" label="Loading the dashboard" />;
-  else if (where.club) {
-    const known = CLUB_PAGES.find((p) => p.id === page);
-    if (!known) body = <Navigate to={scope.clubPath('divisions')} replace />;
-    else if (known.id === 'access') body = <LegacyPage title={known.label}><ManageRoles currentUserId={user.id} /></LegacyPage>;
-    else { const Legacy = known.legacy; body = <LegacyPage title={known.label}><Legacy /></LegacyPage>; }
+  else if (moved) {
+    const [to, part] = moved;
+    const clubPage = CLUB_PAGES.some((p) => p.id === to);
+    body = <Navigate to={`${clubPage ? scope.clubPath(to) : scope.seasonPath(to)}${part ? `#${part}` : ''}`} replace />;
+  } else if (where.club) {
+    if (page === 'divisions') body = <LegacyPage title="Divisions"><ManageDivisions /></LegacyPage>;
+    else if (page === 'people') body = <PartsPage title="People" parts={[
+      { id: 'roles', label: 'Roles', body: <ManageRoles currentUserId={user.id} /> },
+      { id: 'scorers', label: 'Scorers', body: <ManageScorers /> },
+      { id: 'links', label: 'Account links', body: <><AccountMatches /><ManualLink /></> },
+    ]} />;
+    else if (page === 'site') body = <PartsPage title="Site" parts={[
+      { id: 'home', label: 'Home page', body: <ManageHome /> },
+      { id: 'newsletter', label: 'Newsletter', body: <ManageNews /> },
+    ]} />;
+    else if (page === 'audit') body = <LegacyPage title="Audit"><AuditHistory /></LegacyPage>;
+    else body = <Navigate to={scope.clubPath('divisions')} replace />;
   } else if (!division) {
     body = <EmptyState body="There are no divisions yet." action={<Button variant="primary" href={scope.clubPath('divisions')}>Add a division</Button>} />;
   } else if (!season) {
     body = <EmptyState body={`${division.name} has no seasons yet.`} action={<Button variant="primary" href={scope.clubPath('divisions')}>Add a season</Button>} />;
   } else {
-    const known = SEASON_PAGES.find((p) => p.id === page);
     // Pages are kept by page, not by season: another season swaps their content in place. The season menu sits beside
     // the title of the pages that follow it (the pages not yet redesigned still choose their own season).
-    if (!known) body = <Navigate to={scope.seasonPath('overview')} replace />;
-    else if (known.id === 'overview') body = <SeasonOverview />;
-    else if (known.id === 'registration') body = <RegistrationWorkspace season={season} />;
-    else if (known.id === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
-    else { const Legacy = known.legacy; body = <LegacyPage title={known.label}><Legacy /></LegacyPage>; }
-    if (known && !known.legacy) body = <HeaderLead.Provider value={<SeasonMenu />}>{body}</HeaderLead.Provider>;
+    let follows = true;
+    if (page === 'overview') body = <SeasonOverview />;
+    else if (page === 'registration') body = <RegistrationWorkspace season={season} />;
+    else if (page === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
+    else if (page === 'teams') { follows = false; body = <LegacyPage title="Teams"><ManageRosters /><ManageCaptains /></LegacyPage>; }
+    else if (page === 'matches') {
+      follows = false;
+      body = <PartsPage title="Matches" parts={[
+        { id: 'fixtures', label: 'Fixtures', body: <ScheduleMatches /> },
+        { id: 'live', label: 'Live', body: <LiveController /> },
+        { id: 'grading', label: 'Grading', body: <GradePredictions /> },
+      ]} />;
+    } else { follows = false; body = <Navigate to={scope.seasonPath('overview')} replace />; }
+    if (follows) body = <HeaderLead.Provider value={<SeasonMenu />}>{body}</HeaderLead.Provider>;
   }
 
   return (

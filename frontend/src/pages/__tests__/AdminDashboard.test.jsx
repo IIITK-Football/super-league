@@ -44,6 +44,8 @@ vi.mock('../../components/admin/ManageDivisions', async (importOriginal) => ({ .
 vi.mock('../../components/admin/ManageRosters', () => ({ default: () => <p>rosters panel</p> }));
 vi.mock('../../components/admin/ManageRules', () => ({ default: ({ season }) => <p>rules of {season.id}</p> }));
 vi.mock('../../components/admin/AuditHistory', () => ({ default: () => <p>audit panel</p> }));
+vi.mock('../../components/admin/AccountMatches', () => ({ default: () => <p>account matches</p> }));
+vi.mock('../../components/admin/ManualLink', () => ({ default: () => null }));
 vi.mock('../../components/admin/ManageHome', () => ({ default: () => null }));
 vi.mock('../../components/admin/SeasonOverview', async () => {
   const { useEffect } = await import('react');
@@ -81,27 +83,44 @@ describe('the dictator dashboard', () => {
     state.roles = ['dictator'];
     open('/dictator/harbor-league/2026/overview');
     await screen.findByText('overview panel');
-    for (const name of ['overview', 'registration', 'teams & rosters', 'captains', 'fixtures', 'live matches', 'fantasy grading', 'rules',
-      'divisions & seasons', 'access control', 'scorers', 'home page', 'newsletter', 'audit history']) expect(linkNames()).toContain(name);
-    expect(within(menu()).getByRole('link', { name: 'Captains' }).getAttribute('href')).toBe('/dictator/harbor-league/2026/captains');
-    expect(within(menu()).getByRole('link', { name: 'Audit history' }).getAttribute('href')).toBe('/dictator/club/audit');
-    expect(linkNames()).not.toContain('players');
+    // Nine jobs, grouped by what they are for: captains live with their team, live scoring and grading with the
+    // matches, scorers and account links with the people.
+    expect(linkNames()).toEqual(['overview', 'registration', 'teams', 'matches', 'rules', 'divisions', 'people', 'site', 'audit']);
+    expect(within(menu()).getByRole('link', { name: 'Teams' }).getAttribute('href')).toBe('/dictator/harbor-league/2026/teams');
+    expect(within(menu()).getByRole('link', { name: 'Audit' }).getAttribute('href')).toBe('/dictator/club/audit');
   });
 
   it('follows the menu, and an address opens its page directly with its season', async () => {
     state.roles = ['dictator'];
     open('/dictator/harbor-league/2025/rules');
     expect(await screen.findByText('rules of s0')).toBeTruthy();
-    fireEvent.click(within(menu()).getByRole('link', { name: 'Teams & rosters' }));
+    fireEvent.click(within(menu()).getByRole('link', { name: 'Teams' }));
     expect(await screen.findByText('rosters panel')).toBeTruthy();
     expect(address()).toBe('/dictator/harbor-league/2025/teams');
-    fireEvent.click(within(menu()).getByRole('link', { name: 'Scorers' }));
+    fireEvent.click(within(menu()).getByRole('link', { name: 'People' }));
     expect(await screen.findByText('scorers panel')).toBeTruthy();
-    fireEvent.click(within(menu()).getByRole('link', { name: 'Divisions & seasons' }));
+    expect(screen.getByText('account matches')).toBeTruthy();
+    fireEvent.click(within(menu()).getByRole('link', { name: 'Divisions' }));
     expect(await screen.findByText('divisions panel')).toBeTruthy();
     cleanup();
     open('/dictator/ridge-cup/2026/registration/review');
     expect(await screen.findByText('registration of s2')).toBeTruthy();
+  });
+
+  it('leads each old address to the page that now holds its job', async () => {
+    state.roles = ['dictator'];
+    for (const [from, to] of [
+      ['/dictator/harbor-league/2026/captains', '/dictator/harbor-league/2026/teams'],
+      ['/dictator/harbor-league/2025/fixtures', '/dictator/harbor-league/2025/matches'],
+      ['/dictator/harbor-league/2026/live', '/dictator/harbor-league/2026/matches'],
+      ['/dictator/club/scorers', '/dictator/club/people'],
+      ['/dictator/club/access', '/dictator/club/people'],
+      ['/dictator/club/news', '/dictator/club/site'],
+    ]) {
+      open(from);
+      await waitFor(() => expect(address(), from).toBe(to));
+      cleanup();
+    }
   });
 
   it('leads an unknown page or season back to a real one', async () => {
@@ -110,19 +129,19 @@ describe('the dictator dashboard', () => {
     await screen.findByText('overview panel');
     await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/overview'));
     cleanup();
-    open('/dictator/harbor-league/1999/captains');
+    open('/dictator/harbor-league/1999/teams');
     await screen.findByText('captains panel');
-    await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/captains'));
+    await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/teams'));
   });
 
   it('chooses from the division menu in the bar and keeps the page, on the division\'s current season', async () => {
     state.roles = ['dictator'];
-    open('/dictator/harbor-league/2025/fixtures');
-    await screen.findByText('fixtures panel');
+    open('/dictator/harbor-league/2025/rules');
+    await screen.findByText('rules of s0');
     fireEvent.click(screen.getByRole('button', { name: 'Division: Harbor League' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('menuitemradio', { name: /^Ridge Cup/ }));
-    await waitFor(() => expect(address()).toBe('/dictator/ridge-cup/2026/fixtures'));
+    await waitFor(() => expect(address()).toBe('/dictator/ridge-cup/2026/rules'));
   });
 
   it('chooses from the season menu beside the title and swaps the page in place', async () => {
