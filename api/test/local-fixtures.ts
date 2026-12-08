@@ -3,7 +3,8 @@
 // set up. THIS repository's LOCAL database only (127.0.0.1:54322); nothing remote is ever touched.
 import { spawnSync } from 'node:child_process';
 
-const LOCAL_DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+// The integration database, or the stream stack named by SL_STREAM (a, b or c: 54422, 54522, 54622).
+const LOCAL_DB = `postgresql://postgres:postgres@127.0.0.1:${54322 + (({ a: 100, b: 200, c: 300 } as Record<string, number>)[process.env.SL_STREAM ?? ''] ?? 0)}/postgres`;
 const NAME = /^[a-z_][a-z0-9_]*$/;
 const QUOTE = '$fx$';
 
