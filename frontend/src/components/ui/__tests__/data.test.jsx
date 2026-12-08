@@ -170,7 +170,8 @@ describe('ranks on a board', () => {
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(rows[0]).toContain('Rank 1, Asha, 9 goals');
     expect(rows[1]).toContain('Joint rank 2, Ben, 7 goals');
-    expect(rows[1]).toContain('=2');
+    expect(rows[1]).toContain('2=');
+    expect(rows[1]).not.toContain('=2');
     expect(rows[2]).toContain('Joint rank 2, Cal, 7 goals');
     expect(rows[3]).toContain('Rank 4, Dev, 5 goals');
     cleanup();

@@ -12,5 +12,5 @@ export function competitionRanks(rows) {
   return ranks;
 }
 
-// What the rank column shows: "=2" for a shared rank.
-export const rankText = ({ rank, tied }) => (tied ? `=${rank}` : String(rank));
+// What the rank column shows: "2=" for a shared rank (owner, 2026-12-08).
+export const rankText = ({ rank, tied }) => (tied ? `${rank}=` : String(rank));
