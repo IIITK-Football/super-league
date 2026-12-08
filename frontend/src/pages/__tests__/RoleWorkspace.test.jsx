@@ -8,7 +8,8 @@ let testMode = false;
 vi.mock('../../components/dev/TestMode', () => ({ useTestMode: () => testMode }));
 const auth = { user: { id: 'u1' }, roles: [], loading: false };
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('../AdminDashboard', () => ({ AdminDashboard: () => <p>dashboard</p>, ScorerWorkspace: () => <p>scorer workspace</p> }));
+vi.mock('../AdminDashboard', () => ({ AdminDashboard: () => <p>dashboard</p> }));
+vi.mock('../ScorerWorkspace', () => ({ ScorerWorkspace: () => <p>scorer workspace</p> }));
 vi.mock('../TeamBuilder', () => ({ TeamBuilder: () => <p>team builder</p> }));
 vi.mock('../../components/admin/ManageNews', () => ({ default: () => <p>newsletter</p> }));
 

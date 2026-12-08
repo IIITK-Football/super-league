@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
-import { AdminDashboard, ScorerWorkspace } from './AdminDashboard';
+import { AdminDashboard } from './AdminDashboard';
+import { ScorerWorkspace } from './ScorerWorkspace';
 import { TeamBuilder } from './TeamBuilder';
 import ManageNews from '../components/admin/ManageNews';
 import { WorkspaceShell } from '../components/site/WorkspaceShell';

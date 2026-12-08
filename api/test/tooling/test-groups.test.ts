@@ -114,5 +114,9 @@ describe('groups.json', () => {
       expect(affectedGroups([file], config)).toEqual(expect.arrayContaining(['match-operations', 'auth-roles']));
     }
     expect(affectedGroups(['supabase/migrations/20261212000000_scorer_final_result.sql'], config)).toEqual(expect.arrayContaining(['database', 'match-operations']));
+    for (const file of ['frontend/src/components/scorer/ScorerMatch.jsx', 'frontend/src/pages/ScorerWorkspace.jsx']) {
+      expect(affectedGroups([file], config)).toContain('match-operations');
+    }
+    expect(config.groups['match-operations'].testPaths).toContain('frontend/src/components/scorer/__tests__/**');
   });
 });

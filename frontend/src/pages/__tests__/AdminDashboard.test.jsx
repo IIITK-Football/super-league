@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Group: frontend-components. The dictator's dashboard by address and by role. A dictator lands on the current
 // season's Overview, every job is a link with its own address that survives a reload, an unknown page leads back to
-// Overview, and the division and season come from the address. A scorer gets Live Matches only; a captain, an editor,
+// Overview, and the division and season come from the address. A scorer, a captain, an editor,
 // a normal user and the retired legacy admin value get no dashboard at all (row level security refuses their writes
 // anyway). The old "Players" tab is gone.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -60,7 +60,7 @@ vi.mock('../../components/admin/registration/RegistrationWorkspace', async () =>
   return { default: function Registration({ season }) { useEffect(() => { state.mounts += 1; }, []); return <><PageHeader title="Registration" /><p>registration of {season.id}</p></>; } };
 });
 
-import { AdminDashboard, ScorerWorkspace } from '../AdminDashboard';
+import { AdminDashboard } from '../AdminDashboard';
 
 afterEach(cleanup);
 
@@ -180,13 +180,6 @@ describe('the dictator dashboard', () => {
 });
 
 describe('the dashboard by role', () => {
-  it('offers a scorer Live Matches only: no management link exists to open', async () => {
-    state.roles = ['scorer'];
-    render(<MemoryRouter><ScorerWorkspace /></MemoryRouter>);
-    expect(await screen.findByText('live panel')).toBeTruthy();
-    expect(screen.queryAllByRole('link').filter((l) => l.getAttribute('aria-label') !== 'Home')).toEqual([]);
-  });
-
   it('gives a captain, an editor, a normal user and a scorer no dictator dashboard at all', async () => {
     for (const roles of [['scorer'], ['captain'], ['editor'], [], ['scorer', 'captain', 'editor']]) {
       state.roles = roles;

@@ -149,13 +149,3 @@ export function AdminDashboard({ homeLink = false }) {
     </ConfirmProvider>
   );
 }
-
-export function ScorerWorkspace() {
-  const { signOut } = useAuth();
-  return (
-    <WorkspaceShell title="Scorer workspace" onSignOut={signOut}>
-      <h1 className="display text-2xl">Live Matches</h1>
-      <LiveController />
-    </WorkspaceShell>
-  );
-}

@@ -581,7 +581,9 @@
         "frontend/src/components/admin/__tests__/LiveController*.test.jsx",
         "api/src/handlers/scorer-matches.ts",
         "api/src/handlers/scorer-match.ts",
-        "supabase/migrations/*scorer_final_result*"
+        "supabase/migrations/*scorer_final_result*",
+        "frontend/src/components/scorer/**",
+        "frontend/src/pages/ScorerWorkspace.jsx"
       ],
       "run": [
         {
@@ -604,6 +606,16 @@
             "run",
             "src/components/admin/__tests__/LiveController.test.jsx"
           ]
+        },
+        {
+          "cwd": "frontend",
+          "cmd": [
+            "pnpm",
+            "exec",
+            "vitest",
+            "run",
+            "src/components/scorer"
+          ]
         }
       ],
       "covers": [
@@ -618,11 +630,14 @@
         "frontend/src/components/MatchTimeline.jsx",
         "api/src/handlers/scorer-matches.ts",
         "api/src/handlers/scorer-match.ts",
-        "supabase/migrations/*scorer_final_result*"
+        "supabase/migrations/*scorer_final_result*",
+        "frontend/src/components/scorer/**",
+        "frontend/src/pages/ScorerWorkspace.jsx"
       ],
       "testPaths": [
         "api/test/match-operations/**",
-        "frontend/src/components/admin/__tests__/LiveController*.test.jsx"
+        "frontend/src/components/admin/__tests__/LiveController*.test.jsx",
+        "frontend/src/components/scorer/__tests__/**"
       ]
     },
     "fantasy": {

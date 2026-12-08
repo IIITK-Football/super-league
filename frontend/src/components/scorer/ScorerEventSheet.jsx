@@ -1,0 +1,56 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+// One event, added or corrected: type, team, player, assist and minute. Removing it (voiding) needs a reason. A failed
+// or refused save is said here, beside Save, and the sheet stays open; a stale version shows the saved event instead.
+import { useState } from 'react';
+import { Button, Field, Sheet } from '../ui';
+import { KINDS, formProblem, otherTeam } from './scorerModel';
+
+export function ScorerEventSheet({ form, match, teams, squad, busy, error, onChange, onSave, onRemove, onClose }) {
+  const [reason, setReason] = useState(null);
+  const close = () => { setReason(null); onClose(); };
+  const open = Boolean(form);
+  const editing = Boolean(form?.event_id);
+  const label = editing ? 'Correct the event' : 'Add an event';
+  if (!open) return <Sheet label={label} open={false} onClose={close} rise />;
+
+  const ownGoal = form.kind === 'own_goal';
+  const card = form.kind === 'yellow' || form.kind === 'red';
+  // An own goal is scored by a player of the other team; everything else by the side the sheet is about.
+  const players = squad(ownGoal ? otherTeam(match, form.side) : form.side);
+  const options = (list, none) => [{ value: '', label: none }, ...list.map((p) => ({ value: p.id, label: p.jersey_number === null || p.jersey_number === undefined ? p.name : `${p.jersey_number} · ${p.name}` }))];
+  const problem = formProblem(form);
+  // Changing the type or the team changes whose names can be chosen.
+  const set = (patch) => onChange({ ...form, ...patch, ...('kind' in patch || 'side' in patch ? { player_id: '', assist_id: '' } : {}) });
+
+  return (
+    <Sheet label={label} open onClose={close} rise>
+      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (!problem && !busy) onSave(); }}>
+        <h2 data-sheet-grab className="display-italic m-0 text-h1">{editing ? `Correct: ${KINDS[form.kind]}` : KINDS[form.kind]}</h2>
+        <Field label="Type" value={form.kind} onChange={(e) => set({ kind: e.target.value })} options={Object.entries(KINDS).map(([value, text]) => ({ value, label: text }))} />
+        <Field label={card ? 'Team' : 'Goal for'} value={form.side} onChange={(e) => set({ side: e.target.value })} options={teams.map((t) => ({ value: t.id, label: t.name }))} />
+        <Field label={ownGoal ? 'Own goal by' : card ? 'Player' : 'Scorer'} value={form.player_id}
+          onChange={(e) => onChange({ ...form, player_id: e.target.value, assist_id: e.target.value === form.assist_id ? '' : form.assist_id })}
+          options={options(players, card ? 'Choose a player' : 'Not known yet')} />
+        {form.kind === 'goal' && (
+          <Field label="Assist" value={form.assist_id} onChange={(e) => onChange({ ...form, assist_id: e.target.value })}
+            options={options(players.filter((p) => p.id !== form.player_id), 'No assist')} />
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Minute" inputMode="numeric" value={form.minute} onChange={(e) => onChange({ ...form, minute: e.target.value.replace(/\D/g, '') })} />
+          <Field label="Added time" inputMode="numeric" value={form.added} onChange={(e) => onChange({ ...form, added: e.target.value.replace(/\D/g, '') })} />
+        </div>
+        {error && <p role="alert" className="m-0 flex items-start gap-2 text-cell text-fg"><span aria-hidden="true" className="mt-[0.45em] size-2 shrink-0 rounded-full bg-danger" />{error}</p>}
+        <Button variant="primary" type="submit" loading={busy} disabled={Boolean(problem)} reason={problem ?? ' '}>{editing ? 'Save correction' : 'Record'}</Button>
+        {editing && (reason === null
+          ? <Button variant="danger" className="justify-self-start" onClick={() => setReason('')}>Remove event</Button>
+          : (
+            <div className="grid gap-3 border-t border-rule pt-4">
+              <Field label="Why is it being removed?" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Button variant="danger" className="justify-self-start" loading={busy} disabled={!reason.trim()} reason="Give a reason first."
+                onClick={() => onRemove(reason.trim())}>Remove event</Button>
+            </div>
+          ))}
+      </form>
+    </Sheet>
+  );
+}
