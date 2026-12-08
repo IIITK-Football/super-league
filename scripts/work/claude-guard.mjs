@@ -202,7 +202,8 @@ function judgeSupabase(seg) {
   const dbUrl = args.findIndex((x) => x === '--db-url' || x.startsWith('--db-url='));
   if (dbUrl >= 0) {
     const value = args[dbUrl].includes('=') ? args[dbUrl].split('=').slice(1).join('=') : args[dbUrl + 1] ?? '';
-    if (!/@(?:127\.0\.0\.1|localhost):54322\b/.test(value)) return deny('--db-url may only point at this project\'s local database (127.0.0.1:54322).');
+    // 54322 is the integration database; 54422, 54522 and 54622 are the three parallel stream stacks (owner, 2026-12-09).
+    if (!/@(?:127\.0\.0\.1|localhost):(?:54322|54422|54522|54622)\b/.test(value)) return deny('--db-url may only point at this project\'s local databases (127.0.0.1:54322, or a stream stack on 54422, 54522 or 54622).');
   }
   return null;
 }
