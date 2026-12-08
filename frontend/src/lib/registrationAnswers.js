@@ -7,6 +7,13 @@ import { CARD_STATS, statValue } from './playerCard';
 export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'];
 export const CONTACT_KEYS = ['phone', 'residence', 'hostel'];
 export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'CF', 'ST']; // the EA FC positions
+// The positions by line, each left to right as on the pitch, attack first.
+export const POSITION_LINES = [
+  { label: 'Attack', values: ['LW', 'CF', 'ST', 'RW'] },
+  { label: 'Midfield', values: ['LM', 'CAM', 'CM', 'CDM', 'RM'] },
+  { label: 'Defence', values: ['LWB', 'LB', 'CB', 'RB', 'RWB'] },
+  { label: 'Goal', values: ['GK'] },
+];
 export const FOOT_CHOICES = [{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }, { value: 'both', label: 'Both' }];
 export const RESIDENCE_CHOICES = [{ value: 'hostel', label: 'Hostel' }];
 const TITLES = { phone: 'Mobile number', residence: 'Residence', hostel: 'Hostel', positions: 'Preferred positions', foot: 'Preferred foot', jersey: 'Preferred jersey number' };

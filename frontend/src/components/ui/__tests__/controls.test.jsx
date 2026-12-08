@@ -159,6 +159,24 @@ describe('Choices with one answer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByRole('radio', { name: 'Both' }).getAttribute('aria-checked')).toBe('false');
   });
+  it('lets the player actively select the only available hostel', () => {
+    const onChange = vi.fn();
+    render(<Choices label="Hostel" required value="" onChange={onChange} choices={[{ value: 'kaveri', label: 'Kaveri Block' }]} />);
+
+    const hostel = screen.getByRole('radio', { name: 'Kaveri Block' });
+    expect(hostel.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(hostel);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('kaveri');
+  });
+  it('uses the in-place menu when the hostel options include a long label', () => {
+    const onChange = vi.fn();
+    const choices = [{ value: 'kaveri', label: 'Kaveri Block' }, { value: 'ganga', label: 'Ganga Residential Hostel' }];
+    render(<Choices label="Hostel" required value="" onChange={onChange} choices={choices} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Hostel/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Kaveri Block' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('kaveri');
+  });
 });
 
 describe('StatField', () => {

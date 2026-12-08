@@ -5,8 +5,10 @@ import FutCard from '../../components/players/FutCard';
 import { SOFT_SPRING, Tilt, useLessMotion } from '../../components/ui/motion';
 import { hasCelebrated, markCelebrated } from '../../components/celebrate/once';
 
-// The card follows the viewer's width: the centre of the phone screen, a large stage from a laptop.
-export function useCardSize() {
+// The card follows the viewer's width: the centre of the phone screen, a large stage from a laptop. While questions are
+// asked on a phone it stays small so the question fits above it; with nothing to ask (signed out, or registered) it is
+// the page's subject and is drawn large enough to read.
+export function useCardSize(large = false) {
   const query = '(min-width: 960px)';
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(query).matches));
   useEffect(() => {
@@ -16,14 +18,14 @@ export function useCardSize() {
     media.addEventListener?.('change', on);
     return () => media.removeEventListener?.('change', on);
   }, []);
-  return wide ? 360 : 156;
+  return wide ? 360 : large ? 232 : 156;
 }
 
 // The applicant's card on its stage: it is held in the light, leans toward the hand, and lifts each time an answer
 // lands on it. The first time someone opens a season's registration it turns in from the side; after that it is
 // already there.
-export function CardStage({ player, position, jersey, foot, pulse, openingKey, chip }) {
-  const size = useCardSize();
+export function CardStage({ player, position, jersey, foot, pulse, openingKey, chip, large = false }) {
+  const size = useCardSize(large);
   const less = useLessMotion();
   const [opening] = useState(() => Boolean(openingKey) && !less && !hasCelebrated(openingKey));
   useEffect(() => { if (opening) markCelebrated(openingKey); }, [opening, openingKey]);

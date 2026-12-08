@@ -83,7 +83,14 @@ assert.equal(sections.data?.length, 1, 'the registration section exists for the 
 const base = `/admin/seasons/${season}/registration`;
 const config = await worker(base, dictator.token);
 // The division is reused between runs, so a hostel that already exists is fine.
-for (const name of ['Kaveri Block', 'Ganga Block']) await worker(`/admin/divisions/${divisionId}/hostels`, dictator.token, 'POST', { name }).catch((e) => { if (!/already exists/.test(e.message)) throw e; });
+const hostelEndpoint = `/admin/divisions/${divisionId}/hostels`;
+for (const name of ['Kaveri Block', 'Ganga Block']) {
+  const hostel = config.hostels.find((item) => item.name === name);
+  if (!hostel) await worker(hostelEndpoint, dictator.token, 'POST', { name });
+  else if (hostel.retired_at) await worker(hostelEndpoint, dictator.token, 'POST', { id: hostel.id, name, retired: false });
+}
+const ganga = (await worker(base, dictator.token)).hostels.find((hostel) => hostel.name === 'Ganga Block');
+const setGangaRetired = (retired) => worker(hostelEndpoint, dictator.token, 'POST', { id: ganga.id, name: ganga.name, retired });
 await worker(`${base}/form/draft`, dictator.token, 'PUT', {
   fields: config.defaults.fields,
   questions: [{ id: 'entrance_rank', type: 'text', label: 'Entrance rank', required: true, pattern: '[0-9]{1,6}', patternMessage: 'Enter your rank as digits',
@@ -119,7 +126,13 @@ async function noSideways(page, label) {
 }
 async function shot(page, label) {
   const wide = await noSideways(page, label);
-  if (shots) { const file = join(shots, `${label}.png`); await page.screenshot({ path: file, fullPage: true }); evidence.shots.push(file); }
+  if (shots) {
+    // The whole page, and what the screen itself shows (sheets and the bar are drawn as a person sees them).
+    const file = join(shots, `${label}.png`);
+    await page.screenshot({ path: file, fullPage: true });
+    await page.screenshot({ path: join(shots, `${label}-screen.png`) });
+    evidence.shots.push(file);
+  }
   assert.equal(wide, null, `${label} scrolls sideways: ${JSON.stringify(wide)}`);
 }
 
@@ -134,10 +147,15 @@ async function answerShown(page, values) {
   await fill(/Entrance rank/, values.rank);
   await fill('Overall rating', values.rating);
   for (const stat of ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']) await fill(stat, values.stat, true);
-  if (await has(page.getByLabel(/Hostel/)) && !(await page.getByLabel(/Hostel/).inputValue())) await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
   if (await has(page.getByLabel('Play style')) && !(await page.getByLabel('Play style').inputValue())) await page.getByLabel('Play style').selectOption({ index: 1 });
-  for (const choice of [values.played === 'yes' ? 'Yes' : 'No, first time', 'CDM', 'Left']) {
+  const hostel = page.getByRole('button', { name: /^Hostel/ });
+  if (await has(hostel) && !/Kaveri Block/.test(await hostel.getAttribute('aria-label'))) {
+    await hostel.click();
+    await page.getByRole('menuitemradio', { name: 'Kaveri Block' }).click();
+  }
+  for (const choice of [values.played === 'yes' ? 'Yes' : 'No, first time', 'CDM', 'Left', 'Kaveri Block']) {
     const radio = page.getByRole('radio', { name: choice, exact: true });
+    if (choice === 'CDM' && values.shotPosition && await has(radio)) { await shot(page, values.shotPosition); values.shotPosition = null; }
     if (await has(radio) && (await radio.getAttribute('aria-checked')) === 'false') await radio.click();
   }
 }
@@ -164,6 +182,8 @@ let firstApplicant = null;
 for (const engine of ['chromium', 'webkit']) {
   const browser = await playwright[engine].launch();
   for (const width of [320, 390, 768, 1280]) {
+    // Exercise both the sole-hostel question and the ordinary two-hostel question in each engine.
+    if (width === 320 || width === 390) await setGangaRetired(width === 320);
     const label = `${engine}-${width}`;
     const viewport = { width, height: width < 700 ? 800 : 900 };
     n += 1;
@@ -181,7 +201,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.goto(`${site}${path}`, { waitUntil: 'load' });
     await page.getByLabel('Player name').waitFor();
     await shot(page, `${label}-2-who-you-are`);
-    const values = { name: `Walkthrough Player ${n}`, roll: `2030${tag.replace(/[^a-z0-9]/g, '').slice(-10)}${n}`, jersey: '10', rank: '4821', rating: '70', stat: '60' };
+    const values = { name: `Walkthrough Player ${n}`, roll: `2030${tag.replace(/[^a-z0-9]/g, '').slice(-10)}${n}`, jersey: '10', rank: '4821', rating: '70', stat: '60', shotPosition: `${label}-4b-position` };
     let sampled = false;
     await answerUntilRegister(page, values, async () => {
       // A bad number is refused in the browser, with the dictator's message, before the next question.
@@ -205,25 +225,28 @@ for (const engine of ['chromium', 'webkit']) {
     await page.waitForTimeout(1100);
     await shot(page, `${label}-6-signing-moment`);
     await page.getByRole('status', { name: 'Registered' }).waitFor({ state: 'detached', timeout: 6000 });
-    await page.getByText('See you on the pitch.', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: "You're registered." }).waitFor();
     await shot(page, `${label}-7-confirmed`);
     // An edit keeps the submission time.
-    // Details stay out of the way until asked for.
-    assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).count(), 0, 'details are behind a button');
-    await page.getByRole('button', { name: 'Your details' }).click();
+    // Details stay out of the way until asked for: a row opens them in a sheet.
+    assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).count(), 0, 'details are behind a row');
+    await page.getByRole('button', { name: /^Your details/ }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).waitFor();
+    await page.waitForTimeout(500); // the sheet has risen
+    await shot(page, `${label}-7b-details-sheet`);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByLabel(/Mobile number/).fill('9123456789');
     await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText('Saved.', { exact: true }).waitFor();
+    await page.getByText('Your details are saved.', { exact: true }).waitFor();
     // Withdrawing, then registering again, leads back to the form (not a dead button), and the server takes it.
-    page.once('dialog', (d) => d.accept());
-    await page.getByRole('button', { name: 'Withdraw' }).click();
-    await page.getByText('Withdrawn', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Withdraw', exact: true }).click();
+    await page.getByRole('heading', { name: 'Withdrawn.' }).waitFor();
     await page.getByRole('button', { name: 'Register again' }).click();
     // The player exists now, so the FUT details their card lacks are asked too, and all of them are required.
     await answerUntilRegister(page, values);
     await page.getByRole('button', { name: 'Register', exact: true }).click();
-    await page.getByText('See you on the pitch.', { exact: true }).waitFor().catch(async (e) => { if (shots) await page.screenshot({ path: join(shots, `${label}-again-failed.png`), fullPage: true }); throw e; });
+    await page.getByRole('heading', { name: "You're registered." }).waitFor().catch(async (e) => { if (shots) await page.screenshot({ path: join(shots, `${label}-again-failed.png`), fullPage: true }); throw e; });
     await context.close();
     evidence.steps.push(`${label}: registered, edited`);
     assert.deepEqual(problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource/.test(p)), [], `${label}: page problems`);
@@ -272,7 +295,7 @@ localInsert('player_link_keys', [{ player_id: legacyPlayer.id, email: legacyAcco
     async () => { playedAsked ||= await asked(page, 'played in Super League before'); });
   assert.equal(playedAsked, false, 'a legacy player matched by email is never asked whether they played before');
   await page.getByRole('button', { name: 'Register', exact: true }).click();
-  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
+  await page.getByRole('heading', { name: "You're registered." }).waitFor();
   await shot(page, 'webkit-390-10-legacy-confirmed');
   await context.close();
   await browser.close();
@@ -299,7 +322,8 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
     }
   });
   await page.getByRole('button', { name: 'Register', exact: true }).click();
-  await page.getByText('An organiser is matching you to your earlier player.').waitFor();
+  await page.getByRole('heading', { name: 'Almost there.' }).waitFor();
+  await page.getByText('Please contact the organisers to finish your registration.', { exact: false }).waitFor();
   await shot(page, 'chromium-390-11-claim-in-review');
 
   // The dictator, in the dashboard: the funnel's figures equal the lists they open, then the claim is linked.
@@ -387,8 +411,8 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   step('At 390 px the dictator saved the captain applications switch, then retired and restored a hostel from its row');
 
   await page.reload({ waitUntil: 'load' });
-  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
-  assert.equal(await page.getByText('An organiser is matching you').count(), 0, 'the claimer is confirmed');
+  await page.getByRole('heading', { name: "You're registered." }).waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'Almost there.' }).count(), 0, 'the claimer is confirmed');
   await applicant.context.close();
   await browser.close();
   const [linked] = await db.select('players', `id=eq.${claimable.id}&select=user_id`);
@@ -440,9 +464,9 @@ const [rules2] = await db.select('season_rules_versions', `season_id=eq.${season
   await shot(page, 'webkit-390-14-rules-required');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Register', exact: true }).click();
-  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
+  await page.getByRole('heading', { name: "You're registered." }).waitFor();
   // The card editor saves to the player.
-  await page.getByRole('button', { name: 'Your card' }).click();
+  await page.getByRole('button', { name: /^Your card/ }).click();
   await page.getByLabel('Overall').fill('77');
   const saved = page.waitForResponse((r) => r.url().includes('update_my_player'));
   await page.getByRole('button', { name: 'Save my card' }).click();
@@ -466,7 +490,7 @@ await worker(`${base}/settings`, dictator.token, 'PUT', { opens_at: new Date(Dat
   const { page, context } = await device(browser, { width: 390, height: 800 }, firstApplicant);
   await page.goto(`${site}${path}`, { waitUntil: 'load' });
   await page.getByRole('status', { name: 'Closed' }).waitFor();
-  await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();
+  await page.getByRole('heading', { name: "You're registered." }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await shot(page, 'chromium-390-8-closed');
   await context.close();

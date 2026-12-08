@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { Field } from '../../components/ui';
 import { Choices } from '../../components/ui/Choices';
-import { FOOT_CHOICES, POSITIONS, RESIDENCE_CHOICES, labelOf, visibility } from '../../lib/registrationAnswers';
+import { FOOT_CHOICES, POSITIONS, POSITION_LINES, RESIDENCE_CHOICES, labelOf, visibility } from '../../lib/registrationAnswers';
 
 const caption = 'text-label font-bold uppercase text-fg-secondary';
 
@@ -27,9 +27,9 @@ export function DetailsForm({ form, hostels, answers, roll, errors, onChange, hi
       {visible.phone && !quiet && help('phone') && !errors.phone && <p className="-mt-4 m-0 text-note text-fg-secondary">{help('phone')}</p>}
       {visible.residence && <Choices hideLabel={quiet} label={labelOf('residence', f.residence)} required={f.residence.mode === 'required'} choices={RESIDENCE_CHOICES}
         value={answers.residence} onChange={(v) => set('residence', v)} error={errors.residence} help={quiet ? null : help('residence')} />}
-      {visible.hostel && <Field big={quiet} hideLabel={quiet} label={optional(f.hostel, labelOf('hostel', f.hostel))} value={answers.hostel} onChange={(e) => set('hostel', e.target.value)} error={errors.hostel}
-        options={[{ value: '', label: quiet ? 'Choose one' : 'Choose your hostel' },...hostels.map((h) => ({ value: h.id, label: h.name }))]} />}
-      {visible.positions && <Choices hideLabel={quiet} label={labelOf('positions', f.positions)} required={f.positions.mode === 'required'} 
+      {visible.hostel && <Choices hideLabel={quiet} label={labelOf('hostel', f.hostel)} required={f.hostel.mode === 'required'}
+        choices={hostels.map((h) => ({ value: h.id, label: h.name }))} value={answers.hostel || ''} onChange={(v) => set('hostel', v)} error={errors.hostel} help={quiet ? null : help('hostel')} />}
+      {visible.positions && <Choices hideLabel={quiet} label={labelOf('positions', f.positions)} required={f.positions.mode === 'required'} groups={POSITION_LINES}
         choices={POSITIONS.map((p) => ({ value: p, label: p }))} value={answers.positions[0] || ''} onChange={(v) => set('positions', v ? [v] : [])} error={errors.positions} help={quiet ? null : help('positions')} />}
       {visible.foot && <Choices hideLabel={quiet} label={labelOf('foot', f.foot)} required={f.foot.mode === 'required'} choices={FOOT_CHOICES} value={answers.foot} onChange={(v) => set('foot', v)} error={errors.foot} help={quiet ? null : help('foot')} />}
       {visible.jersey && <Field big={quiet} hideLabel={quiet} label={optional(f.jersey, labelOf('jersey', f.jersey))} inputMode="numeric" autoComplete="off" value={answers.jersey}

@@ -7,45 +7,33 @@ import { useAuth } from '../../context/AuthContext';
 import { fetchApi, useApi } from '../../hooks/useApi';
 import { PageHead } from '../../components/site/PageHead';
 import { Button, EmptyState, ErrorState, Field, Skeleton } from '../../components/ui';
-import { cn } from '../../utils/cn';
 import { CONTACT_KEYS, FIELD_KEYS, answerBody, POSITIONS, blankFill, fillProblems, missingCard, answersFromApplication, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
 import { DetailsForm } from './DetailsForm';
 import { PlayerMatch } from './PlayerMatch';
 import { MissingCard } from './MissingCard';
 import { supabase } from '../../lib/supabase';
-import { CARD_STATS, canonicalAttributes, shortPosition, statValue } from '../../lib/playerCard';
+import { CARD_STATS, canonicalAttributes, statValue } from '../../lib/playerCard';
 import { CardEditor } from '../../components/players/CardEditor';
 import { SigningMoment } from './SigningCard';
 import { CardStage } from './CardStage';
 import { QuestionDeck } from './QuestionDeck';
-import { flyTo } from './fly';
 import { WindowChip } from './WindowChip';
+import { ConfirmProvider, EditPanel, Facts, Row, RowList, useConfirm } from '../../components/admin/kit';
 
 const ROLL = /^[a-z0-9]{3,30}$/i;
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 
-// Re-renders every second while a deadline is ahead.
-// A row of what the account already holds, as chips.
-function Known({ items }) {
-  return (
-    <ul aria-label="On your account" className="m-0 flex list-none flex-wrap gap-2 p-0">
-      {items.map(([key, text]) => (
-        <li key={key} className="display flex min-h-target items-center rounded-pill border border-rule bg-surface-card px-4 text-pill text-fg shadow-(--elevation-1)">{text}</li>
-      ))}
-    </ul>
-  );
-}
-
 // Everything the page holds belongs to one account, so switching account (test mode, signing out and in) starts it afresh.
 export function RegistrationPage() {
   const { user } = useAuth();
-  return <RegistrationFor key={user?.id ?? 'visitor'} />;
+  return <ConfirmProvider><RegistrationFor key={user?.id ?? 'visitor'} /></ConfirmProvider>;
 }
 
 function RegistrationFor() {
   const { seasonScope } = useLeague();
   const { user, loading: authLoading } = useAuth();
   const location = useLocation();
+  const confirm = useConfirm();
   const publicData = useApi('/registration');
   const me = useApi(user ? '/registration/me' : null);
   const scope = scopeQuery(seasonScope);
@@ -254,12 +242,12 @@ function RegistrationFor() {
     await me.refetch();
     setEditing(false);
     setPanel('details');
-    setNotice('Saved.');
+    setNotice('Your details are saved.');
   });
 
-  const withdraw = () => {
-    if (!window.confirm('Withdraw your registration? You can register again while registration is open.')) return;
-    run(async () => { await fetchApi(q('/registration/me'), { method: 'DELETE' }); hydrated.current = false; await me.refetch(); });
+  const withdraw = async () => {
+    if (!(await confirm({ title: 'Withdraw your registration?', body: 'You can register again while registration is open.', confirmLabel: 'Withdraw', danger: true }))) return;
+    run(async () => { await fetchApi(q('/registration/me'), { method: 'DELETE' }); hydrated.current = false; setPanel(null); await me.refetch(); });
   };
 
   const requestCorrection = () => run(async () => {
@@ -353,64 +341,80 @@ function RegistrationFor() {
         <Button variant="primary" href="/login" state={{ from: location }} arrow>Sign in to register</Button>
       </div>
     );
-  } else if (formMode === 'edit') {
-    body = (
-      <section aria-label="Edit your details" className="grid gap-6">
-        <h2 className="display-italic m-0 text-prompt leading-[0.95] text-fg">Edit</h2>
-        <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} />
-        <div className="flex flex-wrap gap-3">
-          <Button variant="primary" onClick={saveEdit} loading={busy}>Save changes</Button>
-          <Button onClick={() => setEditing(false)}>Cancel</Button>
-        </div>
-      </section>
-    );
   } else if (status) {
+    // One layout for every outcome: where the registration stands, what happens next, and the person's details and card
+    // as rows that open a sheet. Nothing on the page moves when one opens.
     const refused = status === 'refused';
-    const heading = { confirmed: 'See you on the pitch.', review: 'See you on the pitch.', refused: 'Not accepted', withdrawn: 'Withdrawn' }[status];
-    // What the organiser is checking: a roll number another account holds, or which earlier player is this person.
+    // What the organisers have to settle: a roll number another account holds, or which earlier player this person is.
     const checking = state?.requests?.find((r) => r.status === 'open' && r.kind !== 'correction')?.kind;
-    const reviewLine = checking === 'roll_conflict' ? 'An organiser is checking your roll number.' : 'An organiser is matching you to your earlier player.';
-    const line = { confirmed: null, review: reviewLine, refused: application.refusal_reason, withdrawn: null }[status];
-    const toggle = (name) => setPanel((p) => (p === name ? null : name));
+    const closes = w.closes_at ? new Date(w.closes_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) : null;
+    const heading = { confirmed: 'You\'re registered.', review: 'Almost there.', refused: 'Not accepted.', withdrawn: 'Withdrawn.' }[status];
+    const lines = {
+      confirmed: [open && closes ? `You can change your details until registration closes on ${closes}.` : 'Registration has closed.'],
+      review: [
+        checking === 'roll_conflict' ? 'Another account already uses your roll number.' : 'We could not match you to your earlier player on our own.',
+        'Please contact the organisers to finish your registration. You registered on time, so your registration stands while they sort it out.',
+      ],
+      refused: [application.refusal_reason || 'Your registration was not accepted.', 'If this is a mistake, contact the organisers.'],
+      withdrawn: [open ? 'You can register again while registration is open.' : 'Registration has closed.'],
+    }[status];
+    const summary = [
+      saved?.roll_number?.toUpperCase(),
+      application.positions?.[0],
+      application.foot && `${capital(application.foot)} foot`,
+      application.jersey != null && `#${application.jersey}`,
+      hostelName(application.hostel_id),
+    ].filter(Boolean).join(' · ');
+    const close = () => { setPanel(null); setNotice(''); setCorrection(null); };
     body = (
-      <div className="grid justify-items-start gap-8">
+      <div className="grid gap-8">
         <div role="status" className="grid gap-3">
-          <p className="display-italic m-0 text-prompt leading-[0.95] text-fg laptop:text-h1">{heading}</p>
-          {line && <p className="m-0 max-w-[60ch] text-base text-fg-muted">{line}</p>}
+          <p className="m-0 text-label font-bold uppercase text-fg-secondary">{[seasonScope.divisionRecord?.name, seasonScope.season?.name].filter(Boolean).join(' · ')}</p>
+          <h2 className="display-italic m-0 text-prompt leading-[0.95] text-fg laptop:text-h1">{heading}</h2>
+          {lines.map((text) => <p key={text} className="m-0 max-w-[60ch] text-base text-fg-muted">{text}</p>)}
         </div>
-        {notice && <p role="status" className="m-0 flex items-center gap-2 text-cell text-fg"><Check aria-hidden="true" className="size-4 text-accent" />{notice}</p>}
-        {failure && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
-        <div className="flex flex-wrap gap-3">
-          {!registered && open && <Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setPanel(null); setNotice(''); setAgain(true); me.refetch(); }}>{refused ? 'Correct and resubmit' : 'Register again'}</Button>}
-          {registered && <Button onClick={() => toggle('details')} aria-expanded={panel === 'details'}>Your details</Button>}
-          {registered && state?.player && <Button onClick={() => toggle('card')} aria-expanded={panel === 'card'}>Your card</Button>}
-        </div>
-        {registered && panel === 'details' && (
-          <section aria-label="Your details" className="grid w-full gap-5 border-t border-rule pt-6 motion-safe:animate-fade-up">
-            <Known items={[
-              saved?.roll_number && ['roll', saved.roll_number.toUpperCase()],
-              application.positions?.[0] && ['position', application.positions[0]],
-              application.foot && ['foot', `${capital(application.foot)} foot`],
-              application.jersey != null && ['jersey', `#${application.jersey}`],
-              application.phone && ['phone', `•• ${String(application.phone).slice(-4)}`],
-              hostelName(application.hostel_id) && ['hostel', hostelName(application.hostel_id)],
-            ].filter(Boolean)} />
-            <div className="flex flex-wrap gap-3">
-              {open && <Button variant="primary" onClick={startEdit}>Edit</Button>}
-              <Button variant="danger" onClick={withdraw} loading={busy}>Withdraw</Button>
-            </div>
-            {saved && (correction != null ? (
-              <div className="grid w-full max-w-[420px] gap-4">
-                <Field label="Correct roll number" value={correction} onChange={(e) => setCorrection(e.target.value)} />
-                <div className="flex gap-3"><Button variant="primary" onClick={requestCorrection} loading={busy}>Send</Button><Button onClick={() => setCorrection(null)}>Cancel</Button></div>
-              </div>
-            ) : <div><button type="button" onClick={() => setCorrection(saved.roll_number)} className="display press min-h-target text-pill text-fg-secondary hover:text-fg">Wrong roll number?</button></div>)}
-          </section>
+        {failure && !panel && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
+        {!registered && open && (
+          <div><Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setPanel(null); setNotice(''); setAgain(true); me.refetch(); }}>{refused ? 'Correct and register again' : 'Register again'}</Button></div>
         )}
-        {registered && state?.player && panel === 'card' && (
-          <section aria-label="Your card" className="grid w-full gap-6 border-t border-rule pt-6 motion-safe:animate-fade-up">
+        {registered && (
+          <RowList label="Your registration">
+            <Row title="Your details" meta={summary || null} onOpen={() => { setNotice(''); setPanel('details'); }} />
+            {state?.player && <Row title="Your card" meta="Name, portrait, ratings and play style" onOpen={() => { setNotice(''); setPanel('card'); }} />}
+            {state?.rules && <Row title="Rules" meta="Read the season's rules" to={location.pathname.replace(/\/registration\/?$/, '/rules')} />}
+          </RowList>
+        )}
+        <EditPanel id="registration-details" title="Your details" open={registered && panel === 'details' && formMode !== 'edit'} onClose={close}
+          notice={notice} error={panel === 'details' ? failure : ''}
+          footer={correction == null ? <>
+            {open && <Button variant="primary" onClick={() => { setNotice(''); startEdit(); }}>Edit</Button>}
+            <Button variant="danger" onClick={withdraw} loading={busy}>Withdraw</Button>
+          </> : null}>
+          <Facts items={[
+            saved?.roll_number && ['Roll number', saved.roll_number.toUpperCase()],
+            application.positions?.[0] && ['Position', application.positions[0]],
+            application.foot && ['Foot', capital(application.foot)],
+            application.jersey != null && ['Shirt number', `#${application.jersey}`],
+            application.phone && ['Mobile', `•• ${String(application.phone).slice(-4)}`],
+            hostelName(application.hostel_id) && ['Hostel', hostelName(application.hostel_id)],
+          ]} />
+          {saved && (correction != null ? (
+            <div className="grid gap-4">
+              <Field label="Correct roll number" value={correction} onChange={(e) => setCorrection(e.target.value)} />
+              <p className="-mt-2 m-0 text-note text-fg-secondary">An organiser checks the change before it is used.</p>
+              <div className="flex flex-wrap gap-3"><Button variant="primary" onClick={requestCorrection} loading={busy}>Send to the organisers</Button><Button onClick={() => setCorrection(null)}>Cancel</Button></div>
+            </div>
+          ) : <div><button type="button" onClick={() => setCorrection(saved.roll_number)} className="press min-h-target text-cell text-fg-secondary underline underline-offset-4 hover:text-fg">Wrong roll number?</button></div>)}
+        </EditPanel>
+        <EditPanel id="registration-edit" title="Edit your details" open={formMode === 'edit'} onClose={() => setEditing(false)} dirty
+          error={formMode === 'edit' ? failure : ''}
+          footer={<><Button variant="primary" onClick={saveEdit} loading={busy}>Save changes</Button><Button onClick={() => setEditing(false)}>Cancel</Button></>}>
+          {formMode === 'edit' && <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={changeAnswers} />}
+        </EditPanel>
+        {state?.player && (
+          <EditPanel id="registration-card" title="Your card" open={registered && panel === 'card'} onClose={close}>
             <CardEditor player={state.player} position={application.positions?.[0]} onSaved={me.refetch} />
-          </section>
+          </EditPanel>
         )}
       </div>
     );
@@ -424,21 +428,17 @@ function RegistrationFor() {
     const index = question ? questions.indexOf(question) : questions.length;
     const lastOfStep = !question || at === list.length - 1;
     const registers = !question || (lastOfStep && after(step) === 'review');
-    // The picked pill is the one that flies.
-    const pill = (label) => [...document.querySelectorAll('[data-question] button')].find((b) => b.textContent.trim() === label) ?? null;
-    const land = (slot, label, text) => { flyTo(pill(label), slot, text); setLanded((n) => n + 1); };
+    // An answer that belongs on the card shows there at once; the card pulses where it stands.
+    const land = () => setLanded((n) => n + 1);
     const fillChange = (nextFill) => { setFill(nextFill); setFillErrors({}); setLanded((n) => n + 1); if (nextFill.foot) setAnswers((a) => ({ ...a, foot: nextFill.foot.toLowerCase() })); };
     const choiceChange = (nextAnswers) => {
       const picked = nextAnswers.positions?.[0];
-      if (picked && picked !== answers.positions[0]) land('position', picked, shortPosition(picked));
-      else if (nextAnswers.foot && nextAnswers.foot !== answers.foot) land('foot', capital(nextAnswers.foot), capital(nextAnswers.foot));
+      if ((picked && picked !== answers.positions[0]) || (nextAnswers.foot && nextAnswers.foot !== answers.foot)) land();
       changeAnswers(nextAnswers);
     };
-    // On Continue a typed answer leaves for its slot: the number for the card, the private ones for the stack under it.
+    // On Continue a typed answer that shows on the card (the number, the name) lands there.
     const sendTyped = () => {
-      const box = document.querySelector('[data-question] input');
-      if (question?.id === 'jersey' && answers.jersey) flyTo(box, 'jersey', `#${answers.jersey}`);
-      if (question?.id === 'name' && identity.name.trim()) setLanded((n) => n + 1);
+      if ((question?.id === 'jersey' && answers.jersey) || (question?.id === 'name' && identity.name.trim())) land();
     };
     // Continue checks this question only; the last question of a step checks and saves the whole step, as before.
     const advance = () => {
@@ -518,19 +518,15 @@ function RegistrationFor() {
     body = <EmptyState body={w.phase === 'closed' ? 'Registration has closed.' : 'Registration opens soon.'} />;
   }
 
-  // The editor carries its own live card, so the stage card steps aside while it is on screen.
-  const editorShown = Boolean(state?.player && registered && formMode !== 'edit' && panel === 'card');
   return (
     <>
       <PageHead title="Registration" season />
-      <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-10', !editorShown && 'laptop:grid-cols-[400px_minmax(0,1fr)] laptop:items-start laptop:gap-x-20')}>
-        {!editorShown && (
-          <aside aria-label="Your card">
-            <CardStage chip={<WindowChip window={w} />} player={cardPlayer} position={position} jersey={jersey} foot={cardFoot} pulse={landed}
-              openingKey={seasonScope.season?.id ? `registration-open:${seasonScope.season.id}:${user?.id ?? 'visitor'}` : null} />
-          </aside>
-        )}
-        <div className={cn('min-w-0 laptop:pt-10', editorShown ? 'max-w-[1000px]' : 'max-w-[520px]')}>{body}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 laptop:grid-cols-[400px_minmax(0,1fr)] laptop:items-start laptop:gap-x-20">
+        <aside aria-label="Your card">
+          <CardStage large={!user || Boolean(status)} chip={<WindowChip window={w} />} player={cardPlayer} position={position} jersey={jersey} foot={cardFoot} pulse={landed}
+            openingKey={seasonScope.season?.id ? `registration-open:${seasonScope.season.id}:${user?.id ?? 'visitor'}` : null} />
+        </aside>
+        <div className="min-w-0 max-w-[520px] laptop:pt-10">{body}</div>
       </div>
       {signed && state?.player && user && (
         <SigningMoment id={`signed:${seasonScope.season?.id}:${user.id}`} player={cardPlayer} position={position}
