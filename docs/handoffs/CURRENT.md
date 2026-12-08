@@ -4,6 +4,42 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Current status (2026-12-08 late: Claude, phase 6 integrated on develop `f8820e9`)
+
+All four phase 6 streams are on `develop` and pushed (staging deploys the migrations and seed through the approved
+workflow; not polled):
+- **Registration (SL-045)**: no pills (segmented bar for two or three answers, the drop-down `Menu` for longer lists,
+  positions as fixed tiles by line), one status layout for every outcome with rows that open sheets (details, card,
+  rules, captaincy, team), in-review copy asks the person to contact the organisers, larger card when nothing is
+  asked. Codex's `430d46c` carried it, with tests.
+- **Scorer (SL-050)**: phone workspace at `/workspaces/scorer/live` and `/workspaces/scorer/:matchId`, scorers award
+  and correct results on assigned matches (`20261212000000`). Score and clock fit the first phone screen.
+- **Captains and teaming (SL-113, SL-114)**: `20261211000000`–`002`, routes under `/registration/captain`,
+  `/registration/offers`, `/captain/squads/…`, `/join/:token`, dictator Captains and Teaming pages; a join link plays
+  the signing moment. Status of SL-113/114 is still not-started: they can only start once SL-045 is done.
+- **Competition (SL-054)**: `20261213000000` stages, bracket slots, penalty rule; advancement on read; dictator Stages
+  and brackets page; public bracket from slots; `standingsConfig.js` and slug checks gone.
+- Every native `<select>` in these flows is the `Menu`. `ScheduleMatches` too.
+
+Verified on the served checkout (local 5173 → 8787 → 54322, rebuilt once with `pnpm db:reset`, owner-approved):
+frontend 595 tests, API 1200 tests, pgTAP 52 files (only `001` tests 22 and 28 fail, because `test-accounts.mjs local`
+sets passwords and roles; CI runs on a fresh seed), build, `tsc`, strict check (350 files). Walkthroughs pass:
+`registration.mjs` (both engines, four widths), `scorer.mjs`, and new `teaming.mjs` and `competition.mjs` (Chromium 390,
+WebKit 320). Run walkthroughs at least a minute apart: the Worker's read limit is 60 a minute per address and user agent.
+
+**Next, in order**
+1. Owner: approve running `node scripts/test-accounts.mjs staging` (a hosted write to staging auth), then add a
+   `staging` mode to the four walkthroughs (or walk staging by hand) and record each R10 section.
+2. `pnpm work done SL-045`, then `pnpm work start SL-113` / `done`, `start SL-114` / `done`, `done SL-050`,
+   `done SL-054`, `done SL-104`; owner `pnpm work attest` each C1; `pnpm work phase 6 --base 36b0376`.
+3. Clone rehearsal of `20261209000000`–`20261213000000` on `~/sl-prod-clone` (563xx), then the release PR.
+4. **Risk for registration day**: the read limit (60 a minute per IP and user agent, `api/src/app.ts`) can throttle
+   a campus where many phones share one public address. Key signed-in reads by account before opening registration.
+5. Owner decision: the site-wide `PillTabs` (stage switch, leaderboard, club tabs) are still pills.
+6. Codex: the walkthrough-repair brief (`/Users/kevinmathew/sl-codex-brief-2026-12-08.md`), now minus `scorer.mjs`,
+   `roles.mjs`, `test-mode.mjs` and `parity.mjs` (done in `f7f63f5`). Its SL-029 and SL-043 branches wait for their
+   phases. Recovery worktrees under `/private/tmp/super-league-claude-recovery-2026-12-08` are integrated and can go.
+
 ## Current status (2026-12-08: Claude, Codex relay triage)
 
 - Kept from `codex/work`: mobile-first items 20–26 (touch targets, pickers fitted to the viewport, the dismissable
