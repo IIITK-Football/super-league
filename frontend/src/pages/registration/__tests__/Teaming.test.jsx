@@ -21,10 +21,10 @@ it('shows a pending invite, accepts it and shows the persisted team on reload', 
     .mockResolvedValueOnce({ data: { membership_id: 'place' } })
     .mockResolvedValueOnce({ data: { ...initial, place: { team: 'Harbour' }, offers: [] } });
   render(<TeamOffers endpoint={endpoint} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Offers (1)' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Your team.*invited you/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Accept Harbour' }));
   expect(await screen.findByText('You joined the team.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Offers' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Your team/ }));
   expect(within(await screen.findByRole('list', { name: 'Your team' })).getByText('Harbour')).toBeTruthy();
   expect(fetchApi).toHaveBeenCalledWith('/registration/offers/invite', { method: 'POST', body: '{"action":"accept"}' });
 });

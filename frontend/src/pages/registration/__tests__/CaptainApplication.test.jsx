@@ -15,11 +15,11 @@ it('sends a captain request for a returning team and displays its status', async
     .mockResolvedValueOnce({ data: { id: 'request' } })
     .mockResolvedValueOnce({ data: { request: { id: 'request', team_id: 'returning', team: { name: 'Harbour' }, status: 'pending' }, choices, captain_applications: true } });
   render(<CaptainApplication endpoint={endpoint} open enabled />);
-  fireEvent.click(await screen.findByRole('button', { name: 'I want to captain' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Captain a team/ }));
   fireEvent.click(screen.getByRole('button', { name: /^Team/ }));
   fireEvent.click(screen.getByRole('menuitemradio', { name: /^Harbour/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Send application' }));
-  expect(await screen.findByText('Awaiting a decision')).toBeTruthy();
+  expect(await screen.findByText('Pending')).toBeTruthy();
   expect(fetchApi).toHaveBeenCalledWith(endpoint, { method: 'POST', body: JSON.stringify({ team_id: 'returning', statement: null }) });
 });
 
@@ -27,7 +27,7 @@ it('sends a new team and keeps refused values visible for correction', async () 
   fetchApi.mockResolvedValueOnce({ data: { request: null, choices: [], captain_applications: true } })
     .mockRejectedValueOnce(new Error('That name has already been taken.'));
   render(<CaptainApplication endpoint={endpoint} open enabled />);
-  fireEvent.click(await screen.findByRole('button', { name: 'I want to captain' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Captain a team/ }));
   fireEvent.change(screen.getByLabelText('Team name'), { target: { value: 'New club' } });
   fireEvent.change(screen.getByLabelText('Short name'), { target: { value: 'nc' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send application' }));

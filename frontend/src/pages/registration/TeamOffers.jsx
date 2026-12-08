@@ -45,10 +45,16 @@ function Offers({ endpoint, placeEndpoint, player, position }) {
   };
 
   return (
-    <section aria-label="Teaming" className="grid min-w-0 justify-items-start gap-2 border-t border-rule pt-4">
-      <Button onClick={() => setOpen(true)}>Offers{invites ? ` (${invites})` : ''}</Button>
+    <>
+      {/* A row in the page's list, like Your details and Your card: it says where the player stands and opens the offers. */}
+      <RowList label="Teaming" className="border-t-0">
+        <Row title="Your team" onOpen={() => setOpen(true)}
+          meta={place ? `Signed for ${place.team}` : !data ? 'Invites and requests from teams'
+            : invites ? `${invites} ${invites === 1 ? 'team has' : 'teams have'} invited you` : writable ? 'No team yet. Ask a team or wait for an invite.' : 'Teaming is closed.'}
+          aside={invites && !place ? <Badge tone="good">{invites === 1 ? 'Invite' : `${invites} invites`}</Badge> : null} />
+      </RowList>
       {!open && <Notice>{message}</Notice>}
-      <EditPanel open={open} title="Offers" error={error} notice={message} onClose={() => setOpen(false)}>
+      <EditPanel open={open} title="Your team" error={error} notice={message} onClose={() => setOpen(false)}>
         {load.error && <ErrorState problem={load.error} onRetry={load.reload} />}
         {!data && !load.error && <Skeleton shape="row" count={3} label="Loading offers" />}
         {data && <>
@@ -89,7 +95,7 @@ function Offers({ endpoint, placeEndpoint, player, position }) {
       </EditPanel>
       {signed && player && place && <SigningMoment id={`team-signed:${signed}`} player={player} position={position}
         title="Signed" team={<TeamName team={place} />} line={place.team} onDone={() => setSigned(null)} />}
-    </section>
+    </>
   );
 }
 

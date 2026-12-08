@@ -380,11 +380,20 @@ function RegistrationFor() {
           <div><Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setPanel(null); setNotice(''); setAgain(true); me.refetch(); }}>{refused ? 'Correct and register again' : 'Register again'}</Button></div>
         )}
         {registered && (
-          <RowList label="Your details and card">
-            <Row title="Your details" meta={summary || null} onOpen={() => { setNotice(''); setPanel('details'); }} />
-            {state?.player && <Row title="Your card" meta="Name, portrait, ratings and play style" onOpen={() => { setNotice(''); setPanel('card'); }} />}
-            {state?.rules && <Row title="Rules" meta="Read the season's rules" to={location.pathname.replace(/\/registration\/?$/, '/rules')} />}
-          </RowList>
+          // One list: details, card, rules, then captaincy and the team once they apply.
+          <div className="grid">
+            <RowList label="Your details and card">
+              <Row title="Your details" meta={summary || null} onOpen={() => { setNotice(''); setPanel('details'); }} />
+              {state?.player && <Row title="Your card" meta="Name, portrait, ratings and play style" onOpen={() => { setNotice(''); setPanel('card'); }} />}
+              {state?.rules && <Row title="Rules" meta="Read the season's rules" to={location.pathname.replace(/\/registration\/?$/, '/rules')} />}
+            </RowList>
+            {status === 'confirmed' && (
+              <CaptainApplication key={scope} endpoint={q('/registration/captain')} open={open} enabled={w.captain_applications} />
+            )}
+            {status === 'confirmed' && w.phase === 'closed' && (
+              <TeamOffers key={scope} endpoint={q('/registration/offers')} placeEndpoint={q('/registration/place')} player={cardPlayer} position={position} />
+            )}
+          </div>
         )}
         <EditPanel id="registration-details" title="Your details" open={registered && panel === 'details' && formMode !== 'edit'} onClose={close}
           notice={notice} error={panel === 'details' ? failure : ''}
@@ -417,12 +426,6 @@ function RegistrationFor() {
           <EditPanel id="registration-card" title="Your card" open={registered && panel === 'card'} onClose={close}>
             <CardEditor player={state.player} position={application.positions?.[0]} onSaved={me.refetch} />
           </EditPanel>
-        )}
-        {status === 'confirmed' && (
-          <CaptainApplication key={scope} endpoint={q('/registration/captain')} open={open} enabled={w.captain_applications} />
-        )}
-        {status === 'confirmed' && w.phase === 'closed' && (
-          <TeamOffers key={scope} endpoint={q('/registration/offers')} placeEndpoint={q('/registration/place')} player={cardPlayer} position={position} />
         )}
       </div>
     );

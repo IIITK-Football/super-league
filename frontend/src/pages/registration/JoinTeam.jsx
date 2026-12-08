@@ -6,6 +6,7 @@ import { Button, EmptyState, ErrorState, Skeleton } from '../../components/ui';
 import { PageHeader, Notice } from '../../components/admin/kit';
 import { useStaleWhileLoading } from '../../components/ui/useStaleWhileLoading';
 import { TeamName } from '../../components/teaming/teamRows';
+import { SigningMoment } from './SigningCard';
 
 export function JoinTeam() {
   const { token } = useParams();
@@ -16,6 +17,7 @@ export function JoinTeam() {
     ...(await fetchApi(path)).data, path,
   }), [path]);
   const [joined, setJoined] = useState(null);
+  const [moment, setMoment] = useState(null); // the player's card and position, for the signing moment
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const team = load.data?.path === path ? load.data : undefined;
@@ -28,6 +30,12 @@ export function JoinTeam() {
     try {
       await fetchApi(path, { method: 'POST' });
       setJoined({ path, userId: user.id });
+      // The card lands with the club's crest, as when an invite is accepted. Without the card the page still says so.
+      const scope = `division=${encodeURIComponent(team.division_slug)}&season=${encodeURIComponent(team.season_slug)}`;
+      let me = null;
+      try { me = await fetchApi(`/registration/me?${scope}`); } catch { me = null; }
+      const player = me?.data?.player;
+      if (player) setMoment({ player: { ...player, attributes: player.attributes || {} }, position: me.data.application?.positions?.[0] });
     } catch (failure) {
       setError(failure.message);
       await load.reload();
@@ -54,5 +62,7 @@ export function JoinTeam() {
                       {error && <Button href={registration}>View registration</Button>}
                     </> : <Button variant="primary" href="/login" state={{ from: location }}>Sign in to join</Button>}
           </section>}
+    {moment && signed && team && <SigningMoment id={`team-signed:${path}:${user?.id}`} player={moment.player} position={moment.position}
+      title="Signed" team={<TeamName team={team} />} line={team.team} onDone={() => setMoment(null)} />}
   </div>;
 }

@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { fetchApi } from '../../hooks/useApi';
 import { Button, Field, Skeleton } from '../../components/ui';
 import { fieldClass, fieldLabelClass } from '../../components/ui/controls';
-import { Badge, ConfirmProvider, EditPanel, useConfirm } from '../../components/admin/kit';
+import { Badge, ConfirmProvider, EditPanel, Row, RowList, useConfirm } from '../../components/admin/kit';
 import { useStaleWhileLoading } from '../../components/ui/useStaleWhileLoading';
 import { Menu } from '../../components/ui/Menu';
 
 const STATUS = {
-  pending: ['Awaiting a decision', 'plain'],
+  pending: ['Pending', 'plain'],
   approved: ['Approved', 'good'],
   rejected: ['Declined', 'bad'],
   needs_review: ['Needs review', 'plain'],
@@ -71,25 +71,22 @@ function Application({ endpoint, open, enabled }) {
 
   const status = STATUS[request?.status];
   return (
-    <section aria-label="Captain application" className="grid min-w-0 justify-items-start gap-3 border-t border-rule pt-4">
-      {request && (
-        <div className="grid gap-1">
-          <h2 className="m-0 break-words text-name font-semibold">{request.team?.name ?? request.new_name}</h2>
-          {status && <Badge tone={status[1]}>{status[0]}</Badge>}
-          {request.reason && <p className="m-0 break-words text-cell text-fg-secondary">{request.reason}</p>}
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {canEdit && <Button onClick={() => { setDraft(fields(request)); setFailure(''); setEditing(true); }}>
-          {request ? 'Edit captain application' : 'I want to captain'}
-        </Button>}
-        {canWithdraw && <Button loading={working === 'DELETE'} onClick={withdraw}>Withdraw captain application</Button>}
-      </div>
+    <>
+      {/* A row in the page's list: where the application stands; it opens the application or its status. */}
+      <RowList label="Captaincy" className="border-t-0">
+        <Row title="Captain a team" onOpen={canEdit || canWithdraw ? () => { setDraft(fields(request)); setFailure(''); setEditing(true); } : undefined}
+          meta={request ? (request.team?.name ?? request.new_name) + (request.reason ? ` · ${request.reason}` : '') : 'Ask to lead a returning team or a new one'}
+          aside={status ? <Badge tone={status[1]}>{status[0]}</Badge> : null} />
+      </RowList>
       {(failure || load.error) && !editing && <p role="alert" className="m-0 text-cell text-danger">{failure || load.error}</p>}
-      <EditPanel open={editing} id="captain-application" title="Apply to captain" onClose={() => setEditing(false)}
-        dirty={JSON.stringify(fields(request)) !== JSON.stringify(draft)} error={failure}
-        footer={<Button variant="primary" type="submit" form="captain-application-form" loading={working === 'POST'}>Send application</Button>}>
-        <form id="captain-application-form" onSubmit={submit} className="grid gap-4">
+      <EditPanel open={editing} id="captain-application" title="Captain a team" onClose={() => setEditing(false)}
+        dirty={canEdit && JSON.stringify(fields(request)) !== JSON.stringify(draft)} error={failure}
+        footer={<>
+          {canEdit && <Button variant="primary" type="submit" form="captain-application-form" loading={working === 'POST'}>Send application</Button>}
+          {canWithdraw && <Button variant="danger" loading={working === 'DELETE'} onClick={withdraw}>Withdraw application</Button>}
+        </>}>
+        {request && status && <p className="m-0 text-cell text-fg-secondary">{request.team?.name ?? request.new_name}: {status[0].toLowerCase()}.</p>}
+        {canEdit && <form id="captain-application-form" onSubmit={submit} className="grid gap-4">
           <div className="grid justify-items-start gap-2">
             <span className={fieldLabelClass}>Team</span>
             <Menu label="Team" value={draft.choice} onChange={(choice) => setDraft({ ...draft, choice })}
@@ -102,9 +99,9 @@ function Application({ endpoint, open, enabled }) {
           <label className={`grid gap-2 ${fieldLabelClass}`}>Why do you want to captain? (optional)
             <textarea value={draft.statement} onChange={(event) => setDraft({ ...draft, statement: event.target.value })} maxLength={1000} rows={4} className={`${fieldClass} py-3`} />
           </label>
-        </form>
+        </form>}
       </EditPanel>
-    </section>
+    </>
   );
 }
 
