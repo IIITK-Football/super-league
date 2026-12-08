@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Menu } from '../Menu';
 import { useStaleWhileLoading } from '../useStaleWhileLoading';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const OPTIONS = [
   { value: 'a', label: 'Harbor League' },
   { value: 'b', label: 'Ridge Cup' },
@@ -89,6 +89,32 @@ describe('the menu', () => {
     expect(document.activeElement).toBe(items[3]);
     fireEvent.keyDown(menu, { key: 'u' }); // "rru" spells nothing: focus stays
     expect(document.activeElement).toBe(items[3]);
+  });
+
+  it('fits the visual viewport and scrolls a long list to align the choice', () => {
+    const viewport = Object.assign(new EventTarget(), { width: 240, height: 300, offsetLeft: 15, offsetTop: 30 });
+    vi.stubGlobal('visualViewport', viewport);
+    const options = Array.from({ length: 20 }, (_, i) => ({ label: `Season ${i}`, value: i }));
+    render(<Menu label="Season" options={options} value={12} onChange={() => {}} />);
+    const control = screen.getByRole('button');
+    control.getBoundingClientRect = () => ({ left: 232, top: 110, width: 130, height: 44 });
+    fireEvent.keyDown(control, { key: 'ArrowDown' });
+    const list = screen.getByRole('menu').parentElement;
+    expect(list.style.left).toBe('73px');
+    expect(list.style.top).toBe('38px');
+    expect(list.style.maxWidth).toBe('224px');
+    expect(list.style.maxHeight).toBe('284px');
+    expect(list.scrollTop).toBe(487);
+    expect(document.activeElement.textContent).toBe('Season 12');
+
+    act(() => {
+      viewport.height = 200;
+      viewport.offsetTop = 125;
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(list.style.top).toBe('133px');
+    expect(list.style.maxHeight).toBe('184px');
+    expect(list.scrollTop).toBe(582);
   });
 
   it('is plain text with a single choice', () => {

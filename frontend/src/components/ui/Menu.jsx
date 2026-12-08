@@ -27,21 +27,33 @@ const EASE = EASE_OUT_CSS;
 
 // The chosen row over the control; the list moved only as far as it must to stay on screen. The list is as wide as its
 // longest item (CSS sizes it, so a font that arrives late still fits), at least the control's width.
-function place(rect, rows, chosen, width) {
-  const height = Math.min(rows * ROW + (rows - 1) * GAP + 2 * PAD + 2, window.innerHeight - 2 * EDGE);
+function place(rect, rows, chosen, measuredWidth) {
+  const viewport = window.visualViewport;
+  const edgeTop = (viewport?.offsetTop ?? 0) + EDGE;
+  const edgeLeft = (viewport?.offsetLeft ?? 0) + EDGE;
+  const maxWidth = Math.max(0, (viewport?.width ?? window.innerWidth) - 2 * EDGE);
+  const maxHeight = Math.max(0, (viewport?.height ?? window.innerHeight) - 2 * EDGE);
+  const minWidth = Math.min(maxWidth, Math.max(Math.min(rect.width, MATCH_UP_TO), MIN_WIDTH) + 2 * PAD + 2);
+  const width = Math.min(maxWidth, Math.max(minWidth, measuredWidth));
+  const contentHeight = rows * ROW + (rows - 1) * GAP + 2 * PAD + 2;
   const rowTop = 1 + PAD + Math.max(chosen, 0) * (ROW + GAP);
-  // Where it would sit with the chosen row exactly on the control, then where it fits on screen. It starts at the first
-  // (so it begins as the control) and slides to the second as it grows.
-  const wantTop = rect.top + (rect.height - ROW) / 2 - rowTop;
+  const anchorTop = rect.top + (rect.height - ROW) / 2;
+  const edgeBottom = edgeTop + maxHeight;
+  const align = contentHeight > maxHeight && anchorTop >= edgeTop && anchorTop + ROW <= edgeBottom;
+  const height = align
+    ? Math.min(maxHeight, anchorTop - edgeTop + contentHeight - rowTop, edgeBottom - anchorTop + rowTop)
+    : Math.min(contentHeight, maxHeight);
+  const top = Math.min(Math.max(anchorTop - rowTop, edgeTop), edgeBottom - height);
+  // An overflowing list scrolls inside the viewport so its chosen row can still line up with the control.
+  const scrollTop = Math.min(Math.max(top + rowTop - anchorTop, 0), contentHeight - height);
+  const wantTop = anchorTop - rowTop + scrollTop;
   const wantLeft = rect.left - PAD - 1;
-  const top = Math.min(Math.max(wantTop, EDGE), window.innerHeight - EDGE - height);
-  const left = Math.min(Math.max(wantLeft, EDGE), window.innerWidth - width - EDGE);
+  const left = Math.min(Math.max(wantLeft, edgeLeft), edgeLeft + maxWidth - width);
   return {
-    top, left, height,
+    top, left, height, minWidth, maxWidth, scrollTop,
     shift: { x: wantLeft - left, y: wantTop - top },
     // Where the control sits inside the list before it slides: the list starts clipped to it and opens out from there.
     from: { top: rect.top - wantTop, left: rect.left - wantLeft, width: rect.width, height: rect.height },
-    minWidth: Math.max(Math.min(rect.width, MATCH_UP_TO), MIN_WIDTH) + 2 * PAD + 2,
   };
 }
 
@@ -65,14 +77,27 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
   }, [leaving, still]);
   // Place it again whenever the page moves or the list's own size changes.
   useLayoutEffect(() => {
+    const viewport = window.visualViewport;
     const follow = () => setBox(place(anchor.getBoundingClientRect(), options.length, chosen, panel.current?.offsetWidth ?? MIN_WIDTH));
+    const followPageScroll = (event) => {
+      if (!(event.target instanceof Node) || !panel.current?.contains(event.target)) follow();
+    };
     follow();
     window.addEventListener('resize', follow);
-    window.addEventListener('scroll', follow, true);
+    window.addEventListener('scroll', followPageScroll, true);
+    viewport?.addEventListener('resize', follow);
+    viewport?.addEventListener('scroll', follow);
     const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(follow);
     if (sized && panel.current) sized.observe(panel.current);
-    return () => { window.removeEventListener('resize', follow); window.removeEventListener('scroll', follow, true); sized?.disconnect(); };
+    return () => {
+      window.removeEventListener('resize', follow);
+      window.removeEventListener('scroll', followPageScroll, true);
+      viewport?.removeEventListener('resize', follow);
+      viewport?.removeEventListener('scroll', follow);
+      sized?.disconnect();
+    };
   }, [anchor, options.length, chosen]);
+  useLayoutEffect(() => { panel.current.scrollTop = box.scrollTop; }, [box.scrollTop, chosen, leaving]);
 
   const focusAt = (i) => { const n = (i + options.length) % options.length; items.current[n]?.focus(); setLit(n); };
   const onKeyDown = (event) => {
@@ -105,9 +130,9 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
     <div className="sl-root fixed inset-0 z-(--z-chrome)" data-testid={leaving ? undefined : 'menu-backdrop'}
       style={leaving ? { pointerEvents: 'none' } : undefined}
       onPointerDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); onClose(); } }}>
-      <div ref={panel} inert={leaving ? '' : undefined}
+      <div ref={panel} inert={leaving}
         style={{
-          top: box.top, left: box.left, width: 'max-content', minWidth: box.minWidth, maxWidth: `calc(100vw - ${2 * EDGE}px)`, maxHeight: box.height,
+          top: box.top, left: box.left, width: 'max-content', minWidth: box.minWidth, maxWidth: box.maxWidth, maxHeight: box.height,
           clipPath: grown ? `inset(0px 0px 0px 0px round ${chrome ? 6 : 16}px)` : shut,
           transform: grown ? 'none' : `translate(${box.shift.x}px, ${box.shift.y}px)`,
           transition: motionOn ? `clip-path ${ms}ms ${EASE}, transform ${ms}ms ${EASE}, box-shadow ${ms}ms linear` : 'none',
@@ -121,6 +146,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
             const on = i === chosen;
             // The others unfold outward from the chosen row, nearest first.
             const away = i - Math.max(chosen, 0);
+            const delay = Math.min(Math.abs(away), 4) * 30;
             const hidden = motionOn && !grown && !on;
             return (
               <li key={option.value} role={leaving ? undefined : 'none'} className="relative">
@@ -133,9 +159,9 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
                   style={{
                     minHeight: ROW,
                     opacity: hidden ? 0 : 1,
-                    filter: hidden ? 'blur(3px)' : 'blur(0px)',
+                    filter: hidden ? 'blur(2px)' : 'blur(0px)',
                     transform: hidden ? `translateY(${Math.sign(away) * -6}px)` : 'none',
-                    transition: motionOn ? `opacity ${leaving ? 90 : 200}ms ${EASE} ${leaving ? 0 : 30 + Math.abs(away) * 30}ms, filter 200ms ${EASE} ${leaving ? 0 : 30 + Math.abs(away) * 30}ms, transform ${OPEN_MS}ms ${EASE} ${leaving ? 0 : Math.abs(away) * 30}ms` : 'none',
+                    transition: motionOn ? `opacity ${leaving ? 90 : 200}ms ${EASE} ${leaving ? 0 : 30 + delay}ms, filter 200ms ${EASE} ${leaving ? 0 : 30 + delay}ms, transform ${OPEN_MS}ms ${EASE} ${leaving ? 0 : delay}ms` : 'none',
                   }}
                   className={cn('relative flex w-full items-center gap-2 bg-transparent text-left text-base outline-none',
                     chrome ? 'px-3' : 'pl-[calc(1rem-1px)] pr-3',
@@ -167,7 +193,13 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
   const [leaving, setLeaving] = useState(false);
   const [animate, setAnimate] = useState(true); // opened with the pointer: animate; from the keyboard: not
   const timer = useRef(0);
+  const restoreFocus = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useLayoutEffect(() => {
+    if (open || leaving || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    if (document.activeElement === document.body) button.current?.focus({ preventScroll: true });
+  }, [open, leaving]);
   const at = options.findIndex((o) => o.value === value);
   const current = options[at];
   const onChrome = tone === 'chrome';
@@ -189,8 +221,8 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
   // Closing folds the list back into the control (only when it opened with motion); the menu is gone at once for
   // assistive technology and the keys, and its folding copy takes no input.
   const close = (byKey = false) => {
+    restoreFocus.current = true;
     setOpen(false);
-    button.current?.focus({ preventScroll: true });
     if (byKey || !animate || reducedMotionNow()) return;
     setLeaving(true);
     clearTimeout(timer.current);

@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-// The public season picker: the same drop-down as the dashboard's (a pill that opens a short list, a tray on phones),
-// the current season marked. With one season it is plain text; with none it is not shown. Same contract as the older
+// The public season picker opens in place like the dashboard's, with the current season marked.
+// With one season it is plain text; with none it is not shown. Same contract as the older
 // components/SeasonSelect: `onChange` gets the chosen slug.
 import { Menu } from './Menu';
 
