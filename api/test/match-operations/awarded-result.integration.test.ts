@@ -1,6 +1,6 @@
 // Group: match-operations. A walkover or forfeit is an explicit awarded result: a dictator creates it through the
 // schedule route with a required reason and an awarded score (3-0 only as the default), it has no goal events, it
-// counts in the standings, and nobody else can award or change it. The route never leaves a half-made match behind.
+// counts in the standings, and only a dictator or the match's scorer can award or change it. The route never leaves a half-made match behind.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { account, cleanup, startFixture, withPlayers, world } from './fixture';
 
@@ -26,6 +26,7 @@ beforeAll(async () => {
   ps = await withPlayers(f, w, tag);
   who.dictator = await account(f, 'dictator', ['dictator']);
   who.scorer = await account(f, 'scorer', ['scorer']);
+  who.otherScorer = await account(f, 'other-scorer', ['scorer']); // a scorer grant with no assignment here
   await f.admin.from('scorer_assignments').insert({ user_id: who.scorer.id, season_id: w.seasons.cur });
 }, 120000);
 afterAll(async () => {
@@ -77,9 +78,11 @@ describe('awarded results', () => {
     expect(r.error?.message).toMatch(/goal events/);
   });
 
-  it('a scorer cannot award a result or create a walkover, and an awarded score cannot be edited directly', async () => {
+  // The scorer owns the result of an assigned match (the scorer workspace awards and corrects it), but the fixture is
+  // the dictator's: a scorer cannot create a walkover, and a scorer without an assignment to the match awards nothing.
+  it('a scorer cannot create a walkover, an unassigned scorer cannot award, and an awarded score cannot be edited directly', async () => {
     expect((await schedule(who.scorer.token, { is_walkover: true, walkover_winner: 'home', walkover_reason: 'x' })).status).toBeGreaterThanOrEqual(400);
-    const denied = await who.scorer.db.rpc('award_match_result', { p_match: w.matches[1], p_kind: 'walkover', p_home: 3, p_away: 0, p_reason: 'x' });
+    const denied = await who.otherScorer.db.rpc('award_match_result', { p_match: w.matches[1], p_kind: 'walkover', p_home: 3, p_away: 0, p_reason: 'x' });
     expect(denied.error?.code).toBe('42501');
     const { data: walkover } = await f.admin.from('matches').select('id').eq('result_kind', 'walkover').in('home_team_id', w.teams).limit(1).single();
     const direct = await f.admin.from('matches').update({ home_score: 9 }).eq('id', walkover!.id);

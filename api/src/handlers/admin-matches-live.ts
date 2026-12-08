@@ -14,7 +14,11 @@ import { planScoreStep, parseEventInput, parseMinute, EVENT_KINDS, type EventRow
 //   void_event   { event_id, version, reason }   removal is voiding: the event stays, with who and why
 //   score_step   { side: 'home' | 'away', delta: 1 | -1 }   +1 adds an unattributed goal; -1 voids the newest
 //                unattributed goal of that side, or answers 409 with the goals to choose from
-//   update_time, half_time, close_match   the clock and status
+//   update_time, half_time   the clock and status
+//   close_match  { home_penalties?, away_penalties? }   full time, with the shootout totals when there was one
+//   set_penalties { home_penalties, away_penalties }    correct the shootout totals (both numbers, or both null)
+//   award_result { kind: 'played' | 'walkover' | 'forfeit', home?, away?, reason? }   set or clear an awarded result
+//                (award_match_result: the scorer owns the result; it counts as a result change for the regrade)
 const fail = (status: number, message: string, extra: Record<string, unknown> = {}) => Response.json({ success: false, message, ...extra }, { status });
 
 function mapDbError(error: { code?: string; message?: string }) {
@@ -27,10 +31,20 @@ function mapDbError(error: { code?: string; message?: string }) {
   return null;
 }
 
+// Shootout totals: both whole numbers from 0 to 99, or both null (no shootout).
+function parsePenalties(body: { home_penalties?: unknown; away_penalties?: unknown }):
+  { ok: true; value: { home_penalties: number | null; away_penalties: number | null } } | { ok: false; message: string } {
+  const { home_penalties: h, away_penalties: a } = body;
+  if (h === null && a === null) return { ok: true, value: { home_penalties: null, away_penalties: null } };
+  const valid = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 99;
+  if (!valid(h) || !valid(a)) return { ok: false, message: 'Enter both shootout totals as whole numbers from 0 to 99.' };
+  return { ok: true, value: { home_penalties: h as number, away_penalties: a as number } };
+}
+
 const EVENT_COLUMNS = 'id, match_id, team_id, kind, player_id, assist_player_id, minute, added_minute, version, source, created_at, updated_at, voided_at, void_reason';
 
 async function currentMatch(supabase: any, matchId: string) {
-  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, status, minute, events_version, result_kind').eq('id', matchId).maybeSingle();
+  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, timer_start_time, timer_calibration, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
   return data;
 }
 
@@ -151,17 +165,49 @@ export async function POST(request: Request) {
 
       case 'close_match': {
         const patch: Record<string, unknown> = { status: 'completed', minute: 'FT' };
-        if (body.home_penalties !== undefined && body.away_penalties !== undefined) {
-          patch.home_penalties = body.home_penalties;
-          patch.away_penalties = body.away_penalties;
+        if (body.home_penalties !== undefined || body.away_penalties !== undefined) {
+          const shootout = parsePenalties(body);
+          if (!shootout.ok) return fail(400, shootout.message);
+          Object.assign(patch, shootout.value);
         }
         const { error } = await supabase.from('matches').update(patch).eq('id', match_id);
         if (error) return mapDbError(error) ?? Promise.reject(error);
-        return done('Match officially closed! Ready for grading.');
+        return done('Full time. The result is saved.');
+      }
+
+      case 'set_penalties': {
+        const shootout = parsePenalties(body);
+        if (!shootout.ok) return fail(400, shootout.message);
+        const { error } = await supabase.from('matches').update(shootout.value).eq('id', match_id);
+        if (error) return mapDbError(error) ?? Promise.reject(error);
+        return done(shootout.value.home_penalties === null ? 'The shootout was removed.' : 'Shootout totals saved.');
+      }
+
+      case 'award_result': {
+        const kind = body.kind;
+        if (!['played', 'walkover', 'forfeit'].includes(kind)) return fail(400, 'Choose played, walkover or forfeit.');
+        const reason = String(body.reason ?? '').trim();
+        const home = Number(body.home);
+        const away = Number(body.away);
+        if (kind !== 'played') {
+          if (!reason) return fail(400, 'An awarded result needs a reason.');
+          if (!Number.isInteger(home) || !Number.isInteger(away) || home < 0 || away < 0 || home > 99 || away > 99) {
+            return fail(400, 'Enter the awarded score as two whole numbers from 0 to 99.');
+          }
+        }
+        const { error } = await supabase.rpc('award_match_result', {
+          p_match: match_id, p_kind: kind, p_home: kind === 'played' ? 0 : home, p_away: kind === 'played' ? 0 : away, p_reason: reason,
+        });
+        if (error) {
+          if (error.code === '23514') return fail(409, error.message ?? 'This match has goal events; void them before awarding a result.');
+          if (error.code === '22023') return fail(400, error.message ?? 'The awarded result is not valid.');
+          return mapDbError(error) ?? Promise.reject(error);
+        }
+        return done(kind === 'played' ? 'The awarded result was cleared; the score follows the events.' : `${kind === 'walkover' ? 'Walkover' : 'Forfeit'} awarded.`);
       }
 
       default:
-        throw { status: 400, message: `Unknown action type. Use one of add_event, edit_event, void_event, score_step, update_time, half_time, close_match (event kinds: ${EVENT_KINDS.join(', ')}).` };
+        throw { status: 400, message: `Unknown action type. Use one of add_event, edit_event, void_event, score_step, update_time, half_time, close_match, set_penalties, award_result (event kinds: ${EVENT_KINDS.join(', ')}).` };
     }
   } catch (error) {
     return handleError(error, 'Live Match Update');
