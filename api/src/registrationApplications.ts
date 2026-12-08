@@ -209,7 +209,7 @@ const STATUSES = ['draft', 'review', 'confirmed', 'refused', 'withdrawn'];
 
 // A season's applications, newest submission first, and its open identity requests. Private answers are the dictator's.
 // The list reads registration_applicants, the view the funnel counts, so a figure always equals the list it opens:
-// `status`, `hostel` (an id, or `none`) and `year` (a roll year, or `none`) narrow it.
+// `status`, `hostel` (an id, or `none`), `year` (a roll year, or `none`) and teaming placement narrow it.
 async function applications(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const supabase = await dictator(request);
@@ -219,14 +219,20 @@ async function applications(request: Request, context: { params: Promise<{ id: s
     const status = params.get('status');
     const hostel = params.get('hostel');
     const year = params.get('year');
+    const placement = params.get('placement');
     if (status && !STATUSES.includes(status)) throw { status: 400 };
     if (hostel && hostel !== 'none' && !UUID.test(hostel)) throw { status: 400 };
     if (year && year !== 'none' && !/^20[0-9]{2}$/.test(year)) throw { status: 400 };
+    if (placement && !['placed', 'unplaced'].includes(placement)) throw { status: 400 };
     let query = supabase.from('registration_applicants').select(LIST_FIELDS)
       .eq('season_id', id).order('submitted_at', { ascending: false, nullsFirst: false }).limit(1000);
     if (status) query = query.eq('status', status);
     if (hostel) query = hostel === 'none' ? query.is('hostel_id', null) : query.eq('hostel_id', hostel);
     if (year) query = year === 'none' ? query.is('roll_year', null) : query.eq('roll_year', Number(year));
+    if (placement) {
+      query = query.eq('status', 'confirmed');
+      query = placement === 'unplaced' ? query.is('team_entry_id', null) : query.not('team_entry_id', 'is', null);
+    }
     const [list, queue] = await Promise.all([query, supabase.rpc('registration_review_queue', { p_season: id })]);
     if (list.error) throw list.error;
     if (queue.error) throw queue.error;
