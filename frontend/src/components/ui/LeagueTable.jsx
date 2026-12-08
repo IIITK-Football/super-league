@@ -15,10 +15,10 @@ const Form = ({ results }) => (
   </span>
 );
 
-const FULL = [
-  ['PLD', 'Played', (s) => s.matchesPlayed], ['W', 'Won', (s) => s.won], ['D', 'Drawn', (s) => s.drawn],
-  ['L', 'Lost', (s) => s.lost], ['GD', 'Goal difference', (s) => (s.goalDifference > 0 ? `+${s.goalDifference}` : s.goalDifference)],
-];
+const played = ['P', 'Played', (s) => s.matchesPlayed];
+const difference = ['GD', 'Goal difference', (s) => (s.goalDifference > 0 ? `+${s.goalDifference}` : s.goalDifference)];
+const record = 'hidden @min-[380px]:table-cell';
+const results = [['W', 'Won', (s) => s.won, record], ['D', 'Drawn', (s) => s.drawn, record], ['L', 'Lost', (s) => s.lost, record]];
 const GOALS = [
   ['GF', 'Goals for', (s) => s.goalsFor, 'hidden sm:table-cell'], ['GA', 'Goals against', (s) => s.goalsAgainst, 'hidden sm:table-cell'],
 ];
@@ -26,16 +26,16 @@ const cell = 'px-1.5 py-0 text-center sm:px-3';
 
 // rows: the standings endpoint's rows. `cut` is the last qualifying rank, drawn only when the season says how many
 // qualify (no guessed line); `mine` is the viewer's club id.
-export function LeagueTable({ rows, cut = null, mine, compact = false, goals = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
+export function LeagueTable({ rows, cut = null, mine, compact = false, goals = false, sticky = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
   if (!rows?.length) return <EmptyState body={empty} />;
   // `goals` adds goals for and against (the standings page), from tablet width.
-  const columns = compact ? [] : goals ? [...FULL.slice(0, 4), ...GOALS, FULL[4]] : FULL;
+  const columns = compact ? [] : [played, ...results, ...(goals ? GOALS : []), difference];
   const withForm = !compact && rows.some((row) => row.form?.length);
   return (
-    <div className={cn('font-body rounded-card bg-surface-card laptop:p-5', className)}>
+    <div className={cn('font-body @container rounded-card bg-surface-card laptop:p-5', className)}>
       <table className="w-full border-collapse text-cell text-fg">
         <caption className="sr-only">{caption}</caption>
-        <thead>
+        <thead className={cn(sticky && 'sticky top-(--chrome-y,56px) z-(--z-content)')}>
           <tr className="h-[42px] border-b border-rule bg-surface-card-2 text-label font-bold uppercase text-fg-secondary">
             <th scope="col" className={cell}>#</th>
             <th scope="col" className="px-1.5 text-left">Club</th>
@@ -51,10 +51,10 @@ export function LeagueTable({ rows, cut = null, mine, compact = false, goals = f
             return (
               <tr key={row.teamId} aria-current={own ? 'true' : undefined} data-cut={!mine && cut != null && row.rank === cut ? 'true' : undefined}
                 // Rules are borders: Safari does not paint a shadow on a table row.
-                className={cn('group row-hover h-[46px] border-b border-rule hover:border-accent hover:shadow-none!', marked && 'border-b-2 border-accent', own && 'bg-surface-row-hover')}>
+                className={cn('group row-hover relative h-[46px] border-b border-rule hover:border-accent hover:shadow-none!', marked && 'border-b-2 border-accent', own && 'bg-surface-row-hover')}>
                 <td className={cell}>{row.rank}</td>
                 <td className="w-full max-w-0 px-1.5 text-left">
-                  <Link to={href ? href(row) : '#'} className="flex min-h-target min-w-0 items-center gap-2 font-bold text-fg no-underline sm:font-semibold">
+                  <Link to={href ? href(row) : '#'} className="flex min-h-target min-w-0 items-center gap-2 font-bold text-fg no-underline after:absolute after:inset-0 sm:font-semibold">
                     <Crest name={row.teamName} logoUrl={row.logoUrl} size={26} />
                     <span className="min-w-0 truncate">{row.shortName ? <><span className="sm:hidden" aria-hidden="true">{row.shortName}</span><span className="sr-only sm:not-sr-only">{row.teamName}</span></> : row.teamName}</span>
                   </Link>

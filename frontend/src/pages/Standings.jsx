@@ -226,7 +226,7 @@ export function Standings() {
     let body;
     if (loading) body = <Skeleton shape="table" label="Loading the table" />;
     else if (failure) body = <ErrorState thing="the table" onRetry={refetch} />;
-    else body = <LeagueTable goals rows={standings} href={(row) => clubPath(division, seasonScope.season?.slug, row.teamId)} />;
+    else body = <LeagueTable goals sticky rows={standings} href={(row) => clubPath(division, seasonScope.season?.slug, row.teamId)} />;
 
     return (
         <>

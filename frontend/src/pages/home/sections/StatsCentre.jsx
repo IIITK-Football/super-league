@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useApi, useLiveApi } from '../../../hooks/useApi';
+import { clubPath } from '../../../lib/routes';
 import {
   LeagueTable, MatchDays, PillTabs, SeasonSelect, SectionHead,
 } from '../../../components/ui';
@@ -51,7 +52,7 @@ export function StatsCentre({ division, season, seasons, on, labelOf, href, club
       <PillTabs tabs={tabs} value={shownTab} onChange={setTab} label="Season statistics" idPrefix="division" className="mb-5" />
       <div role="tabpanel" id={`division-panel-${shownTab}`} aria-labelledby={`division-tab-${shownTab}`} className="grid gap-4">
         {shownTab === 'standings' && <Loaded request={standings} thing="the table" shape="table">{() => <>
-          <LeagueTable rows={table} href={() => href('teams')} />
+          <LeagueTable rows={table} href={(row) => clubPath(division, shown?.slug, row.teamId)} />
           <MoreLink to={href('standings')}>Full table</MoreLink>
         </>}</Loaded>}
         {shownTab === 'fixtures' && (
