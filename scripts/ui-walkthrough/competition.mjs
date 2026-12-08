@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // R10 walkthrough of stages and brackets in real browsers against the LOCAL stack that is already running (web on :5173
 // and the Worker on :8787 from this checkout; local Supabase on :54322):
-//   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/competition.mjs local [--shots <folder>]
+//   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/competition.mjs local|staging [--shots <folder>]
 // For each of Chromium at 390 px and WebKit at 320 px, a throwaway division and season with four teams and two
 // semi-finals are set up. On screen the dictator makes the season a knockout (the stage editor's Format bar), adds the
 // final as a slot fed by the two semi-final winners (through the menus), and assigns the first semi-final to its slot.
@@ -9,34 +9,27 @@
 // the final in the public bracket. Then the final gets play, a semi-final is corrected so another team should be in it,
 // and the dictator reviews the conflict and keeps the played final. The database is checked after each step.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { localProblems, serverApi } from '../parity/lib.mjs';
+import { walkTarget } from './target.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
-if (process.argv[2] !== 'local') throw new Error('usage: node scripts/ui-walkthrough/competition.mjs local [--shots <folder>]');
+const targetName = process.argv[2];
+if (!['local', 'staging'].includes(targetName)) throw new Error('usage: node scripts/ui-walkthrough/competition.mjs local|staging [--shots <folder>]');
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const port = Number(process.env.SL_WALKTHROUGH_PORT ?? 5173);
-const site = `http://127.0.0.1:${port}`;
-const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8' });
-if (status.status !== 0) throw new Error('Local Supabase must be running.');
-const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
-const problems = localProblems(keys, readFileSync(join(root, 'api/.dev.vars'), 'utf8'));
-if (problems.length) throw new Error(problems.join('; '));
-const db = serverApi({ url: keys.API_URL, secretKey: keys.SECRET_KEY, publishableKey: keys.PUBLISHABLE_KEY });
-const servedCommit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+const target = await walkTarget(root, targetName);
+const { site, db, servedCommit } = target;
 
-const evidence = { site, servedCommit, steps: [], shots: [], database: {} };
+const evidence = { target: targetName, site, servedCommit, steps: [], shots: [], database: {} };
 const step = (text) => evidence.steps.push(text);
 const run = Date.now().toString(36);
 
 async function worker(path, token, method = 'GET', body) {
-  const response = await fetch(`${site}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${site}/api${path}`, { method, headers: { ...target.headers, 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
   const json = await response.json();
   assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${json.message}`);
   return json.data;
@@ -55,7 +48,8 @@ async function device(browser, viewport, account) {
   const ua = await (await probe.newPage()).evaluate(() => navigator.userAgent);
   await probe.close();
   const context = await browser.newContext({ viewport, userAgent: `${ua} sl-competition-${devices}` });
-  if (account) await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), ['sb-127-auth-token', account.session]);
+  await target.prepare(context);
+  if (account) await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const seen = [];

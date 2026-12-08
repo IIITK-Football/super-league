@@ -43,7 +43,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!admin) return;
   // Published versions are immutable by design, so the throwaway division stays (it is hidden from every page).
-  await admin.from('divisions').update({ visibility: 'hidden' }).eq('id', divisionId);
+  await admin.from('divisions').update({ visibility: 'hidden', archived_at: new Date().toISOString() }).eq('id', divisionId);
   for (const id of users) await admin.auth.admin.deleteUser(id);
 }, 60000);
 

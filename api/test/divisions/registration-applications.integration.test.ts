@@ -67,7 +67,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!admin) return;
-  await admin.from('divisions').update({ visibility: 'hidden' }).eq('id', divisionId);
+  await admin.from('divisions').update({ visibility: 'hidden', archived_at: new Date().toISOString() }).eq('id', divisionId);
   for (const id of Object.values(users)) {
     await admin.from('players').update({ user_id: null }).eq('user_id', id);
     await admin.auth.admin.deleteUser(id);

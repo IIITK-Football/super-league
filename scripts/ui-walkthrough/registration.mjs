@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // R10 walkthrough of player registration in real browsers (Chromium and WebKit) against the LOCAL stack that is already
 // running (web on :5173 and the Worker on :8787, both started from this checkout; local Supabase on :54322):
-//   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/registration.mjs local [--shots <folder>]
+//   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/registration.mjs local|staging [--shots <folder>]
+// On staging the legacy player and the claimer are left out: making a player with no account needs a direct local
+// database session, which staging does not offer. Both run locally and in the API and database tests.
 // A dictator configures a throwaway season through the real Worker routes (window, hostel, form with a first-year
 // question). A new applicant then registers through every screen at 320, 390, 768 and 1280 px: signed out, who you are,
 // details with an error, the rules-free review, the signing moment mid-animation, the confirmed status, an edit, and the
@@ -11,26 +13,20 @@
 // (one player per account, no roster place, no role). Prints one JSON document.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { localProblems, serverApi } from '../parity/lib.mjs';
+import { walkTarget } from './target.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
-if (process.argv[2] !== 'local') throw new Error('usage: node scripts/ui-walkthrough/registration.mjs local [--shots <folder>]');
+const targetName = process.argv[2];
+if (!['local', 'staging'].includes(targetName)) throw new Error('usage: node scripts/ui-walkthrough/registration.mjs local|staging [--shots <folder>]');
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const port = Number(process.env.SL_WALKTHROUGH_PORT ?? 5173);
-assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use a valid local Vite port.');
-const site = `http://127.0.0.1:${port}`;
-const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8' });
-if (status.status !== 0) throw new Error('Local Supabase must be running.');
-const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
-const problems = localProblems(keys, readFileSync(join(root, 'api/.dev.vars'), 'utf8'));
-if (problems.length) throw new Error(problems.join('; '));
-const db = serverApi({ url: keys.API_URL, secretKey: keys.SECRET_KEY, publishableKey: keys.PUBLISHABLE_KEY });
+const target = await walkTarget(root, targetName);
+const { site, db } = target;
 
 // Legacy players (no account, as the seed writes them) can only be made with a direct LOCAL database session.
 const LOCAL_DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -46,19 +42,19 @@ function localInsert(table, rows) {
 
 const tag = `sl-check-reg-${Date.now().toString(36)}`;
 const slug = 'sl-check-registration';
-const evidence = { site, steps: [], shots: [], database: {} };
+const evidence = { target: targetName, site, servedCommit: target.servedCommit, steps: [], shots: [], database: {} };
 const ids = [];
 const step = (name) => evidence.steps.push(name);
 
 async function worker(path, token, method = 'GET', body) {
-  const response = await fetch(`${site}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${site}/api${path}`, { method, headers: { ...target.headers, 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
   const json = await response.json();
   assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${json.message}`);
   return json.data;
 }
 
 async function workerRaw(path, token, method = 'GET', body) {
-  const response = await fetch(`${site}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${site}/api${path}`, { method, headers: { ...target.headers, 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
   return { status: response.status, ...(await response.json()) };
 }
 
@@ -109,7 +105,8 @@ async function device(browser, viewport, account) {
   const ua = await (await probe.newPage()).evaluate(() => navigator.userAgent);
   await probe.close();
   const context = await browser.newContext({ viewport, userAgent: `${ua} sl-registration-${devices}` });
-  if (account) await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), ['sb-127-auth-token', account.session]);
+  await target.prepare(context);
+  if (account) await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const problemsSeen = [];
@@ -287,6 +284,7 @@ for (const engine of ['chromium', 'webkit']) {
 const short = tag.replace(/[^a-z0-9]/g, '').slice(-8);
 const asked = (page, label) => page.evaluate((text) => [...document.querySelectorAll('label, legend, [data-question]')].some((e) => e.textContent.includes(text)), label);
 
+if (target.local) {
 // A legacy player waiting for this email: never asked whether they played before, and linked on registering.
 const legacyAccount = await db.account(`${tag}-legacy@iiitkottayam.ac.in`);
 ids.push(legacyAccount.id);
@@ -426,6 +424,8 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   step('A claimer waited in review; the dictator opened every funnel figure (each equal to its list) and linked the claim from the Review queue');
 }
 
+}
+
 // A bad mobile number sent straight to the Worker, the interface bypassed, is refused with the dictator's message.
 {
   const direct = await db.account(`${tag}-direct@iiitkottayam.ac.in`);
@@ -512,8 +512,9 @@ evidence.database.rosterPlaces = (await db.select('roster_memberships', `season_
 const players = await db.select('players', `user_id=in.(${ids.join(',')})&select=id`);
 evidence.database.players = players.length;
 evidence.database.roles = (await db.select('user_roles', `user_id=in.(${ids.filter((i) => i !== dictator.id).join(',')})&select=role`)).length;
-assert.equal(evidence.database.applications, 10, 'eight applicants, the legacy player and the claimer');
-assert.equal(evidence.database.players, 10, 'one player each, none for the returning check or the refused direct call');
+const expected = target.local ? 10 : 8; // eight applicants, plus the legacy player and the claimer locally
+assert.equal(evidence.database.applications, expected, 'one application per applicant');
+assert.equal(evidence.database.players, expected, 'one player each, none for the returning check or the refused direct call');
 assert.equal(evidence.database.rosterPlaces, 0);
 assert.equal(evidence.database.roles, 0);
 // Leave nothing in the dashboard: both seasons and the reused division are archived (a later run brings the division back).

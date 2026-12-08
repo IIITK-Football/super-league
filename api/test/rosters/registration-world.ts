@@ -73,7 +73,7 @@ export async function startWorld(tag: string) {
 
   const cleanup = async () => {
     if (!f.admin) return;
-    await f.admin.from('divisions').update({ visibility: 'hidden' }).eq('id', division);
+    await f.admin.from('divisions').update({ visibility: 'hidden', archived_at: new Date().toISOString() }).eq('id', division);
     for (const id of f.users) {
       await f.admin.from('players').update({ user_id: null }).eq('user_id', id);
       await f.admin.auth.admin.deleteUser(id);

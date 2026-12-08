@@ -80,6 +80,6 @@ it('places selected unplaced players only after the dictator chooses and confirm
   fireEvent.click(screen.getByRole('button', { name: 'Place 1 selected' }));
   expect(fetchApi).toHaveBeenCalledTimes(1);
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Place on team' }));
-  expect(await screen.findByText('Every confirmed player has a team.')).toBeTruthy();
+  expect(await screen.findByText('Everyone registered for this season has a team.')).toBeTruthy();
   expect(fetchApi).toHaveBeenCalledWith(`${endpoint}/place`, { method: 'POST', body: '{"placements":[{"player_id":"player","team_entry_id":"entry"}]}' });
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // R10 walkthrough of captain applications and teaming in real browsers against the LOCAL stack that is already running
 // (web on :5173 and the Worker on :8787 from this checkout; local Supabase on :54322):
-//   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/teaming.mjs local [--shots <folder>]
+//   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/teaming.mjs local|staging [--shots <folder>]
 // For each of Chromium at 390 px and WebKit at 320 px, a throwaway division and season are set up through the real Worker
 // and four applicants register (as the registration page does, through submit_registration). Then, on screen: one asks
 // to captain a new team; the dictator approves the short list; registration closes and teaming opens; the captain
@@ -9,34 +9,27 @@
 // uses; and the dictator places the last player by hand from Unplaced. The database is checked after each step, and the
 // captain's free-agent list is checked for private answers. Prints one JSON document.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { localProblems, serverApi } from '../parity/lib.mjs';
+import { walkTarget } from './target.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
-if (process.argv[2] !== 'local') throw new Error('usage: node scripts/ui-walkthrough/teaming.mjs local [--shots <folder>]');
+const targetName = process.argv[2];
+if (!['local', 'staging'].includes(targetName)) throw new Error('usage: node scripts/ui-walkthrough/teaming.mjs local|staging [--shots <folder>]');
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const port = Number(process.env.SL_WALKTHROUGH_PORT ?? 5173);
-const site = `http://127.0.0.1:${port}`;
-const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8' });
-if (status.status !== 0) throw new Error('Local Supabase must be running.');
-const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
-const problems = localProblems(keys, readFileSync(join(root, 'api/.dev.vars'), 'utf8'));
-if (problems.length) throw new Error(problems.join('; '));
-const db = serverApi({ url: keys.API_URL, secretKey: keys.SECRET_KEY, publishableKey: keys.PUBLISHABLE_KEY });
-const servedCommit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+const target = await walkTarget(root, targetName);
+const { site, db, servedCommit } = target;
 
-const evidence = { site, servedCommit, steps: [], shots: [], database: {} };
+const evidence = { target: targetName, site, servedCommit, steps: [], shots: [], database: {} };
 const step = (text) => evidence.steps.push(text);
 const run = Date.now().toString(36);
 
 async function worker(path, token, method = 'GET', body) {
-  const response = await fetch(`${site}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${site}/api${path}`, { method, headers: { ...target.headers, 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
   const json = await response.json();
   assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${json.message}`);
   return json.data;
@@ -50,7 +43,8 @@ async function device(browser, viewport, account) {
   const ua = await (await probe.newPage()).evaluate(() => navigator.userAgent);
   await probe.close();
   const context = await browser.newContext({ viewport, userAgent: `${ua} sl-teaming-${devices}` });
-  if (account) await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), ['sb-127-auth-token', account.session]);
+  await target.prepare(context);
+  if (account) await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const seen = [];
@@ -225,7 +219,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await shot(page, `${label}-9-unplaced`);
     await page.getByRole('button', { name: 'Place 1 selected' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: /Place/ }).click();
-    await page.getByText('Every confirmed player has a team.').waitFor();
+    await page.getByText('Everyone registered for this season has a team.').waitFor();
     await shot(page, `${label}-10-all-placed`);
     assert.deepEqual(seen, [], `${label}: unplaced page problems`);
     await context.close();

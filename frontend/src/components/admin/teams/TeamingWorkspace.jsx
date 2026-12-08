@@ -126,7 +126,8 @@ export function TeamingWorkspace({ season }) {
     <Notice tone="bad">{error}</Notice>
     {data && <>
       <Section title="Unplaced">
-        {players.length === 0 ? <p className="m-0 text-cell text-fg-secondary">Every confirmed player has a team.</p>
+        <p className="m-0 text-cell text-fg-secondary">Players registered for this season who have no team. Anyone else is added to a team from Teams.</p>
+        {players.length === 0 ? <p className="m-0 text-cell text-fg-secondary">Everyone registered for this season has a team.</p>
           : <RowList label="Unplaced players">
             {players.map((player) => <Row key={player.player_id} title={<label className="flex min-h-target items-center gap-3">
               <input type="checkbox" aria-label={`Select ${player.name}`} className="size-5 shrink-0 accent-(--color-accent)"
