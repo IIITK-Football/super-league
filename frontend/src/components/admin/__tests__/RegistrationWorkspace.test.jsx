@@ -39,7 +39,12 @@ vi.mock('../../../hooks/useApi', () => ({
     if (options.method === 'PUT' && path.endsWith('/settings')) { state.settings = { ...body }; return { data: null }; }
     if (options.method === 'PUT') { state.draft = { ...body, based_on_version: state.versions[0]?.version ?? null }; return { data: null }; }
     if (path.endsWith('/publish')) { const version = state.versions.length + 1; state.versions.unshift({ id: `v${version}`, version, published_at: '2026-12-03T10:00:00Z' }); state.draft.based_on_version = version; return { data: { version } }; }
-    if (path.endsWith('/hostels')) { state.hostels.push({ id: `h${state.hostels.length}`, name: body.name, retired_at: null }); return { data: { id: 'h' } }; }
+    if (path.endsWith('/hostels')) {
+      const hostel = state.hostels.find(({ id }) => id === body.id);
+      if (hostel) hostel.retired_at = body.retired ? '2026-12-20T09:00:00Z' : null;
+      else state.hostels.push({ id: `h${state.hostels.length}`, name: body.name, retired_at: null });
+      return { data: { id: body.id ?? 'h' } };
+    }
     return { data: state.read() };
   },
 }));
@@ -92,7 +97,7 @@ const panel = () => screen.getByRole('dialog');
 const confirmYes = async (name) => fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }));
 const applicants = () => within(screen.getByRole('list', { name: 'Applicants' })).getAllByRole('listitem');
 
-it('shows the four parts on one page, with a rail and a wheel to jump between them, and counts what waits for review', async () => {
+it('shows the four parts on one page, with a rail and a menu to jump between them, and counts what waits for review', async () => {
   show();
   for (const name of ['Applicants', 'Review', 'Window & hostels', 'Form']) expect(screen.getByRole('region', { name })).toBeTruthy();
   const rail = screen.getByRole('navigation', { name: 'On this page' });
@@ -128,7 +133,9 @@ it('links a claim to the player the system found, in the panel', async () => {
   show();
   fireEvent.click(within(await screen.findByRole('list', { name: 'Requests to review' })).getByRole('button'));
   expect(within(panel()).getByText('Says they played before')).toBeTruthy();
-  fireEvent.click(within(within(panel()).getByRole('list', { name: /could be/ })).getByRole('button', { name: 'Link' }));
+  fireEvent.click(within(within(panel()).getByRole('list', { name: /could be/ })).getByRole('button', { name: 'Link Cara Earlier' }));
+  expect(api.calls.some(([method]) => method === 'POST')).toBe(false);
+  await confirmYes('Link');
   await screen.findByText('Cara is linked to Cara Earlier and confirmed.');
   expect(api.calls.find(([m]) => m === 'POST')).toEqual(['POST', '/admin/registration/identity-requests/r1', { decision: 'link', player: 'p1' }]);
   expect(screen.getByText('Nothing to review.')).toBeTruthy();
@@ -140,7 +147,7 @@ it('finds another player, asks before linking, and shows a refusal from the serv
   fireEvent.click(within(await screen.findByRole('list', { name: 'Requests to review' })).getByRole('button'));
   fireEvent.change(within(panel()).getByLabelText('Find another player'), { target: { value: 'Found' } });
   fireEvent.click(within(panel()).getByRole('button', { name: /Find/ }));
-  fireEvent.click(within(await within(panel()).findByRole('list', { name: 'Players found' })).getByRole('button', { name: 'Link' }));
+  fireEvent.click(within(await within(panel()).findByRole('list', { name: 'Players found' })).getByRole('button', { name: 'Link Found Person' }));
   expect((await screen.findByRole('alertdialog')).textContent).toContain('Link Cara to Found Person?');
   await confirmYes('Link');
   expect((await within(panel()).findByRole('alert')).textContent).toBe('This request has already been resolved');
@@ -198,6 +205,21 @@ it('a question added and then closed without Done is not kept', async () => {
   expect(screen.getByText('No questions of your own.')).toBeTruthy();
 });
 
+it('changes question order in the panel and saves it with the draft', async () => {
+  api.state.draft = { ...defaults(), based_on_version: null, questions: [
+    { id: 'first', label: 'First question', type: 'text', required: false },
+    { id: 'second', label: 'Second question', type: 'text', required: false },
+  ] };
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: /Second question/ }));
+  fireEvent.change(within(panel()).getByLabelText('Position in form'), { target: { value: '0' } });
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Done' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  await screen.findByText(/Draft saved\. Applicants/);
+  const saved = api.calls.find(([method, path]) => method === 'PUT' && path.endsWith('/form/draft'))[2];
+  expect(saved.questions.map(({ id }) => id)).toEqual(['second', 'first']);
+});
+
 it('saves the window in the panel, refusing a close before the open, and adds a hostel', async () => {
   show();
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
@@ -209,10 +231,11 @@ it('saves the window in the panel, refusing a close before the open, and adds a 
 
   fireEvent.change(within(panel()).getByLabelText('Registration closes'), { target: { value: '2026-12-20T09:00' } });
   fireEvent.change(within(panel()).getByLabelText('Maximum squad'), { target: { value: '10' } });
+  fireEvent.click(within(panel()).getByText('Applicants may ask to captain'));
   fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }));
   await screen.findByText('Settings saved.');
   const sent = api.calls.find(([method]) => method === 'PUT')[2];
-  expect(sent).toMatchObject({ squad_min: 7, squad_max: 10, max_teams: null, captain_applications: false, roll_patterns: [] });
+  expect(sent).toMatchObject({ squad_min: 7, squad_max: 10, max_teams: null, captain_applications: true, roll_patterns: [] });
   expect(sent.closes_at).toBe(new Date('2026-12-20T09:00').toISOString());
 
   fireEvent.click(screen.getByRole('button', { name: /Add hostel/ }));
@@ -220,7 +243,14 @@ it('saves the window in the panel, refusing a close before the open, and adds a 
   fireEvent.click(within(panel()).getByRole('button', { name: 'Add hostel' }));
   await screen.findByText('Block A added.');
   expect(api.calls).toContainEqual(['POST', '/admin/divisions/d1/hostels', { name: 'Block A' }]);
-  expect(within(screen.getByRole('list', { name: 'Hostel list' })).getByText('Block A')).toBeTruthy();
+  fireEvent.click(within(screen.getByRole('list', { name: 'Hostel list' })).getByRole('button', { name: 'Block A' }));
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Retire' }));
+  await screen.findByText('Block A retired.');
+  expect(api.calls).toContainEqual(['POST', '/admin/divisions/d1/hostels', { id: 'h0', name: 'Block A', retired: true }]);
+  fireEvent.click(within(screen.getByRole('list', { name: 'Hostel list' })).getByRole('button', { name: /Block A.*Retired/ }));
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Bring back' }));
+  await screen.findByText('Block A is back.');
+  expect(api.calls).toContainEqual(['POST', '/admin/divisions/d1/hostels', { id: 'h0', name: 'Block A', retired: false }]);
 });
 
 it('shows a load failure with a way to try again', async () => {

@@ -2,10 +2,11 @@
 // When registration opens and closes, squad limits and who may apply, read as facts and changed in the panel; and the
 // division's hostels as rows (retired, never deleted).
 import { Button } from '../../ui/Button';
+import { Switch } from '../../ui/Switch';
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { fetchApi } from '../../../hooks/useApi';
-import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../../ui/controls';
+import { fieldClass, fieldLabelClass, secondaryClass } from '../../ui/controls';
 import { Badge, EditPanel, Facts, Notice, Row, RowList, Section } from '../kit';
 import { fromLocalInput, patternProblem, toLocalInput } from '../registrationForm';
 
@@ -41,8 +42,7 @@ export function WindowTab({ season, data, reload }) {
   const s = data.settings;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(settingsFrom(s));
-  const [hostelPanel, setHostelPanel] = useState(false);
-  const [hostel, setHostel] = useState('');
+  const [hostel, setHostel] = useState(null);
   const [state, setState] = useState({ busy: false, error: '', notice: '' });
   const [panelError, setPanelError] = useState('');
   useEffect(() => { if (editing) { setDraft(settingsFrom(s)); setPanelError(''); } }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,18 +66,23 @@ export function WindowTab({ season, data, reload }) {
     } catch (failure) { setPanelError(failure.message); setState((x) => ({ ...x, busy: false })); }
   };
 
-  const saveHostel = async (payload, notice) => {
+  const openHostel = (item = { name: '' }) => {
+    setState({ busy: false, error: '', notice: '' });
+    setHostel(item);
+  };
+  const saveHostel = async (event) => {
+    event.preventDefault();
+    const { id, retired_at: retiredAt } = hostel;
+    const name = hostel.name.trim();
+    const payload = id ? { id, name, retired: !retiredAt } : { name };
     setState({ busy: true, error: '', notice: '' });
     try {
       await fetchApi(`/admin/divisions/${data.season.division_id}/hostels`, { method: 'POST', body: JSON.stringify(payload) });
       await reload();
+      const notice = id ? (retiredAt ? `${name} is back.` : `${name} retired.`) : `${name} added.`;
       setState({ busy: false, error: '', notice });
-      return true;
-    } catch (failure) { setState({ busy: false, error: failure.message, notice: '' }); return false; }
-  };
-  const addHostel = async (event) => {
-    event.preventDefault();
-    if (await saveHostel({ name: hostel.trim() }, `${hostel.trim()} added.`)) { setHostel(''); setHostelPanel(false); }
+      setHostel(null);
+    } catch (failure) { setState({ busy: false, error: failure.message, notice: '' }); }
   };
 
   const [phase, tone] = windowState(s);
@@ -86,7 +91,6 @@ export function WindowTab({ season, data, reload }) {
 
   return (
     <div className="grid grid-cols-1 gap-8">
-      <Notice tone="bad">{hostelPanel ? '' : state.error}</Notice>
       <Notice>{state.notice}</Notice>
       <Section title="Window and limits" action={<button type="button" onClick={() => setEditing(true)} className={secondaryClass}>Edit</button>}>
         <Facts items={[
@@ -101,15 +105,12 @@ export function WindowTab({ season, data, reload }) {
         ]} />
       </Section>
 
-      <Section title="Hostels" action={<button type="button" onClick={() => setHostelPanel(true)} className={secondaryClass}><Plus aria-hidden="true" className="size-4" /> Add hostel</button>}>
+      <Section title="Hostels" action={<button type="button" onClick={() => openHostel()} className={secondaryClass}><Plus aria-hidden="true" className="size-4" /> Add hostel</button>}>
         {!data.hostels.length ? <p className="m-0 text-cell text-fg-secondary">No hostels yet. Applicants choose theirs from this list.</p> : (
           <RowList label="Hostel list">
             {data.hostels.map((h) => (
               <Row key={h.id} title={<span className={h.retired_at ? 'text-fg-secondary line-through' : ''}>{h.name}</span>}
-                aside={h.retired_at ? <Badge tone="quiet">Retired</Badge> : null}
-                actions={<button type="button" disabled={state.busy} className={secondaryClass}
-                  onClick={() => saveHostel({ id: h.id, name: h.name, retired: !h.retired_at }, h.retired_at ? `${h.name} is back.` : `${h.name} retired.`)}>
-                  {h.retired_at ? 'Bring back' : 'Retire'}</button>} />
+                aside={h.retired_at ? <Badge tone="quiet">Retired</Badge> : null} onOpen={() => openHostel(h)} />
             ))}
           </RowList>
         )}
@@ -127,18 +128,21 @@ export function WindowTab({ season, data, reload }) {
             <label className={label}>Maximum squad<input inputMode="numeric" value={draft.squad_max} onChange={set('squad_max')} className={fieldClass} /></label>
           </div>
           <label className={label}>Team limit (optional)<input inputMode="numeric" value={draft.max_teams} onChange={set('max_teams')} className={fieldClass} /></label>
-          <label className="flex min-h-target items-center gap-3 text-base text-fg"><input type="checkbox" checked={draft.captain_applications} onChange={set('captain_applications')} className="size-5 accent-(--color-accent)" /> Applicants may ask to captain</label>
+          <Switch checked={draft.captain_applications} onChange={set('captain_applications')}>Applicants may ask to captain</Switch>
           <label className={label}>Allowed roll numbers, one pattern per line
             <textarea rows={3} value={draft.roll_patterns} onChange={set('roll_patterns')} spellCheck="false" className={`${fieldClass} py-3 font-mono text-cell normal-case`} /></label>
           <p className="-mt-2 m-0 text-note text-fg-secondary">Empty lets everyone register.</p>
         </form>
       </EditPanel>
 
-      <EditPanel id="hostel-editor" open={hostelPanel} title="Add a hostel" onClose={() => setHostelPanel(false)} dirty={Boolean(hostel.trim())} error={hostelPanel ? state.error : ''}
-        footer={<button type="submit" form="hostel-form" disabled={state.busy || !hostel.trim()} className={primaryClass}>Add hostel</button>}>
-        <form id="hostel-form" onSubmit={addHostel} className="grid grid-cols-1 gap-4">
-          <label className={label}>Hostel name<input value={hostel} maxLength={80} onChange={(e) => setHostel(e.target.value)} className={`${fieldClass} normal-case`} /></label>
-        </form>
+      <EditPanel id="hostel-editor" open={Boolean(hostel)} title={hostel?.id ? hostel.name : 'Add a hostel'}
+        onClose={() => { if (!state.busy) setHostel(null); }} dirty={!hostel?.id && Boolean(hostel?.name.trim())} error={state.error}
+        footer={<Button type="submit" form="hostel-form" variant={hostel?.id && !hostel.retired_at ? 'danger' : 'primary'}
+          loading={state.busy} disabled={!hostel?.name.trim()}>{hostel?.id ? (hostel.retired_at ? 'Bring back' : 'Retire') : 'Add hostel'}</Button>}>
+        {hostel && <form id="hostel-form" onSubmit={saveHostel}>
+          {hostel.id ? <Facts items={[[ 'Status', hostel.retired_at ? 'Retired' : 'Available' ]]} />
+            : <label className={label}>Hostel name<input value={hostel.name} maxLength={80} onChange={(e) => setHostel({ name: e.target.value })} className={`${fieldClass} normal-case`} /></label>}
+        </form>}
       </EditPanel>
     </div>
   );

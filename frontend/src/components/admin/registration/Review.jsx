@@ -35,7 +35,7 @@ function LinkSearch({ busy, onLink }) {
       {error && <p role="alert" className="m-0 text-cell text-danger">{error}</p>}
       {found && !found.length && <p className="m-0 text-cell text-fg-secondary">No unlinked player by that name.</p>}
       {found?.length > 0 && <RowList label="Players found">{found.map((p) => (
-        <Row key={p.id} title={p.name} meta={p.place} actions={<button type="button" disabled={busy} className={secondaryClass} onClick={() => onLink(p)}>Link</button>} />
+        <Row key={p.id} title={p.name} meta={p.place} aside="Link" label={`Link ${p.name}`} disabled={busy} onOpen={() => onLink(p)} />
       ))}</RowList>}
     </div>
   );
@@ -72,7 +72,7 @@ function RequestPanel({ request, busy, error, onDecide, onClose }) {
           <div className="grid grid-cols-1 gap-2">
             <h3 className="m-0 text-label font-bold uppercase text-fg-secondary">Could be</h3>
             <RowList label={`Players ${nameOf(request)} could be`}>{request.candidates.map((p) => (
-              <Row key={p.id} title={p.name} meta={p.place} actions={<button type="button" disabled={busy} className={primaryClass} onClick={() => onDecide(request, 'link', p, false)}>Link</button>} />
+              <Row key={p.id} title={p.name} meta={p.place} aside="Link" label={`Link ${p.name}`} disabled={busy} onOpen={() => onDecide(request, 'link', p)} />
             ))}</RowList>
           </div>
         )}
@@ -104,10 +104,9 @@ export function Review({ season, onChanged }) {
   }, [season.id]);
   useEffect(() => { load(); }, [load]);
 
-  // `ask` false: the candidate the system found is linked without a second question.
-  const decide = async (request, decision, player, ask = true) => {
+  const decide = async (request, decision, player) => {
     const name = nameOf(request);
-    if (ask && ASK[decision] && !(await confirm(ASK[decision](name, player)))) return;
+    if (ASK[decision] && !(await confirm(ASK[decision](name, player)))) return;
     setBusy(true); setPanelError('');
     try {
       await fetchApi(`/admin/registration/identity-requests/${request.id}`, { method: 'POST', body: JSON.stringify({ decision, ...(player ? { player: player.id } : {}) }) });

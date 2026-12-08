@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // R10 walkthrough of player registration in real browsers (Chromium and WebKit) against the LOCAL stack that is already
 // running (web on :5173 and the Worker on :8787, both started from this checkout; local Supabase on :54322):
-//   node scripts/ui-walkthrough/registration.mjs local [--shots <folder>]
+//   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/registration.mjs local [--shots <folder>]
 // A dictator configures a throwaway season through the real Worker routes (window, hostel, form with a first-year
 // question). A new applicant then registers through every screen at 320, 390, 768 and 1280 px: signed out, who you are,
 // details with an error, the rules-free review, the signing moment mid-animation, the confirmed status, an edit, and the
@@ -22,7 +22,9 @@ const playwright = createRequire(join(root, 'frontend/package.json'))('playwrigh
 if (process.argv[2] !== 'local') throw new Error('usage: node scripts/ui-walkthrough/registration.mjs local [--shots <folder>]');
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const site = 'http://127.0.0.1:5173';
+const port = Number(process.env.SL_WALKTHROUGH_PORT ?? 5173);
+assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Use a valid local Vite port.');
+const site = `http://127.0.0.1:${port}`;
 const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8' });
 if (status.status !== 0) throw new Error('Local Supabase must be running.');
 const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
@@ -134,9 +136,9 @@ async function answerShown(page, values) {
   for (const stat of ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']) await fill(stat, values.stat, true);
   if (await has(page.getByLabel(/Hostel/)) && !(await page.getByLabel(/Hostel/).inputValue())) await page.getByLabel(/Hostel/).selectOption({ label: 'Kaveri Block' });
   if (await has(page.getByLabel('Play style')) && !(await page.getByLabel('Play style').inputValue())) await page.getByLabel('Play style').selectOption({ index: 1 });
-  for (const choice of [values.played === 'yes' ? 'Yes' : 'No, first time', 'Hostel', 'CDM', 'Left']) {
-    const b = page.getByRole('button', { name: choice, exact: true });
-    if (await has(b) && (await b.getAttribute('aria-pressed')) === 'false') await b.click();
+  for (const choice of [values.played === 'yes' ? 'Yes' : 'No, first time', 'CDM', 'Left']) {
+    const radio = page.getByRole('radio', { name: choice, exact: true });
+    if (await has(radio) && (await radio.getAttribute('aria-checked')) === 'false') await radio.click();
   }
 }
 async function answerUntilRegister(page, values, onEach) {
@@ -339,11 +341,40 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   const panel = a.getByRole('dialog');
   await panel.getByText('Says they played before').waitFor();
   await shot(a, 'chromium-1280-13-review-panel');
-  await panel.getByRole('list', { name: /could be/ }).getByRole('listitem').filter({ hasText: `Clem Claimable${short}` }).getByRole('button', { name: 'Link' }).click();
+  await panel.getByRole('list', { name: /could be/ }).getByRole('button', { name: `Link Clem Claimable${short}` }).click();
+  await a.getByRole('alertdialog').getByRole('button', { name: 'Link', exact: true }).click();
   await review.getByText(/is linked to Clem Claimable/).waitFor();
   await shot(a, 'chromium-1280-14-review-linked');
   assert.deepEqual(admin.problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource|\/api\/players\?division=/.test(p)), [], 'dictator: page problems');
   await admin.context.close();
+
+  const phone = await device(browser, { width: 390, height: 844 }, dictator);
+  const mobile = phone.page;
+  await mobile.goto(`${site}/dictator/${slug}/${tag}/registration#window`, { waitUntil: 'load' });
+  const windowSection = mobile.getByRole('region', { name: 'Window and limits' });
+  const editor = mobile.getByRole('dialog');
+  await windowSection.getByRole('button', { name: 'Edit' }).click();
+  const asks = editor.getByRole('switch', { name: 'Applicants may ask to captain' });
+  assert.equal(await asks.isChecked(), false);
+  await editor.getByText('Applicants may ask to captain', { exact: true }).click();
+  assert.equal(await asks.isChecked(), true);
+  await shot(mobile, 'chromium-390-registration-window-switch');
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await windowSection.getByText('Allowed', { exact: true }).waitFor();
+  assert.equal((await worker(base, dictator.token)).settings.captain_applications, true);
+  await windowSection.getByRole('button', { name: 'Edit' }).click();
+  await editor.getByText('Applicants may ask to captain', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await windowSection.getByText('Off', { exact: true }).waitFor();
+  const hostelList = mobile.getByRole('list', { name: 'Hostel list' });
+  await hostelList.getByRole('button', { name: 'Ganga Block', exact: true }).click();
+  await editor.getByRole('button', { name: 'Retire', exact: true }).click();
+  await hostelList.getByRole('button', { name: 'Ganga Block Retired' }).click();
+  await editor.getByRole('button', { name: 'Bring back' }).click();
+  await hostelList.getByRole('button', { name: 'Ganga Block', exact: true }).waitFor();
+  assert.equal((await worker(base, dictator.token)).hostels.find((h) => h.name === 'Ganga Block').retired_at, null);
+  await phone.context.close();
+  step('At 390 px the dictator saved the captain applications switch, then retired and restored a hostel from its row');
 
   await page.reload({ waitUntil: 'load' });
   await page.getByRole('paragraph').filter({ hasText: /^See you on the pitch\.$/ }).waitFor();

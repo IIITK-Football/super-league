@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { API_BASE_URL } from '../../lib/api';
 import { Calendar, Swords } from 'lucide-react';
@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { WomensBracket, FreshersBracket } from '../../pages/Standings';
 import { DivisionSwitch } from './DivisionSwitch';
 import { fieldClass, primaryClass } from '../ui/controls';
+import { Switch } from '../ui/Switch';
 const API_URL = API_BASE_URL;
 
 export default function ScheduleMatches() {
@@ -112,16 +113,10 @@ export default function ScheduleMatches() {
 
           {/* WALKOVER SETTINGS */}
           <div className="bg-surface-card border border-rule rounded-card p-4 space-y-4">
-            <div className="flex items-center gap-3">
-              <input 
-                type="checkbox" 
-                id="walkover-toggle"
-                checked={form.is_walkover}
-                onChange={(e) => setForm({...form, is_walkover: e.target.checked, walkover_winner: e.target.checked ? 'home' : ''})}
-                className="w-4 h-4 accent-white"
-              />
-              <label htmlFor="walkover-toggle" className="text-sm font-bold text-fg uppercase tracking-normal cursor-pointer">Register as Walkover (Instant 3-0 Win)</label>
-            </div>
+            <Switch checked={form.is_walkover}
+              onChange={(e) => setForm({...form, is_walkover: e.target.checked, walkover_winner: e.target.checked ? 'home' : ''})}>
+              Register as Walkover (Instant 3-0 Win)
+            </Switch>
             
             {form.is_walkover && (
               <div className="animate-in fade-in slide-in-from-top-2 pt-2 border-t border-rule">

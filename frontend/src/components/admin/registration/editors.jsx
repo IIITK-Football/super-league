@@ -2,6 +2,7 @@
 // The editors a registration field or question opens in the panel: its requirement, label and help, a pattern with
 // a test box, and when it is shown.
 import { useState } from 'react';
+import { Switch } from '../../ui/Switch';
 import { fieldClass, fieldLabelClass, secondaryClass } from '../../ui/controls';
 import { cn } from '../../../utils/cn';
 import { FIELD_NAMES, FUT_KEYS, PATTERN_FIELDS, PRESETS, QUESTION_TYPES, conditionTargets, patternMatches, patternProblem } from '../registrationForm';
@@ -85,7 +86,7 @@ export function QuestionEditor({ q, index, fields, questions, onChange }) {
       <label className={label}>Question<input value={q.label} onChange={(e) => set({ label: e.target.value })} className={input} /></label>
       <label className={label}>Type<select value={q.type} onChange={(e) => set({ type: e.target.value })} className={input}>{QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
       <label className={label}>Help text<input value={q.help || ''} onChange={(e) => set({ help: e.target.value })} className={input} /></label>
-      <label className="flex min-h-target items-center gap-3 text-base text-fg"><input type="checkbox" checked={q.required} onChange={(e) => set({ required: e.target.checked })} className="size-5 accent-(--color-accent)" /> Required</label>
+      <Switch checked={q.required} onChange={(e) => set({ required: e.target.checked })}>Required</Switch>
       {['choice', 'multichoice'].includes(q.type) && <label className={label}>Options, one per line
         <textarea rows={4} value={(q.options || []).join('\n')} onChange={(e) => set({ options: e.target.value.split('\n') })} className={`${input} py-3`} /></label>}
       {typed && <PatternEditor name={`Question ${index + 1}`} pattern={q.pattern} message={q.patternMessage} onChange={({ pattern, message }) => set({ pattern, patternMessage: message })} />}

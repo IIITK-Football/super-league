@@ -5,6 +5,7 @@ import { fetchApi } from '../../hooks/useApi';
 import DivisionLogo from './DivisionLogo';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import { Skeleton } from '../ui/states';
+import { Switch } from '../ui/Switch';
 import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
 
 export { SEASON_FORMATS, SEASON_STATUSES, validateSeason };
@@ -351,8 +352,8 @@ export default function ManageDivisions() {
         ? <p className="text-fg-secondary">No section types are defined.</p>
         : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 xl:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] xl:items-center">
           <div><label className={labelClass}>{sec.label} label<input value={sec.customLabel} placeholder={sec.label} maxLength={40} onChange={(e) => changeSection(sec.key, 'customLabel', e.target.value)} className={inputClass} /></label><p className="text-note text-fg-secondary">{sec.description}{!sec.saved && ' · default, not saved yet'}</p></div>
-          <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`} /> Enabled</label>
-          <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`} /> In navigation</label>
+          <Switch checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`}>Enabled</Switch>
+          <Switch checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`}>In navigation</Switch>
           <div className="flex gap-1">{orderButtons(sec.label, index, sections.length, (offset) => setSections(move(sections, index, offset)))}</div>
           <input aria-label={`${sec.label} settings`} value={sec.settingsText} onChange={(e) => changeSection(sec.key, 'settingsText', e.target.value)} placeholder='Settings JSON, e.g. {"placement": "top"}' className={`${inputClass} font-mono text-xs`} />
         </li>)}</ul>}

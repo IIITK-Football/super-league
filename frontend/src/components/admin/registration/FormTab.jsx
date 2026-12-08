@@ -3,7 +3,7 @@
 // and condition), opened in the panel to change. Changes collect here until "Save draft"; "Publish" makes the saved
 // draft the numbered version applicants answer.
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { fetchApi } from '../../../hooks/useApi';
 import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../../ui/controls';
 import { Badge, EditPanel, Notice, Row, RowList, Section, useConfirm } from '../kit';
@@ -25,6 +25,7 @@ export function FormTab({ season, data, reload }) {
   const [saved, setSaved] = useState(start);
   const [open, setOpen] = useState(null); // { kind: 'field', key } | { kind: 'question', index }
   const [panelDraft, setPanelDraft] = useState(null);
+  const [position, setPosition] = useState(0);
   const [source, setSource] = useState('');
   const [state, setState] = useState({ busy: false, error: '', notice: '' });
   useEffect(() => { const next = start(); setForm(next); setSaved(structuredClone(next)); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -56,20 +57,26 @@ export function FormTab({ season, data, reload }) {
 
   // The panel edits a copy; "Done" puts it into the form.
   const openField = (key) => { setPanelDraft(structuredClone(form.fields[key])); setOpen({ kind: 'field', key }); };
-  const openQuestion = (index) => { setPanelDraft(structuredClone(form.questions[index])); setOpen({ kind: 'question', index }); };
-  const addQuestion = () => { const q = newQuestion(form.questions); setForm({ ...form, questions: [...form.questions, q] }); setPanelDraft(structuredClone(q)); setOpen({ kind: 'question', index: form.questions.length, added: true }); };
+  const openQuestion = (index, added = false) => {
+    const question = added ? newQuestion(form.questions) : form.questions[index];
+    setPanelDraft(structuredClone(question));
+    setPosition(index);
+    setOpen({ kind: 'question', index, added });
+  };
+  const orderedQuestions = [...form.questions];
+  if (open?.kind === 'question') {
+    if (!open.added) orderedQuestions.splice(open.index, 1);
+    orderedQuestions.splice(position, 0, panelDraft);
+  }
   const done = () => {
     if (open.kind === 'field') setForm({ ...form, fields: { ...form.fields, [open.key]: panelDraft } });
-    else setForm({ ...form, questions: form.questions.map((q, i) => (i === open.index ? panelDraft : q)) });
+    else setForm({ ...form, questions: orderedQuestions });
     setOpen(null);
   };
   const removeQuestion = () => { setForm({ ...form, questions: form.questions.filter((_, i) => i !== open.index) }); setOpen(null); };
-  const moveQuestion = (index, offset) => {
-    const next = [...form.questions];
-    [next[index], next[index + offset]] = [next[index + offset], next[index]];
-    setForm({ ...form, questions: next });
-  };
-  const panelDirty = open && JSON.stringify(panelDraft) !== JSON.stringify(open.kind === 'field' ? form.fields[open.key] : form.questions[open.index]);
+  const panelDirty = open && (open.kind === 'field'
+    ? JSON.stringify(panelDraft) !== JSON.stringify(form.fields[open.key])
+    : position !== open.index || JSON.stringify(panelDraft) !== JSON.stringify(open.added ? newQuestion(form.questions) : form.questions[open.index]));
   const panelTitle = !open ? '' : open.kind === 'field' ? FIELD_NAMES[open.key] : (panelDraft?.label || `Question ${open.index + 1}`);
 
   return (
@@ -94,16 +101,12 @@ export function FormTab({ season, data, reload }) {
         </RowList>
       </Section>
 
-      <Section title="Your questions" action={<button type="button" disabled={form.questions.length >= 30} className={secondaryClass} onClick={addQuestion}><Plus aria-hidden="true" className="size-4" /> Add question</button>}>
+      <Section title="Your questions" action={<button type="button" disabled={form.questions.length >= 30} className={secondaryClass} onClick={() => openQuestion(form.questions.length, true)}><Plus aria-hidden="true" className="size-4" /> Add question</button>}>
         {!form.questions.length ? <p className="m-0 text-cell text-fg-secondary">No questions of your own.</p> : (
           <RowList label="Questions">
             {form.questions.map((q, i) => (
               <Row key={q.id} title={q.label || `Question ${i + 1}`} meta={[TYPE_NAMES[q.type] ?? q.type, describe(q)].filter(Boolean).join(' · ')}
-                aside={<Badge tone="quiet">{q.required ? 'Required' : 'Optional'}</Badge>} onOpen={() => openQuestion(i)}
-                actions={<>
-                  <button type="button" aria-label={`Move ${q.label || `question ${i + 1}`} up`} disabled={i === 0} onClick={() => moveQuestion(i, -1)} className="grid size-target place-items-center rounded-input text-fg-secondary hover:bg-surface-row-hover hover:text-fg disabled:opacity-30"><ArrowUp aria-hidden="true" className="size-4" /></button>
-                  <button type="button" aria-label={`Move ${q.label || `question ${i + 1}`} down`} disabled={i === form.questions.length - 1} onClick={() => moveQuestion(i, 1)} className="grid size-target place-items-center rounded-input text-fg-secondary hover:bg-surface-row-hover hover:text-fg disabled:opacity-30"><ArrowDown aria-hidden="true" className="size-4" /></button>
-                </>} />
+                aside={<Badge tone="quiet">{q.required ? 'Required' : 'Optional'}</Badge>} onOpen={() => openQuestion(i)} />
             ))}
           </RowList>
         )}
@@ -124,16 +127,20 @@ export function FormTab({ season, data, reload }) {
         )}
       </Section>
 
-      <EditPanel id="form-item" open={Boolean(open)} title={panelTitle} dirty={panelDirty} onClose={() => {
-        if (open?.added) setForm((f) => ({ ...f, questions: f.questions.filter((_, i) => i !== open.index) }));
-        setOpen(null);
-      }}
+      <EditPanel id="form-item" open={Boolean(open)} title={panelTitle} dirty={panelDirty} onClose={() => setOpen(null)}
         footer={<>
           <button type="button" className={primaryClass} onClick={done}>Done</button>
-          {open?.kind === 'question' && <button type="button" className={`${secondaryClass} ml-auto text-danger`} onClick={removeQuestion}>Remove question</button>}
+          {open?.kind === 'question' && !open.added && <button type="button" className={`${secondaryClass} ml-auto text-danger`} onClick={removeQuestion}>Remove question</button>}
         </>}>
         {open?.kind === 'field' && panelDraft && <FieldEditor fieldKey={open.key} field={panelDraft} fields={form.fields} questions={form.questions} onChange={setPanelDraft} />}
-        {open?.kind === 'question' && panelDraft && <QuestionEditor q={panelDraft} index={open.index} fields={form.fields} questions={form.questions} onChange={setPanelDraft} />}
+        {open?.kind === 'question' && panelDraft && <>
+          <QuestionEditor q={panelDraft} index={position} fields={form.fields} questions={orderedQuestions} onChange={setPanelDraft} />
+          {orderedQuestions.length > 1 && <label className={`grid gap-2 ${fieldLabelClass}`}>Position in form
+            <select value={position} onChange={(event) => setPosition(Number(event.target.value))} className={fieldClass}>
+              {orderedQuestions.map(({ id }, index) => <option key={id} value={index}>{index + 1}</option>)}
+            </select>
+          </label>}
+        </>}
       </EditPanel>
     </div>
   );

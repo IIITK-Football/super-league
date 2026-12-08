@@ -130,12 +130,17 @@ describe('short lists', () => {
 
 describe('collapsible parts and tasks', () => {
   it('starts closed with its count, and opens', () => {
-    render(<Collapsible title="Archived" count={3}><p>old things</p></Collapsible>);
+    render(<Collapsible title="Archived" count={3}><button type="button">Old item</button></Collapsible>);
     const toggle = screen.getByRole('button', { name: 'Archived (3)' });
+    const content = document.getElementById(toggle.getAttribute('aria-controls'));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('old things')).toBeNull();
+    expect(content.inert || content.hasAttribute('inert')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Old item' })).toBeNull();
     fireEvent.click(toggle);
-    expect(screen.getByText('old things')).toBeTruthy();
+    const item = screen.getByRole('button', { name: 'Old item' });
+    fireEvent.click(toggle);
+    expect(content.hasAttribute('inert')).toBe(true);
+    expect(content.contains(item)).toBe(true);
   });
 
   it('names a task with its count and leads to its place', () => {

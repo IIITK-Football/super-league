@@ -19,6 +19,7 @@ export { SectionHead } from './SectionHead';
 export { Sheet, sheetLink } from './Sheet';
 export { Showcase } from './Showcase';
 export { Spotlight } from './Spotlight';
+export { Switch } from './Switch';
 export { EmptyState, ErrorState, PageSkeleton, Skeleton, StaleNote } from './states';
 export { dayLabel, matchDays, openingDay, timeLabel } from './matchDays';
 export { minuteLabel } from './matchSummary';

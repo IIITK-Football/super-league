@@ -43,7 +43,7 @@ function Pane({ prompt, focus, children }) {
     // With a mouse the first answer is ready for typing at once; on a phone the keyboard waits for a tap.
     const fine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
     if (!focus && !fine) return;
-    const first = box.current?.querySelector('input:not([type=checkbox]), select, textarea, button[aria-pressed]');
+    const first = box.current?.querySelector('input:not([type=checkbox]), select, textarea, button[aria-pressed], [role=radio][tabindex="0"]');
     first?.focus({ preventScroll: true });
   }, [focus]);
   return (

@@ -2,7 +2,7 @@
 // The parts every dictator page is made of: a header with its sub-pages, compact rows that open one thing, facts read
 // at a glance, and the one panel where anything is edited or added. Built from the design system (Sheet, controls,
 // row-hover), so every page reads and behaves the same.
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, CircleAlert, Search } from 'lucide-react';
 import { Sheet } from '../../ui/Sheet';
@@ -55,9 +55,8 @@ export function RowList({ label, children, className }) {
   return <ul aria-label={label} className={cn('m-0 grid list-none grid-cols-1 border-t border-rule p-0', className)}>{children}</ul>;
 }
 
-// One line of a list. With `onOpen` or `to` the whole row opens its thing; `aside` holds a status or a figure and
-// `actions` holds row buttons (they stay outside the opening control).
-export function Row({ title, meta, aside, onOpen, to, actions, label }) {
+// Each row is one control or read-only information. The aside carries a short status or figure.
+export function Row({ title, meta, aside, onOpen, to, label, disabled }) {
   const body = (
     <>
       <span className="grid min-w-0 flex-1 gap-0.5">
@@ -68,13 +67,13 @@ export function Row({ title, meta, aside, onOpen, to, actions, label }) {
       {(onOpen || to) && <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-fg-secondary" />}
     </>
   );
-  const open = 'row-hover flex min-h-[56px] min-w-0 flex-1 items-center gap-4 px-2 py-2 text-left text-fg no-underline';
+  const line = 'flex min-h-[56px] w-full min-w-0 items-center gap-4 px-2 py-2';
+  const open = cn(line, 'text-left text-fg no-underline', disabled ? 'opacity-50' : 'row-hover');
   return (
-    <li className="flex items-center gap-2 border-b border-rule">
+    <li className="border-b border-rule">
       {to ? <Link to={to} aria-label={label} className={open}>{body}</Link>
-        : onOpen ? <button type="button" aria-label={label} onClick={onOpen} className={open}>{body}</button>
-          : <div className="flex min-h-[56px] min-w-0 flex-1 items-center gap-4 px-2 py-2">{body}</div>}
-      {actions && <span className="flex shrink-0 gap-1 pr-1">{actions}</span>}
+        : onOpen ? <button type="button" aria-label={label} onClick={onOpen} disabled={disabled} className={open}>{body}</button>
+          : <div className={line}>{body}</div>}
     </li>
   );
 }
@@ -179,14 +178,18 @@ export function ShortList({ label, items, render, limit = 8, searchFrom = 20, ma
 // A part of a page that starts closed, such as "Archived (4)".
 export function Collapsible({ title, count, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
+  const contentId = useId();
   return (
-    <section className="grid grid-cols-1 gap-3">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+    <section className="grid grid-cols-1">
+      <button type="button" aria-expanded={open} aria-controls={contentId} onClick={() => setOpen(!open)}
         className="flex min-h-target items-center gap-2 justify-self-start text-label font-bold uppercase tracking-[0.04em] text-fg-secondary hover:text-fg">
-        <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-(--duration-fast)', !open && '-rotate-90')} />
+        <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200 motion-reduce:transition-none', !open && '-rotate-90')} />
         {title}{count != null && <>{' '}<span className="tabular-nums">({count})</span></>}
       </button>
-      {open && children}
+      <div id={contentId} inert={!open} aria-hidden={!open} className={cn('grid transition-[grid-template-rows] duration-200 ease-(--ease-in-out) motion-reduce:transition-none',
+        open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+        <div className="min-h-0 overflow-hidden"><div className="pt-3">{children}</div></div>
+      </div>
     </section>
   );
 }
