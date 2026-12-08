@@ -1,0 +1,11 @@
+{
+  "id": "SL-113",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-08T18:38:49.604Z",
+      "note": "Recorded runs of scripts/ui-walkthrough/teaming.mjs on staging (served d4a4031) and locally (d19f4a0), Chromium 390 px and WebKit 320 px: a confirmed applicant asked to captain a new team from the Captain a team row (status Pending); the dictator selected it on Captains and approved the short list; the database then held one team entry, the captain assignment and the captain on the roster. api/test/rosters/captain-requests.integration.test.ts: a returning team, a new team, one action with a result per row, a retry leaving one result, a team the applicant never played for refused, unconfirmed applicants, closed registration, captain applications off, non-dictators and signed-out callers refused; a rejection leaves the registration untouched. A stale request (the team already has a captain) goes to needs review in pgTAP 039 and the API test. Evidence: ~/sl-review/2026-12-09-phase6-staging/tms."
+    }
+  ]
+}
