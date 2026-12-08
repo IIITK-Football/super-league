@@ -2,11 +2,11 @@
 // The parts every dictator page is made of: a header with its sub-pages, compact rows that open one thing, facts read
 // at a glance, and the one panel where anything is edited or added. Built from the design system (Sheet, controls,
 // row-hover), so every page reads and behaves the same.
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { Sheet } from '../../ui/Sheet';
-import { errorClass, noticeClass } from '../../ui/controls';
+import { errorClass, fieldClass, noticeClass, secondaryClass } from '../../ui/controls';
 import { cn } from '../../../utils/cn';
 import { HeadingDepth } from '../../ui/JumpRail';
 import { useConfirm } from './confirm';
@@ -140,5 +140,61 @@ export function EditPanel({ open, title, onClose, dirty, error, notice, footer, 
       </div>
       {footer && <div className="sticky bottom-0 mt-auto flex flex-wrap gap-3 border-t border-rule bg-surface-sheet py-4">{footer}</div>}
     </Sheet>
+  );
+}
+
+// A list kept short: the first `limit` rows, then "Show all n". Past `searchFrom` items a search field narrows it first.
+// items: any array; render(item) returns one <Row>; matches(item, text) says whether an item fits the search.
+export function ShortList({ label, items, render, limit = 8, searchFrom = 20, matches, searchLabel = 'Search', empty }) {
+  const [all, setAll] = useState(false);
+  const [text, setText] = useState('');
+  const searching = Boolean(matches) && items.length > searchFrom;
+  const found = searching && text.trim() ? items.filter((item) => matches(item, text.trim().toLowerCase())) : items;
+  const shown = all || text.trim() ? found : found.slice(0, limit);
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      {searching && (
+        <label className="relative block">
+          <span className="sr-only">{searchLabel}</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-fg-secondary" />
+          <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={searchLabel} className={cn(fieldClass, 'pl-11')} />
+        </label>
+      )}
+      {!found.length ? <p className="m-0 text-cell text-fg-secondary">{text.trim() ? 'Nothing matches.' : empty}</p>
+        : <RowList label={label}>{shown.map(render)}</RowList>}
+      {!text.trim() && found.length > limit && (
+        <button type="button" onClick={() => setAll(!all)} className={cn(secondaryClass, 'justify-self-start')}>
+          {all ? 'Show fewer' : `Show all ${found.length}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// A part of a page that starts closed, such as "Archived (4)".
+export function Collapsible({ title, count, children, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="grid grid-cols-1 gap-3">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="flex min-h-target items-center gap-2 justify-self-start text-label font-bold uppercase tracking-[0.04em] text-fg-secondary hover:text-fg">
+        <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-(--duration-fast)', !open && '-rotate-90')} />
+        {title}{count != null && <>{' '}<span className="tabular-nums">({count})</span></>}
+      </button>
+      {open && children}
+    </section>
+  );
+}
+
+// One thing waiting for the dictator: how many, what, and the way there.
+export function TaskRow({ count, label, to }) {
+  return (
+    <li className="border-b border-rule">
+      <Link to={to} className="row-hover flex min-h-[56px] items-center gap-4 px-2 py-2 text-fg no-underline">
+        <span className="display min-w-[2.5ch] text-right text-[1.5rem] leading-none tabular-nums text-accent">{count}</span>{' '}
+        <span className="min-w-0 flex-1 break-words text-name font-semibold">{label}</span>
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-fg-secondary" />
+      </Link>
+    </li>
   );
 }

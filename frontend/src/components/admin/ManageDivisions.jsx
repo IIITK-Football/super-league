@@ -5,16 +5,12 @@ import { fetchApi } from '../../hooks/useApi';
 import DivisionLogo from './DivisionLogo';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import { Skeleton } from '../ui/states';
+import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
+
+export { SEASON_FORMATS, SEASON_STATUSES, validateSeason };
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
-export const SEASON_STATUSES = ['planned', 'registration', 'active', 'completed'];
-export const SEASON_FORMATS = [
-  { value: 'league', label: 'League' },
-  { value: 'knockout', label: 'Knockout' },
-  { value: 'league_knockout', label: 'League + knockout' },
-];
-
 const blankDivision = () => ({ slug: '', name: '', short_name: '', primary_color: '' });
 const blankSeason = () => ({ slug: '', name: '', starts_on: '', ends_on: '', format: 'league' });
 
@@ -22,13 +18,6 @@ export function validateDivision(d) {
   if (!d.name.trim()) return 'Enter a division name.';
   if (!SLUG.test(d.slug)) return 'The slug may use lowercase letters, numbers and single hyphens (for example "inter").';
   if ([d.primary_color, d.secondary_color].some((value) => value && !HEX.test(value))) return 'The colour must look like #1a2b3c.';
-  return '';
-}
-
-export function validateSeason(s) {
-  if (!s.name.trim()) return 'Enter a season name.';
-  if (!SLUG.test(s.slug)) return 'The slug may use lowercase letters, numbers and single hyphens (for example "2026-27").';
-  if (s.starts_on && s.ends_on && s.ends_on < s.starts_on) return 'The end date must not be before the start date.';
   return '';
 }
 

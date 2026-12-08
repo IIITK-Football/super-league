@@ -5,7 +5,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { ConfirmProvider, EditPanel, useConfirm } from '../kit';
+import { MemoryRouter } from 'react-router-dom';
+import { Collapsible, ConfirmProvider, EditPanel, Row, ShortList, TaskRow, useConfirm } from '../kit';
 import { landingSeason, parseDashboardPath } from '../kit/scope';
 
 afterEach(cleanup);
@@ -67,5 +68,46 @@ describe('confirm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(answer).toHaveBeenLastCalledWith(false));
+  });
+});
+
+describe('short lists', () => {
+  const names = Array.from({ length: 25 }, (_, i) => `Player ${String(i + 1).padStart(2, '0')}`);
+  const renderList = (items) => render(<ShortList label="Players" items={items} limit={8} searchFrom={20} searchLabel="Find a player"
+    matches={(name, text) => name.toLowerCase().includes(text)} render={(name) => <Row key={name} title={name} />} empty="No players yet." />);
+
+  it('shows the first rows, then all of them on request', () => {
+    renderList(names.slice(0, 12));
+    expect(screen.getAllByRole('listitem')).toHaveLength(8);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 12' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(12);
+  });
+
+  it('offers a search on a long list, and says when nothing matches or the list is empty', () => {
+    renderList(names);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find a player' }), { target: { value: 'player 2' } });
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Player 20', 'Player 21', 'Player 22', 'Player 23', 'Player 24', 'Player 25']);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nobody' } });
+    expect(screen.getByText('Nothing matches.')).toBeTruthy();
+    cleanup();
+    renderList([]);
+    expect(screen.getByText('No players yet.')).toBeTruthy();
+  });
+});
+
+describe('collapsible parts and tasks', () => {
+  it('starts closed with its count, and opens', () => {
+    render(<Collapsible title="Archived" count={3}><p>old things</p></Collapsible>);
+    const toggle = screen.getByRole('button', { name: 'Archived (3)' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('old things')).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText('old things')).toBeTruthy();
+  });
+
+  it('names a task with its count and leads to its place', () => {
+    render(<MemoryRouter><ul><TaskRow count={3} label="applicants to review" to="/dictator/x/y/registration#review" /></ul></MemoryRouter>);
+    expect(screen.getByRole('link', { name: '3 applicants to review' }).getAttribute('href')).toBe('/dictator/x/y/registration#review');
   });
 });

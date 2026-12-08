@@ -9,7 +9,7 @@ import { fetchApi } from '../../hooks/useApi';
 import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../ui/controls';
 import { Badge, EditPanel, Facts, Figure, PageHeader, Section, useConfirm } from './kit';
 import { useDashboardScope } from './kit/scope';
-import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './ManageDivisions';
+import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
 import { seasonPath as publicSeasonPath } from '../../lib/routes';
 
 const STATUS_NAMES = { planned: 'Planned', registration: 'Registration', active: 'Active', completed: 'Completed' };
