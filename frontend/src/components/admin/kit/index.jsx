@@ -4,7 +4,7 @@
 // row-hover), so every page reads and behaves the same.
 import { createContext, useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleAlert, Search } from 'lucide-react';
 import { Sheet } from '../../ui/Sheet';
 import { errorClass, fieldClass, noticeClass, secondaryClass } from '../../ui/controls';
 import { cn } from '../../../utils/cn';
@@ -186,12 +186,14 @@ export function Collapsible({ title, count, children, defaultOpen = false }) {
   );
 }
 
-// One thing waiting for the dictator: how many, what, and the way there.
+// One thing waiting for the dictator: how many (or a mark when it is not a count), what, and the way there.
 export function TaskRow({ count, label, to }) {
   return (
     <li className="border-b border-rule">
       <Link to={to} className="row-hover flex min-h-[56px] items-center gap-4 px-2 py-2 text-fg no-underline">
-        <span className="display min-w-[2.5ch] text-right text-[1.5rem] leading-none tabular-nums text-accent">{count}</span>{' '}
+        {count == null
+          ? <span className="grid min-w-[2.5ch] justify-items-end text-accent"><CircleAlert aria-hidden="true" className="size-5" /></span>
+          : <span className="display min-w-[2.5ch] text-right text-[1.5rem] leading-none tabular-nums text-accent">{count}</span>}{' '}
         <span className="min-w-0 flex-1 break-words text-name font-semibold">{label}</span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-fg-secondary" />
       </Link>

@@ -1,13 +1,15 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-// The season at a glance: how far it has got (teams, matches, registration and what waits for review), its settings,
-// and the way into each job. The season's details are edited in the panel, not on the page.
+// Where the dictator starts: what needs them in this season (each item leads to the part that deals with it), then the
+// season itself in one list of facts. The season's details are edited in the panel, not on the page.
 import { useEffect, useState } from 'react';
 import { staleClass, useStaleWhileLoading } from '../ui/useStaleWhileLoading';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { fetchApi } from '../../hooks/useApi';
 import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../ui/controls';
-import { Badge, EditPanel, Facts, Figure, PageHeader, Section, useConfirm } from './kit';
+import { Badge, EditPanel, Facts, PageHeader, RowList, Section, TaskRow, useConfirm } from './kit';
+import { loadNeedsYou } from './needsYou';
+import { Skeleton } from '../ui/states';
 import { useDashboardScope } from './kit/scope';
 import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
 import { seasonPath as publicSeasonPath } from '../../lib/routes';
@@ -20,14 +22,13 @@ const day = (value) => (value ? new Date(`${value}T00:00:00`).toLocaleDateString
 function useSeasonCounts(seasonId) {
   return useStaleWhileLoading(async () => {
     const count = (query) => query.then(({ count: n, error }) => (error ? null : n ?? 0));
-    const [teams, matches, played, funnel, queue] = await Promise.all([
+    const [teams, matches, played, funnel] = await Promise.all([
       count(supabase.from('team_entries').select('id', { count: 'exact', head: true }).eq('season_id', seasonId)),
       count(supabase.from('matches').select('id', { count: 'exact', head: true }).eq('season_id', seasonId)),
       count(supabase.from('matches').select('id', { count: 'exact', head: true }).eq('season_id', seasonId).eq('status', 'completed')),
       fetchApi(`/admin/seasons/${seasonId}/registration/funnel`).then((r) => r.data).catch(() => null),
-      supabase.rpc('registration_review_queue', { p_season: seasonId }).then(({ data, error }) => (error ? null : data?.length ?? 0)),
     ]);
-    return { teams, matches, played, funnel, queue };
+    return { teams, matches, played, funnel };
   }, [seasonId]);
 }
 
@@ -98,12 +99,13 @@ export default function SeasonOverview() {
   const scope = useDashboardScope();
   const { division, season } = scope;
   const load = useSeasonCounts(season.id);
+  const needs = useStaleWhileLoading(() => loadNeedsYou(season, { season: (page) => scope.seasonPath(page), club: (page) => scope.clubPath(page) }), [season.id]);
   const counts = load.data;
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   useEffect(() => { setNotice(''); setError(''); }, [season.id]);
-  const saved = async (message) => { await scope.reload(); setNotice(message); };
+  const saved = async (message) => { await scope.reload(); needs.reload?.(); setNotice(message); };
   const makeCurrent = async () => {
     setError(''); setNotice('');
     try {
@@ -117,29 +119,29 @@ export default function SeasonOverview() {
 
   return (
     <div className="grid grid-cols-1 gap-8">
-      <PageHeader title="Overview" meta={`${division.name} · ${formatName(season.format)}`}
+      <PageHeader title="Overview" meta={[division.name, formatName(season.format), season.is_current && 'Current season'].filter(Boolean).join(' · ')}
         action={<>
           {canBeCurrent && <button type="button" onClick={makeCurrent} className={secondaryClass}>Make current</button>}
           <button type="button" onClick={() => setEditing(true)} className={primaryClass}>Edit season</button>
         </>} />
       {(error || notice) && <p role={error ? 'alert' : 'status'} className={`m-0 rounded-input border p-3 text-cell ${error ? 'border-danger' : 'border-accent'}`}>{error || notice}</p>}
 
-      <Section label="Figures" className={staleClass(load.refreshing)}>
-        <div className="grid grid-cols-2 gap-2 laptop:grid-cols-4">
-          <Figure label="Teams" value={counts ? counts.teams ?? '—' : '·'} to={scope.seasonPath('teams')} />
-          <Figure label="Matches played" value={counts ? `${counts.played ?? 0}/${counts.matches ?? 0}` : '·'} to={scope.seasonPath('fixtures')} />
-          <Figure label="Registered" value={counts ? f?.confirmed ?? 0 : '·'} to={scope.seasonPath('registration')} />
-          <Figure label="To review" value={counts ? counts.queue ?? 0 : '·'} to={`${scope.seasonPath('registration')}#review`} />
-        </div>
+      <Section title="Needs you" className={staleClass(needs.refreshing)}>
+        {needs.error ? <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-cell text-fg">What needs you could not load.
+          <button type="button" className={secondaryClass} onClick={() => needs.reload?.()}>Try again</button></p>
+          : !needs.data ? <Skeleton shape="row" count={3} label="Loading what needs you" />
+            : needs.data.length ? <RowList label="Needs you">{needs.data.map((task) => <TaskRow key={task.key} {...task} />)}</RowList>
+              : <p className="m-0 text-cell text-fg-secondary">Nothing needs you right now.</p>}
       </Section>
 
-      <Section title="Details">
+      <Section title="This season" className={staleClass(load.refreshing)}>
         <Facts items={[
           ['Status', <Badge key="s" tone={season.status === 'active' ? 'good' : 'plain'}>{STATUS_NAMES[season.status] ?? season.status}</Badge>],
           ['Dates', dates || 'Not set'],
-          ['Format', formatName(season.format)],
+          ['Teams', counts ? counts.teams ?? '—' : '…'],
+          ['Matches', counts ? `${counts.played ?? 0} of ${counts.matches ?? 0} played` : '…'],
+          ['Registered', counts ? f?.confirmed ?? 0 : '…'],
           ['Visibility', season.visibility === 'public' ? 'Public' : 'Hidden'],
-          ['Current season', season.is_current ? 'Yes' : 'No'],
           ['Address', <a key="a" href={publicSeasonPath(division.slug, season.slug)} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">{publicSeasonPath(division.slug, season.slug)}</a>],
         ]} />
       </Section>
