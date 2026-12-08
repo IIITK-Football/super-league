@@ -183,8 +183,8 @@ describe.skipIf(!TARGET)(`The Teams page through the real Data API (${TARGET ?? 
     page();
     await screen.findByRole('list', { name: 'Teams' }, WAIT);
     fireEvent.click(screen.getByRole('button', { name: /add team/i }));
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} Gamma` })).toBeTruthy(), WAIT);
-    type('Existing team', made.teams.Gamma);
+    fireEvent.click(await screen.findByRole('button', { name: /^Existing team/ }, WAIT));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: new RegExp(`^${tag} Gamma`) }, WAIT));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await notice(/Gamma added to/);
     expect(must(await admin.from('team_entries').select('id').eq('team_id', made.teams.Gamma).eq('season_id', made.seasons.now))).toHaveLength(1);
