@@ -452,7 +452,9 @@
         "frontend/src/components/admin/teams/CaptainPanel.jsx",
         "frontend/src/components/admin/ManageScorers.jsx",
         "frontend/src/components/admin/LiveController.jsx",
-        "frontend/src/components/admin/__tests__/ManageRoles.local.test.jsx"
+        "frontend/src/components/admin/__tests__/ManageRoles.local.test.jsx",
+        "api/src/handlers/scorer-matches.ts",
+        "api/src/handlers/scorer-match.ts"
       ],
       "run": [
         {
@@ -491,7 +493,9 @@
         "api/src/handlers/captain-team-branding.ts",
         "frontend/src/components/admin/ManageRoles.jsx",
         "frontend/src/components/admin/teams/CaptainPanel.jsx",
-        "frontend/src/components/admin/ManageScorers.jsx"
+        "frontend/src/components/admin/ManageScorers.jsx",
+        "api/src/handlers/scorer-matches.ts",
+        "api/src/handlers/scorer-match.ts"
       ],
       "testPaths": [
         "api/test/roles/**",
@@ -574,7 +578,10 @@
         "scripts/rehearse-match-events.mjs",
         "frontend/src/components/admin/LiveController.jsx",
         "frontend/src/components/MatchTimeline.jsx",
-        "frontend/src/components/admin/__tests__/LiveController*.test.jsx"
+        "frontend/src/components/admin/__tests__/LiveController*.test.jsx",
+        "api/src/handlers/scorer-matches.ts",
+        "api/src/handlers/scorer-match.ts",
+        "supabase/migrations/*scorer_final_result*"
       ],
       "run": [
         {
@@ -608,7 +615,10 @@
         "supabase/rehearsal/*match_events*",
         "scripts/rehearse-match-events.mjs",
         "frontend/src/components/admin/LiveController.jsx",
-        "frontend/src/components/MatchTimeline.jsx"
+        "frontend/src/components/MatchTimeline.jsx",
+        "api/src/handlers/scorer-matches.ts",
+        "api/src/handlers/scorer-match.ts",
+        "supabase/migrations/*scorer_final_result*"
       ],
       "testPaths": [
         "api/test/match-operations/**",

@@ -56,6 +56,14 @@ describe('api worker', () => {
     expect((await res.json()).success).not.toBeUndefined();
   });
 
+  it('mounts the scorer workspace reads, which need a session', async () => {
+    const all = await call('/scorer/matches');
+    expect(all.status).toBe(401);
+    const one = await call(`/scorer/matches/${crypto.randomUUID()}`);
+    expect(one.status).toBe(401);
+    expect((await one.json()).success).toBe(false);
+  });
+
   it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('refuses %s without a session before any handler runs', async (method) => {
     const res = await call(method === 'PATCH' ? '/wc/flair' : '/admin/matches', { method, body: '{}' });
     expect(res.status).toBe(401);
