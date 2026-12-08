@@ -99,7 +99,15 @@ export function createApp() {
       // Video arrives as many small files (one every few seconds, per quality), so it has its own, larger allowance
       // and never uses up the one for pages and data.
       const media = c.req.path.startsWith('/api/media/');
-      if (!checkRateLimit(media ? `media_${device}` : device, media ? 600 : 60, 60_000).success) return fail(429, 'Too Many Requests');
+      if (media) {
+        if (!checkRateLimit(`media_${device}`, 600, 60_000).success) return fail(429, 'Too Many Requests');
+        return next();
+      }
+      // A signed-in reader is counted by account: on a campus many phones share one address and the same browser, and
+      // a registration rush must not exhaust one shared allowance. Visitors are still counted by address and browser.
+      const reader = c.req.header('authorization') ? await sessionUserId(c.req.header('authorization')) : null;
+      const allowed = reader ? checkRateLimit(`reader_${reader}`, 120, 60_000) : checkRateLimit(device, 60, 60_000);
+      if (!allowed.success) return fail(429, 'Too Many Requests');
       return next();
     }
     const userId = await sessionUserId(c.req.header('authorization'));
