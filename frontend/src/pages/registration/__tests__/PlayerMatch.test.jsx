@@ -25,7 +25,7 @@ describe('PlayerMatch', () => {
     const user = userEvent.setup();
     render(<Harness />);
     expect(screen.queryByLabelText('Search for your name')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Yes' }));
+    await user.click(screen.getByRole('radio', { name: 'Yes' }));
     await user.type(screen.getByLabelText('Search for your name'), 'sun');
     await user.click(await screen.findByRole('button', { name: /Sunil Chhetri/ }));
     expect(screen.getByText('An organiser confirms this match. You are registered on time.')).toBeTruthy();
@@ -36,10 +36,10 @@ describe('PlayerMatch', () => {
   it('falls back to season and team, and asks nothing when it is a first time', async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByRole('button', { name: 'Yes' }));
+    await user.click(screen.getByRole('radio', { name: 'Yes' }));
     await user.click(screen.getByRole('button', { name: 'I cannot find myself' }));
     expect(screen.getByLabelText(/Season/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'No, first time' }));
+    await user.click(screen.getByRole('radio', { name: 'No, first time' }));
     expect(screen.queryByLabelText(/Season/)).toBeNull();
   });
 });
@@ -58,7 +58,7 @@ describe('MissingCard', () => {
 
   it('shows just the missing foot and stats, and refuses values out of range', () => {
     render(<MissingCard player={{ overall_rating: 70, attributes: { stats: { Pace: { total: 60 } } } }} fill={blankFill()} onChange={() => {}} errors={{}} />);
-    expect(screen.getByRole('button', { name: 'Left' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Left' })).toBeTruthy();
     expect(screen.queryByLabelText('Pace')).toBeNull();
     expect(screen.getByLabelText('Shooting')).toBeTruthy();
     expect(fillProblems({ foot: '', rating: '150', stats: { Pace: '0' } }, { foot: true, rating: true, style: true, stats: [{ key: 'Pace' }] })).toEqual({ style: 'Choose your play style.', foot: 'Choose your preferred foot.', rating: 'Enter your overall rating, 1 to 99.', Pace: 'Enter 1 to 99.' });

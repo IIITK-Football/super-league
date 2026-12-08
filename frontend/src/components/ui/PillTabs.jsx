@@ -2,9 +2,10 @@
 import { useId, useRef } from 'react';
 import { LayoutGroup, motion } from 'motion/react';
 import { cn } from '../../utils/cn';
-import { SPRING } from './motion/presets';
+import { usePillFill } from './pillFill';
 
-// Pills that do not fit wrap onto the next line; they never scroll sideways. The filled pill slides to the new tab.
+// Pills that do not fit wrap onto the next line; they never scroll sideways. The filled pill slides to the new tab (or,
+// on another row, fades in there).
 // Tabs: [{ key, label, hidden }]. A section the season does not enable is passed hidden. Panels use the id
 // `${idPrefix}-panel-${key}` and are labelled by `${idPrefix}-tab-${key}`.
 export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', className }) {
@@ -12,6 +13,7 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', clas
   const group = useId();
   const shown = tabs.filter((tab) => !tab.hidden);
   const selected = shown.some((tab) => tab.key === value) ? value : shown[0]?.key;
+  const fill = usePillFill(list, selected);
   const onKeyDown = (event) => {
     const at = shown.findIndex((tab) => tab.key === selected);
     const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: shown.length - 1 }[event.key];
@@ -23,7 +25,7 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', clas
   };
   return (
     <LayoutGroup id={group}>
-    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('font-body flex flex-wrap gap-3', className)}>
+    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('font-body flex flex-wrap gap-2', className)}>
       {shown.map((tab) => {
         const on = tab.key === selected;
         return (
@@ -31,7 +33,7 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', clas
             aria-selected={on} aria-controls={`${idPrefix}-panel-${tab.key}`} tabIndex={on ? 0 : -1} onClick={() => onChange(tab.key)}
             className={cn('display press relative isolate min-h-target shrink-0 rounded-pill border px-4 text-pill laptop:text-base',
               on ? 'border-accent text-fg-on-accent' : 'border-rule bg-transparent text-fg-secondary hover:text-fg')}>
-            {on && <motion.span aria-hidden="true" layoutId="fill" transition={SPRING} className="absolute inset-0 -z-10 rounded-pill bg-accent" />}
+            {on && <motion.span aria-hidden="true" {...fill} className="absolute inset-0 -z-10 rounded-pill bg-accent" />}
             {tab.label}
           </button>
         );

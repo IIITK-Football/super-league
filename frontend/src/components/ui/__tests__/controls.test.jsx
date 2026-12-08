@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
+import { Choices } from '../Choices';
 import { DayStepper } from '../DayStepper';
 import { Field } from '../Field';
 import { PillTabs } from '../PillTabs';
@@ -129,5 +131,31 @@ describe('Button while it works', () => {
     act(() => { vi.advanceTimersByTime(600); });
     expect(screen.queryByLabelText('Working')).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+describe('Choices with one answer', () => {
+  function One({ required = true }) {
+    const [v, setV] = useState('');
+    return <Choices label="Foot" required={required} value={v} onChange={setV} choices={['Left', 'Right', 'Both'].map((x) => ({ value: x, label: x }))} />;
+  }
+  it('is a radio group: arrows move the choice, and tapping the chosen one keeps it', () => {
+    render(<One />);
+    const left = screen.getByRole('radio', { name: 'Left' });
+    expect(screen.getByRole('radiogroup', { name: 'Foot' })).toBeTruthy();
+    fireEvent.click(left);
+    expect(left.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(left);
+    expect(left.getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(left, { key: 'ArrowRight' });
+    expect(screen.getByRole('radio', { name: 'Right' }).getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Right' }));
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+  });
+  it('offers Clear on an optional question once answered', () => {
+    render(<One required={false} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Both' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('radio', { name: 'Both' }).getAttribute('aria-checked')).toBe('false');
   });
 });

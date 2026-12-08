@@ -9,6 +9,8 @@ export const DURATION = { fast: 0.12, base: 0.24, slow: 0.48, stage: 0.9, open: 
 // A firm spring for things that follow a finger or settle into place, and a soft one for the stage.
 export const SPRING = { type: 'spring', stiffness: 420, damping: 34, mass: 0.9 };
 export const SOFT_SPRING = { type: 'spring', stiffness: 170, damping: 22 };
+// The filled pill of tabs and choices: critically damped, so it arrives without overshooting (about 250 ms).
+export const PILL_SPRING = { type: 'spring', stiffness: 500, damping: 42, mass: 0.9 };
 
 // True when the visitor asked for less motion (or the browser cannot say).
 export function reducedMotion() {

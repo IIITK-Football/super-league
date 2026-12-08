@@ -34,7 +34,7 @@ describe('your player card', () => {
     expect(card().getAttribute('aria-busy')).toBe('true');
     await act(async () => resolve({ data: null, error: null }));
     expect(screen.getByText(/No player is linked to your account/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Left' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Left' })).toBeNull();
   });
 
   it('reports a load failure and retries', async () => {
@@ -42,13 +42,13 @@ describe('your player card', () => {
     render(<MyPlayerCard />);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/offline/));
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Right' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Right' })).toBeTruthy());
   });
 
   it('shows the editable card fields filled from the player, and the seasons', async () => {
     rpc.mockResolvedValueOnce({ data: me, error: null });
     render(<MyPlayerCard />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Right' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Right' }).getAttribute('aria-checked')).toBe('true'));
     expect(screen.getByLabelText('Overall').value).toBe('70');
     expect(screen.getByLabelText('Pace').value).toBe('80');
     expect(screen.getByLabelText('Play style').value).toBe('Power Shot');
@@ -71,7 +71,7 @@ describe('your player card', () => {
     fireEvent.change(screen.getByLabelText('Name on your card'), { target: { value: 'The Striker' } });
     fireEvent.change(screen.getByLabelText('Overall'), { target: { value: '75' } });
     fireEvent.change(screen.getByLabelText('Shooting'), { target: { value: '66' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Left' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Left' }));
     fireEvent.change(screen.getByLabelText('Portrait file'), { target: { files: [png()] } });
     expect(within(card()).getByAltText('The Striker portrait').getAttribute('src')).toBe('blob:local');
     fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
@@ -124,7 +124,7 @@ describe('your player card', () => {
     await waitFor(() => expect(screen.getByLabelText('Portrait file')).toBeTruthy());
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
     expect(within(card()).getByAltText('Ada Striker portrait')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Left' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Left' }));
     fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not saved: No player is linked/));
     expect(rpc).toHaveBeenCalledWith('update_my_player', expect.objectContaining({ p_image_url: me.image_url, p_preferred_foot: 'Left' }));

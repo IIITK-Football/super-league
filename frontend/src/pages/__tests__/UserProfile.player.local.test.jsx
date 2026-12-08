@@ -113,10 +113,10 @@ describe.skipIf(!TARGET)(`your player card through the real Data API (${TARGET ?
   it('a linked player changes their preferred foot, with no way to remove their portrait; nothing else changes', async () => {
     holder.client = linked.client;
     render(<MyPlayerCard />);
-    const right = await screen.findByRole('button', { name: 'Right' }, { timeout: 10000 });
-    expect(right.getAttribute('aria-pressed')).toBe('true');
+    const right = await screen.findByRole('radio', { name: 'Right' }, { timeout: 10000 });
+    expect(right.getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText(/Email:/).textContent).toContain(linked.email); // the account's email, read-only
-    fireEvent.click(screen.getByRole('button', { name: 'Both' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Both' }));
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/saved/), { timeout: 10000 });
@@ -129,7 +129,7 @@ describe.skipIf(!TARGET)(`your player card through the real Data API (${TARGET ?
     holder.client = unlinked.client;
     render(<MyPlayerCard />);
     await waitFor(() => expect(screen.getByText(/No player is linked to your account/)).toBeTruthy(), { timeout: 10000 });
-    expect(screen.queryByRole('button', { name: 'Left' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Left' })).toBeNull();
     const refused = await unlinked.client.rpc('update_my_player', { p_image_url: null, p_display_name: null, p_overall_rating: null, p_stats: {}, p_preferred_foot: 'Left', p_play_style: null });
     expect(refused.error?.code).toBe('42501');
   }, 30000);
