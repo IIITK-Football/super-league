@@ -82,8 +82,18 @@ afterAll(async () => {
 }, 60000);
 
 describe('home dashboard', () => {
-  it('defaults to the first division and its current 2026 season', async () => {
-    const { status, body } = await call('home/dashboard', '');
+  it('defaults to the first public division and its current season', async () => {
+    const { data: division } = must(await admin.from('divisions').select('slug')
+      .eq('visibility', 'public').is('archived_at', null).order('sort_order').limit(1).single());
+    const explicit = await call('home/dashboard', `division=${division!.slug}`);
+    const implicit = await call('home/dashboard', '');
+    expect(implicit.status).toBe(200);
+    expect(implicit.body.data.scope.season.is_current).toBe(true);
+    expect(implicit).toEqual(explicit);
+  });
+
+  it('serves the Harbor League seed standings and top scorer', async () => {
+    const { status, body } = await call('home/dashboard', 'division=harbor-league&season=2026');
     expect(status).toBe(200);
     expect(body.data.scope.division.slug).toBe('harbor-league');
     expect(body.data.scope.season).toMatchObject({ slug: '2026', is_current: true });
