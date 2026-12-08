@@ -4,6 +4,22 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Current status (2026-12-08: Claude, Codex relay triage)
+
+- Kept from `codex/work`: mobile-first items 20–26 (touch targets, pickers fitted to the viewport, the dismissable
+  toast, animated live scores, live refresh with stale scores kept, standings fitted to phones, the knockout round
+  stepper) and the CountUp tweak, now on `develop` through `65c096e`. API typecheck, frontend suite (526 passed,
+  20 skipped) and build passed; standings and fixtures pages show no sideways scroll at 320 and 390 px in Chromium
+  and WebKit.
+- Removed by the owner's decision: Codex's competition builder (the `20261210000000` migration, its API, workspace
+  and public page, and the seed changes). It had no tests and was never applied cleanly. Its hand-applied leftovers
+  in local 54322 (tables, functions, triggers, the restrictive matches policy, the `competition` section type) were
+  dropped, the review season archived and the `competition_seed_review` database dropped. SL-054 stays
+  `not-started` and will be built from scratch under its own item.
+- `codex/work` restarts from this `develop`. Next on the mobile stream: item 27 (leaderboard figures) in the
+  [mobile-first brief](../design/research/2026-12-08-mobile-first.md). SL-045 and SL-104 still need staging evidence
+  and owner attestation.
+
 ## Next session (2026-12-05): start at [2026-12-05-dashboard-menus.md](2026-12-05-dashboard-menus.md)
 
 The owner rejected the division and season wheels (`bcf641a`). Tomorrow: replace them with one solid drop-down menu,
