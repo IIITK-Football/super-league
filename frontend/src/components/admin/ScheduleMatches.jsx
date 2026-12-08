@@ -7,6 +7,8 @@ import { StageBracket } from '../../pages/Standings';
 import { DivisionSwitch } from './DivisionSwitch';
 import { fieldClass, primaryClass } from '../ui/controls';
 import { Switch } from '../ui/Switch';
+import { Menu } from '../ui/Menu';
+import { Choices } from '../ui/Choices';
 const API_URL = API_BASE_URL;
 
 export default function ScheduleMatches() {
@@ -26,6 +28,7 @@ export default function ScheduleMatches() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.home_team_id || !form.away_team_id) return alert('Choose both teams.');
     if (form.home_team_id === form.away_team_id) {
       return alert("A team cannot play against itself!");
     }
@@ -79,10 +82,8 @@ export default function ScheduleMatches() {
             {/* HOME TEAM SELECT */}
             <div className="min-w-0">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Home Team</label>
-              <select required value={form.home_team_id} onChange={e => setForm({...form, home_team_id: e.target.value})} className={`${fieldClass} w-full`}>
-                <option value="" disabled className="bg-surface-card text-fg">Select Home Team...</option>
-                {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
-              </select>
+              <Menu label="Home team" value={form.home_team_id} onChange={(v) => setForm({...form, home_team_id: v})} placeholder="Choose a team"
+                options={teams.map((t) => ({ value: t.id, label: t.name }))} />
             </div>
             
             <div className="hidden pt-6 sm:block">
@@ -92,10 +93,8 @@ export default function ScheduleMatches() {
             {/* AWAY TEAM SELECT */}
             <div className="min-w-0">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Away Team</label>
-              <select required value={form.away_team_id} onChange={e => setForm({...form, away_team_id: e.target.value})} className={`${fieldClass} w-full`}>
-                <option value="" disabled className="bg-surface-card text-fg">Select Away Team...</option>
-                {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
-              </select>
+              <Menu label="Away team" value={form.away_team_id} onChange={(v) => setForm({...form, away_team_id: v})} placeholder="Choose a team"
+                options={teams.map((t) => ({ value: t.id, label: t.name }))} />
             </div>
           </div>
 
@@ -122,17 +121,8 @@ export default function ScheduleMatches() {
             
             {form.is_walkover && (
               <div className="animate-in fade-in slide-in-from-top-2 pt-2 border-t border-rule">
-                <label className="block text-xs font-bold text-danger uppercase tracking-normal mb-2">Who gets the 3-0 Win?</label>
-                <select 
-                  required={form.is_walkover}
-                  value={form.walkover_winner} 
-                  onChange={e => setForm({...form, walkover_winner: e.target.value})} 
-                  className={`${fieldClass} w-full`}
-                >
-                  <option value="" disabled>Select the Winner...</option>
-                  <option value="home">Home Team (Left)</option>
-                  <option value="away">Away Team (Right)</option>
-                </select>
+                <Choices label="Who gets the 3-0 win?" required value={form.walkover_winner} onChange={(v) => setForm({...form, walkover_winner: v})}
+                  choices={[{ value: 'home', label: 'Home team' }, { value: 'away', label: 'Away team' }]} />
               </div>
             )}
           </div>

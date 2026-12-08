@@ -3,8 +3,20 @@ import { useId, useState } from 'react';
 import { Badge, EditPanel, useConfirm } from '../kit';
 import { Button } from '../../ui';
 import { fieldClass, fieldLabelClass } from '../../ui/controls';
+import { Choices } from '../../ui/Choices';
+import { Menu } from '../../ui/Menu';
 
 const labelClass = 'grid min-w-0 gap-2 ' + fieldLabelClass;
+
+// A labelled choice from a list, drawn as the site's drop-down menu.
+function Pick({ label, value, onChange, options, placeholder }) {
+  return (
+    <div className="grid min-w-0 justify-items-start gap-2">
+      <span className={fieldLabelClass}>{label}</span>
+      <Menu label={label} value={value ?? ''} onChange={onChange} options={options} placeholder={placeholder} />
+    </div>
+  );
+}
 const kinds = { league: 'League', knockout: 'Knockout' };
 
 const stageDraft = ({ id, kind, name, advance_top_n, advanceTopN }, at) => ({
@@ -54,11 +66,8 @@ export function StagesEditor({ data, commit, ...panel }) {
           <label className={labelClass}>Name
             <input className={fieldClass} value={stage.name} required maxLength={60} onChange={(event) => patch(at, { name: event.target.value })} />
           </label>
-          <label className={labelClass}>Format
-            <select className={fieldClass} value={stage.kind} onChange={(event) => patch(at, { kind: event.target.value, advance: '' })}>
-              {Object.entries(kinds).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-            </select>
-          </label>
+          <Choices label="Format" required value={stage.kind} onChange={(kind) => patch(at, { kind, advance: '' })}
+            choices={Object.entries(kinds).map(([value, name]) => ({ value, label: name }))} />
           {stage.kind === 'league' && (
             <label className={labelClass}>Teams that advance
               <input className={fieldClass} type="number" inputMode="numeric" min={1} max={64} value={stage.advance}
@@ -97,37 +106,22 @@ function SourceFields({ side, source, leagues, previous, teams, onChange }) {
   return (
     <fieldset className="m-0 grid min-w-0 gap-3 rounded-card border border-rule p-3">
       <legend className={fieldLabelClass}>{side}</legend>
-      <label className={labelClass}>{side} source
-        <select className={fieldClass} value={kind} onChange={(event) => onChange(initialSource[event.target.value] ?? null)}>
-          {Object.entries(sourceKinds).map(([value, name]) => (
-            <option key={value} value={value} disabled={(value === 'seed' && !leagues.length) || (['winner', 'loser'].includes(value) && !previous.length)}>{name}</option>
-          ))}
-        </select>
-      </label>
-      {kind === 'team' && <label className={labelClass}>{side} team
-        <select className={fieldClass} required value={source.team_id} onChange={(event) => patch('team_id', event.target.value)}>
-          <option value="">Choose a team</option>
-          {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-        </select>
-      </label>}
+      <Pick label={side + ' source'} value={kind} onChange={(value) => onChange(initialSource[value] ?? null)}
+        options={Object.entries(sourceKinds)
+          .filter(([value]) => !((value === 'seed' && !leagues.length) || (['winner', 'loser'].includes(value) && !previous.length)))
+          .map(([value, name]) => ({ value, label: name }))} />
+      {kind === 'team' && <Pick label={side + ' team'} value={source.team_id} onChange={(value) => patch('team_id', value)} placeholder="Choose a team"
+        options={teams.map((team) => ({ value: team.id, label: team.name }))} />}
       {kind === 'seed' && <>
-        <label className={labelClass}>{side} league stage
-          <select className={fieldClass} required value={source.stage} onChange={(event) => patch('stage', event.target.value)}>
-            <option value="">Choose a league stage</option>
-            {leagues.map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
-          </select>
-        </label>
+        <Pick label={side + ' league stage'} value={source.stage} onChange={(value) => patch('stage', value)} placeholder="Choose a league stage"
+          options={leagues.map((stage) => ({ value: stage.id, label: stage.name }))} />
         <label className={labelClass}>{side} rank
           <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={league?.advance_top_n ?? 64} value={source.rank}
             onChange={(event) => patch('rank', event.target.value)} />
         </label>
       </>}
-      {(kind === 'winner' || kind === 'loser') && <label className={labelClass}>{side} earlier slot
-        <select className={fieldClass} required value={source.slot} onChange={(event) => patch('slot', event.target.value)}>
-          <option value="">Choose an earlier slot</option>
-          {previous.map((slot) => <option key={slot.id} value={slot.code}>{slot.code} · {slot.round_label}</option>)}
-        </select>
-      </label>}
+      {(kind === 'winner' || kind === 'loser') && <Pick label={side + ' earlier slot'} value={source.slot} onChange={(value) => patch('slot', value)}
+        placeholder="Choose an earlier slot" options={previous.map((slot) => ({ value: slot.code, label: slot.code, note: slot.round_label }))} />}
     </fieldset>
   );
 }
@@ -185,12 +179,7 @@ export function AssignmentEditor({ title, label, initial, empty, options, onSave
   const [value, setValue] = useState(initial);
   return (
     <SavePanel {...panel} title={title} initial={initial} draft={value} disabled={value === initial} save={() => onSave(value || null)} saveLabel="Save assignment">
-      <label className={labelClass}>{label}
-        <select className={fieldClass} value={value} disabled={panel.saving} onChange={(event) => setValue(event.target.value)}>
-          <option value="">{empty}</option>
-          {options.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select>
-      </label>
+      <Pick label={label} value={value} onChange={setValue} options={[{ value: '', label: empty }, ...options.map(({ id, name }) => ({ value: id, label: name }))]} />
     </SavePanel>
   );
 }

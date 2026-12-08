@@ -34,6 +34,11 @@ const show = () => render(<ConfirmProvider><CompetitionWorkspace season={{ id: '
 const answer = (state) => fetchApi.mockResolvedValueOnce({ data: state });
 const edit = (name) => fireEvent.click(screen.getByRole('button', { name, exact: true }));
 const change = (parent, label, value) => fireEvent.change(parent.getByLabelText(label, { exact: true }), { target: { value } });
+// A drop-down menu: open it by its label, then pick the item whose name starts with `item`.
+const choose = (parent, label, item) => {
+  fireEvent.click(parent.getByRole('button', { name: new RegExp('^' + label) }));
+  fireEvent.click(screen.getByRole('menuitemradio', { name: new RegExp('^' + item) }));
+};
 const submit = (parent, name) => fireEvent.click(parent.getByRole('button', { name, exact: true }));
 const write = (path, method, body) => expect(fetchApi).toHaveBeenLastCalledWith(endpoint + path, { method, body: JSON.stringify(body) });
 
@@ -70,10 +75,10 @@ describe('the competition workspace', () => {
     change(sheet, 'Slot code', 'f');
     change(sheet, 'Round name', 'Final');
     change(sheet, 'Round order', '2');
-    change(sheet, 'Home source', 'winner');
-    change(sheet, 'Home earlier slot', 'SF1');
-    change(sheet, 'Away source', 'seed');
-    change(sheet, 'Away league stage', league.id);
+    choose(sheet, 'Home source', 'Winner of an earlier slot');
+    choose(sheet, 'Home earlier slot', 'SF1');
+    choose(sheet, 'Away source', 'Rank in a league stage');
+    choose(sheet, 'Away league stage', 'League');
     change(sheet, 'Away rank', '2');
     answer(data());
     submit(sheet, 'Save slot');
@@ -92,8 +97,8 @@ describe('the competition workspace', () => {
     edit('Open slot SF1');
     edit('Assign fixture');
     const map = within(screen.getByRole('dialog', { name: 'Assign fixture to SF1' }));
-    expect(map.getByLabelText('Fixture').value).toBe('m1');
-    change(map, 'Fixture', 'm2');
+    expect(map.getByRole('button', { name: /^Fixture: Kites vs Owls/ })).toBeTruthy();
+    choose(map, 'Fixture', 'Owls vs Hawks');
     answer(data({ slots: [{ ...mapped, match_id: 'm2' }] }));
     submit(map, 'Save assignment');
     await screen.findByText('Fixture assignment saved.');
@@ -101,7 +106,7 @@ describe('the competition workspace', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Kites vs Owls/ }));
     const place = within(screen.getByRole('dialog', { name: 'Kites vs Owls' }));
-    change(place, 'Stage', league.id);
+    choose(place, 'Stage', 'League');
     answer(data({ matches: [{ ...fixtures[0], stage_id: league.id }, fixtures[1]] }));
     submit(place, 'Save assignment');
     await screen.findByText('Stage assignment saved.');
