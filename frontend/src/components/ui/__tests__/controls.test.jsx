@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button';
 import { Choices } from '../Choices';
+import { StatField } from '../StatField';
 import { DayStepper } from '../DayStepper';
 import { Field } from '../Field';
 import { PillTabs } from '../PillTabs';
@@ -157,5 +158,23 @@ describe('Choices with one answer', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Both' }));
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByRole('radio', { name: 'Both' }).getAttribute('aria-checked')).toBe('false');
+  });
+});
+
+describe('StatField', () => {
+  function Stat({ min }) {
+    const [v, setV] = useState('');
+    return <StatField label="Pace" min={min} value={v} onChange={setV} />;
+  }
+  it('takes digits only, two at most, on the number pad, and clamps into range when left', () => {
+    render(<Stat />);
+    const box = screen.getByLabelText('Pace');
+    expect(box.getAttribute('type')).toBe('text');
+    expect(box.getAttribute('inputmode')).toBe('numeric');
+    fireEvent.change(box, { target: { value: '9e-7' } });
+    expect(box.value).toBe('97');
+    fireEvent.change(box, { target: { value: '0' } });
+    fireEvent.blur(box);
+    expect(box.value).toBe('1');
   });
 });

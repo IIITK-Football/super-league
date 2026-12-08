@@ -8,6 +8,7 @@ import { PLAY_STYLES } from '../../data/playStyles';
 import { Button, Choices, Field } from '../ui';
 import FutCard from './FutCard';
 import { useFieldErrors } from '../ui/useFieldErrors';
+import { StatField } from '../ui/StatField';
 
 const caption = 'text-label font-bold uppercase text-fg-secondary';
 const whole = (text) => /^[0-9]{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 99;
@@ -135,11 +136,11 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
         </div>
         <fieldset className="m-0 grid gap-4 border-0 p-0">
           <legend className={`${caption} mb-3 p-0`}>Ratings</legend>
-          <Field label="Overall" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" autoComplete="off" onBlur={leave('rating')} value={draft.rating} onChange={(e) => change({ rating: e.target.value.replace(/\D/g, '').slice(0, 2) })} error={shown('rating')} className="max-w-[160px]" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <StatField label="Overall" onBlur={leave('rating')} value={draft.rating} onChange={(rating) => change({ rating })} error={shown('rating')} className="max-w-[120px]" />
+          <div className="grid grid-cols-2 gap-3 min-[360px]:grid-cols-3">
             {CARD_STATS.map(({ key, short }) => (
-              <Field key={key} label={short} aria-label={key} inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" autoComplete="off" onBlur={leave(key)} value={draft.card.stats[key]}
-                onChange={(e) => setCard({ stats: { ...draft.card.stats, [key]: e.target.value.replace(/\D/g, '').slice(0, 2) } })} error={shown(key)} />
+              <StatField key={key} label={short} aria-label={key} onBlur={leave(key)} value={draft.card.stats[key]}
+                onChange={(v) => setCard({ stats: { ...draft.card.stats, [key]: v } })} error={shown(key)} />
             ))}
           </div>
         </fieldset>

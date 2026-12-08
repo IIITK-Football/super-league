@@ -410,7 +410,9 @@ describe('adding a player', () => {
     await openTeam();
     await startNewPlayer('bea');
     pick('New first name', 'Bea');
-    pick('New rating', '150');
+    pick('New rating', '150'); // only two digits go in: a rating cannot be typed past 99
+    expect(screen.getByLabelText('New rating').value).toBe('15');
+    pick('New rating', '0');
     fireEvent.click(createButton());
     await alert(/1 and 99/);
     expect(writes()).toEqual([]);
