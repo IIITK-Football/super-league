@@ -103,6 +103,9 @@
 }
 
 @layer base {
+  /* A part reached by a link, or a focused field, never lands under the sticky bar. */
+  html { scroll-padding-top: calc(56px + env(safe-area-inset-top) + 8px); }
+  main:focus, main h1:focus { outline: none; }
   body {
     @apply bg-surface-page text-fg min-h-screen antialiased;
     font-family: var(--font-body);

@@ -8,6 +8,7 @@ import { useLocation } from 'react-router-dom';
 import { Login } from './pages/Login';
 import { ResetPassword } from './pages/ResetPassword';
 import { TestMode } from './components/dev/TestMode';
+import { ScrollManager } from './components/site/ScrollManager';
 import { GlobalAuthRedirect } from './components/GlobalAuthRedirect';
 
 // Pages
@@ -88,6 +89,7 @@ function App() {
       <LeagueProvider>
         <BrowserRouter>
         <GlobalAuthRedirect />
+          <ScrollManager />
           <VisitMemory />
           <TestMode>
           <Routes>
