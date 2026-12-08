@@ -79,8 +79,8 @@ export function ScorerMatch({ matchId }) {
 
   const { match, events, players } = state.data;
   const teams = [
-    { id: match.home_team_id, side: 'home', name: match.home?.name ?? 'Home', logoUrl: match.home?.logo_url, color: match.home?.team_color },
-    { id: match.away_team_id, side: 'away', name: match.away?.name ?? 'Away', logoUrl: match.away?.logo_url, color: match.away?.team_color },
+    { id: match.home_team_id, side: 'home', name: match.home?.name ?? 'Home', short: match.home?.short_name || match.home?.name || 'Home', logoUrl: match.home?.logo_url, color: match.home?.team_color },
+    { id: match.away_team_id, side: 'away', name: match.away?.name ?? 'Away', short: match.away?.short_name || match.away?.name || 'Away', logoUrl: match.away?.logo_url, color: match.away?.team_color },
   ];
   const teamName = (id) => teams.find((t) => t.id === id)?.name ?? '';
   const name = (id) => players.find((p) => p.id === id)?.name ?? 'Unknown player';
@@ -177,7 +177,7 @@ export function ScorerMatch({ matchId }) {
     <div className="grid gap-3">
       <BackLink />
       <header className="grid gap-1">
-        <h1 className="display-italic m-0 break-words text-h1">{teams[0].name} v {teams[1].name}</h1>
+        <h1 className="display m-0 break-words text-card-title laptop:text-h2">{teams[0].name} v {teams[1].name}</h1>
         {where && <p className="m-0 text-label text-fg-secondary">{where}</p>}
         {stale && <><StaleNote since={staleFor} /><p id="scorer-stale" className="m-0 text-cell text-fg">Reconnect to record events. Nothing is lost: the match is read again as soon as the connection returns.</p></>}
       </header>
@@ -194,7 +194,7 @@ export function ScorerMatch({ matchId }) {
           ) : (
             <div key={team.id} className="grid min-w-0 content-start justify-items-center gap-2 text-center">
               <Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={36} />
-              <p className="display m-0 line-clamp-2 min-h-[2.6em] w-full break-words text-cell">{team.name}</p>
+              <p title={team.name} className="display m-0 w-full truncate text-cell">{team.short}</p>
               {!awarded && (
                 <>
                   <Button variant="primary" className="h-16 w-full px-2" aria-label={`Goal for ${team.name}`} {...blocked('score')} onClick={() => goal(team)}>Goal</Button>
@@ -221,8 +221,9 @@ export function ScorerMatch({ matchId }) {
       <section aria-label="Clock" className="grid gap-3 rounded-card bg-surface-card p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="grid">
-            <p className="display-italic m-0 text-stat leading-none tabular-nums">{clock.minute}′</p>
-            <p className="m-0 text-label font-bold uppercase text-fg-secondary">{clock.state}</p>
+            {done ? <p className="display-italic m-0 text-stat leading-none">FT</p>
+              : <p className="display-italic m-0 text-stat leading-none tabular-nums">{clock.minute}′</p>}
+            {!done && <p className="m-0 text-label font-bold uppercase text-fg-secondary">{clock.state}</p>}
           </div>
           {!done && (
             <div className="flex flex-wrap justify-end gap-2">
