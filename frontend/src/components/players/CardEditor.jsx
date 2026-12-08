@@ -37,13 +37,12 @@ const start = (player) => ({
 export function CardEditor({ player, position, onSaved, saveLabel = 'Save my card', intro }) {
   const [draft, setDraft] = useState(() => start(player));
   const [portrait, setPortrait] = useState(null);
-  const [removePortrait, setRemovePortrait] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   // A saved change or another device's change comes back as a new player; the form follows it.
-  useEffect(() => { setDraft(start(player)); setPortrait(null); setRemovePortrait(false); }, [player]);
+  useEffect(() => { setDraft(start(player)); setPortrait(null); }, [player]);
 
   const problems = useMemo(() => {
     const found = {};
@@ -68,25 +67,26 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     ...player,
     display_name: draft.displayName.trim().length >= 2 ? draft.displayName.trim() : null,
     overall_rating: whole(draft.rating.trim()) ? Number(draft.rating.trim()) : null,
-    image_url: removePortrait ? null : player.image_url,
+    image_url: player.image_url,
     attributes: previewAttributes.value ?? player.attributes,
   };
   const saved = start(player);
-  const changed = JSON.stringify(draft) !== JSON.stringify(saved) || Boolean(portrait) || removePortrait;
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved) || Boolean(portrait);
   const change = (patch) => { setDraft((d) => ({ ...d, ...patch })); setMessage(''); };
   const setCard = (patch) => change({ card: { ...draft.card, ...patch } });
 
   const choose = (file) => {
     if (!file) return;
     if (file.type && file.type !== 'image/png') { setError('Choose a PNG image (500 × 500).'); return; }
-    setError(''); setMessage(''); setRemovePortrait(false);
+    setError(''); setMessage('');
     setPortrait({ file, url: URL.createObjectURL(file), status: 'local' });
   };
 
   const save = async () => {
     if (!errors.check(form.current)) { setError(''); return; }
     setSaving(true); setError(''); setMessage('');
-    let imageUrl = removePortrait ? null : player.image_url;
+    // A portrait is replaced, never removed (owner, 2026-12-08).
+    let imageUrl = player.image_url;
     if (portrait) {
       setPortrait((p) => ({ ...p, status: 'uploading' }));
       try { imageUrl = await uploadOwnPortrait(portrait.file); } catch (e) {
@@ -123,8 +123,6 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
             <input type="file" accept="image/png" className="sr-only" aria-label="Portrait file" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
           {portrait && <Button onClick={() => setPortrait(null)}>Discard</Button>}
-          {!portrait && player.image_url && !removePortrait && <Button onClick={() => setRemovePortrait(true)}>Remove</Button>}
-          {removePortrait && <Button onClick={() => setRemovePortrait(false)}>Keep portrait</Button>}
         </div>
         <p className="m-0 text-note text-fg-secondary">500 × 500 PNG, shoulders up.</p>
       </div>

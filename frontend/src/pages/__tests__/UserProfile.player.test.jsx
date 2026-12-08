@@ -118,15 +118,16 @@ describe('your player card', () => {
     expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();
   });
 
-  it('removes the portrait, and reports a refused save', async () => {
+  it('offers no way to remove the portrait (only to replace it), keeps it on save, and reports a refused save', async () => {
     rpc.mockImplementation(async (name) => (name === 'my_player' ? { data: me, error: null } : { data: null, error: { message: 'No player is linked to your account' } }));
     render(<MyPlayerCard />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
-    expect(within(card()).queryByAltText('Ada Striker portrait')).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText('Portrait file')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    expect(within(card()).getByAltText('Ada Striker portrait')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Left' }));
     fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not saved: No player is linked/));
-    expect(rpc).toHaveBeenCalledWith('update_my_player', expect.objectContaining({ p_image_url: null, p_preferred_foot: 'Right' }));
+    expect(rpc).toHaveBeenCalledWith('update_my_player', expect.objectContaining({ p_image_url: me.image_url, p_preferred_foot: 'Left' }));
     expect(fetch).not.toHaveBeenCalled();
   });
 });
