@@ -53,6 +53,29 @@ describe('the edit panel', () => {
   });
 });
 
+describe('the edit panel on a phone', () => {
+  it('says what happened beside its actions, and keeps the page behind out of reach', () => {
+    render(<><main><button type="button">Behind</button></main>
+      <ConfirmProvider><EditPanel open title="Edit thing" onClose={() => {}} notice="Saved." footer={<button type="button">Save</button>}><p>body</p></EditPanel></ConfirmProvider></>);
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save.closest('.sticky').contains(screen.getByRole('status'))).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe('Saved.');
+    expect(screen.getByText('Behind', { selector: 'button' }).closest('body > div').inert).toBe(true);
+  });
+
+  it('can be dragged down by its title to close', () => {
+    window.matchMedia = (query) => ({ matches: query.includes('max-width'), addEventListener() {}, removeEventListener() {} });
+    const closed = vi.fn();
+    render(<ConfirmProvider><EditPanel open title="Edit thing" onClose={closed}><p>body</p></EditPanel></ConfirmProvider>);
+    const title = screen.getByRole('heading', { name: 'Edit thing' });
+    fireEvent.pointerDown(title, { clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(title, { clientY: 140, pointerId: 1 });
+    fireEvent.pointerUp(title, { clientY: 140, pointerId: 1, timeStamp: 10 });
+    expect(closed).toHaveBeenCalled();
+    delete window.matchMedia;
+  });
+});
+
 describe('confirm', () => {
   function Ask({ onAnswer }) {
     const confirm = useConfirm();
@@ -68,6 +91,15 @@ describe('confirm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(answer).toHaveBeenLastCalledWith(false));
+  });
+
+  it('puts the answer above Cancel on a phone, each the full width, with focus on Cancel', async () => {
+    render(<ConfirmProvider><Ask onAnswer={() => {}} /></ConfirmProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+    const cancel = await screen.findByRole('button', { name: 'Cancel' });
+    expect(document.activeElement).toBe(cancel);
+    expect(cancel.parentElement.className).toContain('flex-col-reverse');
+    expect(cancel.className).toContain('w-full');
   });
 });
 

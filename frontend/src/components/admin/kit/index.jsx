@@ -122,8 +122,9 @@ export function Notice({ tone = 'good', children }) {
   return tone === 'bad' ? <p role="alert" className={errorClass}>{children}</p> : <p role="status" className={noticeClass}>{children}</p>;
 }
 
-// The one place anything is edited or added: a panel on the right from tablet width, the whole screen on a phone.
-// `footer` holds its actions. Closing with unsaved changes (`dirty`) asks first.
+// The one place anything is edited or added: a panel on the right from tablet width; on a phone a full-height sheet that
+// rises from the bottom and can be dragged down by its title to close. `footer` holds its actions, and the outcome of
+// one (saved, or what went wrong) is said beside them, where the finger is. Closing with unsaved changes asks first.
 export function EditPanel({ open, title, onClose, dirty, error, notice, footer, children, id }) {
   const confirm = useConfirm();
   const close = async () => {
@@ -131,14 +132,18 @@ export function EditPanel({ open, title, onClose, dirty, error, notice, footer, 
     onClose();
   };
   return (
-    <Sheet id={id} label={title} open={open} onClose={close} className="gap-0 pb-0">
-      <h2 className="display m-0 pb-4 text-card-title">{title}</h2>
+    <Sheet id={id} label={title} open={open} onClose={close} rise className="gap-0 pb-0">
+      <h2 data-sheet-grab="" className="display m-0 touch-none pb-4 text-card-title">{title}</h2>
       <div className="grid grid-cols-1 content-start gap-5 pb-6">
-        <Notice tone="bad">{error}</Notice>
-        <Notice>{notice}</Notice>
         {children}
       </div>
-      {footer && <div className="sticky bottom-0 mt-auto flex flex-wrap gap-3 border-t border-rule bg-surface-sheet py-4">{footer}</div>}
+      {(footer || error || notice) && (
+        <div className="sticky bottom-0 mt-auto grid gap-3 border-t border-rule bg-surface-sheet pb-[calc(16px+env(safe-area-inset-bottom))] pt-4">
+          <Notice tone="bad">{error}</Notice>
+          <Notice>{notice}</Notice>
+          {footer && <div className="flex flex-wrap gap-3">{footer}</div>}
+        </div>
+      )}
     </Sheet>
   );
 }
