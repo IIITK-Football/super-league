@@ -159,7 +159,7 @@ describe('prediction submission', () => {
       const url = `http://localhost/api/predictions/${disabledMatch}`;
       const headers = { Authorization: `Bearer ${fan.token}`, 'Content-Type': 'application/json' };
       expect((await GET(new Request(url, { headers }), params)).status).toBe(404);
-      expect((await POST(new Request(url, { method: 'POST', headers, body: JSON.stringify(prediction()) }), params)).status).toBe(404);
+      expect((await POST(new Request(url, { method: 'POST', headers, body: JSON.stringify(prediction()) }), params)).status).toBe(409);
       const { count } = await admin.from('predictions').select('id', { count: 'exact', head: true }).eq('match_id', disabledMatch);
       expect(count).toBe(0);
     } finally {

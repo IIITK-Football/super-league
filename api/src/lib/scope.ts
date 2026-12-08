@@ -11,6 +11,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type Scope = {
   division: { id: string; slug: string; name: string };
   season: { id: string; slug: string; name: string; is_current: boolean; format: string };
+  // False only for a season whose named section is switched off while the caller asked to keep reading it (allowOff).
+  section_on?: boolean;
 };
 
 export class ScopeError extends Error {
@@ -33,7 +35,7 @@ async function firstDivisionSlug(supabase: SupabaseClient): Promise<string> {
 export async function resolveScope(
   supabase: SupabaseClient,
   params: { division?: string | null; season?: string | null },
-  options: { section?: string } = {},
+  options: { section?: string; allowOff?: boolean } = {},
 ): Promise<Scope> {
   const divisionSlug = (params.division?.trim() || (await firstDivisionSlug(supabase))).trim();
   if (!SLUG.test(divisionSlug)) throw new ScopeError(400, 'division must be a division slug, for example harbor-league');
@@ -66,14 +68,15 @@ export async function resolveScope(
     division: Scope['division'] | Scope['division'][];
     section_flags?: Record<string, boolean>;
   };
-  if (options.section && section_flags?.[options.section] !== true) {
+  const sectionOn = !options.section || section_flags?.[options.section] === true;
+  if (!sectionOn && !options.allowOff) {
     throw new ScopeError(404, 'This section is not available for this season');
   }
   const division = Array.isArray(joined) ? joined[0] : joined;
-  return { division, season };
+  return { division, season, ...(options.allowOff ? { section_on: sectionOn } : {}) };
 }
 
-export function scopeFromUrl(supabase: SupabaseClient, request: Request, options?: { section?: string }): Promise<Scope> {
+export function scopeFromUrl(supabase: SupabaseClient, request: Request, options?: { section?: string; allowOff?: boolean }): Promise<Scope> {
   const { searchParams } = new URL(request.url);
   return resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, options);
 }

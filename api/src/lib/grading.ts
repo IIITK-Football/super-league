@@ -8,8 +8,18 @@ export type ActualPlayers = { scorers: string[]; assists: string[] };
 export type GradeableMatch = { id: string; home_score: number | null; away_score: number | null; status: string; events_version: number };
 type MatchEventRow = { kind: string; player_id: string | null; assist_player_id: string | null; voided_at?: string | null };
 
-export const SCORER_POINTS = 100;
-export const ASSIST_POINTS = 50;
+// A season's fantasy settings (the database's fantasy_settings): which prediction types are on and what they are worth.
+// The defaults are the points the game has always given.
+export type FantasySettings = {
+  scoreline_enabled: boolean; outcome_enabled: boolean;
+  exact_points: number; outcome_points: number; goal_penalty: number; scorer_points: number; assist_points: number;
+};
+export const DEFAULT_SETTINGS: FantasySettings = {
+  scoreline_enabled: true, outcome_enabled: true, exact_points: 300, outcome_points: 100, goal_penalty: 10, scorer_points: 100, assist_points: 50,
+};
+export const effectiveSettings = (stored: Partial<FantasySettings> | null | undefined): FantasySettings => ({ ...DEFAULT_SETTINGS, ...(stored ?? {}) });
+export type Outcome = 'home' | 'draw' | 'away';
+export const outcomeOf = (home: number, away: number): Outcome => (home > away ? 'home' : home < away ? 'away' : 'draw');
 
 /** The scorers and assisters of a match, one entry per goal: attributed, non-voided goal events only. */
 export function actualPlayers(events: MatchEventRow[]): ActualPlayers {
@@ -36,24 +46,75 @@ export function playerHits(predicted: string[] | null | undefined, actual: strin
   return hits;
 }
 
-export function scorelinePoints(predHome: number, predAway: number, actHome: number, actAway: number): number {
-  if (predHome === actHome && predAway === actAway) return 300;
-  let points = 0;
-  const predDiff = predHome - predAway;
-  const actDiff = actHome - actAway;
-  if ((predDiff > 0 && actDiff > 0) || (predDiff < 0 && actDiff < 0) || (predDiff === 0 && actDiff === 0)) points += 100;
-  points -= (Math.abs(predHome - actHome) + Math.abs(predAway - actAway)) * 10;
-  return points;
+type Call = { predicted_home_score: number | null; predicted_away_score: number | null; predicted_outcome?: Outcome | null; predicted_scorers?: string[] | null; predicted_assists?: string[] | null };
+
+/** The scoreline and outcome part of a prediction's points (the players' part is added by predictionPoints). */
+export function callPoints(call: Call, match: { home_score: number | null; away_score: number | null }, settings: FantasySettings = DEFAULT_SETTINGS): number {
+  const home = match.home_score ?? 0;
+  const away = match.away_score ?? 0;
+  const hasScores = call.predicted_home_score != null && call.predicted_away_score != null;
+  const called = call.predicted_outcome ?? (hasScores ? outcomeOf(call.predicted_home_score as number, call.predicted_away_score as number) : null);
+  const outcome = settings.outcome_enabled && called === outcomeOf(home, away) ? settings.outcome_points : 0;
+  if (settings.scoreline_enabled && hasScores) {
+    if (call.predicted_home_score === home && call.predicted_away_score === away) return settings.exact_points;
+    return outcome - (Math.abs((call.predicted_home_score as number) - home) + Math.abs((call.predicted_away_score as number) - away)) * settings.goal_penalty;
+  }
+  return outcome;
 }
 
-export function predictionPoints(
-  prediction: { predicted_home_score: number; predicted_away_score: number; predicted_scorers?: string[] | null; predicted_assists?: string[] | null },
-  match: { home_score: number | null; away_score: number | null },
-  actual: ActualPlayers,
-): number {
+export function predictionPoints(prediction: Call, match: { home_score: number | null; away_score: number | null }, actual: ActualPlayers, settings: FantasySettings = DEFAULT_SETTINGS): number {
   return (
-    scorelinePoints(prediction.predicted_home_score, prediction.predicted_away_score, match.home_score ?? 0, match.away_score ?? 0) +
-    playerHits(prediction.predicted_scorers, actual.scorers) * SCORER_POINTS +
-    playerHits(prediction.predicted_assists, actual.assists) * ASSIST_POINTS
+    callPoints(prediction, match, settings) +
+    playerHits(prediction.predicted_scorers, actual.scorers) * settings.scorer_points +
+    playerHits(prediction.predicted_assists, actual.assists) * settings.assist_points
   );
+}
+
+export const scorelinePoints = (predHome: number, predAway: number, actHome: number, actAway: number): number =>
+  callPoints({ predicted_home_score: predHome, predicted_away_score: predAway }, { home_score: actHome, away_score: actAway });
+
+export type BreakdownLine = { label: string; points: number; detail: string };
+const OUTCOME_NAME: Record<Outcome, string> = { home: 'Home win', draw: 'Draw', away: 'Away win' };
+
+/** What made up a graded prediction's points, line by line. The lines add up to predictionPoints. */
+export function breakdown(prediction: Call, match: { home_score: number | null; away_score: number | null }, actual: ActualPlayers, settings: FantasySettings = DEFAULT_SETTINGS): BreakdownLine[] {
+  const lines: BreakdownLine[] = [];
+  const home = match.home_score ?? 0;
+  const away = match.away_score ?? 0;
+  const hasScores = prediction.predicted_home_score != null && prediction.predicted_away_score != null;
+  const called = prediction.predicted_outcome ?? (hasScores ? outcomeOf(prediction.predicted_home_score as number, prediction.predicted_away_score as number) : null);
+  const right = called === outcomeOf(home, away);
+  if (settings.scoreline_enabled && hasScores) {
+    const ph = prediction.predicted_home_score as number;
+    const pa = prediction.predicted_away_score as number;
+    if (ph === home && pa === away) {
+      lines.push({ label: 'Exact Score', points: settings.exact_points, detail: `You predicted ${ph}-${pa} and it was ${home}-${away}` });
+    } else {
+      if (settings.outcome_enabled) {
+        lines.push(right
+          ? { label: 'Correct Result', points: settings.outcome_points, detail: `${OUTCOME_NAME[called as Outcome]} predicted correctly` }
+          : { label: 'Wrong Result', points: 0, detail: `Predicted ${ph}-${pa} but result was ${home}-${away}` });
+      }
+      const error = Math.abs(ph - home) + Math.abs(pa - away);
+      if (error > 0 && settings.goal_penalty > 0) {
+        lines.push({ label: 'Goal Difference Penalty', points: -error * settings.goal_penalty, detail: `Off by ${error} goal${error > 1 ? 's' : ''} total (${ph}-${pa} vs ${home}-${away})` });
+      }
+    }
+  } else if (settings.outcome_enabled && called) {
+    lines.push(right
+      ? { label: 'Correct Result', points: settings.outcome_points, detail: `${OUTCOME_NAME[called]} predicted correctly` }
+      : { label: 'Wrong Result', points: 0, detail: `You called a ${OUTCOME_NAME[called].toLowerCase()}; it was a ${OUTCOME_NAME[outcomeOf(home, away)].toLowerCase()}` });
+  }
+  const players = (label: string, predicted: string[] | null | undefined, real: string[], each: number) => {
+    const list = Array.isArray(predicted) ? predicted : [];
+    if (!list.length) return;
+    const hits = playerHits(list, real);
+    const s = (n: number) => (n > 1 ? 's' : '');
+    if (hits > 0) lines.push({ label: `Correct ${label}${s(hits)}`, points: hits * each, detail: `${hits} of ${list.length} ${label.toLowerCase()} prediction${s(list.length)} matched` });
+    const missed = list.length - hits;
+    if (missed > 0) lines.push({ label: `Missed ${label}${s(missed)}`, points: 0, detail: `${missed} ${label.toLowerCase()} prediction${s(missed)} didn't match` });
+  };
+  players('Scorer', prediction.predicted_scorers, actual.scorers, settings.scorer_points);
+  players('Assist', prediction.predicted_assists, actual.assists, settings.assist_points);
+  return lines;
 }
