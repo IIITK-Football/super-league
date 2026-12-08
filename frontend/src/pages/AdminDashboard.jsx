@@ -9,11 +9,10 @@ import LiveController from '../components/admin/LiveController';
 import ScheduleMatches from '../components/admin/ScheduleMatches';
 import ManageNews from '../components/admin/ManageNews';
 import GradePredictions from '../components/admin/GradePredictions';
-import ManageCaptains from '../components/admin/ManageCaptains';
 import ManageScorers from '../components/admin/ManageScorers';
 import ManageRoles from '../components/admin/ManageRoles';
 import ManageDivisions from '../components/admin/ManageDivisions';
-import ManageRosters from '../components/admin/ManageRosters';
+import TeamsWorkspace from '../components/admin/teams/TeamsWorkspace';
 import ManageRules from '../components/admin/ManageRules';
 import AuditHistory from '../components/admin/AuditHistory';
 import ManageHome from '../components/admin/ManageHome';
@@ -108,7 +107,7 @@ function Dashboard({ homeLink }) {
     if (page === 'overview') body = <SeasonOverview />;
     else if (page === 'registration') body = <RegistrationWorkspace season={season} />;
     else if (page === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
-    else if (page === 'teams') { follows = false; body = <LegacyPage title="Teams"><ManageRosters /><ManageCaptains /></LegacyPage>; }
+    else if (page === 'teams') body = <TeamsWorkspace />;
     else if (page === 'matches') {
       follows = false;
       body = <PartsPage title="Matches" parts={[

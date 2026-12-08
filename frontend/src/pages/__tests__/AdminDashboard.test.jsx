@@ -37,11 +37,11 @@ vi.mock('../../components/admin/LiveController', () => ({ default: () => <p>live
 vi.mock('../../components/admin/ScheduleMatches', () => ({ default: () => <p>fixtures panel</p> }));
 vi.mock('../../components/admin/ManageNews', () => ({ default: () => null }));
 vi.mock('../../components/admin/GradePredictions', () => ({ default: () => null }));
-vi.mock('../../components/admin/ManageCaptains', () => ({ default: () => <p>captains panel</p> }));
+
 vi.mock('../../components/admin/ManageScorers', () => ({ default: () => <p>scorers panel</p> }));
 vi.mock('../../components/admin/ManageRoles', () => ({ default: () => null }));
 vi.mock('../../components/admin/ManageDivisions', async (importOriginal) => ({ ...(await importOriginal()), default: () => <p>divisions panel</p> }));
-vi.mock('../../components/admin/ManageRosters', () => ({ default: () => <p>rosters panel</p> }));
+vi.mock('../../components/admin/teams/TeamsWorkspace', () => ({ default: () => <p>teams panel</p> }));
 vi.mock('../../components/admin/ManageRules', () => ({ default: ({ season }) => <p>rules of {season.id}</p> }));
 vi.mock('../../components/admin/AuditHistory', () => ({ default: () => <p>audit panel</p> }));
 vi.mock('../../components/admin/AccountMatches', () => ({ default: () => <p>account matches</p> }));
@@ -95,7 +95,7 @@ describe('the dictator dashboard', () => {
     open('/dictator/harbor-league/2025/rules');
     expect(await screen.findByText('rules of s0')).toBeTruthy();
     fireEvent.click(within(menu()).getByRole('link', { name: 'Teams' }));
-    expect(await screen.findByText('rosters panel')).toBeTruthy();
+    expect(await screen.findByText('teams panel')).toBeTruthy();
     expect(address()).toBe('/dictator/harbor-league/2025/teams');
     fireEvent.click(within(menu()).getByRole('link', { name: 'People' }));
     expect(await screen.findByText('scorers panel')).toBeTruthy();
@@ -130,7 +130,7 @@ describe('the dictator dashboard', () => {
     await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/overview'));
     cleanup();
     open('/dictator/harbor-league/1999/teams');
-    await screen.findByText('captains panel');
+    await screen.findByText('teams panel');
     await waitFor(() => expect(address()).toBe('/dictator/harbor-league/2026/teams'));
   });
 

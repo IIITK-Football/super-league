@@ -330,8 +330,8 @@
         "api/src/handlers/admin-matches-live.ts",
         "api/src/lib/roster/**",
         "api/src/handlers/admin-player-image.ts",
-        "frontend/src/components/admin/ManageRosters.jsx",
-        "frontend/src/components/admin/__tests__/ManageRosters.local.test.jsx",
+        "frontend/src/components/admin/teams/**",
+        "frontend/src/components/admin/__tests__/Teams.local.test.jsx",
         "frontend/src/pages/TeamBuilder.jsx",
         "frontend/src/lib/rosterPlayerUpdate.js",
         "frontend/src/pages/__tests__/TeamBuilder.local.test.jsx"
@@ -357,7 +357,7 @@
             "exec",
             "vitest",
             "run",
-            "src/components/admin/__tests__/ManageRosters.local.test.jsx",
+            "src/components/admin/__tests__/Teams.local.test.jsx",
             "src/pages/__tests__/TeamBuilder.local.test.jsx"
           ]
         }
@@ -372,13 +372,13 @@
         "api/src/handlers/admin-matches-live.ts",
         "api/src/lib/roster/**",
         "api/src/handlers/admin-player-image.ts",
-        "frontend/src/components/admin/ManageRosters.jsx",
+        "frontend/src/components/admin/teams/**",
         "frontend/src/pages/TeamBuilder.jsx",
         "frontend/src/lib/rosterPlayerUpdate.js"
       ],
       "testPaths": [
         "api/test/rosters/**",
-        "frontend/src/components/admin/__tests__/ManageRosters.local.test.jsx",
+        "frontend/src/components/admin/__tests__/Teams.local.test.jsx",
         "frontend/src/pages/__tests__/TeamBuilder.local.test.jsx"
       ]
     },
@@ -449,7 +449,7 @@
         "frontend/src/pages/Login.jsx",
         "frontend/src/pages/TeamBuilder.jsx",
         "frontend/src/components/admin/ManageRoles.jsx",
-        "frontend/src/components/admin/ManageCaptains.jsx",
+        "frontend/src/components/admin/teams/CaptainPanel.jsx",
         "frontend/src/components/admin/ManageScorers.jsx",
         "frontend/src/components/admin/LiveController.jsx",
         "frontend/src/components/admin/__tests__/ManageRoles.local.test.jsx"
@@ -490,7 +490,7 @@
         "api/src/handlers/admin-player-image.ts",
         "api/src/handlers/captain-team-branding.ts",
         "frontend/src/components/admin/ManageRoles.jsx",
-        "frontend/src/components/admin/ManageCaptains.jsx",
+        "frontend/src/components/admin/teams/CaptainPanel.jsx",
         "frontend/src/components/admin/ManageScorers.jsx"
       ],
       "testPaths": [
@@ -710,7 +710,7 @@
       "run": []
     },
     "player-accounts": {
-      "description": "Account-linked players and the self-service player card: dictator matching, manual links, automatic links on verification and account-first players through the local Auth and Data API, self-service limits, and the real-stack Teams & Rosters and profile flows",
+      "description": "Account-linked players and the self-service player card: dictator matching, manual links, automatic links on verification and account-first players through the local Auth and Data API, self-service limits, and the real-stack Teams and profile flows",
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [

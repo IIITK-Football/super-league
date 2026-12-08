@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-// Group: rosters. The real dictator Teams & Rosters flow: the ManageRosters component, driven like a person would,
-// talks to a REAL Supabase Data API through a real supabase-js client signed in as a dictator, and every write is
-// checked in the database. It chooses division -> season -> team, adds a team to the season, creates a player for a
-// chosen verified account (linked in the same step), edits and moves a player, adds a player from another season (one
-// identity, two seasons) and removes a roster place. It
-// also creates a new team in the season (create_team_in_season: team and season entry together) and deletes a
-// player who never played (delete_unplayed_player: player and roster place together). A normal user using the same
-// screen finds no account to create a player for, cannot create a team, and nothing is written.
+// Group: rosters. The real dictator Teams page: TeamsWorkspace, driven like a person would, talks to a REAL Supabase
+// Data API through a real supabase-js client signed in as a dictator, and every write is checked in the database. It
+// adds a team from last season, creates a player for a chosen verified account (linked in the same step), edits and
+// moves a player, adds a player from another season (one identity, two seasons) and takes a roster place off. It also
+// creates a new team in the season (create_team_in_season: team and season entry together) and deletes a player who
+// never played (delete_unplayed_player: player and roster place together). A normal user using the same page finds no
+// account to create a player for, cannot create a team, and nothing is written.
 //
 // Targets (skipped unless one is chosen):
 //   SL_LOCAL_SUPABASE=1     this repository's local stack only (127.0.0.1:54321); run by the rosters test group
@@ -18,6 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 // @ts-ignore plain ESM
 import { loadEnvText, verifyTarget } from '../../../../../scripts/staging-checks.mjs';
@@ -36,7 +36,21 @@ vi.mock('../../../lib/supabase', () => ({
   },
 }));
 
-import ManageRosters from '../ManageRosters';
+// The bar's choice: this test's division and its current season; the team is the address's last part.
+vi.mock('../kit/scope', async () => {
+  const { useLocation } = await import('react-router-dom');
+  return {
+    useDashboardScope: () => ({
+      division: { id: made.division, slug: tag, name: `SL Check ${tag}` },
+      season: { id: made.seasons.now, slug: '2026', name: `${tag} 2026` },
+      seasons: [{ id: made.seasons.now }, { id: made.seasons.old }],
+      where: { page: 'teams', sub: useLocation().pathname.split('/')[5] ?? null },
+      seasonPath: (page, sub) => `/dictator/${tag}/2026/${page}${sub ? `/${sub}` : ''}`,
+    }),
+  };
+});
+
+import TeamsWorkspace from '../teams/TeamsWorkspace';
 
 function connection() {
   if (TARGET === 'local') {
@@ -122,26 +136,22 @@ async function removeFixtures() {
 }
 
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const statusText = async (re) => waitFor(() => expect(screen.getByRole('status').textContent).toMatch(re), { timeout: 15000 });
-const option = (name) => waitFor(() => expect(screen.getByRole('option', { name })).toBeTruthy(), { timeout: 15000 });
+const WAIT = { timeout: 15000 };
+const notice = (re) => waitFor(() => expect(screen.getAllByRole('status').map((el) => el.textContent).join(' | ')).toMatch(re), WAIT);
+const page = (entry) => render(
+  <MemoryRouter initialEntries={[`/dictator/${tag}/2026/teams${entry ? `/${entry}` : ''}`]}><Routes><Route path="/dictator/*" element={<TeamsWorkspace />} /></Routes></MemoryRouter>,
+);
+const close = async () => { fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT); };
 
-// The new player's account comes first: searched by email and chosen in the form.
-async function chooseNewAccount(email) {
+async function newPlayerFor(email) {
+  fireEvent.click(screen.getByRole('button', { name: /add player/i }));
+  fireEvent.click(await screen.findByRole('button', { name: 'New player' }, WAIT));
   type('New player email search', email);
-  const list = await screen.findByRole('list', { name: 'New player matches' }, { timeout: 15000 });
+  const list = await screen.findByRole('list', { name: 'New player matches' }, WAIT);
   fireEvent.click(within(list).getByRole('button', { name: `Choose ${email}` }));
 }
 
-async function openTeam(team) {
-  await option(`SL Check ${tag}`);
-  type('Division', made.division);
-  await option(`${tag} 2026 (current)`);
-  type('Season', made.seasons.now);
-  await option(`${tag} Alpha`);
-  type('Team', made.entries[team]);
-}
-
-describe.skipIf(!TARGET)(`ManageRosters through the real Data API (${TARGET ?? 'skipped'})`, () => {
+describe.skipIf(!TARGET)(`The Teams page through the real Data API (${TARGET ?? 'skipped'})`, () => {
   let dictator;
   let normal;
 
@@ -168,119 +178,125 @@ describe.skipIf(!TARGET)(`ManageRosters through the real Data API (${TARGET ?? '
   it('a dictator manages the season\'s teams and roster, every write persisted', async () => {
     holder.client = dictator.client;
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    render(<ManageRosters />);
-    await openTeam('Alpha');
-    await screen.findByText(/no players on this roster yet/i, {}, { timeout: 15000 });
 
-    // Gamma played only last season: add it to this season.
-    type('Existing team', made.teams.Gamma);
+    // Gamma played only last season: add it to this season from the list.
+    page();
+    await screen.findByRole('list', { name: 'Teams' }, WAIT);
     fireEvent.click(screen.getByRole('button', { name: /add team/i }));
-    await statusText(/Gamma added to/);
+    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} Gamma` })).toBeTruthy(), WAIT);
+    type('Existing team', made.teams.Gamma);
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await notice(/Gamma added to/);
     expect(must(await admin.from('team_entries').select('id').eq('team_id', made.teams.Gamma).eq('season_id', made.seasons.now))).toHaveLength(1);
+    cleanup();
 
-    // Create a player on Alpha's roster for Ada's verified account.
+    // Alpha's page: create a player on its roster for Ada's verified account.
+    page(made.entries.Alpha);
+    await screen.findByText(/No players yet/, {}, WAIT);
     const adaAccount = await verifiedAccount('ada');
-    const form = screen.getByRole('form', { name: 'New player' });
-    await chooseNewAccount(adaAccount.email);
+    await newPlayerFor(adaAccount.email);
     type('New first name', `${tag}Ada`);
     type('New last name', 'Striker');
     type('New jersey', '9');
     type('New position', 'ST');
     type('New rating', '74');
-    fireEvent.click(within(form).getByRole('button', { name: /create player/i }));
-    await statusText(/Ada Striker added to .*linked to/);
+    fireEvent.click(screen.getByRole('button', { name: /create player/i }));
+    await notice(/Ada Striker added to .*linked to/);
     const ada = must(await admin.from('players').select('id, overall_rating, user_id, roster_memberships(id, team_entry_id, jersey_number, position)').eq('first_name', `${tag}Ada`).single());
     expect(ada.overall_rating).toBe(74);
     expect(ada.user_id).toBe(adaAccount.id);
     expect(ada.roster_memberships).toEqual([expect.objectContaining({ team_entry_id: made.entries.Alpha, jersey_number: 9, position: 'ST' })]);
 
-    // Edit the card and the roster place.
-    await option(/9 · .*Ada Striker · ST/);
-    type('Player', ada.roster_memberships[0].id);
-    type('Edit last name', 'Finisher');
-    type('Edit jersey', '10');
-    fireEvent.click(screen.getByRole('button', { name: /save player/i }));
-    await statusText(/Ada saved/);
-    expect(must(await admin.from('players').select('last_name').eq('id', ada.id).single()).last_name).toBe('Finisher');
-    expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', ada.roster_memberships[0].id).single()).jersey_number).toBe(10);
-
     // Add last season's player: the same identity now has a roster place in two seasons.
-    type('Search players', `${tag}Vera`); // searched as you type, through search_players
-    const list = await screen.findByRole('list', { name: 'Matching players' }, { timeout: 15000 });
-    expect(within(list).getByText(/Latest: .*· #/)).toBeTruthy(); // the earlier season's roster place tells them apart
+    type('Search players', `${tag}Vera`);
+    const list = await screen.findByRole('list', { name: 'Matching players' }, WAIT);
+    expect(within(list).getByText(/Gamma · .*· #4/)).toBeTruthy(); // the earlier season's roster place tells them apart
     fireEvent.click(within(list).getByRole('button', { name: /^add .* to /i }));
-    await statusText(/Veteran added to/);
+    await notice(/Veteran added to/);
     expect(must(await admin.from('roster_memberships').select('season_id').eq('player_id', made.veteran)).map((r) => r.season_id).sort())
       .toEqual([made.seasons.now, made.seasons.old].sort());
     expect(must(await admin.from('players').select('id').eq('first_name', `${tag}Vera`))).toHaveLength(1);
+    await close();
+
+    // Edit the card and the roster place.
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^Open ${tag}Ada Striker`) }, WAIT));
+    type('Edit last name', 'Finisher');
+    type('Edit jersey', '10');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await notice(/Ada saved/);
+    expect(must(await admin.from('players').select('last_name').eq('id', ada.id).single()).last_name).toBe('Finisher');
+    expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', ada.roster_memberships[0].id).single()).jersey_number).toBe(10);
 
     // Move Ada to Beta within the season.
-    await option(/10 · .*Ada Finisher/);
-    type('Player', ada.roster_memberships[0].id);
     type('Move to team', made.entries.Beta);
     fireEvent.click(screen.getByRole('button', { name: /^move$/i }));
-    await statusText(/Moved to/);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     expect(must(await admin.from('roster_memberships').select('team_entry_id').eq('id', ada.roster_memberships[0].id).single()).team_entry_id).toBe(made.entries.Beta);
 
-    // Remove the veteran from this season's roster: the player and last season's place stay.
-    const veteranPlace = must(await admin.from('roster_memberships').select('id').eq('player_id', made.veteran).eq('season_id', made.seasons.now).single()).id;
-    await option(/Vera Veteran/);
-    type('Player', veteranPlace);
-    fireEvent.click(screen.getByRole('button', { name: /remove from roster/i }));
-    await statusText(/Removed from the roster/);
+    // Take the veteran off this season's roster: the player and last season's place stay.
+    fireEvent.click(await screen.findByRole('button', { name: /^Open .*Vera Veteran/ }, WAIT));
+    fireEvent.click(screen.getByRole('button', { name: /take off the roster/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     expect(must(await admin.from('roster_memberships').select('season_id').eq('player_id', made.veteran))).toEqual([{ season_id: made.seasons.old }]);
   }, 120000);
 
   it('a dictator creates a team in the season and deletes a player who never played', async () => {
     holder.client = dictator.client;
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    render(<ManageRosters />);
-    await openTeam('Alpha');
+    page();
+    await screen.findByRole('list', { name: 'Teams' }, WAIT);
 
     // Create a new team: the team and its season entry are written together (create_team_in_season).
+    fireEvent.click(screen.getByRole('button', { name: /add team/i }));
     type('New team name', `${tag} Delta`);
-    fireEvent.click(screen.getByRole('button', { name: /create team/i }));
-    await statusText(new RegExp(`${tag} Delta created and added to ${tag} 2026`));
+    fireEvent.click(screen.getByRole('button', { name: 'Create team' }));
+    await notice(new RegExp(`${tag} Delta created and added to ${tag} 2026`));
     const delta = must(await admin.from('teams').select('id, team_entries(id, season_id)').eq('name', `${tag} Delta`).single());
     expect(delta.team_entries).toEqual([expect.objectContaining({ season_id: made.seasons.now })]);
-    await waitFor(() => expect(within(screen.getByLabelText('Team')).getByRole('option', { name: `${tag} Delta` })).toBeTruthy(), { timeout: 15000 });
+    cleanup();
 
     // Give Delta a player who never plays, then delete them for good (delete_unplayed_player).
-    type('Team', delta.team_entries[0].id);
-    await screen.findByText(/no players on this roster yet/i, {}, { timeout: 15000 });
-    await chooseNewAccount((await verifiedAccount('temp')).email);
+    page(delta.team_entries[0].id);
+    await screen.findByText(/No players yet/, {}, WAIT);
+    await newPlayerFor((await verifiedAccount('temp')).email);
     type('New first name', `${tag}Temp`);
     type('New last name', 'Trialist');
-    fireEvent.click(within(screen.getByRole('form', { name: 'New player' })).getByRole('button', { name: /create player/i }));
-    await statusText(/Temp Trialist added to/);
+    fireEvent.click(screen.getByRole('button', { name: /create player/i }));
+    await notice(/Temp Trialist added to/);
     const temp = must(await admin.from('players').select('id, roster_memberships(id)').eq('first_name', `${tag}Temp`).single());
     expect(temp.roster_memberships).toHaveLength(1);
-    await option(/Temp Trialist/);
-    type('Player', temp.roster_memberships[0].id);
+    await close();
+    fireEvent.click(await screen.findByRole('button', { name: /^Open .*Temp Trialist/ }, WAIT));
     fireEvent.click(screen.getByRole('button', { name: /delete player/i }));
-    await statusText(/Temp Trialist deleted/);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/Delete .*Temp Trialist for good/));
     expect(must(await admin.from('players').select('id').eq('id', temp.id))).toEqual([]);
     expect(must(await admin.from('roster_memberships').select('id').eq('player_id', temp.id))).toEqual([]);
   }, 120000);
 
-  it('a normal user using the same screen is refused and nothing is written', async () => {
+  it('a normal user using the same page is refused and nothing is written', async () => {
     holder.client = normal.client;
-    render(<ManageRosters />);
-    await openTeam('Alpha');
+    page(made.entries.Alpha);
+    await screen.findByRole('button', { name: /add player/i }, WAIT);
     // No account is offered to a normal user, and the creator itself refuses them.
     const spare = await verifiedAccount('refused');
+    fireEvent.click(screen.getByRole('button', { name: /add player/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New player' }, WAIT));
     type('New player email search', spare.email);
-    await screen.findByText(/No verified account matches/, {}, { timeout: 15000 });
+    await screen.findByText(/No verified account matches/, {}, WAIT);
     expect(screen.queryByLabelText('New first name')).toBeNull();
     const direct = await normal.client.rpc('create_player_for_account', { p_user: spare.id, p_team_entry_id: made.entries.Alpha, p_first_name: `${tag}Refused`, p_last_name: 'User' });
     expect(direct.error?.code).toBe('42501');
     expect(must(await admin.from('players').select('id').eq('first_name', `${tag}Refused`))).toEqual([]);
+    cleanup();
 
     // Creating a team is refused as well, and no team is written.
+    page();
+    await screen.findByRole('button', { name: /add team/i }, WAIT);
+    fireEvent.click(screen.getByRole('button', { name: /add team/i }));
     type('New team name', `${tag} Refused FC`);
-    fireEvent.click(screen.getByRole('button', { name: /create team/i }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/only a dictator/i), { timeout: 15000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Create team' }));
+    await waitFor(() => expect(screen.getAllByRole('alert').map((el) => el.textContent).join(' ')).toMatch(/only a dictator/i), WAIT);
     expect(must(await admin.from('teams').select('id').eq('name', `${tag} Refused FC`))).toEqual([]);
   }, 60000);
 });

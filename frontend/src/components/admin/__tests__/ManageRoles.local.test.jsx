@@ -33,7 +33,8 @@ vi.mock('../../../lib/supabase', () => ({
 }));
 
 import ManageRoles from '../ManageRoles';
-import ManageCaptains from '../ManageCaptains';
+import { useState } from 'react';
+import { CaptainPanel } from '../teams/CaptainPanel';
 import ManageScorers from '../ManageScorers';
 
 function connection() {
@@ -134,32 +135,35 @@ describe.skipIf(!TARGET)(`roles and assignments through the real Data API (${TAR
 
   it('a dictator assigns a captain, changes the captain, and revokes; the grant follows the last assignment', async () => {
     holder.client = dictator.client;
-    render(<ManageCaptains />);
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} Division` })).toBeTruthy(), { timeout: 15000 });
-    pick('Division', world.division);
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} 2026 (current)` })).toBeTruthy(), { timeout: 15000 });
-    pick('Season', world.season);
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} Reds` })).toBeTruthy(), { timeout: 15000 });
-    pick('Team', world.teams[0]);
-    const teamName = `${tag} Reds`;
-    await waitFor(() => expect(screen.getByLabelText(`Find captain for ${teamName}`)).toBeTruthy(), { timeout: 15000 });
-    await dictatorFinds(`New captain for ${teamName}`, `${tag}-ui-default`);
-    pick(`New captain for ${teamName}`, normal.id);
-    fireEvent.click(screen.getByRole('button', { name: /assign captain/i }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/is now the captain/), { timeout: 15000 });
     const entry = world.entries.find((e) => e.team_id === world.teams[0]).id;
+    const teamName = `${tag} Reds`;
+    // The team page's captain panel, showing the captain the database holds after each change.
+    const holding = async () => {
+      const { data: row } = await dictator.client.from('captain_assignments').select('user_id').eq('team_entry_id', entry).maybeSingle();
+      if (!row) return null;
+      const { data: people } = await dictator.client.rpc('account_directory', { p_ids: [row.user_id], p_limit: 1 });
+      return { user_id: row.user_id, label: people?.[0]?.label ?? '' };
+    };
+    function Captain() {
+      const [captainNow, setCaptainNow] = useState(null);
+      return <CaptainPanel open team={{ id: entry, name: teamName }} captain={captainNow} onClose={() => {}} onChanged={async () => setCaptainNow(await holding())} />;
+    }
+    render(<Captain />);
+    const choose = async (label) => {
+      pick(`Find captain for ${teamName}`, `${tag}-ui-default`);
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^Make .*${label}.* captain$`) }, { timeout: 15000 }));
+    };
+    await choose(`${tag}-ui-default@`);
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/is now the captain/), { timeout: 15000 });
     expect((await admin.from('captain_assignments').select('user_id').eq('team_entry_id', entry)).data).toEqual([{ user_id: normal.id }]);
     expect(await grantsOf(normal.id)).toEqual(['captain']);
     // Change the captain: the one assignment moves, and the previous captain loses only the captain grant.
-    await waitFor(() => expect(screen.getByLabelText(`Find captain for ${teamName}`)).toBeTruthy(), { timeout: 15000 }); // the section reloads after each save
-    await dictatorFinds(`New captain for ${teamName}`, `${tag}-ui-default`);
-    pick(`New captain for ${teamName}`, scorer.id);
-    fireEvent.click(screen.getByRole('button', { name: /change captain/i }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/is now the captain/), { timeout: 15000 });
+    await choose(`${tag}-ui-default2@`);
+    await waitFor(() => expect((screen.queryByRole('status')?.textContent ?? '')).toMatch(/default2.* is now the captain/), { timeout: 15000 });
     expect((await admin.from('captain_assignments').select('user_id').eq('team_entry_id', entry)).data).toEqual([{ user_id: scorer.id }]);
     expect(await grantsOf(normal.id)).toEqual([]);
     window.confirm = () => true;
-    fireEvent.click(await screen.findByRole('button', { name: /revoke captain/i }, { timeout: 15000 }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }, { timeout: 15000 }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/no longer the captain/), { timeout: 15000 });
     expect((await admin.from('captain_assignments').select('id').eq('team_entry_id', entry)).data).toEqual([]);
     expect(await grantsOf(scorer.id)).toEqual([]);
