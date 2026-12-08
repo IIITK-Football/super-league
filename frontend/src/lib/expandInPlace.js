@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 // never be drawn over the header), and it stays where the reader tapped it: when something above closes, the page is
 // scrolled by the same amount, and an opened element is never left under the header.
 // Both the closed and the open form carry data-expands="<key>".
-const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'; // --ease-out
 export const expandKey = (...parts) => parts.join('-').replace(/[^a-zA-Z0-9_-]/g, '');
 
 export function expandInPlace(key, change) {

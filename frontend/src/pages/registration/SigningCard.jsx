@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import FutCard from '../../components/players/FutCard';
 import { hasCelebrated, markCelebrated } from '../../components/celebrate/once';
-import { SOFT_SPRING, Tilt, useLessMotion } from '../../components/ui/motion';
+import { EASE_OUT, SOFT_SPRING, Tilt, useLessMotion } from '../../components/ui/motion';
 
 export const SIGN_MS = 3200;
 
@@ -26,7 +26,7 @@ export function SigningMoment({ id, player, position, line, onDone }) {
   if (!open) return null;
   const close = () => { setOpen(false); onDone?.(); };
   const still = less;
-  const later = (delay, from) => (still ? {} : { initial: from, animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay } });
+  const later = (delay, from) => (still ? {} : { initial: from, animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }, transition: { duration: 0.6, ease: EASE_OUT, delay } });
   return (
     <div role="status" aria-label="Registered" className="fixed inset-0 z-(--z-chrome) grid place-items-center overflow-hidden bg-black/95 motion-safe:animate-fade-in">
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 size-[min(120vw,900px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"

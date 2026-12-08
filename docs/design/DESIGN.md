@@ -148,9 +148,15 @@ never as decoration. It comes from one set of primitives in `components/ui/motio
 
 - `Odometer`: a figure whose digits roll in their own clipped slots when it changes (live scores, countdowns).
 - `Reveal` / `RevealItem`: a fade and a 16px rise the first time content scrolls into view, once; one per section.
-- `PageFade`: a page fades in (opacity only) when the visitor moves to it; never on the first page of a visit.
+- `PageFade`: a page fades in (opacity only, 200ms) when the visitor moves forward to it; never on the first page of
+  a visit, and never on Back, which the browser (or the phone's swipe) already showed.
 - `Tilt`: a card held in the hand, leaning toward the pointer and lifting briefly when an answer lands on it.
 - `TypeOn`: letters arriving one after another, for a prompt being asked.
+
+Timing (2026-12-08): one curve, `--ease-out` (0.22, 1, 0.36, 1), for everything that enters or leaves; `--ease-in-out`
+only for something on screen that moves or resizes. Something seen many times a visit opens in 260ms and leaves in
+170ms; a press goes down in 100ms; reveals and rolling figures take 480ms; only authored moments run longer. Springs
+only follow a finger. Moves started from the keyboard do not animate. Only transform, opacity and filter animate.
 
 Hover stays quiet: a 100ms row tint and a 600ms picture zoom. The glass look (blur, frosted surfaces, a floating dock)
 was tried and rejected (2026-12-03).

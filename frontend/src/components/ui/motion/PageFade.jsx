@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
-import { reducedMotion } from './presets';
+import { EASE_OUT_CSS, reducedMotion } from './presets';
 
 let opened = false;
 // For tests: the next page counts as the first one again.
@@ -17,7 +17,7 @@ export function PageFade({ children, className }) {
   useEffect(() => {
     if (!opened) { opened = true; return undefined; }
     if (type === 'POP' || reducedMotion() || !box.current?.animate) return undefined;
-    const run = box.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    const run = box.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT_CSS });
     return () => run.cancel();
   }, [pathname]);
   return <div ref={box} className={className}>{children}</div>;

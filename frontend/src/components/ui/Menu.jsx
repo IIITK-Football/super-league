@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { reducedMotion as reducedMotionNow, useLessMotion } from './motion/presets';
+import { DURATION, EASE_OUT_CSS, reducedMotion as reducedMotionNow, useLessMotion } from './motion/presets';
 
 const ROW = 44; // the control's height too, so the chosen row sits exactly on it
 const GAP = 2; // between rows
@@ -21,9 +21,9 @@ const PAD = 6; // inside the list, all round
 const MIN_WIDTH = 160;
 const MATCH_UP_TO = 320; // a wide control (the bar's division) keeps a list sized to its items, not to the control
 const EDGE = 8;
-const OPEN_MS = 260;
-export const CLOSE_MS = 170;
-const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const OPEN_MS = DURATION.open * 1000;
+export const CLOSE_MS = DURATION.close * 1000;
+const EASE = EASE_OUT_CSS;
 
 // The chosen row over the control; the list moved only as far as it must to stay on screen. The list is as wide as its
 // longest item (CSS sizes it, so a font that arrives late still fits), at least the control's width.

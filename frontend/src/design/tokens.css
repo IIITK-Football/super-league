@@ -65,12 +65,18 @@
   --breakpoint-laptop: 60rem;
   --container-content: 75rem;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* The one curve for everything that enters or leaves (the picker's, 2026-12-08). The old name follows it. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: var(--ease-out);
   --duration-hover: 100ms;
   --duration-zoom: 600ms;
   --duration-fade: 700ms;
-  /* The motion standard: four lengths and two curves. Everything that moves uses these. */
+  /* The motion standard. Enter and leave on --ease-out; --ease-in-out only for something already on screen that moves
+     or resizes. A thing seen many times a visit opens in --duration-open and leaves in --duration-close (about two
+     thirds); a press goes down in --duration-hover. Springs only follow a finger. Keyboard-started moves do not move. */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-open: 260ms;
+  --duration-close: 170ms;
   --duration-fast: 120ms;
   --duration-base: 240ms;
   --duration-slow: 480ms;
@@ -137,7 +143,7 @@
    hover speed. Less motion keeps it still. */
 @utility press {
   transition: color var(--duration-hover) linear, background-color var(--duration-hover) linear,
-    border-color var(--duration-hover) linear, scale 170ms var(--ease-out-expo);
+    border-color var(--duration-hover) linear, scale var(--duration-close) var(--ease-out);
   &:active:not([aria-disabled="true"]) { scale: 0.97; transition-duration: var(--duration-hover); }
   @media (prefers-reduced-motion: reduce) { &:active:not([aria-disabled="true"]) { scale: 1; } }
 }

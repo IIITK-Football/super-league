@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 
 // The motion standard in JavaScript: the same curves and lengths as the CSS tokens (tokens.css), in seconds.
-export const EASE_OUT = [0.16, 1, 0.3, 1];
+export const EASE_OUT = [0.22, 1, 0.36, 1];
 export const EASE_IN_OUT = [0.65, 0, 0.35, 1];
-export const DURATION = { fast: 0.12, base: 0.24, slow: 0.48, stage: 0.9 };
+// For element.animate and inline transitions.
+export const EASE_OUT_CSS = `cubic-bezier(${EASE_OUT.join(', ')})`;
+export const DURATION = { fast: 0.12, base: 0.24, slow: 0.48, stage: 0.9, open: 0.26, close: 0.17 };
 // A firm spring for things that follow a finger or settle into place, and a soft one for the stage.
 export const SPRING = { type: 'spring', stiffness: 420, damping: 34, mass: 0.9 };
 export const SOFT_SPRING = { type: 'spring', stiffness: 170, damping: 22 };

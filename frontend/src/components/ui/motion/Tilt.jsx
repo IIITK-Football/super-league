@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect, useRef, useState } from 'react';
 import { animate, motion, useAnimationFrame, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { useLessMotion } from './presets';
+import { EASE_OUT, useLessMotion } from './presets';
 
 // Whether the element is on screen; true where the browser cannot tell.
 function useSeen(box) {
@@ -44,7 +44,7 @@ export function Tilt({ children, max = 14, idle = false, pulse, className, style
 
   useEffect(() => {
     if (reduce || pulse === undefined) return undefined;
-    const a = animate(lift, [1, 1.045, 1], { duration: 0.6, ease: [0.16, 1, 0.3, 1] });
+    const a = animate(lift, [1, 1.045, 1], { duration: 0.6, ease: EASE_OUT });
     const b = animate(glare, [glare.get(), 0.9, idle ? 0.35 : 0], { duration: 0.9 });
     return () => { a.stop(); b.stop(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
