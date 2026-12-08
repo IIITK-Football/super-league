@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-// Group: frontend-components. The solid drop-down menu: it opens in place under its control (no dialog), a choice calls
+// Group: frontend-components. The drop-down menu: the control opens out into the list in place (no dialog), a choice calls
 // onChange, Escape and a tap outside choose nothing, the keys move and type-ahead jumps, and a single choice is plain
 // text. The stale loader keeps the last data while the next loads.
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
@@ -27,6 +27,8 @@ describe('the menu', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(control.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('menu', { name: 'Division' })).toBeTruthy();
+    // One surface: while open the list is the control, so the control itself steps aside.
+    expect(control.className).toMatch(/\binvisible\b/);
     const items = screen.getAllByRole('menuitemradio');
     expect(items.map((i) => i.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false', 'false']);
     expect(document.activeElement).toBe(items[1]);
@@ -34,6 +36,7 @@ describe('the menu', () => {
     expect(chose).toHaveBeenCalledWith('c');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(control);
+    expect(control.className).not.toMatch(/\binvisible\b/);
   });
 
   it('chooses nothing on Escape, Tab or a tap outside', () => {

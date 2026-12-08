@@ -33,7 +33,7 @@ describe('club', () => {
     </Routes></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /Reds/ }));
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Squad', 'Matches']);
-    expect(screen.getByLabelText('Season')).toBeTruthy();
+    expect(screen.getByLabelText(/^Season/)).toBeTruthy();
     // The pills sit under the club's name, and no heading changes with them.
     const headings = () => screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent);
     expect(headings()).toEqual(['Reds']);

@@ -62,8 +62,9 @@ export function JumpRail({ sections, label = 'On this page', children }) {
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_150px] xl:gap-10">
-      <div className="sticky top-[56px] z-(--z-content) -mx-gutter border-b border-rule bg-surface-page px-gutter sm:-mx-gutter-md sm:px-gutter-md laptop:-mx-gutter-lg laptop:px-gutter-lg xl:hidden">
-        <Menu label="Part of the page" value={active} onChange={jump} className="-ml-3 max-w-full"
+      {/* It reaches to the screen edges on phones and tablets; beside the laptop rail it stays inside its own column. */}
+      <div className="sticky top-[56px] z-(--z-content) -mx-gutter border-b border-rule bg-surface-page px-gutter py-2 sm:-mx-gutter-md sm:px-gutter-md laptop:mx-0 laptop:px-0 xl:hidden">
+        <Menu label="Part of the page" value={active} onChange={jump} className="max-w-full"
           options={sections.map((s) => ({ value: s.id, label: s.label, note: s.badge ? String(s.badge) : null }))} />
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-12">{children}</div>
