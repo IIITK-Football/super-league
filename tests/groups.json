@@ -583,7 +583,11 @@
         "api/src/handlers/scorer-match.ts",
         "supabase/migrations/*scorer_final_result*",
         "frontend/src/components/scorer/**",
-        "frontend/src/pages/ScorerWorkspace.jsx"
+        "frontend/src/pages/ScorerWorkspace.jsx",
+        "api/src/competition.ts",
+        "api/src/lib/competition.ts",
+        "api/src/lib/competitionData.ts",
+        "supabase/migrations/*competition*"
       ],
       "run": [
         {
@@ -632,7 +636,11 @@
         "api/src/handlers/scorer-match.ts",
         "supabase/migrations/*scorer_final_result*",
         "frontend/src/components/scorer/**",
-        "frontend/src/pages/ScorerWorkspace.jsx"
+        "frontend/src/pages/ScorerWorkspace.jsx",
+        "api/src/competition.ts",
+        "api/src/lib/competition.ts",
+        "api/src/lib/competitionData.ts",
+        "supabase/migrations/*competition*"
       ],
       "testPaths": [
         "api/test/match-operations/**",
