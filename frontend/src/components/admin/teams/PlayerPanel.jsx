@@ -2,11 +2,12 @@
 // One player on a team's roster, opened from the roster: the card as it will look, this season's place and the card's
 // fields, the portrait, the linked account, and the rarer changes (another team, off the roster, delete) at the foot,
 // each asking first. Saving sends the card and the place in one database call, so a refusal changes nothing.
+import { Button } from '../../ui/Button';
 import { useEffect, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import FutCard from '../../players/FutCard';
-import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../../ui/controls';
+import { fieldClass, fieldLabelClass, secondaryClass } from '../../ui/controls';
 import { EditPanel, useConfirm } from '../kit';
 import { cn } from '../../../utils/cn';
 import PlayerAccountLink from '../PlayerAccountLink';
@@ -97,7 +98,7 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
   const busy = Boolean(state.busy);
   return (
     <EditPanel id="player" open title={name} onClose={onClose} dirty={dirty} error={state.error} notice={state.notice}
-      footer={<button type="submit" form="player-form" disabled={busy || !dirty} className={primaryClass}>{state.busy === 'save' ? 'Saving…' : 'Save'}</button>}>
+      footer={<Button variant="primary" type="submit" form="player-form" loading={state.busy === 'save'} disabled={!dirty || (busy && state.busy !== 'save')}>Save</Button>}>
       <div className="grid justify-items-start gap-3">
         <FutCard player={previewPlayer(draft, place.player?.image_url)} portrait={portrait ?? undefined} />
         <div className="flex flex-wrap items-center gap-3">

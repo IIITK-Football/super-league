@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // When registration opens and closes, squad limits and who may apply, read as facts and changed in the panel; and the
 // division's hostels as rows (retired, never deleted).
+import { Button } from '../../ui/Button';
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { fetchApi } from '../../../hooks/useApi';
@@ -115,7 +116,7 @@ export function WindowTab({ season, data, reload }) {
       </Section>
 
       <EditPanel id="window-editor" open={editing} title="Window and limits" onClose={() => setEditing(false)} dirty={dirty} error={panelError}
-        footer={<button type="submit" form="window-form" disabled={state.busy || !dirty} className={primaryClass}>{state.busy ? 'Saving…' : 'Save'}</button>}>
+        footer={<Button variant="primary" type="submit" form="window-form" loading={state.busy} disabled={!dirty}>Save</Button>}>
         <form id="window-form" onSubmit={save} className="grid grid-cols-1 gap-4">
           {[['opens_at', 'Registration opens'], ['closes_at', 'Registration closes'], ['teaming_closes_at', 'Teaming closes']].map(([key, text]) => (
             <label key={key} className={label}>{text}<input type="datetime-local" value={draft[key]} onChange={set(key)} className={`${fieldClass} min-w-0`} /></label>

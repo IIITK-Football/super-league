@@ -101,3 +101,33 @@ describe('Field and SeasonSelect', () => {
     expect(onChange).toHaveBeenCalledWith('2025');
   });
 });
+
+describe('Button while it works', () => {
+  it('keeps its label, adds a spinner after 300 ms, and keeps it at least 400 ms', () => {
+    vi.useFakeTimers();
+    const view = render(<Button loading>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.queryByLabelText('Working')).toBeNull();
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(screen.getByLabelText('Working')).toBeTruthy();
+    expect(button.textContent).toContain('Save');
+    act(() => { vi.advanceTimersByTime(100); });
+    view.rerender(<Button>Save</Button>);
+    act(() => { vi.advanceTimersByTime(250); });
+    expect(screen.getByLabelText('Working')).toBeTruthy(); // shown 350 ms so far
+    act(() => { vi.advanceTimersByTime(60); });
+    expect(screen.queryByLabelText('Working')).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('never shows a spinner for work done inside 300 ms', () => {
+    vi.useFakeTimers();
+    const view = render(<Button loading>Save</Button>);
+    act(() => { vi.advanceTimersByTime(200); });
+    view.rerender(<Button>Save</Button>);
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(screen.queryByLabelText('Working')).toBeNull();
+    vi.useRealTimers();
+  });
+});

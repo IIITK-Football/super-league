@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // Where the dictator starts: what needs them in this season (each item leads to the part that deals with it), then the
 // season itself in one list of facts. The season's details are edited in the panel, not on the page.
+import { Button } from '../ui/Button';
 import { useEffect, useState } from 'react';
 import { staleClass, useStaleWhileLoading } from '../ui/useStaleWhileLoading';
 import { useNavigate } from 'react-router-dom';
@@ -74,7 +75,7 @@ function SeasonEditor({ season, open, onClose, onSaved }) {
   return (
     <EditPanel id="season-editor" open={open} title={`Edit ${season.name}`} onClose={onClose} dirty={dirty} error={state.error}
       footer={<>
-        <button type="submit" form="season-form" disabled={state.busy || !dirty} className={primaryClass}>{state.busy ? 'Saving…' : 'Save'}</button>
+        <Button variant="primary" type="submit" form="season-form" loading={state.busy} disabled={!dirty}>Save</Button>
         <button type="button" disabled={state.busy} onClick={archive} className={`${secondaryClass} ml-auto text-danger`}>Archive</button>
       </>}>
       <form id="season-form" onSubmit={save} className="grid grid-cols-1 gap-4">

@@ -3,6 +3,7 @@
 // players already exist from another season or division; each result says where they last played. Only a player
 // linked to an account can join. When the player is new, they start from a verified account: an account that already
 // has a player, or that a legacy player waits for (the same email), is offered as that player instead of a duplicate.
+import { Button } from '../../ui/Button';
 import { useEffect, useState } from 'react';
 import { ImagePlus, Search, UserPlus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
@@ -146,7 +147,7 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
   return (
     <EditPanel id="add-player" open={open} title={mode === 'find' ? `Add a player to ${team.name}` : 'New player'} onClose={onClose}
       error={state.error} notice={state.notice}
-      footer={creating ? <button type="submit" form="new-player-form" disabled={state.busy} className={primaryClass}>{state.busy ? 'Creating…' : 'Create player'}</button> : null}>
+      footer={creating ? <Button variant="primary" type="submit" form="new-player-form" loading={state.busy}>Create player</Button> : null}>
       {picture?.status === 'failed' && (
         <div role="group" aria-label="New player portrait" className="flex flex-wrap items-center gap-3 text-cell text-danger">
           The portrait for {picture.name} is not saved.
