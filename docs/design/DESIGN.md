@@ -91,6 +91,12 @@ Owner, 2026-11-30:
 - Phones first (2026-12-08). Hover exists only where a pointer can hover; a touched row shows its lift while pressed.
   A tap never flashes the browser's grey highlight: the control's press answers it (scale 0.97, at once, settling in
   170ms). Going forward opens a page at its top with focus on its title; Back returns to where the visitor was.
+- The bar slides away while the reader scrolls down and returns as soon as they scroll up (8px dead zone; it always
+  shows near the top, with focus in it, or with its menu open; a laptop workspace keeps it). Bands under it follow it
+  through `--chrome-y`. On phones the menu opens under the bar, whose menu cell becomes its X; it fades in with a small
+  drop (from tablet width it slides in from the right). No bottom tab bar: sections are data and often more than five.
+- A workspace with sections keeps Sign out at the foot of their list on phones; the bar holds Home and the menu.
+- On phones the footer's links stand in two left-aligned columns, Home first.
 - The World Cup archive is reached only by its address, /wc: no menu, bar or footer links to it (owner, 2026-12-08).
 - Every page is drawn edge to edge (`viewport-fit=cover` in index.html). Each fixed or sticky edge pads itself with
   the safe-area insets: header, sheet, footer. Page heights use `svh`; only the home opening's stage uses `lvh`.

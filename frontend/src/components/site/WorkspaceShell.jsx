@@ -5,6 +5,8 @@ import { Home, LogOut, Menu } from 'lucide-react';
 import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
 import { cn } from '../../utils/cn';
 import { Sheet } from '../ui/Sheet';
+import { HidingBar } from './HidingBar';
+import { X } from 'lucide-react';
 
 const cell = 'grid min-h-[52px] min-w-[52px] shrink-0 place-items-center border-l-2 border-fg-on-chrome bg-surface-chrome px-3 text-fg-on-chrome no-underline hover:bg-surface-chrome-hover';
 
@@ -43,20 +45,26 @@ export function WorkspaceShell({ title, nav, value, onChange, onSignOut, homeLin
   const pick = (id) => { setOpen(false); onChange?.(id); };
   return (
     <div className="sl-root min-h-svh bg-surface-page">
-      <header className="sticky top-0 z-(--z-chrome) flex border-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-fg-on-chrome">
+      <HidingBar hold={open} stayFrom="(min-width: 60rem)">
+      <header className="flex border-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-fg-on-chrome">
         {/* With a bar (the dictator's division), the bar leads and the workspace's name is only read aloud. */}
         <p className={cn('display m-0 min-h-[52px] min-w-0 items-center truncate bg-surface-chrome px-3 text-base text-fg-on-chrome',
           bar ? 'sr-only' : 'flex flex-1')}>{title}</p>
         {bar && <div className="flex min-w-0 flex-1">{bar}</div>}
         {homeLink && <Link to="/" aria-label="Home" className={cell}><Home aria-hidden="true" className="size-6" /></Link>}
+        {/* With sections, signing out sits at the foot of their list on phones (an action, not a place), so the bar
+            keeps only Home and the menu; on laptops it stays in the bar. */}
         {onSignOut && (
-          <button type="button" onClick={onSignOut} aria-label="Sign out" className={cell}><LogOut aria-hidden="true" className="size-6" /></button>
+          <button type="button" onClick={onSignOut} aria-label="Sign out" className={cn(cell, several && 'max-laptop:hidden')}><LogOut aria-hidden="true" className="size-6" /></button>
         )}
         {several && (
-          <button type="button" aria-label="Sections menu" aria-haspopup="dialog" aria-expanded={open} aria-controls="workspace-sections"
-            onClick={() => setOpen(true)} className={cn(cell, 'laptop:hidden')}><Menu aria-hidden="true" className="size-6" /></button>
+          <button type="button" aria-label={open ? 'Close sections' : 'Sections menu'} aria-haspopup="dialog" aria-expanded={open} aria-controls="workspace-sections"
+            onClick={() => setOpen((was) => !was)} className={cn(cell, 'w-[52px] px-0 laptop:hidden')}>
+            {open ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
+          </button>
         )}
       </header>
+      </HidingBar>
       <div className={cn('mx-auto grid w-full max-w-content grid-cols-[minmax(0,1fr)] items-start gap-4 px-gutter py-5 sm:px-gutter-md laptop:px-gutter-lg',
         several && 'laptop:grid-cols-[210px_minmax(0,1fr)] laptop:gap-8')}>
         {several && (
@@ -64,8 +72,14 @@ export function WorkspaceShell({ title, nav, value, onChange, onSignOut, homeLin
             <nav aria-label="Sections" className="sticky top-[72px] hidden max-h-[calc(100dvh-88px)] content-start overflow-y-auto laptop:grid">
               <Sections nav={nav} value={value} onPick={pick} />
             </nav>
-            <Sheet id="workspace-sections" label="Sections" open={open} onClose={() => setOpen(false)}>
+            <Sheet id="workspace-sections" label="Sections" underBar open={open} onClose={() => setOpen(false)}>
               <Sections nav={nav} value={value} onPick={pick} />
+              {onSignOut && (
+                <button type="button" onClick={() => { setOpen(false); onSignOut(); }}
+                  className="mt-2 flex min-h-target items-center gap-2 border-t border-rule px-3 pt-4 text-left text-cell font-semibold text-fg-secondary hover:text-fg">
+                  <LogOut aria-hidden="true" className="size-5" /> Sign out
+                </button>
+              )}
             </Sheet>
           </>
         )}

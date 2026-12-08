@@ -13,7 +13,7 @@ export const HeadingDepth = createContext(2);
 
 export function RailSection({ id, label, children, className }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={cn('grid scroll-mt-[128px] grid-cols-1 gap-5 xl:scroll-mt-[80px]', className)}>
+    <section id={id} aria-labelledby={`${id}-title`} className={cn('grid scroll-mt-[calc(var(--chrome-y,56px)+72px)] grid-cols-1 gap-5 xl:scroll-mt-[80px]', className)}>
       <h2 id={`${id}-title`} className="display m-0 text-card-title">{label}</h2>
       <HeadingDepth.Provider value={3}>{children}</HeadingDepth.Provider>
     </section>
@@ -63,7 +63,8 @@ export function JumpRail({ sections, label = 'On this page', children }) {
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_150px] xl:gap-10">
       {/* It reaches to the screen edges on phones and tablets; beside the laptop rail it stays inside its own column. */}
-      <div className="sticky top-[56px] z-(--z-content) -mx-gutter border-b border-rule bg-surface-page px-gutter py-2 sm:-mx-gutter-md sm:px-gutter-md laptop:mx-0 laptop:px-0 xl:hidden">
+      {/* It follows the bar: when the bar slides away it moves up to the top, and back down with it. */}
+      <div className="sticky top-(--chrome-y,56px) z-(--z-content) transition-[top] duration-240 ease-(--ease-out) motion-reduce:transition-none -mx-gutter border-b border-rule bg-surface-page px-gutter py-2 sm:-mx-gutter-md sm:px-gutter-md laptop:mx-0 laptop:px-0 xl:hidden">
         <Menu label="Part of the page" value={active} onChange={jump} className="max-w-full"
           options={sections.map((s) => ({ value: s.id, label: s.label, note: s.badge ? String(s.badge) : null }))} />
       </div>
