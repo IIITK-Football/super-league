@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -16,8 +17,6 @@ import { DivisionRedirect, OldSectionRedirect } from './routes/DivisionRedirect'
 import { OLD_PAGES } from './lib/routes';
 import { Standings } from './pages/Standings';
 import { Teams } from './pages/Teams';
-import { Fantasy } from './pages/fantasy/Fantasy';
-import { WorldCup } from './pages/WorldCup';
 import { Leaderboard } from './pages/Leaderboard';
 import { ArticleView } from './pages/ArticleView';
 import { AdminLogin } from './pages/AdminLogin';
@@ -29,15 +28,20 @@ import { Matches } from './pages/Matches';
 import { Vault } from './pages/Vault';
 import { Rules } from './pages/Rules';
 import { HomePage } from './pages/home/HomePage';
-import { TeamBuilder } from './pages/TeamBuilder';
-import { RoleWorkspace } from './pages/RoleWorkspace';
-import { DesignFoundations } from './pages/design/DesignFoundations';
 import { LEGACY_REDIRECTS, LegacyRedirect } from './routes/legacyRedirects';
 import { notePath } from './lib/siteVisit';
 import { SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
-import { RegistrationPage } from './pages/registration/RegistrationPage';
 import { PageSkeleton } from './components/ui/states';
+
+// Pages most visitors never open load only when they are opened, so a phone downloads less for the league's pages:
+// the World Cup archive, the workspaces, registration, fantasy and the design review.
+const named = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+const Fantasy = named(() => import('./pages/fantasy/Fantasy'), 'Fantasy');
+const WorldCup = named(() => import('./pages/WorldCup'), 'WorldCup');
+const RoleWorkspace = named(() => import('./pages/RoleWorkspace'), 'RoleWorkspace');
+const DesignFoundations = named(() => import('./pages/design/DesignFoundations'), 'DesignFoundations');
+const RegistrationPage = named(() => import('./pages/registration/RegistrationPage'), 'RegistrationPage');
 
 // A smart wrapper to protect routes that require login
 function ProtectedRoute({ children }) {
@@ -92,6 +96,7 @@ function App() {
           <ScrollManager />
           <VisitMemory />
           <TestMode>
+          <Suspense fallback={<PageSkeleton />}>
           <Routes>
             {/* Admin Routes (No Standard Navbar) */}
             <Route path="/login" element={<Login />} />
@@ -139,6 +144,7 @@ function App() {
             {/* Catch-all for bad URLs */}
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          </Suspense>
           </TestMode>
         </BrowserRouter>
       </LeagueProvider>

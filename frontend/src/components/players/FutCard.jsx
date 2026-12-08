@@ -71,7 +71,7 @@ export default function FutCard({ player, position, portrait, details = false, s
           </div>
           <div className="absolute left-0 top-[68px] flex w-full items-end justify-center" style={{ height: DIVIDER - 68 }}>
             {image
-              ? <img src={image} alt={`${fullName} portrait`} className="h-full w-[176px] select-none object-contain object-bottom" {...noDrag} />
+              ? <img src={image} alt={`${fullName} portrait`} loading="lazy" decoding="async" className="h-full w-[176px] select-none object-contain object-bottom" {...noDrag} />
               : <Shield aria-hidden="true" className={`mb-1 h-[140px] w-auto opacity-40 ${text}`} />}
           </div>
           <div className={`absolute left-0 w-full px-8 text-center ${text}`} style={{ top: DIVIDER + 4 }}>
@@ -91,7 +91,7 @@ export default function FutCard({ player, position, portrait, details = false, s
           {club?.name && (
             <span title={club.name} data-testid="card-club" className="absolute left-1/2 grid h-[15px] w-[22px] -translate-x-1/2 place-items-center" style={{ top: DIVIDER + 63 }}>
               {club.logoUrl
-                ? <img src={club.logoUrl} alt="" className="max-h-full max-w-full object-contain" {...noDrag} />
+                ? <img src={club.logoUrl} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" {...noDrag} />
                 : <Crest name={club.name} color={club.color} size={15} />}
             </span>
           )}
