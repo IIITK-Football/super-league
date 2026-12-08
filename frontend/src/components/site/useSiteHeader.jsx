@@ -40,7 +40,7 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const item = (href, label) => <Link key={label} className={sheetLink} to={href} aria-current={pathname === href.split('?')[0] ? 'page' : undefined} onClick={() => setSheet(null)}>{label}</Link>;
   const sheets = (
     <>
-      <Sheet id="sl-sheet-menu" label="Menu" open={sheet === 'menu'} onClose={() => setSheet(null)}>
+      <Sheet id="sl-sheet-menu" label="Menu" underBar open={sheet === 'menu'} onClose={() => setSheet(null)}>
         <nav aria-label="Menu" className="grid">
           {item(division && season && pathname !== '/' ? seasonPath(division, season.slug) : '/', 'Home')}
           {links.map((l) => item(l.href, l.label))}
@@ -54,5 +54,5 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
       </Sheet>
     </>
   );
-  return { header, sheets, links, mine };
+  return { header, sheets, links, mine, open: Boolean(sheet) };
 }
