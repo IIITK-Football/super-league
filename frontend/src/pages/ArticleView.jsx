@@ -20,13 +20,10 @@ export function ArticleView() {
     if (!id) return;
     
     setLoading(true);
-    fetch(`${API_URL}/news`)
+    fetch(`${API_URL}/news?id=${encodeURIComponent(id)}`)
       .then(res => res.json())
       .then(data => {
-        if (data.success && data.data) {
-          const foundArticle = data.data.find(a => a.id === id);
-          setArticle(foundArticle || null);
-        }
+        if (data.success && data.data) setArticle(data.data.find(a => a.id === id) || null);
       })
       .catch(err => {
         console.error("Failed to load article", err);
@@ -35,10 +32,15 @@ export function ArticleView() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const handleShare = () => {
+  // On a phone, Share opens the system's share sheet; elsewhere it copies the link and says so for two seconds.
+  const handleShare = async () => {
     if (!id) return;
-    const shareLink = `${window.location.origin}/article/${id}`;
-    navigator.clipboard.writeText(shareLink);
+    const url = `${window.location.origin}/article/${id}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: article?.title, url }); } catch { /* the visitor closed the sheet */ }
+      return;
+    }
+    await navigator.clipboard?.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -49,14 +51,14 @@ export function ArticleView() {
     return <EmptyState body="Article not found." action={<Button href={newsPath}>Back to Newsletter</Button>} />;
   }
 
-  // Safely extract fields
-  const title = article.title || article.headline || 'Untitled Article';
+  // Only what the article has: a missing date, author or category is left out, never made up.
+  const title = article.title || article.headline || '';
   const summary = article.summary || article.snippet || '';
   const imageUrl = article.image_url || article.imgUrl;
-  const date = article.date || new Date().toISOString();
-  const author = article.author || 'Super League Media';
-  const category = article.category || 'Official Editorial';
-  const prose = 'mt-0 mb-6 text-lg leading-relaxed text-fg-muted';
+  const date = article.date ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(article.date)) : '';
+  const author = article.author || '';
+  const category = article.category || '';
+  const prose = 'mt-0 mb-6 text-[17px] leading-[1.55] text-fg laptop:text-lg';
 
   return (
     <article className="pb-10">
@@ -68,10 +70,12 @@ export function ArticleView() {
         </Button>
       </div>
 
-      <p className="m-0 text-label font-bold uppercase text-fg-secondary"><span className="text-accent">{category}</span> · {new Date(date).toLocaleDateString()}</p>
-      <h1 className="display-italic mt-2 mb-3 text-balance text-h1 leading-tight laptop:text-h1-lg">{title}</h1>
-      <p className="m-0 mb-5 border-b border-rule pb-4 text-cell text-fg-secondary">{author}</p>
-      {imageUrl && <img src={imageUrl} alt="" className="mb-6 aspect-[2/1] w-full rounded-card bg-surface-card object-cover" />}
+      {/* On a phone the picture leads, edge to edge; from tablet width it sits in the column with its corners. */}
+      {imageUrl && <img src={imageUrl} alt="" decoding="async" fetchPriority="high"
+        className="-mx-gutter mb-5 aspect-[2/1] w-[calc(100%+2*var(--spacing-gutter))] max-w-none bg-surface-card object-cover sm:mx-0 sm:w-full sm:rounded-card" />}
+      {category && <p className="m-0 text-label font-bold uppercase text-accent">{category}</p>}
+      <h1 className="display-italic mt-2 mb-3 text-balance text-[28px] leading-tight sm:text-h1 laptop:text-h1-lg">{title}</h1>
+      {(author || date) && <p className="m-0 mb-6 border-b border-rule pb-4 text-cell text-fg-secondary">{[author, date].filter(Boolean).join(' · ')}</p>}
 
       <div className="mx-auto max-w-[70ch]">
         {summary && <p className="mt-0 mb-8 text-xl leading-relaxed text-fg">{summary}</p>}
@@ -80,7 +84,7 @@ export function ArticleView() {
             if (block.type === 'paragraph') return <p key={i} className={prose}>{block.value}</p>;
             if (block.type === 'image') return (
               <figure key={i} className="mx-0 my-8">
-                <img src={block.url} alt={block.alt || 'News image'} className="w-full rounded-card" />
+                <img src={block.url} alt={block.alt || ''} loading="lazy" decoding="async" className="w-full rounded-card" />
                 {block.alt && <figcaption className="mt-2 text-center text-note uppercase text-fg-secondary">{block.alt}</figcaption>}
               </figure>
             );
@@ -94,9 +98,7 @@ export function ArticleView() {
           })
         ) : typeof article.content === 'string' && article.content.trim() !== '' ? (
           article.content.split('\n').map((paragraph, i) => (paragraph.trim() ? <p key={i} className={prose}>{paragraph}</p> : null))
-        ) : (
-          <p className={prose}>No additional content available.</p>
-        )}
+        ) : null}
       </div>
     </article>
   );
