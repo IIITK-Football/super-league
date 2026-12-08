@@ -97,6 +97,15 @@
   min-width: 0;
 }
 
+/* The confirm question rises in (200ms) and fades out (150ms), its backdrop with it; with less motion it only fades. */
+@keyframes confirm-in { from { opacity: 0; } }
+@keyframes confirm-card-in { from { translate: 0 16px; } }
+@keyframes confirm-out { to { opacity: 0; } }
+.animate-confirm-in { animation: confirm-in 200ms var(--ease-out); }
+.animate-confirm-in .confirm-card { animation: confirm-card-in 200ms var(--ease-out); }
+.animate-confirm-out { animation: confirm-out 150ms var(--ease-out) forwards; }
+@media (prefers-reduced-motion: reduce) { .animate-confirm-in .confirm-card { animation: none; } }
+
 /* Loading shapes breathe gently together (never down to half, which reads as blinking); a select waiting for its
    choices breathes the same way. With less motion they hold still, a little dimmed. */
 @keyframes breathe { 50% { opacity: 0.6; } }
