@@ -50,12 +50,21 @@ export function summarize(checks) {
 }
 
 // Local: this repository's stack only, in both the CLI status and the Worker's own settings.
-export function localProblems(status, devVars) {
+// The local stack a script may use: the integration stack, or the stream stack named by SL_STREAM (a, b or c: +100,
+// +200, +300 on every port).
+export function localStackPorts(stream = process.env.SL_STREAM) {
+  const offset = stream ? { a: 100, b: 200, c: 300 }[stream] : 0;
+  if (offset === undefined) throw new Error(`unknown stream '${stream}' (use a, b or c)`);
+  return { api: 54321 + offset, db: 54322 + offset, worker: 8787 + offset, vite: 5173 + offset, dir: stream ? `.streams/${stream}` : '.' };
+}
+
+export function localProblems(status, devVars, stream = process.env.SL_STREAM) {
+  const { api, db } = localStackPorts(stream);
   const problems = [];
-  if (status?.API_URL !== 'http://127.0.0.1:54321') problems.push('the Supabase API is not the local stack on 127.0.0.1:54321');
-  if (!String(status?.DB_URL ?? '').includes('127.0.0.1:54322')) problems.push('the database is not the local stack on 54322');
+  if (status?.API_URL !== `http://127.0.0.1:${api}`) problems.push(`the Supabase API is not the local stack on 127.0.0.1:${api}`);
+  if (!String(status?.DB_URL ?? '').includes(`127.0.0.1:${db}`)) problems.push(`the database is not the local stack on ${db}`);
   const workerUrl = /^SUPABASE_URL=(.*)$/m.exec(devVars ?? '')?.[1]?.trim();
-  if (workerUrl !== 'http://127.0.0.1:54321') problems.push('api/.dev.vars does not point the Worker at the local stack');
+  if (workerUrl !== `http://127.0.0.1:${api}`) problems.push('api/.dev.vars does not point the Worker at the local stack');
   return problems;
 }
 

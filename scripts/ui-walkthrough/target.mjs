@@ -5,15 +5,17 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { localProblems, serverApi } from '../parity/lib.mjs';
+import { localProblems, localStackPorts, serverApi } from '../parity/lib.mjs';
 import { STAGING_REF, loadEnvText, verifyTarget } from '../staging-checks.mjs';
 import { accessHeaders, verifySite } from '../staging-media-check.mjs';
 
 export async function walkTarget(root, name) {
   if (name === 'local') {
-    const port = Number(process.env.SL_WALKTHROUGH_PORT ?? 5173);
+    // SL_STREAM=a|b|c points at that stream's stack and its Vite port; SL_WALKTHROUGH_PORT still overrides the port.
+    const stack = localStackPorts();
+    const port = Number(process.env.SL_WALKTHROUGH_PORT ?? stack.vite);
     if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error('Use a valid local Vite port.');
-    const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8' });
+    const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: join(root, stack.dir), encoding: 'utf8' });
     if (status.status !== 0) throw new Error('Local Supabase must be running.');
     const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
     const problems = localProblems(keys, readFileSync(join(root, 'api/.dev.vars'), 'utf8'));
