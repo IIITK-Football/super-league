@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchApi, useApi } from '../useApi';
+import { fetchApi, holdFor, useApi } from '../useApi';
 
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 vi.mock('../../context/LeagueContext', () => ({ useLeague: () => ({ seasonScope: { ready: true } }), scopeQuery: () => '' }));
@@ -38,6 +38,15 @@ it('reports a network failure and clears it after a successful retry', async () 
   expect(result.current.failure.message).toBe('offline');
   await result.current.refetch();
   await waitFor(() => expect(result.current.failure).toBeNull());
+});
+
+it('holds an answer only when its loading shape was drawn, until that shape has shown for 400 ms', () => {
+  // The shape is drawn at 300 ms: an answer before then is never held, one at 350 ms waits until 700 ms.
+  expect(holdFor(120)).toBe(0);
+  expect(holdFor(300)).toBe(0);
+  expect(holdFor(350)).toBe(350);
+  expect(holdFor(690)).toBe(10);
+  expect(holdFor(900)).toBe(0);
 });
 
 describe('fetchApi', () => {

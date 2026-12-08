@@ -9,6 +9,14 @@ import { API_BASE_URL } from '../lib/api';
  * @param {string} endpoint The API route (e.g., "/matches")
  * @returns {object} { data, failure, loading, refetch }
  */
+// A loading shape is drawn after 300 ms (Skeleton); once drawn it stays at least 400 ms, so an answer that lands just
+// after it appeared does not flash it for a frame. An answer inside 300 ms is never held.
+const SHOWN_AFTER_MS = 300;
+const SHOWN_FOR_MS = 400;
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+export const holdFor = (elapsed) => (elapsed > SHOWN_AFTER_MS && elapsed < SHOWN_AFTER_MS + SHOWN_FOR_MS ? SHOWN_AFTER_MS + SHOWN_FOR_MS - elapsed : 0);
+const wait = (ms) => (ms > 0 ? new Promise((done) => { setTimeout(done, ms); }) : null);
+
 export function useApi(endpoint) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -22,6 +30,9 @@ export function useApi(endpoint) {
   const fetchData = useCallback(async () => {
     if (!endpoint || scope === null) return;
     
+    const started = now();
+    let result = null;
+    let problem = null;
     try {
       setLoading(true);
       setFailure(null);
@@ -33,17 +44,16 @@ export function useApi(endpoint) {
       const url = scope ? `${API_BASE_URL}${endpoint}${separator}${scope}` : `${API_BASE_URL}${endpoint}`;
       
       const response = await fetch(url, { headers });
-      const result = await response.json();
-      setData(result);
-      if (!response.ok || result?.success === false) {
-        setFailure(new Error(result?.message || `API Request Failed: ${response.status}`));
-      }
+      result = await response.json();
+      if (!response.ok || result?.success === false) problem = new Error(result?.message || `API Request Failed: ${response.status}`);
     } catch (err) {
       console.error("API Error:", err);
-      setFailure(err);
-    } finally {
-      setLoading(false);
+      problem = err;
     }
+    await wait(holdFor(now() - started));
+    if (result !== null) setData(result);
+    if (problem) setFailure(problem);
+    setLoading(false);
   }, [endpoint, scope]);
 
   useEffect(() => {

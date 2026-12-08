@@ -97,9 +97,12 @@
   min-width: 0;
 }
 
-/* A select waiting for its choices is an empty box that breathes like the other loading shapes. */
-@media (prefers-reduced-motion: no-preference) {
-  select[aria-busy='true'] { animation: pulse 1.6s ease-in-out infinite; }
+/* Loading shapes breathe gently together (never down to half, which reads as blinking); a select waiting for its
+   choices breathes the same way. With less motion they hold still, a little dimmed. */
+@keyframes breathe { 50% { opacity: 0.6; } }
+.skeleton-breathe, select[aria-busy='true'] { animation: breathe 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-breathe, select[aria-busy='true'] { animation: none; opacity: 0.8; }
 }
 
 @layer base {

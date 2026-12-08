@@ -7,7 +7,8 @@ import { Button } from './Button';
 // A loading state is the page arriving: each shape is drawn like the content it stands for (a table has its crests
 // and numbers, a match its two sides and score), so nothing moves when the answer lands. It never says "loading"
 // on screen; the label is for screen readers. Nothing is drawn for the first 300 ms, so a fast answer never
-// flashes it, and one slow wave runs down the shapes.
+// flashes it; once drawn it stays at least 400 ms (useApi holds the answer), so it never blinks for a frame. The
+// shapes breathe together in one slow wave (at most six steps); with less motion they hold still.
 function useDue(delay) {
   const [due, setDue] = useState(delay === 0);
   useEffect(() => {
@@ -43,8 +44,8 @@ const LIST = {
   fut: { count: 1, box: 'h-[220px] w-[150px]', draw: () => null },
 };
 
-const surface = (due) => cn('rounded-card bg-surface-card motion-safe:animate-pulse', !due && 'invisible');
-const wave = (i) => ({ animationDelay: `${i * 110}ms` });
+const surface = (due) => cn('rounded-card bg-surface-card skeleton-breathe', !due && 'invisible');
+const wave = (i) => ({ animationDelay: `${Math.min(i, 5) * 110}ms` });
 function Box({ due, at = 0, className, children }) {
   return <span data-testid="skeleton-box" style={wave(at)} className={cn(surface(due), className)}>{children}</span>;
 }

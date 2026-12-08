@@ -54,7 +54,8 @@ Owner, 2026-11-30:
 - A squad card expands where it is into the player's details. Nothing opens as a second box underneath.
 - Loading never shows words or a page spinner. It is drawn like the content arriving (`Skeleton` shapes: rows
   with crests and numbers, match sides, crest cards, leader boards, news, article, score stage), appears only after
-  300 ms, and moves as one slow wave. Add a shape rather than using a plain box. Selects stay empty while their
+  300 ms, then stays at least 400 ms so it never blinks for a frame, and breathes as one slow wave (opacity down to
+  0.6 over 1.6 s, never to half; still with less motion). Add a shape rather than using a plain box. Selects stay empty while their
   choices load; titles, pills and season pickers show at once.
 - Matches are listed one way everywhere: the match-day stepper over result cards (`MatchDays`).
 - An open player is one surface (`PlayerStage`): the card beside the name and numbers. In a squad it is the player in full
