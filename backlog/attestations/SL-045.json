@@ -1,0 +1,11 @@
+{
+  "id": "SL-045",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-08T18:30:57.829Z",
+      "note": "Recorded runs of scripts/ui-walkthrough/registration.mjs. Local, served from develop d19f4a0 (Chromium and WebKit at 320, 390, 768 and 1280 px): form setup with hostels and a first-year question, first-time and returning applicants, the legacy email match, a claim resolved from the Review queue, every funnel figure equal to its list, a final close refused by the server, and no roster place or role. Staging, served d4a4031 (both engines, four widths): the same except the legacy and claim cases, which need a local database session. Evidence: ~/sl-review/2026-12-09-phase6-staging."
+    }
+  ]
+}
