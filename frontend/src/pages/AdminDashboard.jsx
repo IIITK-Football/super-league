@@ -13,6 +13,8 @@ import ManageScorers from '../components/admin/ManageScorers';
 import ManageRoles from '../components/admin/ManageRoles';
 import ManageDivisions from '../components/admin/ManageDivisions';
 import TeamsWorkspace from '../components/admin/teams/TeamsWorkspace';
+import { CaptainApplications } from '../components/admin/teams/CaptainApplications';
+import { TeamingWorkspace } from '../components/admin/teams/TeamingWorkspace';
 import ManageRules from '../components/admin/ManageRules';
 import AuditHistory from '../components/admin/AuditHistory';
 import ManageHome from '../components/admin/ManageHome';
@@ -32,6 +34,8 @@ import { ToastProvider } from '../components/ui/Toast';
 const SEASON_PAGES = [
   { id: 'overview', label: 'Overview' },
   { id: 'registration', label: 'Registration' },
+  { id: 'captains', label: 'Captains' },
+  { id: 'teaming', label: 'Teaming' },
   { id: 'teams', label: 'Teams' },
   { id: 'matches', label: 'Matches' },
   { id: 'rules', label: 'Rules' },
@@ -43,7 +47,7 @@ const CLUB_PAGES = [
   { id: 'audit', label: 'Audit' },
 ];
 export const MOVED = {
-  captains: ['teams'], fixtures: ['matches'], live: ['matches'], grading: ['matches'],
+  fixtures: ['matches'], live: ['matches'], grading: ['matches'],
   access: ['people', 'roles'], scorers: ['people', 'scorers'], links: ['people', 'links'],
   home: ['site', 'home'], news: ['site', 'newsletter'],
 };
@@ -105,12 +109,14 @@ function Dashboard({ homeLink }) {
     // Pages are kept by page, not by season: another season swaps their content in place. Only the pages whose work
     // changes by season carry the season menu, beside their title; the Overview and Rules are always the division's
     // current season (an address naming another season leads there).
-    let follows = page === 'registration' || page === 'teams';
+    let follows = ['registration', 'teams', 'captains', 'teaming'].includes(page);
     const landing = landingSeason(scope.seasons);
     if ((page === 'overview' || page === 'rules') && landing && landing.slug !== season.slug) {
       body = <Navigate to={scope.seasonPath(page, undefined, { division: division.slug, season: landing.slug })} replace />;
     } else if (page === 'overview') body = <SeasonOverview />;
     else if (page === 'registration') body = <RegistrationWorkspace season={season} />;
+    else if (page === 'captains') body = <CaptainApplications key={season.id} season={season} />;
+    else if (page === 'teaming') body = <TeamingWorkspace key={season.id} season={season} />;
     else if (page === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
     else if (page === 'teams') body = <TeamsWorkspace />;
     else if (page === 'matches') {

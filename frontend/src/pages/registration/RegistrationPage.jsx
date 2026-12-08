@@ -19,6 +19,8 @@ import { CardStage } from './CardStage';
 import { QuestionDeck } from './QuestionDeck';
 import { WindowChip } from './WindowChip';
 import { ConfirmProvider, EditPanel, Facts, Row, RowList, useConfirm } from '../../components/admin/kit';
+import { CaptainApplication } from './CaptainApplication';
+import { TeamOffers } from './TeamOffers';
 
 const ROLL = /^[a-z0-9]{3,30}$/i;
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
@@ -415,6 +417,12 @@ function RegistrationFor() {
           <EditPanel id="registration-card" title="Your card" open={registered && panel === 'card'} onClose={close}>
             <CardEditor player={state.player} position={application.positions?.[0]} onSaved={me.refetch} />
           </EditPanel>
+        )}
+        {status === 'confirmed' && (
+          <CaptainApplication key={scope} endpoint={q('/registration/captain')} open={open} enabled={w.captain_applications} />
+        )}
+        {status === 'confirmed' && w.phase === 'closed' && (
+          <TeamOffers key={scope} endpoint={q('/registration/offers')} placeEndpoint={q('/registration/place')} player={cardPlayer} position={position} />
         )}
       </div>
     );

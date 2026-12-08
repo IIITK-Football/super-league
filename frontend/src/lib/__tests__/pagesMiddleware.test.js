@@ -13,6 +13,45 @@ beforeEach(() => {
   // Cloudflare's HTMLRewriter is not available in Node: a pass-through stand-in is enough here.
   vi.stubGlobal('HTMLRewriter', class { on(_, handler) { rewritten = handler.tags; return this; } transform(r) { return r; } });
 });
+
+describe('Pages Function registration and team invite previews', () => {
+  const env = { SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' };
+  const token = '7'.repeat(64);
+
+  it('shares an active invite with team details and the crest without including the join token in its tags', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({
+      state: 'active', team: 'Harbour', division: 'League', season: '2026', logo_url: '/api/media/harbour.png',
+    }) });
+    const response = await call(env, `/join/${token}`);
+    expect(rewritten).toMatchObject({ title: 'Join Harbour · League 2026', image: 'https://example.test/api/media/harbour.png' });
+    expect(JSON.stringify(rewritten)).not.toContain(token);
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(fetchMock).toHaveBeenCalledWith('https://project.example.test/rest/v1/rpc/join_link_preview',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ p_token: token }) }));
+  });
+
+  it('uses a neutral preview for retired or malformed links', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ state: 'unavailable' }) });
+    await call(env, `/join/${token}`);
+    expect(rewritten.title).toBe('Team invite | Super League');
+    fetchMock.mockClear();
+    await call(env, '/join/malformed');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(rewritten.title).toBe('Team invite | Super League');
+  });
+
+  it('includes the close date while registration is open', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({
+      phase: 'open', closes_at: '2026-12-20T06:30:00Z', division: 'League', season: '2026',
+    }) });
+    await call(env, '/league/2026/registration');
+    expect(rewritten.title).toBe('Registration open · closes 20 Dec 2026');
+    expect(rewritten.description).toBe('League · 2026');
+    expect(fetchMock).toHaveBeenCalledWith('https://project.example.test/rest/v1/rpc/registration_share',
+      expect.objectContaining({ body: JSON.stringify({ p_division: 'league', p_season: '2026' }) }));
+  });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 const call = (env, path = `/article/${ID}`) =>

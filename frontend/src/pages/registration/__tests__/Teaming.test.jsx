@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, expect, it, vi } from 'vitest';
+import { TeamOffers } from '../TeamOffers';
+import { JoinTeam } from '../JoinTeam';
+import { SquadBuilding } from '../../SquadBuilding';
+import { TeamingWorkspace } from '../../../components/admin/teams/TeamingWorkspace';
+import { ConfirmProvider } from '../../../components/admin/kit';
+
+const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
+vi.mock('../../../hooks/useApi', () => ({ fetchApi }));
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'player' }, loading: false }) }));
+afterEach(() => { cleanup(); fetchApi.mockReset(); });
+
+it('shows a pending invite, accepts it and shows the persisted team on reload', async () => {
+  const endpoint = '/registration/offers?division=league&season=2026';
+  const initial = { window: { teaming_open: true }, place: null, teams: [], squad_max: 12,
+    offers: [{ id: 'invite', team: 'Harbour', direction: 'invite', status: 'pending' }] };
+  fetchApi.mockResolvedValueOnce({ data: initial })
+    .mockResolvedValueOnce({ data: { membership_id: 'place' } })
+    .mockResolvedValueOnce({ data: { ...initial, place: { team: 'Harbour' }, offers: [] } });
+  render(<TeamOffers endpoint={endpoint} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Offers (1)' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Accept Harbour' }));
+  expect(await screen.findByText('You joined the team.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Offers' }));
+  expect(within(await screen.findByRole('list', { name: 'Your team' })).getByText('Harbour')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith('/registration/offers/invite', { method: 'POST', body: '{"action":"accept"}' });
+});
+
+it('joins through a live link and uses a neutral state for an unavailable one', async () => {
+  const team = { state: 'active', team: 'Harbour', division: 'League', season: '2026', division_slug: 'league', season_slug: '2026', teaming_open: true };
+  fetchApi.mockResolvedValueOnce({ data: team }).mockResolvedValueOnce({ data: { membership_id: 'place' } });
+  const page = (path) => render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/join/:token" element={<JoinTeam />} /></Routes></MemoryRouter>);
+  const active = page('/join/example');
+  fireEvent.click(await screen.findByRole('button', { name: 'Join Harbour' }));
+  expect(await screen.findByText('You joined Harbour.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'View registration' }).getAttribute('href')).toBe('/league/2026/registration');
+  expect(fetchApi).toHaveBeenCalledWith('/join/example', { method: 'POST' });
+  active.unmount();
+  fetchApi.mockResolvedValueOnce({ data: { state: 'unavailable' } });
+  page('/join/unavailable');
+  expect(await screen.findByText('This join link is unavailable.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Join Harbour' })).toBeNull();
+});
+
+it('shows public free agents and invites the selected player for the captain’s squad', async () => {
+  const endpoint = '/captain/squads/entry';
+  let invited = false;
+  const player = { player_id: 'player', name: 'Ada', position: 'CM', phone: 'private-phone' };
+  fetchApi.mockImplementation(async (path) => {
+    if (path === `${endpoint}/pool`) return { data: [player] };
+    if (path === `${endpoint}/invites`) { invited = true; return { data: { id: 'invite' } }; }
+    const offers = invited ? [{ id: 'invite', direction: 'invite', status: 'pending', player }] : [];
+    return { data: { entry: { name: 'Harbour' }, window: { teaming_open: true }, squad: [], offers, links: [], squad_min: 7, squad_max: 12 } };
+  });
+  render(<MemoryRouter initialEntries={['/team-builder/squad/entry']}>
+    <Routes><Route path="/team-builder/squad/:entry" element={<SquadBuilding />} /></Routes>
+  </MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Ada CM' }));
+  const dialog = screen.getByRole('dialog', { name: 'Ada' });
+  expect(within(dialog).queryByText('private-phone')).toBeNull();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Invite player' }));
+  expect(within(await screen.findByRole('list', { name: 'Invitations sent' })).getByText('Ada')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith(`${endpoint}/invites`, { method: 'POST', body: '{"player_id":"player"}' });
+});
+
+it('places selected unplaced players only after the dictator chooses and confirms the team', async () => {
+  const endpoint = '/admin/seasons/season/registration/unplaced';
+  const initial = { squad_min: 7, squad_max: 12, teams: [{ team_entry_id: 'entry', name: 'Harbour', squad_count: 6 }],
+    players: [{ player_id: 'player', name: 'Ada', card: { first_name: 'Ada' } }] };
+  fetchApi.mockResolvedValueOnce({ data: initial })
+    .mockResolvedValueOnce({ data: [{ player_id: 'player', status: 'placed' }] })
+    .mockResolvedValueOnce({ data: { ...initial, players: [] } });
+  render(<MemoryRouter><ConfirmProvider><TeamingWorkspace season={{ id: 'season' }} /></ConfirmProvider></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Ada' }));
+  fireEvent.change(screen.getByLabelText('Place on team'), { target: { value: 'entry' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Place 1 selected' }));
+  expect(fetchApi).toHaveBeenCalledTimes(1);
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Place on team' }));
+  expect(await screen.findByText('Every confirmed player has a team.')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith(`${endpoint}/place`, { method: 'POST', body: '{"placements":[{"player_id":"player","team_entry_id":"entry"}]}' });
+});

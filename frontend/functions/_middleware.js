@@ -106,6 +106,20 @@ const SECTION_SHARE = {
     registration: { name: "Registration", image: "home", description: "Register for the season." },
 };
 
+async function preview(env, rpc, payload) {
+    if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
+    try {
+        const result = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${rpc}`, {
+            method: "POST",
+            headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+        return result.ok ? await result.json() : null;
+    } catch {
+        return null;
+    }
+}
+
 export async function onRequest(context) {
     const { request, next, env } = context;
     const url = new URL(request.url);
@@ -119,7 +133,13 @@ export async function onRequest(context) {
         if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(candidate)) articleId = candidate;
     }
 
-    const response = await next();
+    const join = path.startsWith("/join/");
+    let response = await next();
+    if (join) {
+        response = new Response(response.body, response);
+        response.headers.set("Referrer-Policy", "no-referrer");
+        response.headers.set("Cache-Control", "private, no-store");
+    }
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return response;
 
@@ -134,7 +154,19 @@ export async function onRequest(context) {
 
     // The lookup needs the project URL and the publishable key. Without them the default share tags are
     // served instead of sending a request that cannot succeed.
-    if (articleId && env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY) {
+    if (join) {
+        const token = path.split("/")[2] || "";
+        const team = /^\/join\/[0-9a-f]{64}$/.test(path)
+            ? await preview(env, "join_link_preview", { p_token: token })
+            : null;
+        currentTags.title = "Team invite | Super League";
+        currentTags.description = "Open Super League to check this team invite.";
+        if (team?.state === "active") {
+            currentTags.title = `Join ${team.team} · ${team.division} ${team.season}`;
+            currentTags.description = "Open the team invite in Super League.";
+            if (team.logo_url) currentTags.image = new URL(team.logo_url, url.origin).href;
+        }
+    } else if (articleId && env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY) {
         try {
             // Publishable keys are not JWTs: send them as `apikey` only, never as an Authorization Bearer token.
             const supabaseResponse = await fetch(
@@ -200,6 +232,18 @@ export async function onRequest(context) {
             currentTags.title = `${page.name} | Super League`;
             currentTags.description = page.description;
             currentTags.image = `${IMAGE_BASE}/${page.image}.png`;
+        }
+        if (section === "registration") {
+            const [, division, season] = path.split("/");
+            const registration = await preview(env, "registration_share", { p_division: division, p_season: season });
+            if (registration?.phase === "open" && registration.closes_at) {
+                const close = new Date(registration.closes_at);
+                if (Number.isFinite(close.getTime())) {
+                    const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(close);
+                    currentTags.title = `Registration open · closes ${date}`;
+                    currentTags.description = `${registration.division} · ${registration.season}`;
+                }
+            }
         }
     }
 

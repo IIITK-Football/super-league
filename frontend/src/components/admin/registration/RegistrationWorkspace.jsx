@@ -46,7 +46,7 @@ export default function RegistrationWorkspace({ season }) {
       <PageHeader title="Registration" meta={scope.division.name} />
       <JumpRail sections={sections}>
         <RailSection id="applicants" label="Applicants">
-          <Applicants season={season} questions={settings.data?.draft?.questions ?? []} refreshKey={refresh} />
+          <Applicants season={season} questions={settings.data?.draft?.questions ?? []} refreshKey={refresh} teamingPath={scope.seasonPath('teaming')} />
         </RailSection>
         <RailSection id="review" label="Review">
           <Review season={season} onChanged={() => { countQueue(); setRefresh((n) => n + 1); }} />

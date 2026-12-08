@@ -42,6 +42,7 @@ const WorldCup = named(() => import('./pages/WorldCup'), 'WorldCup');
 const RoleWorkspace = named(() => import('./pages/RoleWorkspace'), 'RoleWorkspace');
 const DesignFoundations = named(() => import('./pages/design/DesignFoundations'), 'DesignFoundations');
 const RegistrationPage = named(() => import('./pages/registration/RegistrationPage'), 'RegistrationPage');
+const JoinTeam = named(() => import('./pages/registration/JoinTeam'), 'JoinTeam');
 
 // A smart wrapper to protect routes that require login
 function ProtectedRoute({ children }) {
@@ -122,6 +123,8 @@ function App() {
             <Route path="/:division/:season/registration" element={<PublicRoute><SectionGate section="registration"><RegistrationPage /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
             <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
+            <Route path="/team-builder/squad/:entry" element={<RoleWorkspace requiredRole="captain" squad />} />
+            <Route path="/join/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />
             <Route path="/workspaces/scorer/:matchId" element={<RoleWorkspace requiredRole="scorer" />} />

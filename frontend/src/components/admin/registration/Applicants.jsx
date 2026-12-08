@@ -67,7 +67,7 @@ function ApplicantPanel({ applicant, questions, onClose }) {
   );
 }
 
-export function Applicants({ season, questions = [], refreshKey }) {
+export function Applicants({ season, questions = [], refreshKey, teamingPath }) {
   const base = `/admin/seasons/${season.id}/registration`;
   const [funnel, setFunnel] = useState(null);
   const [filter, setFilter] = useState({ kind: 'all' });
@@ -103,6 +103,14 @@ export function Applicants({ season, questions = [], refreshKey }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 laptop:grid-cols-5">
           {FIGURES.map(([key, label]) => <div key={key} className={key === 'started' ? 'col-span-2 grid sm:col-span-1' : 'grid'}><Figure label={label} value={funnel.statuses[key]} on={same(filter, statusFilter(key))} onClick={() => setFilter(statusFilter(key))} /></div>)}
         </div>
+        {funnel.teaming && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {['placed', 'unplaced'].map((value) => (
+            <Figure key={value} label={value === 'placed' ? 'Placed' : 'Unplaced'} value={funnel.teaming[value]}
+              on={same(filter, { kind: 'placement', value })} onClick={() => setFilter({ kind: 'placement', value })} />
+          ))}
+          <Figure label={`Teams under ${funnel.teaming.squad_min}`} value={funnel.teaming.under_min}
+            to={`${teamingPath}?under=1`} />
+        </div>}
         {(hostels.length > 0 || years.length > 0) && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <Breakdown title="By hostel" rows={hostels} filter={filter} onFilter={setFilter} />

@@ -156,7 +156,10 @@ function TeamPage({ entryId, load }) {
       <div className="grid gap-2">
         <Link to={scope.seasonPath('teams')} className={cn(quietClass, 'justify-self-start gap-1')}><ChevronLeft aria-hidden="true" className="size-4" /> Teams</Link>
         <PageHeader title={entry.name} meta={squadNote(entry.players, squad)}
-          action={<button type="button" onClick={() => setAdding(true)} className={primaryClass}><Plus aria-hidden="true" className="size-4" /> Add player</button>} />
+          action={<>
+            <Link to={`${scope.seasonPath('teaming')}?team=${entry.id}`} className={secondaryClass}>Place on team</Link>
+            <button type="button" onClick={() => setAdding(true)} className={primaryClass}><Plus aria-hidden="true" className="size-4" /> Add player</button>
+          </>} />
       </div>
 
       <Section title="Captain">

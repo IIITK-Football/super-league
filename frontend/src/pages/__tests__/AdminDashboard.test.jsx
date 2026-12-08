@@ -42,6 +42,8 @@ vi.mock('../../components/admin/ManageScorers', () => ({ default: () => <p>score
 vi.mock('../../components/admin/ManageRoles', () => ({ default: () => null }));
 vi.mock('../../components/admin/ManageDivisions', async (importOriginal) => ({ ...(await importOriginal()), default: () => <p>divisions panel</p> }));
 vi.mock('../../components/admin/teams/TeamsWorkspace', () => ({ default: () => <p>teams panel</p> }));
+vi.mock('../../components/admin/teams/CaptainApplications', () => ({ CaptainApplications: ({ season }) => <p>captains of {season.id}</p> }));
+vi.mock('../../components/admin/teams/TeamingWorkspace', () => ({ TeamingWorkspace: ({ season }) => <p>teaming of {season.id}</p> }));
 vi.mock('../../components/admin/ManageRules', () => ({ default: ({ season }) => <p>rules of {season.id}</p> }));
 vi.mock('../../components/admin/AuditHistory', () => ({ default: () => <p>audit panel</p> }));
 vi.mock('../../components/admin/AccountMatches', () => ({ default: () => <p>account matches</p> }));
@@ -90,11 +92,18 @@ describe('the dictator dashboard', () => {
     state.roles = ['dictator'];
     open('/dictator/harbor-league/2026/overview');
     await screen.findByText('overview panel');
-    // Nine jobs, grouped by what they are for: captains live with their team, live scoring and grading with the
-    // matches, scorers and account links with the people.
-    expect(linkNames()).toEqual(['overview', 'registration', 'teams', 'matches', 'rules', 'divisions', 'people', 'site', 'audit']);
+    expect(linkNames()).toEqual(['overview', 'registration', 'captains', 'teaming', 'teams', 'matches', 'rules', 'divisions', 'people', 'site', 'audit']);
     expect(within(menu()).getByRole('link', { name: 'Teams' }).getAttribute('href')).toBe('/dictator/harbor-league/2026/teams');
     expect(within(menu()).getByRole('link', { name: 'Audit' }).getAttribute('href')).toBe('/dictator/club/audit');
+  });
+
+  it('opens captain applications and teaming for the chosen season', async () => {
+    state.roles = ['dictator'];
+    open('/dictator/harbor-league/2025/captains');
+    expect(await screen.findByText('captains of s0')).toBeTruthy();
+    fireEvent.click(within(menu()).getByRole('link', { name: 'Teaming' }));
+    expect(await screen.findByText('teaming of s0')).toBeTruthy();
+    expect(address()).toBe('/dictator/harbor-league/2025/teaming');
   });
 
   it('follows the menu, and an address opens its page directly with its season', async () => {
@@ -131,7 +140,6 @@ describe('the dictator dashboard', () => {
   it('leads each old address to the page that now holds its job', async () => {
     state.roles = ['dictator'];
     for (const [from, to] of [
-      ['/dictator/harbor-league/2026/captains', '/dictator/harbor-league/2026/teams'],
       ['/dictator/harbor-league/2025/fixtures', '/dictator/harbor-league/2025/matches'],
       ['/dictator/harbor-league/2026/live', '/dictator/harbor-league/2026/matches'],
       ['/dictator/club/scorers', '/dictator/club/people'],
