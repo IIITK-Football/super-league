@@ -16,7 +16,8 @@ it('sends a captain request for a returning team and displays its status', async
     .mockResolvedValueOnce({ data: { request: { id: 'request', team_id: 'returning', team: { name: 'Harbour' }, status: 'pending' }, choices, captain_applications: true } });
   render(<CaptainApplication endpoint={endpoint} open enabled />);
   fireEvent.click(await screen.findByRole('button', { name: 'I want to captain' }));
-  fireEvent.change(screen.getByLabelText('Team'), { target: { value: 'returning' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Team/ }));
+  fireEvent.click(screen.getByRole('menuitemradio', { name: /^Harbour/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Send application' }));
   expect(await screen.findByText('Awaiting a decision')).toBeTruthy();
   expect(fetchApi).toHaveBeenCalledWith(endpoint, { method: 'POST', body: JSON.stringify({ team_id: 'returning', statement: null }) });

@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Plus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { Crest } from '../../ui/Crest';
+import { Menu } from '../../ui/Menu';
 import { Skeleton } from '../../ui/states';
 import { staleClass, useStaleWhileLoading } from '../../ui/useStaleWhileLoading';
 import { fieldClass, fieldLabelClass, primaryClass, quietClass, secondaryClass } from '../../ui/controls';
@@ -72,12 +73,8 @@ function AddTeamPanel({ open, season, divisionSeasons, entries, onClose, onChang
           : !others.length ? <p className="m-0 text-cell text-fg-secondary">Every team of this division is already in the season.</p>
             : (
               <div className="flex flex-wrap items-end gap-3">
-                <label className="min-w-0 flex-1"><span className="sr-only">Existing team</span>
-                  <select aria-label="Existing team" value={pick} onChange={(e) => setPick(e.target.value)} className={fieldClass}>
-                    <option value="">Choose a team</option>
-                    {others.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
-                </label>
+                <Menu label="Existing team" value={pick} onChange={setPick} placeholder="Choose a team"
+                  options={others.map((t) => ({ value: t.id, label: t.name }))} />
                 <button type="button" onClick={addExisting} disabled={state.busy || !pick} className={secondaryClass}>Add</button>
               </div>
             )}

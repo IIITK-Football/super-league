@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, ErrorState, Skeleton } from '../../ui';
-import { fieldClass, fieldLabelClass } from '../../ui/controls';
+import { fieldLabelClass } from '../../ui/controls';
 import { useStaleWhileLoading } from '../../ui/useStaleWhileLoading';
+import { Menu } from '../../ui/Menu';
 import { fetchApi } from '../../../hooks/useApi';
 import FutCard from '../../players/FutCard';
 import { TeamName } from '../../teaming/teamRows';
@@ -11,13 +12,14 @@ import { EditPanel, Notice, PageHeader, Row, RowList, Section, useConfirm } from
 import { PlayerFields } from './PlayerFields';
 import { placeDraft, previewPlayer, validatePlayer } from './players';
 
-function TeamSelect({ teams, value, onChange, disabled, label = 'Place on team' }) {
-  return <label className={`grid min-w-0 gap-2 ${fieldLabelClass}`}>{label}
-    <select className={fieldClass} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
-      <option value="">Choose team</option>
-      {teams.map((team) => <option key={team.team_entry_id} value={team.team_entry_id}>{team.name} · {team.squad_count} players</option>)}
-    </select>
-  </label>;
+function TeamSelect({ teams, value, onChange, label = 'Place on team' }) {
+  return (
+    <div className="grid min-w-0 justify-items-start gap-2">
+      <span className={fieldLabelClass}>{label}</span>
+      <Menu label={label} value={value} onChange={onChange} placeholder="Choose team"
+        options={teams.map((team) => ({ value: team.team_entry_id, label: team.name, note: `${team.squad_count} players` }))} />
+    </div>
+  );
 }
 
 const cardOnly = ({ first_name, last_name, overall_rating, card }) => JSON.stringify({ first_name, last_name, overall_rating, card });

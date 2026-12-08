@@ -5,6 +5,7 @@ import { Button, Field, Skeleton } from '../../components/ui';
 import { fieldClass, fieldLabelClass } from '../../components/ui/controls';
 import { Badge, ConfirmProvider, EditPanel, useConfirm } from '../../components/admin/kit';
 import { useStaleWhileLoading } from '../../components/ui/useStaleWhileLoading';
+import { Menu } from '../../components/ui/Menu';
 
 const STATUS = {
   pending: ['Awaiting a decision', 'plain'],
@@ -89,12 +90,11 @@ function Application({ endpoint, open, enabled }) {
         dirty={JSON.stringify(fields(request)) !== JSON.stringify(draft)} error={failure}
         footer={<Button variant="primary" type="submit" form="captain-application-form" loading={working === 'POST'}>Send application</Button>}>
         <form id="captain-application-form" onSubmit={submit} className="grid gap-4">
-          <label className={`grid gap-2 ${fieldLabelClass}`}>Team
-            <select value={draft.choice} onChange={(event) => setDraft({ ...draft, choice: event.target.value })} className={fieldClass}>
-              <option value="new">Start a new team</option>
-              {load.data.choices.map((team) => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}
-            </select>
-          </label>
+          <div className="grid justify-items-start gap-2">
+            <span className={fieldLabelClass}>Team</span>
+            <Menu label="Team" value={draft.choice} onChange={(choice) => setDraft({ ...draft, choice })}
+              options={[{ value: 'new', label: 'Start a new team' }, ...load.data.choices.map((team) => ({ value: team.team_id, label: team.name }))]} />
+          </div>
           {draft.choice === 'new' && <>
             <Field label="Team name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required minLength={2} maxLength={60} />
             <Field label="Short name" value={draft.shortName} onChange={(event) => setDraft({ ...draft, shortName: event.target.value })} required pattern="[A-Za-z0-9]{2,5}" maxLength={5} />

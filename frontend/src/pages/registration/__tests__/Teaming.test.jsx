@@ -58,7 +58,7 @@ it('shows public free agents and invites the selected player for the captain’s
   render(<MemoryRouter initialEntries={['/team-builder/squad/entry']}>
     <Routes><Route path="/team-builder/squad/:entry" element={<SquadBuilding />} /></Routes>
   </MemoryRouter>);
-  fireEvent.click(await screen.findByRole('button', { name: 'Ada CM' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Ada/ }));
   const dialog = screen.getByRole('dialog', { name: 'Ada' });
   expect(within(dialog).queryByText('private-phone')).toBeNull();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Invite player' }));
@@ -75,7 +75,8 @@ it('places selected unplaced players only after the dictator chooses and confirm
     .mockResolvedValueOnce({ data: { ...initial, players: [] } });
   render(<MemoryRouter><ConfirmProvider><TeamingWorkspace season={{ id: 'season' }} /></ConfirmProvider></MemoryRouter>);
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Ada' }));
-  fireEvent.change(screen.getByLabelText('Place on team'), { target: { value: 'entry' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Place on team/ }));
+  fireEvent.click(screen.getByRole('menuitemradio', { name: /^Harbour/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Place 1 selected' }));
   expect(fetchApi).toHaveBeenCalledTimes(1);
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Place on team' }));

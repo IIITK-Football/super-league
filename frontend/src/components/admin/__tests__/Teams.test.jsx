@@ -258,8 +258,8 @@ describe('the season\'s teams', () => {
     openPage();
     await screen.findByRole('list', { name: 'Teams' });
     fireEvent.click(screen.getByRole('button', { name: /add team/i }));
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Gamma' })).toBeTruthy());
-    pick('Existing team', 't3');
+    fireEvent.click(await screen.findByRole('button', { name: /^Existing team/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Gamma/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await status(/Gamma added to 2026/);
     expect(writes()).toEqual([expect.objectContaining({ table: 'team_entries', op: 'insert', payload: { team_id: 't3', season_id: 's1' } })]);
