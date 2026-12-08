@@ -83,22 +83,22 @@ describe('schema inventory on the local database', () => {
   });
 
   it('reports what the migrations create in the public schema', () => {
-    expect(by('table')).toHaveLength(42); // 33 + the home settings and carousel (20261208000000) + 4 for registration settings and forms (20261209000000) + 3 for applications (20261209000001)
-    expect(by('view')).toHaveLength(2);
+    expect(by('table')).toHaveLength(47); // 33 + the home settings and carousel (20261208000000) + 4 for registration settings and forms (20261209000000) + 3 for applications (20261209000001) + captain requests (20261211000000) + offers and join links (20261211000001) + stages and bracket slots (20261213000000)
+    expect(by('view')).toHaveLength(4); // + registration_applicants (20261209000010) and season_team_squads (20261211000001)
     // 63 + 7 from Phase 3 (team_details_for_edit, captain_update_team_details, create_awarded_match, grade_match,
     // regrade_all_predictions, prediction_points, prediction_player_hits).
     // + 9 for the division and season lifecycle (20261206000000) and 9 for versioned rules (20261207000000).
     // + save_home_settings (20261208000000).
     // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001) , 2 for the player match (20261209000002) and 3 for account details (20261209000003).
-    expect(by('function')).toHaveLength(122);
-    expect(by('policy')).toHaveLength(65);
+    expect(by('function')).toHaveLength(181); // + 59 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261211000000 to 20261211000002), the scorer's results (20261212000000) and competition stages (20261213000000)
+    expect(by('policy')).toHaveLength(69); // + the read policies of captain requests, offers, stages and bracket slots
     // the division and season model (20261119000000_divisions_and_seasons.sql)
     for (const t of ['divisions', 'seasons', 'section_types', 'season_sections', 'team_entries', 'division_flairs']) {
       expect(by('table').map((r) => r.object), t).toContain(`public.${t}`);
     }
     // the retired division-string paths and the unused polls feature are gone (20261122000000)
     for (const t of ['legacy_division_map', 'polls', 'poll_options']) expect(by('table').map((r) => r.object), t).not.toContain(`public.${t}`);
-    expect(by('view').map((r) => r.object).sort()).toEqual(['public.season_fantasy_points', 'public.season_player_stats']);
+    expect(by('view').map((r) => r.object).sort()).toEqual(['public.registration_applicants', 'public.season_fantasy_points', 'public.season_player_stats', 'public.season_team_squads']);
     // player identity and season rosters (20261124000000) replace the team-bound roster and the member table (20261125000000)
     for (const t of ['roster_memberships', 'player_link_keys', 'player_email_migration_outcomes', 'legacy_roster_map', 'match_events', 'match_event_migration_report']) {
       expect(by('table').map((r) => r.object), t).toContain(`public.${t}`);
@@ -114,7 +114,7 @@ describe('schema inventory on the local database', () => {
 
   it('includes row level security flags, constraints and indexes', () => {
     expect(by('table').every((t) => /rls=(true|false)/.test(t.detail))).toBe(true);
-    expect(by('table').filter((t) => t.detail.includes('rls=true'))).toHaveLength(42);
+    expect(by('table').filter((t) => t.detail.includes('rls=true'))).toHaveLength(47);
     expect(by('constraint').length).toBeGreaterThan(40);
     expect(by('index').length).toBeGreaterThan(15);
   });
@@ -127,7 +127,7 @@ describe('schema inventory on the local database', () => {
     expect(triggers).toContain('public.teams.audit_teams');
     expect(triggers).toContain('public.newsletter.audit_newsletter');
     expect(triggers).toContain('public.user_profiles.audit_user_profiles');
-    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(54);
+    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(64); // 54 + the audit and guard triggers of captain requests, teaming and competition (20261211000000 to 20261213000000)
   });
 
   it('includes function bodies and security-definer settings used to judge drift', () => {
