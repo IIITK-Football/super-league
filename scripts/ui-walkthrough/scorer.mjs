@@ -1,34 +1,29 @@
 #!/usr/bin/env node
 // SL-050 R10. Serve the web app and Worker from this checkout against local Supabase first.
-// SL_WALKTHROUGH_PORT=5173 node scripts/ui-walkthrough/scorer.mjs local [--shots <folder>]
+// SL_WALKTHROUGH_PORT=5173 node scripts/ui-walkthrough/scorer.mjs local|staging [--shots <folder>]
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanupFixtures, createFixtures, localProblems, serverApi } from '../parity/lib.mjs';
+import { cleanupFixtures, createFixtures } from '../parity/lib.mjs';
+import { walkTarget } from './target.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const port = Number(process.env.SL_WALKTHROUGH_PORT ?? 5173);
-assert.equal(process.argv[2], 'local', 'Run the scorer walkthrough against the local stack.');
-assert.ok(Number.isInteger(port) && port > 0 && port < 65536, 'Use a valid local Vite port.');
+const targetName = process.argv[2];
+assert.ok(['local', 'staging'].includes(targetName), 'usage: node scripts/ui-walkthrough/scorer.mjs local|staging [--shots <folder>]');
 const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
-const site = `http://127.0.0.1:${port}`;
 const shotIndex = process.argv.indexOf('--shots');
 const shots = shotIndex === -1 ? null : process.argv[shotIndex + 1];
 if (shots) mkdirSync(shots, { recursive: true });
-
-const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8' });
-if (status.status !== 0) throw new Error('Local Supabase must be running.');
-const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
-const problems = localProblems(keys, readFileSync(join(root, 'api/.dev.vars'), 'utf8'));
-assert.deepEqual(problems, []);
-const db = serverApi({ url: keys.API_URL, secretKey: keys.SECRET_KEY, publishableKey: keys.PUBLISHABLE_KEY });
-const health = await fetch(`${site}/api/health`, { signal: AbortSignal.timeout(5000) });
-assert.equal(health.status, 200, 'Start the local Vite site and Worker in this checkout.');
-assert.equal((await health.json()).environment, 'local', 'The Vite site must use the local Worker.');
-const servedCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const target = await walkTarget(root, targetName);
+const { site, db, servedCommit } = target;
+if (target.local) {
+  const health = await fetch(`${site}/api/health`, { signal: AbortSignal.timeout(5000) });
+  assert.equal(health.status, 200, 'Start the local Vite site and Worker in this checkout.');
+  assert.equal((await health.json()).environment, 'local', 'The Vite site must use the local Worker.');
+}
+let pages = 0;
 
 const steps = [];
 const listPath = '/workspaces/scorer/live';
@@ -43,8 +38,11 @@ for (const [engine, width] of [['chromium', 320], ['webkit', 390]]) {
   const tag = `score${Date.now().toString(36)}`;
 
   const openPage = async (who) => {
-    const context = await browser.newContext({ viewport: { width, height: 820 }, hasTouch: true, isMobile: true });
-    if (who) await context.addInitScript((session) => localStorage.setItem('sb-127-auth-token', session), JSON.stringify(who.session));
+    // Each page is its own device to the Worker's read limit, as separate phones are.
+    pages += 1;
+    const context = await browser.newContext({ viewport: { width, height: 820 }, hasTouch: true, isMobile: true, userAgent: `sl-scorer-walkthrough-${engine}-${pages}` });
+    await target.prepare(context);
+    if (who) await context.addInitScript(([key, session]) => localStorage.setItem(key, session), [target.storageKey, JSON.stringify(who.session)]);
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     return page;
