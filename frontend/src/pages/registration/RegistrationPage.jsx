@@ -380,7 +380,7 @@ function RegistrationFor() {
           <div><Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setPanel(null); setNotice(''); setAgain(true); me.refetch(); }}>{refused ? 'Correct and register again' : 'Register again'}</Button></div>
         )}
         {registered && (
-          <RowList label="Your registration">
+          <RowList label="Your details and card">
             <Row title="Your details" meta={summary || null} onOpen={() => { setNotice(''); setPanel('details'); }} />
             {state?.player && <Row title="Your card" meta="Name, portrait, ratings and play style" onOpen={() => { setNotice(''); setPanel('card'); }} />}
             {state?.rules && <Row title="Rules" meta="Read the season's rules" to={location.pathname.replace(/\/registration\/?$/, '/rules')} />}

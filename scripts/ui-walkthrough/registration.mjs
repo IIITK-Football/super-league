@@ -161,12 +161,18 @@ async function answerShown(page, values) {
 }
 async function answerUntilRegister(page, values, onEach) {
   for (let i = 0; i < 25; i += 1) {
-    await page.getByRole('region', { name: 'Your registration' }).waitFor();
+    await page.getByRole('region', { name: 'Your registration' }).waitFor({ timeout: 15000 }).catch(async (e) => {
+      if (shots) await page.screenshot({ path: join(shots, `no-region-${Date.now()}.png`), fullPage: true });
+      throw e;
+    });
     await page.waitForTimeout(650); // the question has finished arriving
     await answerShown(page, values);
     await onEach?.(i);
     if (await has(page.getByRole('button', { name: 'Register', exact: true }))) return;
-    const before = await page.locator('[data-question]').innerText();
+    const before = await page.locator('[data-question]').innerText({ timeout: 15000 }).catch(async (e) => {
+      if (shots) await page.screenshot({ path: join(shots, `no-question-${Date.now()}.png`) });
+      throw e;
+    });
     const onward = await has(page.getByRole('button', { name: 'That\u2019s me' })) ? 'That\u2019s me' : 'Continue';
     await page.getByRole('button', { name: onward }).click();
     await page.waitForFunction((was) => {
