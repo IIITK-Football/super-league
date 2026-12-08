@@ -1,0 +1,11 @@
+{
+  "id": "SL-114",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-08T19:04:55.962Z",
+      "note": "Recorded runs of scripts/ui-walkthrough/teaming.mjs on staging (served d4a4031) and locally (d19f4a0), Chromium 390 px and WebKit 320 px: after registration closed the captain invited a free agent from Squad building and the player accepted from the Your team row (signing moment shown); the captain created a join link and another player joined through it (signing moment shown); the dictator placed the last confirmed player from Unplaced through the team menu and the confirm card; the database held a squad of four and no role for the players; the captain's free-agent list carried no phone, hostel, roll number or legal name. api/test/rosters/teaming.integration.test.ts: invite, request and join link, the squad maximum holding when more accepts than places race, closed teaming leaving only the dictator, a dictator card edit and placement by hand, wrong-team, ungranted, scorer, player-for-player and signed-out callers refused, an expired or revoked link neutral. pgTAP 041-045. Evidence: ~/sl-review/2026-12-09-phase6-staging/tms."
+    }
+  ]
+}
