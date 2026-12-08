@@ -22,21 +22,23 @@ export function winnerOf(note1, note2) {
     return by > 0 ? 0 : by < 0 ? 1 : null;
 }
 
-// One tie: both sides with their crests and score or note, the winner in cyan. It opens its match once there is one.
-function MatchCard({ title, team1, team2, note1, note2, onClick }) {
+// One tie: both sides with their crests and score, the winner in cyan. It opens its match once there is one; until
+// then it is not a control, and its sides say where they come from ("Winner of Semifinal 1") in quiet grey.
+function MatchCard({ title, team1, team2, note1, note2, pending = false, onClick }) {
     const logos = useContext(Logos);
     const won = winnerOf(note1, note2);
+    const Box = pending ? 'div' : 'button';
     return (
-        <button type="button" onClick={onClick} className="row-hover grid w-full rounded-card bg-surface-card px-3 pb-1 pt-3 text-left">
+        <Box {...(pending ? {} : { type: 'button', onClick })} className={`${pending ? '' : 'row-hover '}grid w-full rounded-card bg-surface-card px-3 pb-1 pt-3 text-left`}>
             <h3 className="m-0 pb-1 text-label font-bold uppercase text-fg-secondary">{title}</h3>
             {[[team1, note1], [team2, note2]].map(([team, note], side) => (
                 <span key={side} className="grid min-h-[44px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 border-t border-row-line">
-                    <Crest name={team} logoUrl={logos.get(team)} size={28} />
-                    <span className={`truncate text-name ${won === null || won === side ? 'font-bold text-fg' : 'text-fg-secondary'}`}>{team}</span>
+                    {pending ? <span aria-hidden="true" className="size-7 rounded-full border border-dashed border-rule" /> : <Crest name={team} logoUrl={logos.get(team)} size={28} />}
+                    <span className={`truncate text-name ${pending ? 'text-fg-secondary' : won === null || won === side ? 'font-bold text-fg' : 'text-fg-secondary'}`}>{team}</span>
                     <span className={`display-italic whitespace-nowrap text-xl ${won === side ? 'text-accent' : 'text-fg-muted'}`}>{score(note)}</span>
                 </span>
             ))}
-        </button>
+        </Box>
     );
 }
 
@@ -88,7 +90,7 @@ export function WomensBracket({ matches = [], title, buttonText }) {
     // Helper function to safely map chronologically scheduled games to the bracket slots
     const getMatchData = (index, fallbackHome, fallbackAway, fallbackNote1, fallbackNote2) => {
         const m = matches[index];
-        if (!m) return { team1: fallbackHome, team2: fallbackAway, note1: fallbackNote1, note2: fallbackNote2 };
+        if (!m) return { team1: fallbackHome, team2: fallbackAway, note1: fallbackNote1, note2: fallbackNote2, pending: true };
 
         // If the game is live or finished, show the real score!
         const showScore = m.status === 'live' || m.status === 'completed';
@@ -113,24 +115,27 @@ export function WomensBracket({ matches = [], title, buttonText }) {
             team1: homeName || fallbackHome,
             team2: awayName || fallbackAway,
             note1: homeScoreDisplay,
-            note2: awayScoreDisplay
+            note2: awayScoreDisplay,
+            pending: false,
         };
     };
 
-    const q1 = getMatchData(0, "Kulasthree FC", "FAAAH United", "", "");
-    const q2 = getMatchData(1, "DILF", "Red Wolves", "", "");
-    const e1 = getMatchData(2, "Loser of Q1", "Loser of Q2", "", "");
-    const s1 = getMatchData(3, "Fivestars", "Winner of Q1", "", "");
-    const s2 = getMatchData(4, "Winner of Q2", "Winner of E1", "", "");
-    const final = getMatchData(5, "Winner of Semi 1", "Winner of Semi 2", "Champ", "Runner Up");
-    const losers = getMatchData(6, "Loser of Semi 1", "Loser of Semi 2", "3rd", "");
+    // Until a tie is scheduled its sides say where they come from; no club is named before it is drawn. The seventh
+    // match is the final and the sixth the losers' final.
+    const q1 = getMatchData(0, "To be decided", "To be decided", "", "");
+    const q2 = getMatchData(1, "To be decided", "To be decided", "", "");
+    const e1 = getMatchData(2, "Loser of Qualifier 1", "Loser of Qualifier 2", "", "");
+    const s1 = getMatchData(3, "To be decided", "Winner of Qualifier 1", "", "");
+    const s2 = getMatchData(4, "Winner of Qualifier 2", "Winner of Eliminator 1", "", "");
+    const losers = getMatchData(5, "Loser of Semifinal 1", "Loser of Semifinal 2", "", "");
+    const final = getMatchData(6, "Winner of Semifinal 1", "Winner of Semifinal 2", "", "");
 
     return (
         <Bracket title={title} subtitle={buttonText} final={matches[6]} columns="sm:grid-cols-2 laptop:grid-cols-4" rounds={[
             ['Qualifiers', <><MatchCard title="Qualifier 1" {...q1} onClick={() => openMatch(0)} /><MatchCard title="Qualifier 2" {...q2} onClick={() => openMatch(1)} /></>],
             ['Eliminator', <MatchCard key="e" title="Eliminator 1" {...e1} onClick={() => openMatch(2)} />],
             ['Semifinals', <><MatchCard title="Semifinal 1" {...s1} onClick={() => openMatch(3)} /><MatchCard title="Semifinal 2" {...s2} onClick={() => openMatch(4)} /></>],
-            ['Finals', <><MatchCard title="Loser's Final" {...final} onClick={() => openMatch(5)} /><MatchCard title="Final" {...losers} onClick={() => openMatch(6)} /></>],
+            ['Finals', <><MatchCard title="Losers' final" {...losers} onClick={() => openMatch(5)} /><MatchCard title="Final" {...final} onClick={() => openMatch(6)} /></>],
         ]} />
     );
 }
@@ -147,7 +152,7 @@ export function FreshersBracket({ matches = [], title, buttonText }) {
 
     const getMatchData = (index, fallbackHome, fallbackAway, fallbackNote1, fallbackNote2) => {
         const m = matches[index];
-        if (!m) return { team1: fallbackHome, team2: fallbackAway, note1: fallbackNote1, note2: fallbackNote2 };
+        if (!m) return { team1: fallbackHome, team2: fallbackAway, note1: fallbackNote1, note2: fallbackNote2, pending: true };
 
         const showScore = m.status === 'live' || m.status === 'completed';
         const homeName = Array.isArray(m.home) ? m.home[0]?.name : m.home?.name;
@@ -169,17 +174,18 @@ export function FreshersBracket({ matches = [], title, buttonText }) {
             team1: homeName || fallbackHome,
             team2: awayName || fallbackAway,
             note1: homeScoreDisplay,
-            note2: awayScoreDisplay
+            note2: awayScoreDisplay,
+            pending: false,
         };
     };
 
-    const qf1 = getMatchData(0, "TBD (QF 1)", "TBD (QF 1)", "", "");
-    const qf2 = getMatchData(1, "TBD (QF 2)", "TBD (QF 2)", "", "");
-    const qf3 = getMatchData(2, "TBD (QF 3)", "TBD (QF 3)", "", "");
-    const sf1 = getMatchData(3, "Winner of QF 1", "TBD (SF 1)", "", "");
+    const qf1 = getMatchData(0, "To be decided", "To be decided", "", "");
+    const qf2 = getMatchData(1, "To be decided", "To be decided", "", "");
+    const qf3 = getMatchData(2, "To be decided", "To be decided", "", "");
+    const sf1 = getMatchData(3, "Winner of QF 1", "To be decided", "", "");
     const sf2 = getMatchData(4, "Winner of QF 2", "Winner of QF 3", "", "");
-    const playoff = getMatchData(5, "Loser of SF 1", "Loser of SF 2", "3rd", "");
-    const final = getMatchData(6, "Winner of Semi 1", "Winner of Semi 2", "Champ", "Runner Up");
+    const playoff = getMatchData(5, "Loser of Semifinal 1", "Loser of Semifinal 2", "", "");
+    const final = getMatchData(6, "Winner of Semifinal 1", "Winner of Semifinal 2", "", "");
 
     return (
         <Bracket title={title} subtitle={buttonText} final={matches[6]} columns="sm:grid-cols-3" rounds={[
