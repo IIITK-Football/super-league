@@ -33,8 +33,8 @@ WebKit 320). Run walkthroughs at least a minute apart: the Worker's read limit i
 2. `pnpm work done SL-045`, then `pnpm work start SL-113` / `done`, `start SL-114` / `done`, `done SL-050`,
    `done SL-054`, `done SL-104`; owner `pnpm work attest` each C1; `pnpm work phase 6 --base 36b0376`.
 3. Clone rehearsal of `20261209000000`–`20261213000000` on `~/sl-prod-clone` (563xx), then the release PR.
-4. **Risk for registration day**: the read limit (60 a minute per IP and user agent, `api/src/app.ts`) can throttle
-   a campus where many phones share one public address. Key signed-in reads by account before opening registration.
+4. Done (`3d94218`): signed-in reads are limited per account (120 a minute); visitors stay at 60 a minute per address
+   and browser, so a campus behind one address is not throttled during a registration rush.
 5. Owner decision: the site-wide `PillTabs` (stage switch, leaderboard, club tabs) are still pills.
 6. Codex: the walkthrough-repair brief (`/Users/kevinmathew/sl-codex-brief-2026-12-08.md`), now minus `scorer.mjs`,
    `roles.mjs`, `test-mode.mjs` and `parity.mjs` (done in `f7f63f5`). Its SL-029 and SL-043 branches wait for their
