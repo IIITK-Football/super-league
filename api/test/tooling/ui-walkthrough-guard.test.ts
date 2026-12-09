@@ -137,3 +137,21 @@ describe('lineups walkthrough', () => {
     expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
   });
 });
+
+describe('squad rules walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/squadrules.mjs');
+
+  it('refuses an unknown target before connecting to any service', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('local|staging');
+  });
+
+  it('uses the shared target, both engines and the narrow widths, and removes the accounts it made', () => {
+    const script = readFileSync(runner, 'utf8');
+    expect(script).toContain("from './target.mjs'");
+    expect(script).toMatch(/\['chromium', 390\], \['webkit', 320\]/);
+    expect(script).toMatch(/finally \{[\s\S]*deleteUser/);
+    expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
+  });
+});

@@ -16,9 +16,10 @@ import { Applicants } from './Applicants';
 import { Review } from './Review';
 import { WindowTab } from './WindowTab';
 import { FormTab } from './FormTab';
+import { SquadRulesTab } from './SquadRulesTab';
 import { Exports } from './Exports';
 
-export const PARTS = [['applicants', 'Applicants'], ['review', 'Review'], ['window', 'Window & hostels'], ['form', 'Form'], ['exports', 'Exports']];
+export const PARTS = [['applicants', 'Applicants'], ['review', 'Review'], ['window', 'Window & hostels'], ['squad', 'Squad rules'], ['form', 'Form'], ['exports', 'Exports']];
 
 function Needs({ load, children }) {
   if (load.data) return <div className={staleClass(load.refreshing)} aria-busy={load.refreshing || undefined}>{children(load.data)}</div>;
@@ -54,6 +55,9 @@ export default function RegistrationWorkspace({ season }) {
         </RailSection>
         <RailSection id="window" label="Window & hostels">
           <Needs load={settings}>{(data) => <WindowTab season={season} data={data} reload={settings.reload} />}</Needs>
+        </RailSection>
+        <RailSection id="squad" label="Squad rules">
+          <SquadRulesTab season={season} />
         </RailSection>
         <RailSection id="form" label="Form">
           <Needs load={settings}>{(data) => <FormTab season={season} data={data} reload={settings.reload} />}</Needs>

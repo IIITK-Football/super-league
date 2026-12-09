@@ -43,6 +43,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/registration/identity-change', () => import('./registrationApplications').then((module) => module.registrationIdentityChange)],
   // Captain requests and teaming (season scope ?division=&season=, except an offer and a join link, named by id or token)
   ['/registration/captain', () => import('./captainRequests').then((module) => module.captainRequestMine)],
+  ['/registration/scouting', () => import('./squadRules').then((module) => module.scoutingProfile)],
   ['/registration/offers', () => import('./teaming').then((module) => module.teamingOffers)],
   ['/registration/offers/:id', () => import('./teaming').then((module) => module.teamingOffer)],
   ['/registration/place', () => import('./teaming').then((module) => module.teamingPlace)],
@@ -64,6 +65,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/seasons/:id/current', () => import('./divisionLifecycle').then((module) => module.seasonCurrent)],
   ['/admin/seasons/:id/sections', () => import('./divisionLifecycle').then((module) => module.seasonSections)],
   ['/admin/seasons/:id/rules', () => import('./seasonRules').then((module) => module.rulesWorkspace)],
+  ['/admin/seasons/:id/squad-rules', () => import('./squadRules').then((module) => module.squadRulesAdmin)],
   ['/admin/seasons/:id/rules/draft', () => import('./seasonRules').then((module) => module.rulesDraft)],
   ['/admin/seasons/:id/rules/publish', () => import('./seasonRules').then((module) => module.rulesPublish)],
   ['/admin/seasons/:id/rules/versions/:version', () => import('./seasonRules').then((module) => module.rulesVersion)],
@@ -112,6 +114,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/captain/entries/:id/lineup-fixtures', () => import('./lineups').then((module) => module.captainLineupFixtures)],
   ['/captain/squads', () => import('./teaming').then((module) => module.captainSquads)],
   ['/captain/squads/:id', () => import('./teaming').then((module) => module.captainSquad)],
+  ['/captain/squads/:id/rules', () => import('./squadRules').then((module) => module.squadRuleStatus)],
   ['/captain/squads/:id/pool', () => import('./teaming').then((module) => module.captainPool)],
   ['/captain/squads/:id/invites', () => import('./teaming').then((module) => module.captainInvites)],
   ['/captain/squads/:id/links', () => import('./teaming').then((module) => module.captainLinks)],

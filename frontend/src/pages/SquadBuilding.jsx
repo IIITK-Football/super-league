@@ -12,6 +12,13 @@ import { fetchApi } from '../hooks/useApi';
 const playerName = (player) => player.name || [player.first_name, player.last_name].filter(Boolean).join(' ');
 const dayTime = (value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+// What a captain reads about a free agent in the list: positions, the last team, and their own note.
+const careerLine = (player) => {
+  const last = player.career?.[0];
+  return last ? [last.team, last.season].filter(Boolean).join(', ') : null;
+};
+const scoutLine = (player) => [(player.positions ?? [player.position]).filter(Boolean).join(' / '), careerLine(player), player.looking_for].filter(Boolean).join(' · ');
+
 function LinkPanel({ open, onClose, links, run, busy, latest, setLatest, error }) {
   const [expires, setExpires] = useState('');
   const [notice, setNotice] = useState('');
@@ -64,6 +71,7 @@ function Squad({ entry }) {
   const canInvite = board?.window.teaming_open && board.squad.length < board.squad_max;
   const pool = useStaleWhileLoading(async () => canInvite ? (await fetchApi(`${endpoint}/pool`)).data : [], [endpoint, canInvite]);
   const fixtures = useStaleWhileLoading(async () => (await fetchApi(`/captain/entries/${entry}/lineup-fixtures`)).data, [entry]);
+  const rules = useStaleWhileLoading(async () => (await fetchApi(`${endpoint}/rules`)).data, [endpoint, board?.squad.length]);
   const confirm = useConfirm();
   const [active, setActive] = useState(null);
   const [links, setLinks] = useState(false);
@@ -113,6 +121,13 @@ function Squad({ entry }) {
             }}>Release</Button>} />)}
         </RowList>
       </Section>
+      {rules.data?.length > 0 && <Section title="Squad rules">
+        <RowList label="Squad rules">
+          {rules.data.map((rule) => <Row key={rule.id} title={rule.label}
+            meta={rule.kind === 'roll_prefix_min' ? `${rule.have} of ${rule.target} so far` : `${rule.have} of ${rule.target} allowed`}
+            aside={<Badge tone={rule.ok ? 'good' : 'quiet'}>{rule.ok ? 'Met' : 'Not yet'}</Badge>} />)}
+        </RowList>
+      </Section>}
       <Section title="Lineups">
         {fixtures.error ? <ErrorState thing="the fixtures" problem={fixtures.error} onRetry={fixtures.reload} />
           : !fixtures.data ? <Skeleton shape="row" label="Loading fixtures" />
@@ -145,12 +160,13 @@ function Squad({ entry }) {
         {pool.error ? <ErrorState problem={pool.error} onRetry={pool.reload} /> : !pool.data ? <Skeleton shape="row" label="Loading free agents" />
           : <ShortList label="Free agents" items={poolPlayers} empty="No free agents available to invite." searchLabel="Find a player"
             matches={(player, query) => playerName(player).toLowerCase().includes(query)}
-            render={(player) => <Row key={player.player_id} title={playerName(player)} meta={player.position}
+            render={(player) => <Row key={player.player_id} title={playerName(player)} meta={scoutLine(player)}
               onOpen={() => { setError(''); setActive(player); }} />} />}
       </Section>}
       {active && <EditPanel open title={playerName(active)} error={error} onClose={() => setActive(null)}
         footer={<Button variant="primary" disabled={busy || !canInvite} onClick={() => run('/invites', 'POST', { player_id: active.player_id }, () => setActive(null))}>Invite player</Button>}>
-        <Facts items={[[ 'Position', active.position ], ['Overall', active.overall_rating], ['Preferred foot', active.preferred_foot]]} />
+        <Facts items={[['Positions', (active.positions ?? [active.position]).filter(Boolean).join(', ') || null], ['Overall', active.overall_rating], ['Preferred foot', active.preferred_foot],
+          ['Last team', careerLine(active)], ['Goals and assists', active.goals || active.assists ? `${active.goals} goals, ${active.assists} assists` : null], ['Looking for', active.looking_for]]} />
       </EditPanel>}
       <LinkPanel open={links} onClose={() => setLinks(false)} links={board.links} run={run} busy={busy}
         latest={latest} setLatest={setLatest} error={links ? error : ''} />

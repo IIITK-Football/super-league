@@ -6,11 +6,13 @@ import { Badge, ConfirmProvider, EditPanel, Notice, Row, RowList, Section, useCo
 import { useStaleWhileLoading } from '../../components/ui/useStaleWhileLoading';
 import { OFFER_STATUS, TeamName } from '../../components/teaming/teamRows';
 import { SigningMoment } from './SigningCard';
+import { ScoutingPanel } from './ScoutingPanel';
 
 function Offers({ endpoint, placeEndpoint, player, position }) {
   const load = useStaleWhileLoading(async () => (await fetchApi(endpoint)).data, [endpoint]);
   const confirm = useConfirm();
   const [open, setOpen] = useState(false);
+  const [scouting, setScouting] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -52,7 +54,9 @@ function Offers({ endpoint, placeEndpoint, player, position }) {
           meta={place ? `Signed for ${place.team}` : !data ? 'Invites and requests from teams'
             : invites ? `${invites} ${invites === 1 ? 'team has' : 'teams have'} invited you` : writable ? 'No team yet. Ask a team or wait for an invite.' : 'Teaming is closed.'}
           aside={invites && !place ? <Badge tone="good">{invites === 1 ? 'Invite' : `${invites} invites`}</Badge> : null} />
+        {data && writable && !place && <Row title="How captains see you" onOpen={() => setScouting(true)} meta="Your note and whether captains can invite you" />}
       </RowList>
+      {scouting && <ScoutingPanel endpoint={endpoint.replace('/registration/offers', '/registration/scouting')} onClose={() => setScouting(false)} />}
       {!open && <Notice>{message}</Notice>}
       <EditPanel open={open} title="Your team" error={error} notice={message} onClose={() => setOpen(false)}>
         {load.error && <ErrorState problem={load.error} onRetry={load.reload} />}
