@@ -9,6 +9,16 @@ import { localProblems, localStackPorts, serverApi } from '../parity/lib.mjs';
 import { STAGING_REF, loadEnvText, verifyTarget } from '../staging-checks.mjs';
 import { accessHeaders, verifySite } from '../staging-media-check.mjs';
 
+// Every account a walkthrough makes through target.db.account is remembered, and target.cleanup() deletes them, so
+// staging never collects walkthrough accounts (its seed refuses to run past 20 non-fixture accounts).
+function tracked(db) {
+  const made = [];
+  return {
+    db: { ...db, account: async (email) => { const a = await db.account(email); made.push(a.id); return a; } },
+    cleanup: async () => { for (const id of made.splice(0)) await db.deleteUser(id).catch(() => {}); },
+  };
+}
+
 export async function walkTarget(root, name) {
   if (name === 'local') {
     // SL_STREAM=a|b|c points at that stream's stack and its Vite port; SL_WALKTHROUGH_PORT still overrides the port.
@@ -20,9 +30,9 @@ export async function walkTarget(root, name) {
     const keys = JSON.parse(status.stdout.slice(status.stdout.indexOf('{')));
     const problems = localProblems(keys, readFileSync(join(root, 'api/.dev.vars'), 'utf8'));
     if (problems.length) throw new Error(problems.join('; '));
+    const { db, cleanup } = tracked(serverApi({ url: keys.API_URL, secretKey: keys.SECRET_KEY, publishableKey: keys.PUBLISHABLE_KEY }));
     return {
-      name, local: true, site: `http://127.0.0.1:${port}`, headers: {},
-      db: serverApi({ url: keys.API_URL, secretKey: keys.SECRET_KEY, publishableKey: keys.PUBLISHABLE_KEY }),
+      name, local: true, site: `http://127.0.0.1:${port}`, headers: {}, db, cleanup,
       storageKey: 'sb-127-auth-token',
       servedCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
       prepare: async () => {},
@@ -40,9 +50,9 @@ export async function walkTarget(root, name) {
   if (!cookie) throw new Error(`Cloudflare Access gave no session cookie (status ${response.status}); check the service token`);
   const health = await (await fetch(`${site}/api/health`, { headers })).json().catch(() => ({}));
   if (health.environment !== 'staging') throw new Error(`the site's Worker is not the staging Worker (${health.environment})`);
+  const { db, cleanup } = tracked(serverApi({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY, publishableKey: env.SUPABASE_PUBLISHABLE_KEY }));
   return {
-    name, local: false, site, headers,
-    db: serverApi({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY, publishableKey: env.SUPABASE_PUBLISHABLE_KEY }),
+    name, local: false, site, headers, db, cleanup,
     storageKey: `sb-${STAGING_REF}-auth-token`,
     servedCommit: health.commit ?? null,
     prepare: (context) => context.addCookies([{ name: 'CF_Authorization', value: cookie, url: site, httpOnly: true, secure: true }]),

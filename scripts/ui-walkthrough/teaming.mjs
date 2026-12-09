@@ -239,4 +239,6 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   }
 }
 
+// The accounts this run made are deleted (staging's seed refuses to run past 20 non-fixture accounts).
+await target.cleanup();
 process.stdout.write(`${JSON.stringify(evidence, null, 2)}\n`);

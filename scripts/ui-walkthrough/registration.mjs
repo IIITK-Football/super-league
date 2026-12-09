@@ -520,4 +520,6 @@ assert.equal(evidence.database.roles, 0);
 // Leave nothing in the dashboard: both seasons and the reused division are archived (a later run brings the division back).
 for (const id of [season, season2]) await rpc('update_season', { p_season: id, p_fields: { archived: true } });
 await rpc('update_division', { p_division: divisionId, p_fields: { archived: true } });
+// The accounts this run made are deleted (staging's seed refuses to run past 20 non-fixture accounts).
+await target.cleanup();
 console.log(JSON.stringify(evidence, null, 2));
