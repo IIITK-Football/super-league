@@ -93,7 +93,7 @@ describe('the dictator dashboard', () => {
     state.roles = ['dictator'];
     open('/dictator/harbor-league/2026/overview');
     await screen.findByText('overview panel');
-    expect(linkNames()).toEqual(['overview', 'registration', 'captains', 'teaming', 'teams', 'matches', 'stages and brackets', 'rules', 'fantasy', 'divisions', 'people', 'site', 'sign-in access', 'audit']);
+    expect(linkNames()).toEqual(['overview', 'registration', 'captains', 'teaming', 'teams', 'matches', 'stages and brackets', 'rules', 'fantasy', 'share', 'divisions', 'people', 'site', 'sign-in access', 'audit']);
     expect(within(menu()).getByRole('link', { name: 'Teams' }).getAttribute('href')).toBe('/dictator/harbor-league/2026/teams');
     expect(within(menu()).getByRole('link', { name: 'Audit' }).getAttribute('href')).toBe('/dictator/club/audit');
   });

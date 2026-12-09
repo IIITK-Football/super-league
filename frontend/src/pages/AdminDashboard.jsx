@@ -16,6 +16,7 @@ import TeamsWorkspace from '../components/admin/teams/TeamsWorkspace';
 import { CaptainApplications } from '../components/admin/teams/CaptainApplications';
 import { TeamingWorkspace } from '../components/admin/teams/TeamingWorkspace';
 import ManageRules from '../components/admin/ManageRules';
+import ShareWorkspace from '../components/admin/ShareWorkspace';
 import FantasyWorkspace from '../components/admin/FantasyWorkspace';
 import AuditHistory from '../components/admin/AuditHistory';
 import SigninAccess from '../components/admin/SigninAccess';
@@ -44,6 +45,7 @@ const SEASON_PAGES = [
   { id: 'competition', label: 'Stages and brackets' },
   { id: 'rules', label: 'Rules' },
   { id: 'fantasy', label: 'Fantasy' },
+  { id: 'share', label: 'Share' },
 ];
 const CLUB_PAGES = [
   { id: 'divisions', label: 'Divisions' },
@@ -116,7 +118,7 @@ function Dashboard({ homeLink }) {
     // Pages are kept by page, not by season: another season swaps their content in place. Only the pages whose work
     // changes by season carry the season menu, beside their title; the Overview and Rules are always the division's
     // current season (an address naming another season leads there).
-    let follows = ['registration', 'teams', 'captains', 'teaming', 'competition', 'fantasy'].includes(page);
+    let follows = ['registration', 'teams', 'captains', 'teaming', 'competition', 'fantasy', 'share'].includes(page);
     const landing = landingSeason(scope.seasons);
     if ((page === 'overview' || page === 'rules') && landing && landing.slug !== season.slug) {
       body = <Navigate to={scope.seasonPath(page, undefined, { division: division.slug, season: landing.slug })} replace />;
@@ -125,6 +127,7 @@ function Dashboard({ homeLink }) {
     else if (page === 'captains') body = <CaptainApplications key={season.id} season={season} />;
     else if (page === 'teaming') body = <TeamingWorkspace key={season.id} season={season} />;
     else if (page === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
+    else if (page === 'share') body = <ShareWorkspace key={season.id} season={season} />;
     else if (page === 'fantasy') body = <FantasyWorkspace key={season.id} season={season} />;
     else if (page === 'teams') body = <TeamsWorkspace />;
     else if (page === 'competition') body = <CompetitionWorkspace key={season.id} season={season} />;

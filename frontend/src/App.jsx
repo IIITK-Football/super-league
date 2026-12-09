@@ -39,6 +39,7 @@ import { PageSkeleton } from './components/ui/states';
 const named = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const Fantasy = named(() => import('./pages/fantasy/Fantasy'), 'Fantasy');
 const WorldCup = named(() => import('./pages/WorldCup'), 'WorldCup');
+const ShareRedirect = named(() => import('./pages/ShareRedirect'), 'ShareRedirect');
 const RoleWorkspace = named(() => import('./pages/RoleWorkspace'), 'RoleWorkspace');
 const DesignFoundations = named(() => import('./pages/design/DesignFoundations'), 'DesignFoundations');
 const RegistrationPage = named(() => import('./pages/registration/RegistrationPage'), 'RegistrationPage');
@@ -105,6 +106,8 @@ function App() {
             {/* Unlinked review page for the design system; the explicit route wins over "/:division". */}
             <Route path="/design" element={<DesignFoundations />} />
             <Route path="/hq-login" element={<AdminLogin />} />
+            <Route path="/go/:division" element={<ShareRedirect />} />
+            <Route path="/go/:division/:season" element={<ShareRedirect />} />
             {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
 
             {/* Public App Routes */}

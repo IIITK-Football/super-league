@@ -49,6 +49,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/me/offers/count', () => import('./teaming').then((module) => module.teamingOfferCount)],
   ['/join/:token', () => import('./teaming').then((module) => module.teamingJoin)],
   // Division fantasy
+  ['/share/target', () => import('./seasonShare').then((module) => module.shareTarget)],
   ['/predictions/leaderboard', () => import('./handlers/predictions-leaderboard')],
   ['/predictions/history', () => import('./handlers/predictions-history')],
   ['/predictions/:match_id', () => import('./handlers/predictions-by-match')],
@@ -67,6 +68,8 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/seasons/:id/rules/publish', () => import('./seasonRules').then((module) => module.rulesPublish)],
   ['/admin/seasons/:id/rules/versions/:version', () => import('./seasonRules').then((module) => module.rulesVersion)],
   ['/admin/seasons/:id/fantasy', () => import('./seasonFantasy').then((module) => module.fantasyAdmin)],
+  ['/admin/seasons/:id/share', () => import('./seasonShare').then((module) => module.shareAdmin)],
+  ['/admin/seasons/:id/share/image', () => import('./seasonShare').then((module) => module.shareImage)],
   ['/admin/seasons/:id/competition', () => import('./competition').then((module) => module.competitionWorkspace)],
   ['/admin/seasons/:id/competition/stages', () => import('./competition').then((module) => module.competitionStages)],
   ['/admin/seasons/:id/competition/stages/:stage/slots', () => import('./competition').then((module) => module.competitionSlots)],

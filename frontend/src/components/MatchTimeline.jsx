@@ -6,6 +6,7 @@ import { clubPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote } from './ui';
 import { Timeline } from './match/Timeline';
 import PublicLineups from './lineup/PublicLineups';
+import ShareMatch from './match/ShareMatch';
 import { GoalBurst } from './celebrate/GoalBurst';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { staleClass } from './ui/useStaleWhileLoading';
@@ -122,7 +123,10 @@ export default function MatchTimeline() {
 
   return (
     <div className="grid gap-4">
-      <Button onClick={handleBack} className="justify-self-start"><ArrowLeft aria-hidden="true" className="size-4" />Back</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button onClick={handleBack}><ArrowLeft aria-hidden="true" className="size-4" />Back</Button>
+        <ShareMatch division={divisionSlug} season={seasonSlug} />
+      </div>
       <h1 className="sr-only">{home.name} against {away.name}</h1>
 
       {staleSince && <StaleNote since={staleSince} />}

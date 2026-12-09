@@ -175,6 +175,12 @@ export const keys = {
   teamLogo: (teamId: string) => `teams/${teamId}/logo.png`,
   // A division's logo: one new key per upload, so a replaced logo can be removed only after the new one is saved.
   divisionLogo: (divisionId: string, id: string) => `divisions/${divisionId}/${id}.png`,
+  // A share picture: one new key per upload, under the season it belongs to.
+  shareImage: (seasonId: string, id: string, contentType: string) => {
+    const ext = IMAGE_EXTENSIONS[contentType];
+    if (!ext || ext === 'gif') throw Object.assign(new Error('A share picture must be PNG, JPEG or WebP.'), { status: 400 });
+    return `share/${seasonId}/${id}.${ext}`;
+  },
   newsImage: (id: string, contentType: string) => {
     const ext = IMAGE_EXTENSIONS[contentType];
     if (!ext) throw Object.assign(new Error('News images must be PNG, JPEG, WebP or GIF.'), { status: 400 });
