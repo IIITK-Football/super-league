@@ -123,7 +123,7 @@ describe('Pages Function share link previews', () => {
     expect(fetchMock).toHaveBeenCalledWith('https://project.example.test/rest/v1/rpc/share_target',
       expect.objectContaining({ body: JSON.stringify({ p_division: 'harbor', p_season: '2026' }) }));
     expect(rewritten).toMatchObject({ title: 'Ash vs Birch', description: 'Harbor League · 2026 · Live now' });
-    expect(response.headers.get('Cache-Control')).toContain('max-age=30');
+    expect(response.headers.get('Cache-Control')).toContain('s-maxage=30');
   });
 
   it('uses the dictator\'s title, description and picture, with the picture on this site\'s address when it is relative', async () => {

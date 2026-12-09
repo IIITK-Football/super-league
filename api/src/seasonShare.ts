@@ -21,7 +21,7 @@ async function target(request: Request) {
     const { data, error } = await publicClient().rpc('share_target', { p_division: division, p_season: season });
     if (error) throw error;
     if (!data) throw { status: 404, message: 'There is nothing to share here.' };
-    return Response.json({ success: true, data }, { headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60' } });
+    return Response.json({ success: true, data }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=30' } });
   } catch (error) {
     return handleError(error, 'share_target');
   }

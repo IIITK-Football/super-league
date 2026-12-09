@@ -128,9 +128,9 @@ export default function ShareWorkspace({ season }) {
             <form id="share-form" onSubmit={save} className="grid grid-cols-1 gap-4">
               {editing.kind === 'division' && (
                 <>
-                  <Choices label="Match to share" value={draft.pinned_match_id} onChange={(v) => setDraft({ ...draft, pinned_match_id: v })}
+                  <Choices required label="Match to share" value={draft.pinned_match_id} onChange={(v) => setDraft({ ...draft, pinned_match_id: v })}
                     choices={[{ value: '', label: 'The live match, else the next' }, ...data.matches.map((m) => ({ value: m.id, label: matchName(m) }))]} />
-                  <Choices label="The link opens" value={draft.destination} onChange={(v) => setDraft({ ...draft, destination: v })}
+                  <Choices required label="The link opens" value={draft.destination} onChange={(v) => setDraft({ ...draft, destination: v })}
                     choices={[{ value: 'match', label: 'The match' }, { value: 'fixtures', label: 'Fixtures' }]} />
                 </>
               )}

@@ -68,7 +68,7 @@ export async function onRequest(context) {
     if (share) {
         // The preview follows the live match, so it may be cached only briefly.
         response = new Response(response.body, response);
-        response.headers.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+        response.headers.set("Cache-Control", "public, max-age=0, s-maxage=30");
     }
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return response;

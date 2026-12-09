@@ -14,7 +14,7 @@ CREATE TABLE public.share_content (
   title text CONSTRAINT share_content_title CHECK (char_length(title) BETWEEN 1 AND 90),
   description text CONSTRAINT share_content_description CHECK (char_length(description) BETWEEN 1 AND 300),
   message text CONSTRAINT share_content_message CHECK (char_length(message) BETWEEN 1 AND 500),
-  image_url text CONSTRAINT share_content_image CHECK (image_url ~ '^(https://|/api/media/)[^[:space:]]{1,255}$'),
+  image_url text CONSTRAINT share_content_image CHECK (image_url ~ '^(https?://|/api/media/)[^[:space:]]{1,255}$'),
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid,
   CONSTRAINT share_content_shape CHECK (

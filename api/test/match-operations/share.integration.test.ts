@@ -63,7 +63,7 @@ const match = async (status: string, date: string) => {
 describe('share target', { timeout: 30000 }, () => {
   it('falls back to the fixtures with no match, and is cacheable', async () => {
     const res = await call(`/share/target?division=${tag}&season=cup`, 'GET', undefined, null);
-    expect(res.headers.get('Cache-Control')).toContain('max-age=30');
+    expect(res.headers.get('Cache-Control')).toContain('s-maxage=30');
     expect((await res.json()).data).toMatchObject({ match: null, destination: `/${tag}/cup/fixtures` });
   });
 
