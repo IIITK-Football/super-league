@@ -4,7 +4,14 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-09 midday: Claude, all phase 7 builds landed locally)
+## Current status (2026-12-09 afternoon: Claude at its limit, handing to Codex)
+
+Start at `~/sl-codex-handoff-2026-12-09.md` (exact state and next steps). Summary: PR #206 (phase 6) is green and
+waits for the owner; local develop holds all phase 7 work plus sitewide commits 1-2 and SL-073 media on
+`superleague.dpdns.org` (`6c0e452`), unpushed until #206 merges; the sitewide pass continues on `~/sl-stream-a`
+branch `sitewide` (commits 3-6 and the sweep remain).
+
+## Earlier status (2026-12-09 midday: Claude, all phase 7 builds landed locally)
 
 - PR #206 (phase 6): the full CI run failed on three frontend tests that need Supabase env values (CI has none); fixed
   (`e4e5ef4`, tests mock the client) and pushed to the PR. Owner merges once its `gate` is green.
