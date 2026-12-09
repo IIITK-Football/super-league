@@ -4,6 +4,22 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Current status (2026-12-09 late morning: Claude, lean plan)
+
+- **Phase 6 complete; release PR #206** (develop `7f4906f` pushed). Owner merges, approves `Database Production`,
+  opens registration (`~/sl-owner-asks-2026-12-10.md`). Clone rehearsal recorded in `docs/release.md`.
+- **Phase 7 landed on LOCAL develop only (not pushed, so it stays out of PR #206):** SL-046, SL-103, SL-029 (stream C),
+  SL-043 (stream B), SL-053 (stream A); migrations re-dated `20261222000000`, `20261223000000`–`001`,
+  `20261223000100`. All started; `pnpm work done` for each waits for the staging run after the push.
+- **Lean rules (owner, compute limits):** one Sonnet builder at a time; Codex takes SL-075 and SL-063 in
+  `~/sl-stream-c` (brief `~/sl-codex-brief-2026-12-09-phase7.md`); at most one extra stack; tests once per landing;
+  staging in batches. Plan: `~/.claude/plans/codex-has-tried-to-cheerful-flurry-of-8acc1c8e-ba1f-4d86-8991-4ce7a36d5b8f.md`.
+- **Next:** stream B SL-061 (its migration and pgTAP 071 are in `~/sl-stream-b`), then stream A SL-116 (migration in
+  `~/sl-stream-a`), Codex's SL-075 and SL-063, then SL-099 last. After PR #206 merges: push develop, one staging pass,
+  `done` each item.
+- Local 54322 holds the landed migrations applied by psql (ledger rows inserted); pgTAP 001/004/008 fail only on
+  leftover test data; a clean rebuild before the phase 7 gate.
+
 ## Current status (2026-12-09 morning: Claude, overnight run)
 
 Running the overnight plan (`~/.claude/plans/consider-that-current-staging-playful-dongarra-of-0064136c-0dad-4a61-b531-57a405f8ef79.md`);
