@@ -568,6 +568,10 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
+        "api/src/seasonShare.ts",
+        "frontend/src/components/admin/ShareWorkspace.jsx",
+        "frontend/src/components/match/ShareMatch.jsx",
+        "frontend/src/pages/ShareRedirect.jsx",
         "api/src/handlers/admin-matches-live.ts",
         "api/src/handlers/admin-matches.ts",
         "api/src/handlers/standings.ts",
@@ -623,6 +627,10 @@
         }
       ],
       "covers": [
+        "api/src/seasonShare.ts",
+        "frontend/src/components/admin/ShareWorkspace.jsx",
+        "frontend/src/components/match/ShareMatch.jsx",
+        "frontend/src/pages/ShareRedirect.jsx",
         "api/src/handlers/admin-matches-live.ts",
         "api/src/handlers/admin-matches.ts",
         "api/src/handlers/standings.ts",
@@ -643,6 +651,9 @@
         "supabase/migrations/*competition*"
       ],
       "testPaths": [
+        "frontend/src/components/admin/__tests__/ShareWorkspace.test.jsx",
+        "frontend/src/components/match/__tests__/ShareMatch.test.jsx",
+        "frontend/src/pages/__tests__/ShareRedirect.test.jsx",
         "api/test/match-operations/**",
         "frontend/src/components/admin/__tests__/LiveController*.test.jsx",
         "frontend/src/components/scorer/__tests__/**"
