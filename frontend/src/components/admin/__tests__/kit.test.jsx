@@ -9,6 +9,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { Collapsible, ConfirmProvider, EditPanel, Row, ShortList, TaskRow, useConfirm } from '../kit';
 import { landingSeason, parseDashboardPath } from '../kit/scope';
 
+// No Supabase client in these tests (CI has no Supabase environment values).
+vi.mock('../../../lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => ({ select: () => ({ eq: () => ({ data: [], error: null }) }) }) } }));
+
 afterEach(cleanup);
 
 describe('dashboard addresses', () => {

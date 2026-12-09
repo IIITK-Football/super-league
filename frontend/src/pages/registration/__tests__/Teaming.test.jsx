@@ -9,6 +9,8 @@ import { TeamingWorkspace } from '../../../components/admin/teams/TeamingWorkspa
 import { ConfirmProvider } from '../../../components/admin/kit';
 
 const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
+// No Supabase client in these tests (CI has no Supabase environment values).
+vi.mock('../../../lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => ({ select: () => ({ eq: () => ({ data: [], error: null }) }) }) } }));
 vi.mock('../../../hooks/useApi', () => ({ fetchApi }));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'player' }, loading: false }) }));
 afterEach(() => { cleanup(); fetchApi.mockReset(); });

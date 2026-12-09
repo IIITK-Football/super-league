@@ -5,6 +5,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 let testMode = false;
+// The workspaces load data through the Supabase client; this test checks routing only, so it needs no client (CI has no
+// Supabase environment values).
+vi.mock('../../lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 vi.mock('../../components/dev/TestMode', () => ({ useTestMode: () => testMode }));
 const auth = { user: { id: 'u1' }, roles: [], loading: false };
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
