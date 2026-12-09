@@ -79,6 +79,8 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/seasons/:id/registration/form/copy', () => import('./registrationConfig').then((module) => module.registrationFormCopy)],
   ['/admin/seasons/:id/registration/applications', () => import('./registrationApplications').then((module) => module.registrationApplications)],
   ['/admin/seasons/:id/registration/funnel', () => import('./registrationApplications').then((module) => module.registrationFunnel)],
+  ['/admin/seasons/:id/exports', () => import('./seasonExports').then((module) => module.seasonExportSummary)],
+  ['/admin/seasons/:id/exports/:kind', () => import('./seasonExports').then((module) => module.seasonExportDownload)],
   ['/admin/seasons/:id/registration/captains', () => import('./captainRequests').then((module) => module.captainRequestList)],
   ['/admin/seasons/:id/registration/captains/approve', () => import('./captainRequests').then((module) => module.captainRequestApprove)],
   ['/admin/seasons/:id/registration/captains/reject', () => import('./captainRequests').then((module) => module.captainRequestReject)],

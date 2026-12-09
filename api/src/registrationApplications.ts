@@ -195,7 +195,7 @@ const identityChange = accountRoute('registration_identity_change', async ({ sup
 
 // Dictator -------------------------------------------------------------------------------------------------------
 
-async function dictator(request: Request): Promise<Client> {
+export async function dictator(request: Request): Promise<Client> {
   if (!request.headers.get('authorization')) throw { status: 401 };
   const supabase = requestClient(request);
   const [{ data: { user } }, { data: allowed, error }] = await Promise.all([supabase.auth.getUser(), supabase.rpc('is_dictator')]);
@@ -207,6 +207,29 @@ async function dictator(request: Request): Promise<Client> {
 
 const STATUSES = ['draft', 'review', 'confirmed', 'refused', 'withdrawn'];
 
+// The applicant list a season's filters name: `status`, `hostel` (an id, or `none`), `year` (a roll year, or `none`)
+// and teaming `placement`. The list, the funnel's figures and the exports all read it, so a figure equals its export.
+export function applicantQuery(supabase: Client, id: string, params: URLSearchParams, limit: number, fields = LIST_FIELDS) {
+  const status = params.get('status');
+  const hostel = params.get('hostel');
+  const year = params.get('year');
+  const placement = params.get('placement');
+  if (status && !STATUSES.includes(status)) throw { status: 400 };
+  if (hostel && hostel !== 'none' && !UUID.test(hostel)) throw { status: 400 };
+  if (year && year !== 'none' && !/^20[0-9]{2}$/.test(year)) throw { status: 400 };
+  if (placement && !['placed', 'unplaced'].includes(placement)) throw { status: 400 };
+  let query = supabase.from('registration_applicants').select(fields)
+    .eq('season_id', id).order('submitted_at', { ascending: false, nullsFirst: false }).limit(limit);
+  if (status) query = query.eq('status', status);
+  if (hostel) query = hostel === 'none' ? query.is('hostel_id', null) : query.eq('hostel_id', hostel);
+  if (year) query = year === 'none' ? query.is('roll_year', null) : query.eq('roll_year', Number(year));
+  if (placement) {
+    query = query.eq('status', 'confirmed');
+    query = placement === 'unplaced' ? query.is('team_entry_id', null) : query.not('team_entry_id', 'is', null);
+  }
+  return query;
+}
+
 // A season's applications, newest submission first, and its open identity requests. Private answers are the dictator's.
 // The list reads registration_applicants, the view the funnel counts, so a figure always equals the list it opens:
 // `status`, `hostel` (an id, or `none`), `year` (a roll year, or `none`) and teaming placement narrow it.
@@ -215,24 +238,7 @@ async function applications(request: Request, context: { params: Promise<{ id: s
     const supabase = await dictator(request);
     const { id } = await context.params;
     if (!UUID.test(id)) throw { status: 400 };
-    const params = new URL(request.url).searchParams;
-    const status = params.get('status');
-    const hostel = params.get('hostel');
-    const year = params.get('year');
-    const placement = params.get('placement');
-    if (status && !STATUSES.includes(status)) throw { status: 400 };
-    if (hostel && hostel !== 'none' && !UUID.test(hostel)) throw { status: 400 };
-    if (year && year !== 'none' && !/^20[0-9]{2}$/.test(year)) throw { status: 400 };
-    if (placement && !['placed', 'unplaced'].includes(placement)) throw { status: 400 };
-    let query = supabase.from('registration_applicants').select(LIST_FIELDS)
-      .eq('season_id', id).order('submitted_at', { ascending: false, nullsFirst: false }).limit(1000);
-    if (status) query = query.eq('status', status);
-    if (hostel) query = hostel === 'none' ? query.is('hostel_id', null) : query.eq('hostel_id', hostel);
-    if (year) query = year === 'none' ? query.is('roll_year', null) : query.eq('roll_year', Number(year));
-    if (placement) {
-      query = query.eq('status', 'confirmed');
-      query = placement === 'unplaced' ? query.is('team_entry_id', null) : query.not('team_entry_id', 'is', null);
-    }
+    const query = applicantQuery(supabase, id, new URL(request.url).searchParams, 1000);
     const [list, queue] = await Promise.all([query, supabase.rpc('registration_review_queue', { p_season: id })]);
     if (list.error) throw list.error;
     if (queue.error) throw queue.error;
