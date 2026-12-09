@@ -56,7 +56,7 @@ describe('nothing pulses or bubbles', () => {
   it('keeps the scorer clock still and multi-choice fills from growing out of a dot', async () => {
     const { readFileSync } = await import('node:fs');
     const read = (path) => readFileSync(`${globalThis.process.cwd()}/src/${path}`, 'utf8');
-    expect(read('components/admin/LiveController.jsx')).not.toMatch(/animate-pulse/);
+    expect(read('components/scorer/ScorerMatch.jsx')).not.toMatch(/animate-pulse/);
     expect(read('components/ui/Choices.jsx')).not.toMatch(/scale: 0\.\d/);
   });
 });

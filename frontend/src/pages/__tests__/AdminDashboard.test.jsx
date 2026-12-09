@@ -33,10 +33,8 @@ vi.mock('../../lib/supabase', () => {
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1' }, roles: state.roles, hasRole: (r) => Boolean(state.roles?.includes(r)), signOut: vi.fn() }),
 }));
-vi.mock('../../components/admin/LiveController', () => ({ default: () => <p>live panel</p> }));
-vi.mock('../../components/admin/ScheduleMatches', () => ({ default: () => <p>fixtures panel</p> }));
+vi.mock('../../components/admin/matches/MatchesPage', () => ({ default: () => <p>matches page</p> }));
 vi.mock('../../components/admin/ManageNews', () => ({ default: () => null }));
-vi.mock('../../components/admin/GradePredictions', () => ({ default: () => null }));
 
 vi.mock('../../components/admin/ManageScorers', () => ({ default: () => <p>scorers panel</p> }));
 vi.mock('../../components/admin/ManageRoles', () => ({ default: () => null }));
@@ -149,8 +147,8 @@ describe('the dictator dashboard', () => {
   it('leads each old address to the page that now holds its job', async () => {
     state.roles = ['dictator'];
     for (const [from, to] of [
-      ['/dictator/harbor-league/2025/fixtures', '/dictator/harbor-league/2025/matches'],
-      ['/dictator/harbor-league/2026/live', '/dictator/harbor-league/2026/matches'],
+      ['/dictator/harbor-league/2025/fixtures', '/dictator/harbor-league/2025/matches/fixtures'],
+      ['/dictator/harbor-league/2026/live', '/dictator/harbor-league/2026/matches/live'],
       ['/dictator/club/scorers', '/dictator/club/people'],
       ['/dictator/club/access', '/dictator/club/people'],
       ['/dictator/club/news', '/dictator/club/site'],

@@ -5,10 +5,8 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { WorkspaceShell } from '../components/site/WorkspaceShell';
-import LiveController from '../components/admin/LiveController';
-import ScheduleMatches from '../components/admin/ScheduleMatches';
+import MatchesPage from '../components/admin/matches/MatchesPage';
 import ManageNews from '../components/admin/ManageNews';
-import GradePredictions from '../components/admin/GradePredictions';
 import ManageScorers from '../components/admin/ManageScorers';
 import ManageRoles from '../components/admin/ManageRoles';
 import ManageDivisions from '../components/admin/ManageDivisions';
@@ -57,7 +55,7 @@ const CLUB_PAGES = [
   { id: 'audit', label: 'Audit' },
 ];
 export const MOVED = {
-  fixtures: ['matches'], live: ['matches'], grading: ['matches'],
+  fixtures: ['matches', 'fixtures'], live: ['matches', 'live'], grading: ['matches', 'grading'],
   access: ['people', 'roles'], scorers: ['people', 'scorers'], links: ['people', 'links'],
   home: ['site', 'home'], news: ['site', 'newsletter'],
 };
@@ -97,7 +95,7 @@ function Dashboard({ homeLink }) {
   else if (moved) {
     const [to, part] = moved;
     const clubPage = CLUB_PAGES.some((p) => p.id === to);
-    body = <Navigate to={`${clubPage ? scope.clubPath(to) : scope.seasonPath(to)}${part ? `#${part}` : ''}`} replace />;
+    body = <Navigate to={clubPage ? `${scope.clubPath(to)}${part ? `#${part}` : ''}` : scope.seasonPath(to, to === 'matches' ? part : undefined)} replace />;
   } else if (where.club) {
     if (page === 'divisions') body = <LegacyPage title="Divisions"><ManageDivisions /></LegacyPage>;
     else if (page === 'people') body = <PartsPage title="People" parts={[
@@ -121,7 +119,7 @@ function Dashboard({ homeLink }) {
     // Pages are kept by page, not by season: another season swaps their content in place. Only the pages whose work
     // changes by season carry the season menu, beside their title; the Overview and Rules are always the division's
     // current season (an address naming another season leads there).
-    let follows = ['registration', 'teams', 'captains', 'teaming', 'competition', 'fantasy', 'share'].includes(page);
+    let follows = ['registration', 'teams', 'captains', 'teaming', 'competition', 'fantasy', 'share', 'matches'].includes(page);
     const landing = landingSeason(scope.seasons);
     if ((page === 'overview' || page === 'rules') && landing && landing.slug !== season.slug) {
       body = <Navigate to={scope.seasonPath(page, undefined, { division: division.slug, season: landing.slug })} replace />;
@@ -134,13 +132,8 @@ function Dashboard({ homeLink }) {
     else if (page === 'fantasy') body = <FantasyWorkspace key={season.id} season={season} />;
     else if (page === 'teams') body = <TeamsWorkspace />;
     else if (page === 'competition') body = <CompetitionWorkspace key={season.id} season={season} />;
-    else if (page === 'matches') {
-      body = <PartsPage title="Matches" parts={[
-        { id: 'fixtures', label: 'Fixtures', body: <ScheduleMatches key={division.slug} division={division.slug} /> },
-        { id: 'live', label: 'Live', body: <LiveController key={division.slug} division={division.slug} /> },
-        { id: 'grading', label: 'Grading', body: <GradePredictions key={division.slug} division={division.slug} /> },
-      ]} />;
-    } else { follows = false; body = <Navigate to={scope.seasonPath('overview')} replace />; }
+    else if (page === 'matches') body = <MatchesPage />;
+    else { follows = false; body = <Navigate to={scope.seasonPath('overview')} replace />; }
     if (follows) body = <HeaderLead.Provider value={<SeasonMenu />}>{body}</HeaderLead.Provider>;
   }
 
