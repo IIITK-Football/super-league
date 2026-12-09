@@ -83,14 +83,14 @@ describe('schema inventory on the local database', () => {
   });
 
   it('reports what the migrations create in the public schema', () => {
-    expect(by('table')).toHaveLength(54); // 33 + the home settings and carousel (20261208000000) + 4 for registration settings and forms (20261209000000) + 3 for applications (20261209000001) + captain requests (20261212000001) + offers and join links (20261212000002) + stages and bracket slots (20261213000000) + sign-in access rules (20261220000000) + lineup formations, lineups and lineup slots (20261223000100) + share content (20261223000200) + squad rules and player scouting (20261223000300)
+    expect(by('table')).toHaveLength(55); // 33 + the home settings and carousel (20261208000000) + 4 for registration settings and forms (20261209000000) + 3 for applications (20261209000001) + captain requests (20261212000001) + offers and join links (20261212000002) + stages and bracket slots (20261213000000) + sign-in access rules (20261220000000) + lineup formations, lineups and lineup slots (20261223000100) + share content (20261223000200) + squad rules and player scouting (20261223000300) + partner keys (20261223000400)
     expect(by('view')).toHaveLength(4); // + registration_applicants (20261209000010) and season_team_squads (20261212000002)
     // 63 + 7 from Phase 3 (team_details_for_edit, captain_update_team_details, create_awarded_match, grade_match,
     // regrade_all_predictions, prediction_points, prediction_player_hits).
     // + 9 for the division and season lifecycle (20261206000000) and 9 for versioned rules (20261207000000).
     // + save_home_settings (20261208000000).
     // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001) , 2 for the player match (20261209000002) and 3 for account details (20261209000003).
-    expect(by('function')).toHaveLength(207); // + 85 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261212000001 to 20261212000003), the scorer's results (20261212000000) competition stages (20261213000000) sign-in access (20261220000000) season exports (20261222000000) fantasy settings (20261223000000, 20261223000001) lineups (20261223000100) match sharing (20261223000200) and squad rules (20261223000300)
+    expect(by('function')).toHaveLength(211); // + 89 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261212000001 to 20261212000003), the scorer's results (20261212000000) competition stages (20261213000000) sign-in access (20261220000000) season exports (20261222000000) fantasy settings (20261223000000, 20261223000001) lineups (20261223000100) match sharing (20261223000200) squad rules (20261223000300) and the partner feed (20261223000400)
     expect(by('policy')).toHaveLength(75); // + the read policies of captain requests, offers, stages and bracket slots, the fantasy archive policies (20261223000000) and the lineup formations' read policies (20261223000100)
     // the division and season model (20261119000000_divisions_and_seasons.sql)
     for (const t of ['divisions', 'seasons', 'section_types', 'season_sections', 'team_entries', 'division_flairs']) {
@@ -114,7 +114,7 @@ describe('schema inventory on the local database', () => {
 
   it('includes row level security flags, constraints and indexes', () => {
     expect(by('table').every((t) => /rls=(true|false)/.test(t.detail))).toBe(true);
-    expect(by('table').filter((t) => t.detail.includes('rls=true'))).toHaveLength(54);
+    expect(by('table').filter((t) => t.detail.includes('rls=true'))).toHaveLength(55);
     expect(by('constraint').length).toBeGreaterThan(40);
     expect(by('index').length).toBeGreaterThan(15);
   });
@@ -127,7 +127,7 @@ describe('schema inventory on the local database', () => {
     expect(triggers).toContain('public.teams.audit_teams');
     expect(triggers).toContain('public.newsletter.audit_newsletter');
     expect(triggers).toContain('public.user_profiles.audit_user_profiles');
-    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(79); // 54 + the audit and guard triggers of captain requests, teaming and competition (20261212000001 to 20261213000000) + the sign-in rules' audit triggers by kind (20261220000001) + the prediction pick lock (20261223000001) + the lineup audit and reschedule triggers (20261223000100) + share content audit and guard (20261223000200) + squad rules and scouting (20261223000300)
+    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(79); // 54 + the audit and guard triggers of captain requests, teaming and competition (20261212000001 to 20261213000000) + the sign-in rules' audit triggers by kind (20261220000001) + the prediction pick lock (20261223000001) + the lineup audit and reschedule triggers (20261223000100) + share content audit and guard (20261223000200) + squad rules and scouting (20261223000300) + partner keys (20261223000400)
   });
 
   it('includes function bodies and security-definer settings used to judge drift', () => {
