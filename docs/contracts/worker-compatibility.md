@@ -129,3 +129,24 @@ Every active group passed, locally and on staging (`develop.super-league.pages.d
 ## Local and staging test routes
 
 `GET /api/dev/personas` returns the fixture choices and grants. Same-origin `POST /api/dev/session` accepts a persona key and returns the short-lived Supabase access token and its refresh token for that fixture. Visitor is a browser sign-out. Disabled environments return an empty 404 for both routes.
+
+## Partner feed v1
+
+Partner servers call `GET /api/partner/v1/feed` with `Authorization: Bearer <partner-key>`. Store the key on the partner server and pass it only in that header. Every active key sees the same data.
+
+A 200 response contains `version: 1` and four arrays:
+
+| Array | Fields |
+| --- | --- |
+| `divisions` | `id`, `slug`, `name` |
+| `seasons` | `id`, `division_id`, `slug`, `name`, `status`, `format` |
+| `matches` | `id`, `season_id`, `status`, `date`, `updated_at`, `venue`, home and away team IDs and names, scores and penalties |
+| `standings` | `season_id` and `rows` with `rank`, `team_id`, `team_name`, `played`, `won`, `drawn`, `lost`, `goals_for`, `goals_against`, `goal_difference`, `points` |
+
+IDs are stable UUIDs. Match timestamps are ISO 8601 UTC or null. Unknown match sides, times and scores can be null. The match list includes scheduled fixtures and recorded scores, including live scores. Hidden and archived divisions and seasons are excluded. The response contains no player, account, event or private data.
+
+Send the last `ETag` as `If-None-Match`. A matching authorized request receives a bodyless 304. Responses require private revalidation. The Worker refreshes the snapshot after five seconds when it contains live matches and after 30 seconds otherwise. Changes to scope visibility invalidate it immediately. Missing, invalid and revoked keys receive 401. Each key can make 60 requests per UTC minute, including conditional requests. A 429 includes `Retry-After` in seconds. A temporary dependency failure returns 503.
+
+Dictators use **Club → Partner feed**. With a signed-in dictator session, `GET /api/admin/partner-keys` lists metadata, `POST /api/admin/partner-keys` accepts `{"label":"Partner name"}` and returns 201 with metadata and the one-time `key`, and `DELETE /api/admin/partner-keys/:id` returns the revoked metadata. These responses use the usual `{success,data}` envelope. Metadata contains `id`, `label`, `created_at` and nullable `revoked_at`. Bad input returns 400, an absent session 401, a non-dictator 403 and a missing key ID 404. Issue a replacement and revoke the old key to rotate access. Issuance and revocation are recorded in the audit history.
+
+For a breaking change, publish a new version and keep the deprecated version available for six months.

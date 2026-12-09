@@ -20,6 +20,7 @@ import ShareWorkspace from '../components/admin/ShareWorkspace';
 import FantasyWorkspace from '../components/admin/FantasyWorkspace';
 import AuditHistory from '../components/admin/AuditHistory';
 import SigninAccess from '../components/admin/SigninAccess';
+import PartnerFeed from '../components/admin/PartnerFeed';
 import ManageHome from '../components/admin/ManageHome';
 import SeasonOverview from '../components/admin/SeasonOverview';
 import RegistrationWorkspace from '../components/admin/registration/RegistrationWorkspace';
@@ -52,6 +53,7 @@ const CLUB_PAGES = [
   { id: 'people', label: 'People' },
   { id: 'site', label: 'Site' },
   { id: 'signin', label: 'Sign-in access' },
+  { id: 'partner-feed', label: 'Partner feed' },
   { id: 'audit', label: 'Audit' },
 ];
 export const MOVED = {
@@ -108,6 +110,7 @@ function Dashboard({ homeLink }) {
       { id: 'newsletter', label: 'Newsletter', body: <ManageNews /> },
     ]} />;
     else if (page === 'signin') body = <SigninAccess />;
+    else if (page === 'partner-feed') body = <PartnerFeed />;
     else if (page === 'audit') body = <LegacyPage title="Audit"><AuditHistory /></LegacyPage>;
     else body = <Navigate to={scope.clubPath('divisions')} replace />;
   } else if (!division) {

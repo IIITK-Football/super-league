@@ -163,3 +163,11 @@ it('keeps the public legal walkthrough on guarded targets and tests both engines
     expect(source).toContain(required);
   }
 });
+
+it('runs the partner walkthrough through the guarded target and never captures an issued key', () => {
+  const source = readFileSync(join(__dirname, '../../../scripts/ui-walkthrough/partner-feed.mjs'), 'utf8');
+  const refused = spawnSync(process.execPath, [join(__dirname, '../../../scripts/ui-walkthrough/partner-feed.mjs'), 'production'], { encoding: 'utf8' });
+  expect(refused.status).not.toBe(0);
+  expect(refused.stderr).toContain('local|staging');
+  expect(source).toMatch(/walkTarget\(root, name\)[\s\S]*await shown.waitFor[\s\S]*page.screenshot[\s\S]*await target.cleanup\(\)/);
+});

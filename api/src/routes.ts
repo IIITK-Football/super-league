@@ -20,6 +20,7 @@ export const devRoutes = [
 
 // Order matters: static paths come before parameterised siblings (predictions/leaderboard before predictions/:match_id).
 export const routes: [path: string, load: Loader][] = [
+  ['/partner/v1/feed', () => import('./partnerFeed').then(({ partnerFeed }) => ({ GET: partnerFeed }))],
   // Public division data
   ['/home/dashboard', () => import('./handlers/home-dashboard')],
   ['/home/settings', () => import('./handlers/home-settings')],
@@ -55,6 +56,8 @@ export const routes: [path: string, load: Loader][] = [
   ['/predictions/history', () => import('./handlers/predictions-history')],
   ['/predictions/:match_id', () => import('./handlers/predictions-by-match')],
   // Management (role checks are inside each handler and in the database)
+  ['/admin/partner-keys', () => import('./partnerFeed').then(module => module.partnerKeys)],
+  ['/admin/partner-keys/:id', () => import('./partnerFeed').then(module => module.partnerKey)],
   ['/admin/divisions', () => import('./divisionLifecycle').then((module) => module.divisionCreate)],
   ['/admin/divisions/order', () => import('./divisionLifecycle').then((module) => module.divisionOrder)],
   ['/admin/seasons', () => import('./divisionLifecycle').then((module) => module.seasonCreate)],

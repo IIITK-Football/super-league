@@ -94,6 +94,13 @@ export function createApp() {
 
   app.use('*', async (c, next) => {
     const method = c.req.method;
+    if (c.req.path === '/api/partner/v1/feed') {
+      if (method !== 'GET' && method !== 'HEAD') {
+        c.header('Allow', 'GET, HEAD');
+        return fail(405, 'Method Not Allowed');
+      }
+      return next();
+    }
     if (!MUTATIONS.has(method)) {
       const device = `public_${c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? '127.0.0.1'}_${c.req.header('user-agent') ?? 'unknown-device'}`;
       // Video arrives as many small files (one every few seconds, per quality), so it has its own, larger allowance
