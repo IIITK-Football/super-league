@@ -125,16 +125,16 @@ try {
   ok('Scorer sees just the assigned match', matches === 1, String(matches));
   await shot(ps, '4-scorer-live');
 
-  // --- Captain: team builder and team details -----------------------------------------------------------------
+  // --- Captain: your team and team details -----------------------------------------------------------------
   must(await admin.from('captain_assignments').insert({ team_entry_id: entryReds, user_id: captain.id }));
   const pc = await page(browser, captain);
-  await pc.goto('http://localhost:5173/team-builder');
+  await pc.goto(`http://localhost:5173/captain/${entryReds}/team`);
   await pc.getByRole('button', { name: /edit team details/i }).waitFor({ timeout: 20000 });
   await pc.getByRole('button', { name: /edit team details/i }).click();
   await pc.getByLabel('Team name').fill(`${tag} Reds United`);
   await pc.getByLabel('Short name').fill('rdu');
-  await pc.getByRole('button', { name: /save team details/i }).click();
-  await pc.getByText(/Team details saved/).first().waitFor({ timeout: 20000 });
+  await pc.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await pc.getByRole('dialog').waitFor({ state: 'hidden', timeout: 20000 });
   const t = (await admin.from('teams').select('name, short_name').eq('id', teams[0].id).single()).data;
   ok('Captain edits team name and short name through the app, the API and the database', t.name === `${tag} Reds United` && t.short_name === 'RDU', JSON.stringify(t));
   await shot(pc, '5-captain-details');

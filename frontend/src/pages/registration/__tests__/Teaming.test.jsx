@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TeamOffers } from '../TeamOffers';
 import { JoinTeam } from '../JoinTeam';
-import { SquadBuilding } from '../../SquadBuilding';
+import Signings from '../../../components/captain/Signings';
+import LineupsPage from '../../../components/captain/LineupsPage';
 import { TeamingWorkspace } from '../../../components/admin/teams/TeamingWorkspace';
 import { ConfirmProvider } from '../../../components/admin/kit';
 
@@ -12,6 +13,10 @@ const { fetchApi } = vi.hoisted(() => ({ fetchApi: vi.fn() }));
 // No Supabase client in these tests (CI has no Supabase environment values).
 vi.mock('../../../lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => ({ select: () => ({ eq: () => ({ data: [], error: null }) }) }) } }));
 vi.mock('../../../hooks/useApi', () => ({ fetchApi }));
+vi.mock('../../../components/captain/scope', () => ({
+  useCaptainScope: () => ({ current: { entry: 'entry', season: { name: '2026', division: { name: 'Freshers' } } }, where: {}, path: (page, sub) => `/captain/entry/${page}${sub ? `/${sub}` : ''}` }),
+  teamNote: () => 'Freshers 2026',
+}));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'player' }, loading: false }) }));
 afterEach(() => { cleanup(); fetchApi.mockReset(); });
 
@@ -59,10 +64,12 @@ it('shows public free agents and invites the selected player for the captain’s
     const offers = invited ? [{ id: 'invite', direction: 'invite', status: 'pending', player }] : [];
     return { data: { entry: { name: 'Harbour' }, window: { teaming_open: true }, squad: [], offers, links: [], squad_min: 7, squad_max: 12 } };
   });
-  render(<MemoryRouter initialEntries={['/team-builder/squad/entry']}>
-    <Routes><Route path="/team-builder/squad/:entry" element={<SquadBuilding />} /></Routes>
+  const lineups = render(<MemoryRouter><ConfirmProvider><LineupsPage /></ConfirmProvider></MemoryRouter>);
+  expect((await screen.findByRole('link', { name: /vs Owls/ })).getAttribute('href')).toBe('/captain/entry/lineups/m1');
+  lineups.unmount();
+  render(<MemoryRouter initialEntries={['/captain/entry/signings']}>
+    <Routes><Route path="/captain/entry/signings" element={<ConfirmProvider><Signings /></ConfirmProvider>} /></Routes>
   </MemoryRouter>);
-  expect((await screen.findByRole('link', { name: /vs Owls/ })).getAttribute('href')).toBe('/team-builder/lineup/m1/entry');
   expect(await screen.findByText('1 of 2 so far')).toBeTruthy();
   expect(screen.getByText('Not yet')).toBeTruthy();
   fireEvent.click(await screen.findByRole('button', { name: /^Ada/ }));

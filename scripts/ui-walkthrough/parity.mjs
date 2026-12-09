@@ -181,12 +181,13 @@ async function main() {
     // G6: the captain edits their team details
     const cp = await open(who.captain);
     await step('G6', 'the captain saves their team details', cp, async () => {
-      await go(cp, '/team-builder');
+      await go(cp, '/captain');
+      await cp.getByRole('link', { name: 'Team', exact: true }).first().click();
       await cp.getByRole('button', { name: /edit team details/i }).waitFor({ timeout: 30000 });
       await cp.getByRole('button', { name: /edit team details/i }).click();
       await cp.getByLabel('Team name').fill(`${tag} Home United`);
-      await cp.getByRole('button', { name: /save team details/i }).click();
-      await cp.getByText(/Team details saved/).first().waitFor({ timeout: 30000 });
+      await cp.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+      await cp.getByRole('dialog').waitFor({ state: 'hidden', timeout: 30000 });
       const [row] = await db.select('teams', `select=name&id=eq.${home.id}`);
       return row?.name === `${tag} Home United` || false;
     });

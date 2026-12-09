@@ -130,9 +130,7 @@ function App() {
             <Route path="/:division/:season/rules" element={<PublicRoute width="narrow"><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/registration" element={<PublicRoute><SectionGate section="registration"><RegistrationPage /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
-            <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
-            <Route path="/team-builder/squad/:entry" element={<RoleWorkspace requiredRole="captain" squad />} />
-            <Route path="/team-builder/lineup/:matchId/:entry" element={<RoleWorkspace requiredRole="captain" lineup />} />
+            <Route path="/captain/*" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/join/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />

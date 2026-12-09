@@ -3,10 +3,30 @@
 // renders no dashboard of its own, and admin is not a role).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, describe, expect, it } from 'vitest';
+
+afterEach(cleanup);
 import { LEGACY_REDIRECTS, LegacyRedirect } from '../legacyRedirects';
+
+function Where() { return <output data-testid="at">{useLocation().pathname}</output>; }
+
+describe('the retired Team builder addresses', () => {
+  it.each([
+    ['/team-builder', '/captain'],
+    ['/team-builder/squad/e1', '/captain/e1/signings'],
+    ['/team-builder/lineup/m1/e1', '/captain/e1/lineups/m1'],
+  ])('sends %s to %s', (from, to) => {
+    render(<MemoryRouter initialEntries={[from]}>
+      <Routes>
+        {LEGACY_REDIRECTS.map((r) => <Route key={r.from} path={r.from} element={<LegacyRedirect to={r.to} />} />)}
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>);
+    expect(screen.getByTestId('at').textContent).toBe(to);
+  });
+});
 
 describe('legacy dashboard address', () => {
   it('sends /admin to /dictator', () => {

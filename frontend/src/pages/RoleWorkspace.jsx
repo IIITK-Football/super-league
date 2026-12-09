@@ -1,9 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { AdminDashboard } from './AdminDashboard';
 import { ScorerWorkspace } from './ScorerWorkspace';
-import { TeamBuilder } from './TeamBuilder';
-import { SquadBuilding } from './SquadBuilding';
-import { LineupPage } from './LineupPage';
+import { CaptainWorkspace } from './CaptainWorkspace';
 import ManageNews from '../components/admin/ManageNews';
 import { WorkspaceShell } from '../components/site/WorkspaceShell';
 import { useAuth } from '../context/AuthContext';
@@ -17,7 +15,7 @@ const OPENS = {
     editor: ['editor', 'dictator'],
 };
 
-export function RoleWorkspace({ requiredRole, squad = false, lineup = false }) {
+export function RoleWorkspace({ requiredRole }) {
     const { user, roles, loading } = useAuth();
     const testMode = useTestMode();
 
@@ -35,7 +33,5 @@ export function RoleWorkspace({ requiredRole, squad = false, lineup = false }) {
     if (requiredRole === 'dictator') return <AdminDashboard key={user.id} homeLink />;
     if (requiredRole === 'scorer') return <ScorerWorkspace key={user.id} />;
     if (requiredRole === 'editor') return <WorkspaceShell key={user.id} title="Newsroom"><ManageNews /></WorkspaceShell>;
-    if (lineup) return <LineupPage key={user.id} />;
-    if (squad) return <SquadBuilding key={user.id} />;
-    return <TeamBuilder key={user.id} />;
+    return <CaptainWorkspace key={user.id} />;
 }

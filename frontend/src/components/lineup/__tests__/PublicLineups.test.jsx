@@ -40,7 +40,7 @@ describe('starting positions', () => {
   it('offers the editor to someone who may edit the team', async () => {
     fetchApi.mockResolvedValueOnce({ data: { formations, teams: [{ side: 'home', team_entry_id: 'e1', state: 'waiting', can_edit: true }] } });
     show();
-    expect((await screen.findByRole('link', { name: 'Edit lineup' })).getAttribute('href')).toBe('/team-builder/lineup/m1/e1');
+    expect((await screen.findByRole('link', { name: 'Edit lineup' })).getAttribute('href')).toBe('/captain/e1/lineups/m1');
   });
 
   it('retries a failed read', async () => {

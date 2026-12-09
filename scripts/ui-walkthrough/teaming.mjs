@@ -165,7 +165,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   for (const secret of ['9876543210', 'phone', 'hostel', 'roll_number', 'legal_name']) assert.ok(!poolText.includes(secret), `the free-agent list hides ${secret}`);
   {
     const { page, context, seen } = await device(browser, viewport, people.cap);
-    await page.goto(`${site}/team-builder/squad/${entry.id}`, { waitUntil: 'load' });
+    await page.goto(`${site}/captain/${entry.id}/signings`, { waitUntil: 'load' });
     await page.getByRole('list', { name: 'Free agents' }).waitFor();
     await shot(page, `${label}-5-squad-building`);
     await page.getByRole('button', { name: new RegExp(`^Ada ${engine}`) }).click();

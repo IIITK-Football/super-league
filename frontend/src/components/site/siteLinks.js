@@ -13,7 +13,7 @@ export function divisionTarget(pathname, division) {
 export const workspaceLinks = (roles) => [
   [['dictator'], '/dictator', 'Dictator dashboard'],
   [['scorer'], '/workspaces/scorer/live', 'Scorer workspace'],
-  [['captain', 'dictator'], '/team-builder', 'Team builder'],
+  [['captain', 'dictator'], '/captain', 'Your team'],
   [['editor', 'dictator'], '/editor', 'Newsroom'],
 ].filter(([grants]) => grants.some((g) => roles?.includes(g)))
   .map(([, href, label]) => ({ href, label }));

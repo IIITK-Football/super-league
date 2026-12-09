@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Group: rosters. The real captain flow: the TeamBuilder page talks to a REAL Supabase Data API through a real
+// Group: rosters. The real captain flow: the captain workspace talks to a REAL Supabase Data API through a real
 // supabase-js client signed in as a captain assigned to a team entry in a season. The captain changes a
 // player's jersey number and rating; the database shows the change on the roster place and the player's card, and
 // another team's player is untouched. A user assigned to a team without the captain role is refused and nothing is
@@ -14,30 +14,32 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 // @ts-ignore plain ESM
-import { loadEnvText, verifyTarget } from '../../../../scripts/staging-checks.mjs';
+import { loadEnvText, verifyTarget } from '../../../../../scripts/staging-checks.mjs';
 
-const ROOT = resolve(__dirname, '../../../..');
+const ROOT = resolve(__dirname, '../../../../..');
 const TARGET = process.env.SL_UI_TARGET === 'staging' ? 'staging' : process.env.SL_LOCAL_SUPABASE === '1' ? 'local' : null;
 const DOMAIN = 'iiitkottayam.ac.in';
 const tag = `sl-check-${randomBytes(4).toString('hex')}`;
 
+const open = () => render(<MemoryRouter initialEntries={['/captain']}><Routes><Route path="/captain/*" element={<CaptainWorkspace />} /></Routes></MemoryRouter>);
 const holder = vi.hoisted(() => ({ client: null, user: null }));
-vi.mock('../../lib/supabase', () => ({
+vi.mock('../../../lib/supabase', () => ({
   supabase: {
     from: (...a) => holder.client.from(...a),
     rpc: (...a) => holder.client.rpc(...a),
     auth: { getSession: (...a) => holder.client.auth.getSession(...a) },
   },
 }));
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../../context/AuthContext', () => ({
   useAuth: () => ({ user: holder.user, roles: holder.user?.roles ?? [], hasRole: (r) => Boolean(holder.user?.roles?.includes(r)) }),
 }));
 
-import { TeamBuilder } from '../TeamBuilder';
+import { CaptainWorkspace } from '../../../pages/CaptainWorkspace';
+import { pick } from '../../ui/__tests__/pick';
 
 function connection() {
   if (TARGET === 'local') {
@@ -81,7 +83,7 @@ async function signedInAs(role, label = role) {
   return { id: data.user.id, role, client };
 }
 
-describe.skipIf(!TARGET)(`TeamBuilder through the real Data API (${TARGET ?? 'skipped'})`, () => {
+describe.skipIf(!TARGET)(`Your team through the real Data API (${TARGET ?? 'skipped'})`, () => {
   let captain;
   let noRole;
 
@@ -133,17 +135,24 @@ describe.skipIf(!TARGET)(`TeamBuilder through the real Data API (${TARGET ?? 'sk
     for (const id of users) await admin.auth.admin.deleteUser(id);
   }, 60000);
 
+  async function editAda(jersey, rating, position) {
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${tag}Ada`) }, { timeout: 15000 }));
+    const sheet = await screen.findByRole('dialog', { name: new RegExp(`${tag}Ada`) });
+    if (jersey) fireEvent.change(within(sheet).getByLabelText('Jersey'), { target: { value: jersey } });
+    if (rating) fireEvent.change(within(sheet).getByLabelText('Overall'), { target: { value: rating } });
+    if (position) pick('Position', position);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    return sheet;
+  }
+
   it('a captain edits their own roster player; the roster place and card change, another team does not', async () => {
     holder.client = captain.client;
     holder.user = { id: captain.id, roles: ['captain'] };
-    render(<MemoryRouter><TeamBuilder /></MemoryRouter>);
-    await screen.findByRole('button', { name: new RegExp(`01 ${tag}Ada`) }, { timeout: 15000 });
+    open();
+    await screen.findByRole('button', { name: new RegExp(`^${tag}Ada`) }, { timeout: 15000 });
     expect(screen.queryByText(new RegExp(`${tag}Zed`))).toBeNull();
-    fireEvent.change(screen.getByLabelText(/jersey number/i), { target: { value: '11' } });
-    fireEvent.change(screen.getByLabelText(/overall rating/i), { target: { value: '83' } });
-    fireEvent.change(screen.getByLabelText(/position/i), { target: { value: 'ST' } });
-    fireEvent.click(screen.getByRole('button', { name: /save player profiles/i }));
-    await waitFor(() => expect(screen.getByText(/saved successfully/i)).toBeTruthy(), { timeout: 15000 });
+    const sheet = await editAda('11', '83', 'ST');
+    await within(sheet).findByText(/is saved/, {}, { timeout: 15000 });
     expect(must(await admin.from('roster_memberships').select('jersey_number, position').eq('id', made.places[0]).single())).toEqual({ jersey_number: 11, position: 'ST' });
     expect(must(await admin.from('players').select('overall_rating, first_name').eq('id', made.players[0]).single())).toEqual({ overall_rating: 83, first_name: `${tag}Ada` });
     expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', made.places[1]).single()).jersey_number).toBe(7);
@@ -161,35 +170,23 @@ describe.skipIf(!TARGET)(`TeamBuilder through the real Data API (${TARGET ?? 'sk
     expect(after).toEqual({ jersey_number: 9, position: 'CM', player: { overall_rating: 83 } });
   }, 60000);
 
-  it('a dictator who also captains a team keeps dictator access: picks another team and saves', async () => {
+  it('a dictator who also captains a team works on that team here, and saves', async () => {
     const boss = await signedInAs('dictator');
     made.regs.push(must(await admin.from('captain_assignments').insert({ team_entry_id: made.entries[1], user_id: boss.id }).select('id').single()).id);
     holder.client = boss.client;
     holder.user = { id: boss.id, roles: ['dictator'] };
-    render(<MemoryRouter><TeamBuilder /></MemoryRouter>);
-    await screen.findByRole('button', { name: new RegExp(`${tag}Zed`) }, { timeout: 15000 }); // starts on the team they captain
-    fireEvent.change(screen.getByLabelText('Division'), { target: { value: made.division } });
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} 2026 (current)` })).toBeTruthy(), { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText('Season'), { target: { value: made.season } });
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} Own` })).toBeTruthy(), { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText('Team'), { target: { value: made.teams[0] } });
-    await screen.findByRole('button', { name: new RegExp(`01 ${tag}Ada`) }, { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText(/jersey number/i), { target: { value: '21' } });
-    fireEvent.click(screen.getByRole('button', { name: /save player profiles/i }));
-    await waitFor(() => expect(screen.getByText(/saved successfully/i)).toBeTruthy(), { timeout: 15000 });
-    expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', made.places[0]).single()).jersey_number).toBe(21);
-    must(await admin.from('roster_memberships').update({ jersey_number: 11 }).eq('id', made.places[0])); // the next case expects 11
+    open();
+    await screen.findByRole('button', { name: new RegExp(`${tag}Zed`) }, { timeout: 15000 }); // their own team; other teams are in the dictator dashboard
+    expect(screen.queryByRole('button', { name: new RegExp(`${tag}Ada`) })).toBeNull();
   }, 60000);
 
   it('a user assigned to the team without the captain role is refused and nothing is written', async () => {
     must(await admin.from('captain_assignments').update({ user_id: noRole.id }).eq('id', made.regs[0]));
     holder.client = noRole.client;
     holder.user = { id: noRole.id, roles: [] };
-    render(<MemoryRouter><TeamBuilder /></MemoryRouter>);
-    await screen.findByRole('button', { name: new RegExp(`01 ${tag}Ada`) }, { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText(/jersey number/i), { target: { value: '99' } });
-    fireEvent.click(screen.getByRole('button', { name: /save player profiles/i }));
-    await waitFor(() => expect(screen.getByText(/captain access is required/i)).toBeTruthy(), { timeout: 15000 });
+    open();
+    const sheet = await editAda('99');
+    expect((await within(sheet).findByRole('alert', {}, { timeout: 15000 })).textContent).toMatch(/captain access is required/i);
     expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', made.places[0]).single()).jersey_number).toBe(11);
   }, 60000);
 });

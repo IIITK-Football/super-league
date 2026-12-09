@@ -39,7 +39,7 @@ export default function PublicLineups({ matchId, teams, active }) {
           <div key={team.side} className="grid min-w-0 gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="m-0 text-name font-bold">{name}{formation && <span className="font-normal text-fg-secondary"> · {formation.key}</span>}</h3>
-              {team.can_edit && <Button href={`/team-builder/lineup/${matchId}/${team.team_entry_id}`}>Edit lineup</Button>}
+              {team.can_edit && <Button href={`/captain/${team.team_entry_id}/lineups/${matchId}`}>Edit lineup</Button>}
             </div>
             {team.state === 'published' && formation
               ? <Pitch formation={formation} slots={team.slots} onOpen={setCard} />

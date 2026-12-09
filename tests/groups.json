@@ -332,9 +332,10 @@
         "api/src/handlers/admin-player-image.ts",
         "frontend/src/components/admin/teams/**",
         "frontend/src/components/admin/__tests__/Teams.local.test.jsx",
-        "frontend/src/pages/TeamBuilder.jsx",
+        "frontend/src/components/captain/**",
+        "frontend/src/lib/captainRoster.js",
         "frontend/src/lib/rosterPlayerUpdate.js",
-        "frontend/src/pages/__tests__/TeamBuilder.local.test.jsx"
+        "frontend/src/components/captain/__tests__/CaptainWorkspace.local.test.jsx"
       ],
       "run": [
         {
@@ -358,7 +359,7 @@
             "vitest",
             "run",
             "src/components/admin/__tests__/Teams.local.test.jsx",
-            "src/pages/__tests__/TeamBuilder.local.test.jsx"
+            "src/components/captain/__tests__/CaptainWorkspace.local.test.jsx"
           ]
         }
       ],
@@ -373,13 +374,14 @@
         "api/src/lib/roster/**",
         "api/src/handlers/admin-player-image.ts",
         "frontend/src/components/admin/teams/**",
-        "frontend/src/pages/TeamBuilder.jsx",
+        "frontend/src/components/captain/**",
+        "frontend/src/lib/captainRoster.js",
         "frontend/src/lib/rosterPlayerUpdate.js"
       ],
       "testPaths": [
         "api/test/rosters/**",
         "frontend/src/components/admin/__tests__/Teams.local.test.jsx",
-        "frontend/src/pages/__tests__/TeamBuilder.local.test.jsx"
+        "frontend/src/components/captain/__tests__/CaptainWorkspace.local.test.jsx"
       ]
     },
     "audit": {
@@ -447,7 +449,8 @@
         "frontend/src/pages/AdminDashboard.jsx",
         "frontend/src/pages/RoleWorkspace.jsx",
         "frontend/src/pages/Login.jsx",
-        "frontend/src/pages/TeamBuilder.jsx",
+        "frontend/src/components/captain/**",
+        "frontend/src/lib/captainRoster.js",
         "frontend/src/components/admin/ManageRoles.jsx",
         "frontend/src/components/admin/teams/CaptainPanel.jsx",
         "frontend/src/components/admin/ManageScorers.jsx",

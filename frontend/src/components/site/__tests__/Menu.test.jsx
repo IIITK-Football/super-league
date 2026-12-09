@@ -26,7 +26,7 @@ afterEach(cleanup);
 
 it('lists in the menu the workspaces the account\'s roles open, and no others', () => {
   Object.assign(auth, { user: { id: 'u' }, roles: ['dictator'] });
-  expect(workspaces(menu())).toEqual(['Dictator dashboard', 'Team builder', 'Newsroom']);
+  expect(workspaces(menu())).toEqual(['Dictator dashboard', 'Your team', 'Newsroom']);
   cleanup();
   auth.roles = ['scorer'];
   expect(workspaces(menu())).toEqual(['Scorer workspace']);

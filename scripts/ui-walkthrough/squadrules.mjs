@@ -166,7 +166,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     {
       const { page, context, seen } = await device(browser, { width, height: 800 }, captain);
       current = page;
-      await page.goto(`${site}/team-builder/squad/${entry.id}`, { waitUntil: 'load' });
+      await page.goto(`${site}/captain/${entry.id}/signings`, { waitUntil: 'load' });
       await page.getByText('0 of 2 so far').waitFor();
       await page.getByText('2 / 4 players').waitFor();
       await page.getByText(/A team that plays on the wing/).waitFor();

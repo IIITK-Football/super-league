@@ -1,13 +1,12 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { WorkspaceShell } from '../components/site/WorkspaceShell';
-import { Button, ErrorState, Skeleton } from '../components/ui';
-import { fieldClass, fieldLabelClass } from '../components/ui/controls';
-import { useStaleWhileLoading } from '../components/ui/useStaleWhileLoading';
-import { Badge, ConfirmProvider, EditPanel, Facts, Notice, PageHeader, Row, RowList, Section, ShortList, useConfirm } from '../components/admin/kit';
-import { OFFER_STATUS, TeamName } from '../components/teaming/teamRows';
-import { fetchApi } from '../hooks/useApi';
+import { useCaptainScope } from './scope';
+import { Button, ErrorState, Skeleton } from '../ui';
+import { fieldClass, fieldLabelClass } from '../ui/controls';
+import { useStaleWhileLoading } from '../ui/useStaleWhileLoading';
+import { Badge, EditPanel, Facts, Notice, PageHeader, Row, RowList, Section, ShortList, useConfirm } from '../admin/kit';
+import { OFFER_STATUS, TeamName } from '../teaming/teamRows';
+import { fetchApi } from '../../hooks/useApi';
 
 const playerName = (player) => player.name || [player.first_name, player.last_name].filter(Boolean).join(' ');
 const dayTime = (value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -70,7 +69,6 @@ function Squad({ entry }) {
   const board = load.data;
   const canInvite = board?.window.teaming_open && board.squad.length < board.squad_max;
   const pool = useStaleWhileLoading(async () => canInvite ? (await fetchApi(`${endpoint}/pool`)).data : [], [endpoint, canInvite]);
-  const fixtures = useStaleWhileLoading(async () => (await fetchApi(`/captain/entries/${entry}/lineup-fixtures`)).data, [entry]);
   const rules = useStaleWhileLoading(async () => (await fetchApi(`${endpoint}/rules`)).data, [endpoint, board?.squad.length]);
   const confirm = useConfirm();
   const [active, setActive] = useState(null);
@@ -102,8 +100,7 @@ function Squad({ entry }) {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader title="Squad building" meta={<TeamName team={board.entry} />}
-        action={<Button href="/team-builder">Team builder</Button>} />
+      <PageHeader title="Signings" meta={<TeamName team={board.entry} />} />
       <Notice>{notice}</Notice>
       <Notice tone="bad">{!active && !links && (error || load.error)}</Notice>
       <Section title="Squad" action={<Button onClick={() => { setError(''); setLinks(true); }}>Join links</Button>}>
@@ -128,16 +125,6 @@ function Squad({ entry }) {
             aside={<Badge tone={rule.ok ? 'good' : 'quiet'}>{rule.ok ? 'Met' : 'Not yet'}</Badge>} />)}
         </RowList>
       </Section>}
-      <Section title="Lineups">
-        {fixtures.error ? <ErrorState thing="the fixtures" problem={fixtures.error} onRetry={fixtures.reload} />
-          : !fixtures.data ? <Skeleton shape="row" label="Loading fixtures" />
-            : fixtures.data.length === 0 ? <p className="m-0 text-cell text-fg-secondary">No fixtures need a lineup right now.</p>
-              : <RowList label="Fixtures">
-                {fixtures.data.map((match) => <Row key={match.match_id} to={`/team-builder/lineup/${match.match_id}/${entry}`}
-                  title={`${match.home ? 'vs' : 'at'} ${match.opponent}`} meta={match.date ? dayTime(match.date) : 'Kickoff to be set'}
-                  aside={<Badge tone={match.lineup_status === 'submitted' ? 'good' : 'quiet'}>{match.lineup_status === 'submitted' ? (match.published ? 'Public' : 'Submitted') : match.lineup_status === 'draft' ? 'Draft' : 'Not set'}</Badge>} />)}
-              </RowList>}
-      </Section>
       {['request', 'invite'].map((direction) => {
         const title = direction === 'request' ? 'Requests to join' : 'Invitations sent';
         const list = board.offers.filter((offer) => offer.direction === direction);
@@ -174,7 +161,7 @@ function Squad({ entry }) {
   );
 }
 
-export function SquadBuilding() {
-  const { entry } = useParams();
-  return <WorkspaceShell title="Captain"><ConfirmProvider><Squad key={entry} entry={entry} /></ConfirmProvider></WorkspaceShell>;
+export default function Signings() {
+  const { current } = useCaptainScope();
+  return <Squad key={current.entry} entry={current.entry} />;
 }

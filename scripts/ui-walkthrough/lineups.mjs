@@ -113,8 +113,8 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     current = page;
     page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) seen.push(`console: ${m.text()}`); });
 
-    // 1. The captain opens the fixture from the squad page.
-    await page.goto(`${site}/team-builder/squad/${entries[0].id}`, { waitUntil: 'load' });
+    // 1. The captain opens the fixture from the Lineups page.
+    await page.goto(`${site}/captain/${entries[0].id}/lineups`, { waitUntil: 'load' });
     await page.getByRole('link', { name: new RegExp(`^vs Birch`) }).click();
     await page.getByText(/You can submit from/).waitFor();
     await shot(page, `${label}-1-before-window`);

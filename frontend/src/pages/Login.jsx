@@ -47,7 +47,7 @@ export function Login() {
     if (user && roles) {
       // The first workspace the person's grants open: dictator, then captain, editor and scorer. A normal user goes home.
       const destination = roles.includes('dictator') ? '/dictator'
-        : roles.includes('captain') ? '/team-builder'
+        : roles.includes('captain') ? '/captain'
         : roles.includes('editor') ? '/editor'
         : roles.includes('scorer') ? '/workspaces/scorer/live'
         : '/';
