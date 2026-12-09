@@ -1,9 +1,9 @@
 {
-  "head": "3ab6e88b6c7ff6953512f1a9cb0c6f2c4bb0a756",
-  "tree": "c0e1dc6110298d6d5f935b08f0ba51f0ae4dbd11",
+  "head": "ac7e834f37411954e058f8a15aa713257a50b205",
+  "tree": "92fd4712528382a3dd1b440632222a5c8dfe07d8",
   "clean": true,
   "dryRun": false,
-  "at": "2026-12-09T01:41:26.126Z",
+  "at": "2026-12-09T01:47:57.840Z",
   "groups": [
     {
       "name": "match-operations",
@@ -14,19 +14,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
           "exit": 0,
-          "ms": 13535
+          "ms": 46761
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/admin/__tests__/LiveController.test.jsx",
           "exit": 0,
-          "ms": 1415
+          "ms": 1524
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/scorer",
           "exit": 0,
-          "ms": 1441
+          "ms": 2043
         }
       ]
     },
@@ -39,13 +39,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/roles",
           "exit": 0,
-          "ms": 12433
+          "ms": 22336
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageRoles.local.test.jsx",
           "exit": 0,
-          "ms": 4435
+          "ms": 5851
         }
       ]
     },
@@ -58,13 +58,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 924
+          "ms": 3521
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 30895
+          "ms": 42007
         }
       ]
     },
@@ -77,7 +77,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 21725
+          "ms": 55317
         }
       ]
     }
