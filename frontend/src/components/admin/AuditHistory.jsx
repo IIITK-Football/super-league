@@ -20,6 +20,7 @@ export const AUDITED_TABLES = [
   { value: 'team_registrations', label: 'Captains (earlier registrations)' },
   { value: 'matches', label: 'Matches' },
   { value: 'goals', label: 'Goals' },
+  { value: 'season_exports', label: 'Exports' },
   { value: 'players', label: 'Players' },
   { value: 'roster_memberships', label: 'Rosters' },
   { value: 'player_link_keys', label: 'Player account matching (no addresses shown)' },

@@ -98,11 +98,11 @@ const panel = () => screen.getByRole('dialog');
 const confirmYes = async (name) => fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }));
 const applicants = () => within(screen.getByRole('list', { name: 'Applicants' })).getAllByRole('listitem');
 
-it('shows the four parts on one page, with a rail and a menu to jump between them, and counts what waits for review', async () => {
+it('shows the five parts on one page, with a rail and a menu to jump between them, and counts what waits for review', async () => {
   show();
-  for (const name of ['Applicants', 'Review', 'Window & hostels', 'Form']) expect(screen.getByRole('region', { name })).toBeTruthy();
+  for (const name of ['Applicants', 'Review', 'Window & hostels', 'Form', 'Exports']) expect(screen.getByRole('region', { name })).toBeTruthy();
   const rail = screen.getByRole('navigation', { name: 'On this page' });
-  expect(within(rail).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#applicants', '#review', '#window', '#form']);
+  expect(within(rail).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#applicants', '#review', '#window', '#form', '#exports']);
   await waitFor(() => expect(within(rail).getByRole('link', { name: /Review/ }).textContent).toBe('Review1'));
   expect(screen.getByRole('button', { name: 'Part of the page: Applicants' })).toBeTruthy();
   fireEvent.click(within(rail).getByRole('link', { name: 'Form' }));
