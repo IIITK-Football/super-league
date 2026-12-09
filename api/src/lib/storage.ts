@@ -30,6 +30,14 @@ export const PRODUCTION_MEDIA_HOSTS = [
   'pub-5fcbf3326b604a8284068a24252f1585.r2.dev', // screenshot
   'pub-07c808f42c4640ceb3db8a0ef856e898.r2.dev', // news-images
   'pub-2120148333e34c86923298628f99f20f.r2.dev', // player-images
+  // The same production buckets on their custom domains (SL-073); the site stays on pages.dev.
+  'news-img.superleague.dpdns.org',
+  'player-img.superleague.dpdns.org',
+  'logos.superleague.dpdns.org',
+  'video.superleague.dpdns.org',
+  'playstyles.superleague.dpdns.org',
+  'shots.superleague.dpdns.org',
+  'fresher-img.superleague.dpdns.org',
 ];
 
 export class StorageError extends Error {
