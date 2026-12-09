@@ -6,7 +6,7 @@ handoff steps.
 
 ## Current status (2026-12-09 late afternoon: Codex owns the rest)
 
-Claude is out of capacity; Codex continues from `~/sl-codex-handoff-2026-12-09.md` (see its "Update (latest)").
+Claude is out of capacity; Codex continues from the handover folder `~/sl-codex-handover/` (start at its README).
 Local develop's newest commit is the sitewide Matches change (`4ed0f5d`), all unpushed until PR #206 merges.
 
 ## Earlier status (2026-12-09 afternoon: Claude at its limit, handing to Codex)
