@@ -2,6 +2,7 @@
 // Where the dictator starts: what needs them in this season (each item leads to the part that deals with it), then the
 // season itself in one list of facts. The season's details are edited in the panel, not on the page.
 import { Button } from '../ui/Button';
+import { Field } from '../ui/Field';
 import { useToast } from '../ui/Toast';
 import { useEffect, useState } from 'react';
 import { staleClass, useStaleWhileLoading } from '../ui/useStaleWhileLoading';
@@ -88,13 +89,9 @@ function SeasonEditor({ season, open, onClose, onSaved }) {
           <label className={`grid gap-2 ${fieldLabelClass}`}>Starts<input type="date" value={draft.starts_on} onChange={set('starts_on')} className={fieldClass} /></label>
           <label className={`grid gap-2 ${fieldLabelClass}`}>Ends<input type="date" value={draft.ends_on} onChange={set('ends_on')} className={fieldClass} /></label>
         </div>
-        <label className={`grid gap-2 ${fieldLabelClass}`}>Status
-          <select value={draft.status} onChange={set('status')} className={`${fieldClass} normal-case`}>{SEASON_STATUSES.map((s) => <option key={s} value={s}>{STATUS_NAMES[s] ?? s}</option>)}</select></label>
-        <label className={`grid gap-2 ${fieldLabelClass}`}>Format
-          <select value={draft.format} onChange={set('format')} className={`${fieldClass} normal-case`}>{SEASON_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
-        <label className={`grid gap-2 ${fieldLabelClass}`}>Visibility
-          <select value={draft.visibility} onChange={set('visibility')} className={`${fieldClass} normal-case`}>
-            <option value="public">Public</option><option value="hidden">Hidden</option></select></label>
+        <Field label="Status" value={draft.status} onChange={set('status')} options={SEASON_STATUSES.map((x) => ({ value: x, label: STATUS_NAMES[x] ?? x }))} />
+        <Field label="Format" value={draft.format} onChange={set('format')} options={SEASON_FORMATS} />
+        <Field label="Visibility" value={draft.visibility} onChange={set('visibility')} options={[{ value: 'public', label: 'Public' }, { value: 'hidden', label: 'Hidden' }]} />
       </form>
     </EditPanel>
   );

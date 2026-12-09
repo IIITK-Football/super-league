@@ -6,6 +6,9 @@ import DivisionLogo from './DivisionLogo';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import { Skeleton } from '../ui/states';
 import { Switch } from '../ui/Switch';
+import { Field } from '../ui/Field';
+import { Menu } from '../ui/Menu';
+import { useConfirm } from './kit';
 import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
 
 export { SEASON_FORMATS, SEASON_STATUSES, validateSeason };
@@ -44,6 +47,7 @@ export function describeError(error) {
 const badge = (text, tone = 'zinc') => <span className={`rounded-full border px-2 py-0.5 text-note display tracking-normal ${tone === 'lime' ? 'border-accent text-accent' : tone === 'red' ? 'border-danger text-danger' : 'border-rule text-fg-secondary'}`}>{text}</span>;
 
 export default function ManageDivisions() {
+  const confirm = useConfirm();
   const [divisions, setDivisions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -186,8 +190,8 @@ export default function ManageDivisions() {
     }, `Division "${name.trim()}" saved.`);
   };
 
-  const deleteDivision = (division) => {
-    if (!window.confirm(`Delete the division "${division.name}"? This only works while it has no seasons.`)) return;
+  const deleteDivision = async (division) => {
+    if (!(await confirm({ title: `Delete the division "${division.name}"?`, body: 'This only works while it has no seasons.', confirmLabel: 'Delete', danger: true }))) return;
     return write(`division-${division.id}`, `/admin/divisions/${division.id}`, 'DELETE', undefined,
       `Division "${division.name}" deleted.`, () => {
         if (selectedDivision?.id === division.id) {
@@ -321,7 +325,7 @@ export default function ManageDivisions() {
         <label className={labelClass}>Season slug<input value={newSeason.slug} onChange={(e) => setNewSeason({ ...newSeason, slug: e.target.value.trim().toLowerCase() })} placeholder="2026-27" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
         <label className={labelClass}>Starts<input type="date" value={newSeason.starts_on} onChange={(e) => setNewSeason({ ...newSeason, starts_on: e.target.value })} className={`${inputClass} mt-1`} /></label>
         <label className={labelClass}>Ends<input type="date" value={newSeason.ends_on} onChange={(e) => setNewSeason({ ...newSeason, ends_on: e.target.value })} className={`${inputClass} mt-1`} /></label>
-        <label className={labelClass}>Format<select value={newSeason.format} onChange={(e) => setNewSeason({ ...newSeason, format: e.target.value })} className={`${inputClass} mt-1 normal-case tracking-normal`}>{SEASON_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
+        <Field label="Format" value={newSeason.format} onChange={(e) => setNewSeason({ ...newSeason, format: e.target.value })} options={SEASON_FORMATS} />
         <button type="submit" disabled={!!busy} className={primaryButton}>{busy === 'create-season' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Add season</button>
       </form>
 
@@ -334,8 +338,8 @@ export default function ManageDivisions() {
           </div>
           <input aria-label={`Start of season ${s.slug}`} type="date" value={s.starts_on || ''} onChange={(e) => changeSeason(s.id, 'starts_on', e.target.value)} className={inputClass} />
           <input aria-label={`End of season ${s.slug}`} type="date" value={s.ends_on || ''} onChange={(e) => changeSeason(s.id, 'ends_on', e.target.value)} className={inputClass} />
-          <select aria-label={`Status of season ${s.slug}`} value={s.status} onChange={(e) => changeSeason(s.id, 'status', e.target.value)} className={inputClass}>{SEASON_STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}</select>
-          <select aria-label={`Format of season ${s.slug}`} value={s.format} onChange={(e) => changeSeason(s.id, 'format', e.target.value)} className={inputClass}>{SEASON_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select>
+          <Menu label={`Status of season ${s.slug}`} value={s.status} onChange={(v) => changeSeason(s.id, 'status', v)} className="w-full" options={SEASON_STATUSES.map((x) => ({ value: x, label: x[0].toUpperCase() + x.slice(1) }))} />
+          <Menu label={`Format of season ${s.slug}`} value={s.format} onChange={(v) => changeSeason(s.id, 'format', v)} className="w-full" options={SEASON_FORMATS} />
           <div className="flex flex-wrap gap-2 xl:col-span-full">
             <button type="button" onClick={() => saveSeason(s)} disabled={!!busy} className={ghostButton}><Save size={13} /> Save</button>
             <button type="button" onClick={() => chooseSeason(s)} disabled={!!busy} className={ghostButton}><Layers size={13} /> Sections</button>

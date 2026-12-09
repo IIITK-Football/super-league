@@ -186,7 +186,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
   );
 }
 
-export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder }) {
+export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder, disabled = false, invalid = false, describedBy }) {
   const id = useId().replace(/:/g, '');
   const button = useRef(null);
   const [open, setOpen] = useState(false);
@@ -210,7 +210,7 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
       <span className={cn('min-w-0 truncate font-semibold', !current && 'text-fg-secondary')}>{current?.label ?? placeholder}</span>
     </>
   );
-  if (options.length === 1 && current) {
+  if (options.length === 1 && current && !disabled) {
     return (
       <span aria-label={`${label}: ${current.label}`}
         className={cn('flex min-h-target min-w-0 items-center gap-2 px-3 text-base', onChrome ? 'text-fg-on-chrome' : 'text-fg', className)}>
@@ -233,15 +233,18 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
   return (
     <>
       <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
-        aria-label={current ? `${label}: ${current.label}` : label} onClick={(event) => (open ? close() : openWith(event.detail === 0))}
+        aria-label={current ? `${label}: ${current.label}` : label} disabled={disabled} aria-invalid={invalid || undefined} aria-describedby={describedBy}
+        onClick={(event) => (open ? close() : openWith(event.detail === 0))}
         onKeyDown={(event) => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); openWith(true); } }}
         className={cn('flex min-h-target min-w-0 items-center gap-2 text-left text-base transition-colors duration-(--duration-hover)',
           onChrome ? 'bg-surface-chrome px-3 text-fg-on-chrome hover:bg-surface-chrome-hover'
             : 'rounded-pill border border-rule bg-surface-card px-4 text-fg hover:border-fg-secondary hover:bg-surface-row-hover',
+          disabled && 'cursor-not-allowed opacity-55',
+          invalid && 'border-danger',
           (open || leaving) && 'invisible', // the list is the control while it is open
           className)}>
         {face}
-        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0', onChrome ? 'text-fg-on-chrome' : 'text-fg-secondary')} />
+        <ChevronDown aria-hidden="true" className={cn('ml-auto size-4 shrink-0', onChrome ? 'text-fg-on-chrome' : 'text-fg-secondary')} />
       </button>
       {(open || leaving) && (
         <List id={id} label={label} options={options} chosen={at} anchor={button.current} chrome={onChrome}

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link2, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useRosterPicker } from '../../hooks/useRosterPicker';
+import { Field } from '../ui/Field';
 import AccountPicker from './AccountPicker';
-import { inputClass, labelClass, primaryButton, ghostButton } from './adminStyles';
+import { primaryButton, ghostButton } from './adminStyles';
 import { linkErrorMessage } from './PlayerAccountLink';
 
 // Manual link, for a dictator: choose a verified account by its Auth email, then find the player through Division ->
@@ -31,11 +32,8 @@ export default function ManualLink({ onChanged }) {
     onChanged?.();
   };
   const loads = { Division: 'divisions', Season: 'seasons', Team: 'entries', Player: 'players' };
-  const select = (label, value, onChange, options, placeholder) => <label className={labelClass}>{label}
-    <select aria-busy={picker.loading === loads[label]} aria-label={`Link ${label.toLowerCase()}`} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-      <option value="">{placeholder}</option>{options}
-    </select>
-  </label>;
+  const select = (label, value, onChange, list, placeholder) => <Field label={label} aria-busy={picker.loading === loads[label]} value={value} onChange={(e) => onChange(e.target.value)}
+    disabled={picker.loading === loads[label]} options={[{ value: '', label: placeholder || 'Loading…' }, ...list]} />;
 
   return <details className="rounded-card border border-rule bg-surface-card p-5">
     <summary className="cursor-pointer text-sm display tracking-wider text-fg-muted">Link an account to a player</summary>
@@ -47,13 +45,13 @@ export default function ManualLink({ onChanged }) {
         : <AccountPicker label="1. Verified account" idPrefix="Manual" onPick={(a) => { setAccount(a); setMessage(''); setError(''); }}
           canPick={(a) => !a.linked_player_id} />}
       {account && <div className="grid gap-3 md:grid-cols-4">
-        {select('Division', choice.divisionId, picker.chooseDivision, picker.divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>),
+        {select('Division', choice.divisionId, picker.chooseDivision, picker.divisions.map((d) => ({ value: d.id, label: d.name })),
           picker.loading === 'divisions' ? '' : 'Choose a division')}
-        {select('Season', choice.seasonId, picker.chooseSeason, picker.seasons.map((s) => <option key={s.id} value={s.id}>{s.name}{s.is_current ? ' (current)' : ''}</option>),
+        {select('Season', choice.seasonId, picker.chooseSeason, picker.seasons.map((x) => ({ value: x.id, label: x.name, note: x.is_current ? 'Current' : null })),
           picker.loading === 'seasons' ? '' : !choice.divisionId ? 'Choose a division first' : 'Choose a season')}
-        {select('Team', choice.entryId, picker.chooseEntry, picker.entries.map((e) => <option key={e.id} value={e.id}>{e.name}</option>),
+        {select('Team', choice.entryId, picker.chooseEntry, picker.entries.map((e) => ({ value: e.id, label: e.name })),
           picker.loading === 'entries' ? '' : !choice.seasonId ? 'Choose a season first' : picker.entries.length ? 'Choose a team' : 'No teams in this season')}
-        {select('Player', choice.playerId, picker.choosePlayer, eligible.map((p) => <option key={p.id} value={p.id}>{p.jersey_number ?? '–'} · {p.first_name} {p.last_name}</option>),
+        {select('Player', choice.playerId, picker.choosePlayer, eligible.map((p) => ({ value: p.id, label: `${p.jersey_number ?? '–'} · ${p.first_name} ${p.last_name}` })),
           picker.loading === 'players' ? '' : !choice.entryId ? 'Choose a team first' : eligible.length ? `Choose a player without an account (${eligible.length})` : 'Every player on this team has an account')}
       </div>}
       {picker.error && <p role="alert" className="text-xs text-danger">{picker.error}</p>}

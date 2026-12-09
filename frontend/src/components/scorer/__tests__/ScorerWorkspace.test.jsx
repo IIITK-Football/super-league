@@ -5,6 +5,7 @@
 // after each of which the match is read again. Each action sends exactly one request to the live route.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pick } from '../../ui/__tests__/pick';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('../../../lib/api', () => ({ API_BASE_URL: 'http://api.test' }));
@@ -124,8 +125,8 @@ describe('one match', () => {
     await openMatch();
     fireEvent.click(screen.getByRole('button', { name: /Scorer not known yet.*Add the scorer/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Correct the event' });
-    fireEvent.change(within(sheet).getByLabelText('Scorer'), { target: { value: 'p1' } });
-    fireEvent.change(within(sheet).getByLabelText('Assist'), { target: { value: 'p2' } });
+    pick('Scorer', '9 · Ada Striker');
+    pick('Assist', '7 · Bea Winger');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(posted()).toEqual([{ action: 'edit_event', event_id: 'e1', version: 1,
@@ -136,8 +137,8 @@ describe('one match', () => {
     await openMatch();
     fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
     const sheet = await screen.findByRole('dialog', { name: 'Add an event' });
-    fireEvent.change(within(sheet).getByLabelText('Type'), { target: { value: 'own_goal' } });
-    fireEvent.change(within(sheet).getByLabelText('Own goal by'), { target: { value: 'p3' } });
+    pick('Type', 'Own goal');
+    pick('Own goal by', '1 · Cy Keeper');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Record' }));
     await waitFor(() => expect(api.posts).toHaveLength(1));
     expect(posted()[0].event).toMatchObject({ kind: 'own_goal', team_id: 't2', player_id: 'p3', assist_player_id: null, minute: 20 });
@@ -225,11 +226,11 @@ describe('a save that does not go through', () => {
     await openMatch();
     fireEvent.click(screen.getByRole('button', { name: /Scorer not known yet.*Add the scorer/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Correct the event' });
-    fireEvent.change(within(sheet).getByLabelText('Scorer'), { target: { value: 'p1' } });
+    pick('Scorer', '9 · Ada Striker');
     api.answers.push({ status: 409, body: { success: false, message: 'This event changed since you loaded it.', event: goal({ player_id: 'p2', version: 2 }) } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
     expect(await within(sheet).findByText(/It now shows what is saved/)).toBeTruthy();
-    expect(within(sheet).getByLabelText('Scorer').value).toBe('p2');
+    expect(within(sheet).getByRole('button', { name: 'Scorer: 7 · Bea Winger' })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
     await waitFor(() => expect(api.posts).toHaveLength(2));
     expect(posted()[1]).toMatchObject({ action: 'edit_event', event_id: 'e1', version: 2 });

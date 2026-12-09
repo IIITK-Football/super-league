@@ -6,9 +6,12 @@ import { supabase } from '../../lib/supabase';
 import { DivisionSwitch } from './DivisionSwitch';
 import { useAuth } from '../../context/AuthContext';
 import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
+import { Field } from '../ui/Field';
+import { useConfirm } from './kit';
 import { Skeleton } from '../ui/states';
 
 export default function LiveController() {
+  const confirm = useConfirm();
   const { hasRole } = useAuth();
   // Empty until the division switch loads and selects the first division (or the dictator picks another).
   const [division, setDivision] = useState('');
@@ -177,6 +180,7 @@ export default function LiveController() {
 
   const submitGoal = (e) => {
     e.preventDefault();
+    if (!goalForm.team_id) return;
     const base = { kind: goalForm.is_own_goal ? 'own_goal' : 'goal', team_id: goalForm.team_id, player_id: goalForm.player_id || null,
       assist_player_id: goalForm.is_own_goal ? null : (goalForm.assist_id || null), minute: goalForm.minute || null };
     if (goalForm.editId) runEvent({ action: 'edit_event', event_id: goalForm.editId, version: goalForm.version, changes: base }, goalForm.editId);
@@ -185,6 +189,7 @@ export default function LiveController() {
 
   const submitCard = (e) => {
     e.preventDefault();
+    if (!cardForm.team_id || !cardForm.player_id) return;
     runEvent({ action: 'add_event', event: { id: cardForm.id, kind: cardForm.kind, team_id: cardForm.team_id, player_id: cardForm.player_id, minute: cardForm.minute || null } });
   };
 
@@ -196,10 +201,11 @@ export default function LiveController() {
     setShowGoalForm(true);
   };
 
-  const voidEvent = (event) => {
-    const reason = prompt('Why is this event being removed? (a reason is required)');
-    if (!reason || !reason.trim()) return;
-    runEvent({ action: 'void_event', event_id: event.id, version: event.version, reason: reason.trim() }, event.id);
+  const voidEvent = async (event) => {
+    const answer = await confirm({ title: 'Remove this event?', body: 'Say why. The reason is kept with the match history.', confirmLabel: 'Remove', danger: true,
+      fields: [{ key: 'reason', label: 'Reason', required: true }] });
+    if (!answer) return;
+    runEvent({ action: 'void_event', event_id: event.id, version: event.version, reason: answer.reason }, event.id);
   };
 
   const scoreStep = (side, delta) => runEvent({ action: 'score_step', side, delta, id: crypto.randomUUID() }, `${side}${delta}`);
@@ -361,10 +367,12 @@ export default function LiveController() {
           {showCardForm && <form onSubmit={submitCard} className="bg-surface-card border border-rule rounded-card p-6 mb-6 space-y-4">
             <div className="flex justify-between items-center"><h4 className="display tracking-normal text-sm">Add Card</h4><button type="button" onClick={() => setShowCardForm(false)} className="text-fg-secondary hover:text-fg"><X size={18}/></button></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <select aria-label="Card colour" value={cardForm.kind} onChange={e => setCardForm({ ...cardForm, kind: e.target.value })} className={`${fieldClass} w-full`}><option value="yellow" className="bg-surface-card">Yellow card</option><option value="red" className="bg-surface-card">Red card</option></select>
+              <Field label="Card colour" value={cardForm.kind} onChange={e => setCardForm({ ...cardForm, kind: e.target.value })} options={[{ value: 'yellow', label: 'Yellow card' }, { value: 'red', label: 'Red card' }]} />
               <input type="text" aria-label="Card minute" placeholder="Minute" value={cardForm.minute} onChange={e => setCardForm({ ...cardForm, minute: e.target.value })} className={`${fieldClass} w-full`} />
-              <select aria-label="Card team" required value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} className={`${fieldClass} w-full`}><option value="" className="bg-surface-card">Select team...</option><option value={selectedMatch.home_team_id} className="bg-surface-card">{selectedMatch.home_team_name} (Home)</option><option value={selectedMatch.away_team_id} className="bg-surface-card">{selectedMatch.away_team_name} (Away)</option></select>
-              <select aria-label="Carded player" required disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} className={`${fieldClass} w-full`}><option value="" className="bg-surface-card">Select player...</option>{allPlayers.filter(p => (p.team_id || p.teams?.id) === cardForm.team_id).map(p => <option key={p.id} value={p.id} className="bg-surface-card">{p.first_name} {p.last_name}</option>)}</select>
+              <Field label="Card team" value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} placeholder="Select team..."
+                options={[{ value: selectedMatch.home_team_id, label: `${selectedMatch.home_team_name} (Home)` }, { value: selectedMatch.away_team_id, label: `${selectedMatch.away_team_name} (Away)` }]} />
+              <Field label="Carded player" disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} placeholder="Select player..."
+                options={allPlayers.filter(p => (p.team_id || p.teams?.id) === cardForm.team_id).map(p => ({ value: p.id, label: `${p.first_name} ${p.last_name}` }))} />
             </div>
             <button type="submit" disabled={busyId !== ''} className={`${primaryClass} w-full`}>{busyId !== '' ? 'Saving...' : 'Confirm Card'}</button>
           </form>}
@@ -376,43 +384,18 @@ export default function LiveController() {
                 <button type="button" onClick={() => setShowGoalForm(false)} className="text-fg-secondary hover:text-fg"><X size={18}/></button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={`block text-note font-bold uppercase tracking-normal mb-2 ${goalForm.is_own_goal ? 'text-danger' : 'text-fg-secondary'}`}>
-                    {goalForm.is_own_goal ? "Select Offending Team (Own Goal)" : "Select Scoring Team"}
-                  </label>
-                  <select required value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} className={`${fieldClass} w-full`}>
-                    <option value="" disabled className="bg-surface-card text-fg">Select Team...</option>
-                    <option value={selectedMatch.home_team_id} className="bg-surface-card text-fg">{selectedMatch.home_team_name} (Home)</option>
-                    <option value={selectedMatch.away_team_id} className="bg-surface-card text-fg">{selectedMatch.away_team_name} (Away)</option>
-                  </select>
-                </div>
+                <Field label={goalForm.is_own_goal ? 'Offending team (own goal)' : 'Scoring team'} value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} placeholder="Select team..."
+                  options={[{ value: selectedMatch.home_team_id, label: `${selectedMatch.home_team_name} (Home)` }, { value: selectedMatch.away_team_id, label: `${selectedMatch.away_team_name} (Away)` }]} />
                 <div>
                   <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Minute</label>
                   <input type="text" placeholder="e.g. 45" aria-label="Minute" value={goalForm.minute} onChange={e => setGoalForm({...goalForm, minute: e.target.value})} className={`${fieldClass} w-full`} />
                 </div>
-                <div>
-                  <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Goal Type</label>
-                  <select value={goalForm.is_own_goal ? 'own_goal' : 'regular'} onChange={e => { const isOwn = e.target.value === 'own_goal'; setGoalForm(prev => ({ ...prev, is_own_goal: isOwn, assist_id: isOwn ? '' : prev.assist_id })); }} className={`w-full bg-surface-card border rounded-input p-3 outline-none text-sm font-bold ${goalForm.is_own_goal ? 'border-danger text-danger' : 'border-rule text-fg'}`}>
-                    <option value="regular" className="bg-surface-card text-fg">⚽ Regular Goal</option>
-                    <option value="own_goal" className="bg-surface-card text-danger">🔴 Own Goal</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={`block text-note font-bold uppercase tracking-normal mb-2 ${goalForm.is_own_goal ? 'text-danger' : 'text-fg-secondary'}`}>
-                    {goalForm.is_own_goal ? "Player Who Scored Own Goal" : "Goalscorer"}
-                  </label>
-                  <select aria-label="Goalscorer" disabled={!goalForm.team_id} value={goalForm.player_id} onChange={e => setGoalForm({...goalForm, player_id: e.target.value})} className={`${fieldClass} w-full`}>
-                    <option value="" className="bg-surface-card text-fg">Scorer not known yet</option>
-                    {teamPlayers.map(p => <option key={p.id} value={p.id} className="bg-surface-card text-fg">{p.first_name} {p.last_name}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Assist (Optional)</label>
-                  <select disabled={!goalForm.team_id || goalForm.is_own_goal} value={goalForm.assist_id} onChange={e => setGoalForm({...goalForm, assist_id: e.target.value})} className={`${fieldClass} w-full`}>
-                    <option value="" className="bg-surface-card text-fg">{goalForm.is_own_goal ? "No Assists on Own Goals" : "No Assist (Solo)"}</option>
-                    {teamPlayers.filter(p => p.id !== goalForm.player_id).map(p => <option key={p.id} value={p.id} className="bg-surface-card text-fg">{p.first_name} {p.last_name}</option>)}
-                  </select>
-                </div>
+                <Field label="Goal type" value={goalForm.is_own_goal ? 'own_goal' : 'regular'} onChange={e => { const isOwn = e.target.value === 'own_goal'; setGoalForm(prev => ({ ...prev, is_own_goal: isOwn, assist_id: isOwn ? '' : prev.assist_id })); }}
+                  options={[{ value: 'regular', label: 'Regular goal' }, { value: 'own_goal', label: 'Own goal' }]} />
+                <Field label={goalForm.is_own_goal ? 'Player who scored the own goal' : 'Goalscorer'} disabled={!goalForm.team_id} value={goalForm.player_id} onChange={e => setGoalForm({...goalForm, player_id: e.target.value})}
+                  options={[{ value: '', label: 'Scorer not known yet' }, ...teamPlayers.map(p => ({ value: p.id, label: `${p.first_name} ${p.last_name}` }))]} />
+                <Field label="Assist (optional)" disabled={!goalForm.team_id || goalForm.is_own_goal} value={goalForm.assist_id} onChange={e => setGoalForm({...goalForm, assist_id: e.target.value})}
+                  options={[{ value: '', label: goalForm.is_own_goal ? 'No assists on own goals' : 'No assist (solo)' }, ...teamPlayers.filter(p => p.id !== goalForm.player_id).map(p => ({ value: p.id, label: `${p.first_name} ${p.last_name}` }))]} />
               </div>
               <button type="submit" disabled={busyId !== ''} className={`${primaryClass} w-full mt-2`}>
                 {busyId !== '' ? "Saving..." : goalForm.editId ? "Save correction" : "Confirm Goal"}
@@ -428,22 +411,18 @@ export default function LiveController() {
               </button>
              <button 
                 disabled={loading} 
-                onClick={() => {
+                onClick={async () => {
                   let hp = undefined;
                   let ap = undefined;
                   if (selectedMatch.home_score === selectedMatch.away_score) {
-                    const hpStr = prompt(`Match is tied! Enter ${selectedMatch.home_team_name} (Home) Penalty Score (leave blank if not applicable):`);
-                    const apStr = prompt(`Enter ${selectedMatch.away_team_name} (Away) Penalty Score (leave blank if not applicable):`);
-                    if (hpStr && apStr) {
-                      hp = parseInt(hpStr);
-                      ap = parseInt(apStr);
-                    }
-                  }
-                  if(confirm("End match and lock scores?")) { 
-                    setTimerRunning(false); 
-                    handleAction('close_match', { home_penalties: hp, away_penalties: ap }); 
-                  } 
-                }} 
+                    const answer = await confirm({ title: 'Level after full time', body: 'Enter the penalty score, or leave both blank if there was no shootout.', confirmLabel: 'End match',
+                      fields: [{ key: 'home', label: `${selectedMatch.home_team_name} (Home) penalties`, inputMode: 'numeric' }, { key: 'away', label: `${selectedMatch.away_team_name} (Away) penalties`, inputMode: 'numeric' }] });
+                    if (!answer) return;
+                    if (answer.home && answer.away) { hp = parseInt(answer.home, 10); ap = parseInt(answer.away, 10); }
+                  } else if (!(await confirm({ title: 'End the match and lock the score?', confirmLabel: 'End match', danger: true }))) return;
+                  setTimerRunning(false);
+                  handleAction('close_match', { home_penalties: hp, away_penalties: ap });
+                }}
                 className="flex items-center justify-center gap-3 bg-surface-card text-danger border border-danger py-4 rounded-card display tracking-normal hover:bg-surface-row-hover transition-colors"
               >
                 <CheckCircle2 size={18} /> Final Whistle

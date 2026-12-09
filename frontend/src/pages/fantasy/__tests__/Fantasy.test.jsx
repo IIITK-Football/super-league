@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pick } from '../../../components/ui/__tests__/pick';
 import { Fantasy } from '../Fantasy';
 import { hasStarted } from '../PredictionForm';
 
@@ -77,7 +78,7 @@ describe('fantasy', () => {
     open();
     expect(screen.getByRole('heading', { level: 1, name: 'Predictions' })).toBeTruthy();
     const persona = within(screen.getByRole('region', { name: 'Your persona' }));
-    expect(await persona.findByDisplayValue('Reds')).toBeTruthy();
+    expect(await persona.findByRole('button', { name: 'Your club in Division one: Reds' })).toBeTruthy();
     expect(persona.getByText('Rank').nextSibling.textContent).toBe('2');
     expect(persona.getByText('Points').nextSibling.textContent).toBe('400');
     expect(screen.getByText(/Ace \(you\)/, { selector: 'b' }).closest('[aria-current="true"]')).toBeTruthy();
@@ -86,13 +87,13 @@ describe('fantasy', () => {
   it('saves the nickname and this division\'s club, and refuses a short nickname', async () => {
     open();
     const persona = within(screen.getByRole('region', { name: 'Your persona' }));
-    await persona.findByDisplayValue('Reds');
+    await persona.findByRole('button', { name: 'Your club in Division one: Reds' });
     fireEvent.change(persona.getByLabelText('Nickname'), { target: { value: 'Al' } });
     fireEvent.click(persona.getByRole('button', { name: 'Save' }));
     expect(persona.getByRole('alert').textContent).toContain('three characters');
     expect(state.writes).toEqual([]);
     fireEvent.change(persona.getByLabelText('Nickname'), { target: { value: 'Alpha' } });
-    fireEvent.change(persona.getByLabelText('Your club in Division one'), { target: { value: 'Blues' } });
+    pick('Your club in Division one', 'Blues');
     fireEvent.click(persona.getByRole('button', { name: 'Save' }));
     expect((await persona.findByRole('status')).textContent).toBe('Saved.');
     expect(state.writes).toEqual([['user_profiles', 'update', { nickname: 'Alpha' }], ['division_flairs', 'upsert', [{ user_id: 'me', division_id: 'd', team_name: 'Blues' }]]]);

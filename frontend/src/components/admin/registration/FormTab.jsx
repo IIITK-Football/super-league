@@ -5,7 +5,8 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { fetchApi } from '../../../hooks/useApi';
-import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../../ui/controls';
+import { primaryClass, secondaryClass } from '../../ui/controls';
+import { Field } from '../../ui/Field';
 import { Badge, EditPanel, Notice, Row, RowList, Section, useConfirm } from '../kit';
 import { FIELD_KEYS, FIELD_NAMES, cleanForm, formProblem, newQuestion, sameForm } from '../registrationForm';
 import { FieldEditor, QuestionEditor, modeName } from './editors';
@@ -115,8 +116,8 @@ export function FormTab({ season, data, reload }) {
       <Section title="Versions">
         {data.copyFrom.length > 0 && (
           <div className="flex flex-wrap items-end gap-2">
-            <label className={`grid min-w-0 flex-[1_1_14rem] gap-2 ${fieldLabelClass}`}>Copy another season&apos;s form
-              <select value={source} onChange={(e) => setSource(e.target.value)} className={`${fieldClass} normal-case`}><option value="">Choose a season</option>{data.copyFrom.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+            <Field className="min-w-0 flex-[1_1_14rem]" label="Copy another season's form" value={source} onChange={(e) => setSource(e.target.value)}
+              options={[{ value: '', label: 'Choose a season' }, ...data.copyFrom.map((x) => ({ value: x.id, label: x.name }))]} />
             <button type="button" disabled={state.busy || !source} className={secondaryClass} onClick={copy}>Copy</button>
           </div>
         )}
@@ -135,11 +136,8 @@ export function FormTab({ season, data, reload }) {
         {open?.kind === 'field' && panelDraft && <FieldEditor fieldKey={open.key} field={panelDraft} fields={form.fields} questions={form.questions} onChange={setPanelDraft} />}
         {open?.kind === 'question' && panelDraft && <>
           <QuestionEditor q={panelDraft} index={position} fields={form.fields} questions={orderedQuestions} onChange={setPanelDraft} />
-          {orderedQuestions.length > 1 && <label className={`grid gap-2 ${fieldLabelClass}`}>Position in form
-            <select value={position} onChange={(event) => setPosition(Number(event.target.value))} className={fieldClass}>
-              {orderedQuestions.map(({ id }, index) => <option key={id} value={index}>{index + 1}</option>)}
-            </select>
-          </label>}
+          {orderedQuestions.length > 1 && <Field label="Position in form" value={position} onChange={(event) => setPosition(Number(event.target.value))}
+            options={orderedQuestions.map((_, index) => ({ value: index, label: String(index + 1) }))} />}
         </>}
       </EditPanel>
     </div>

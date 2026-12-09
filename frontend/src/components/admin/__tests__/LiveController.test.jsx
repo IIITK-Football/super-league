@@ -5,6 +5,8 @@
 // version conflicts. Each action sends exactly one request to the live route.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConfirmProvider } from '../kit';
+import { pick } from '../../ui/__tests__/pick';
 
 const db = { events: [], eventsError: null, requests: [], responses: [], selects: 0 };
 const match = { id: 'm1', home_team_id: 't1', away_team_id: 't2', home_team_name: 'Alpha', away_team_name: 'Beta', home_score: 1, away_score: 0, status: 'live', minute: "20'", division_name: 'D', season_name: 'S' };
@@ -40,15 +42,19 @@ beforeEach(() => {
     const next = db.responses.shift() ?? { status: 200, body: { success: true, message: 'Done.', match: { home_score: 2, away_score: 0 } } };
     return { ok: next.status < 400, status: next.status, json: async () => next.body };
   }));
-  vi.spyOn(window, 'prompt').mockReturnValue('wrong player');
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 async function openMatch() {
-  render(<LiveController />);
+  render(<ConfirmProvider><LiveController /></ConfirmProvider>);
   fireEvent.click(await screen.findByText(/Alpha vs Beta/));
   await screen.findByText(/Match events \(/);
+}
+
+async function answerReason(text, open = true) {
+  if (open) fireEvent.click(screen.getByLabelText('Void event'));
+  fireEvent.change(await screen.findByLabelText('Reason'), { target: { value: text } });
+  fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
 }
 
 describe('LiveController on match events', () => {
@@ -66,7 +72,7 @@ describe('LiveController on match events', () => {
     expect(screen.getByText('No events recorded yet.')).toBeTruthy();
     cleanup();
     db.eventsError = 'permission denied';
-    render(<LiveController />);
+    render(<ConfirmProvider><LiveController /></ConfirmProvider>);
     fireEvent.click(await screen.findByText(/Alpha vs Beta/));
     expect(await screen.findByText(/Events could not be loaded \(permission denied\)/)).toBeTruthy();
     db.eventsError = null;
@@ -88,8 +94,8 @@ describe('LiveController on match events', () => {
     await openMatch();
     fireEvent.click(screen.getByRole('button', { name: 'Attribute' }));
     expect(screen.getByText('Correct Goal')).toBeTruthy();
-    expect(screen.getByDisplayValue('Alpha (Home)')).toBeTruthy(); // the goal's team is preselected
-    fireEvent.change(screen.getByLabelText('Goalscorer'), { target: { value: 'p1' } });
+    expect(screen.getByRole('button', { name: 'Scoring team: Alpha (Home)' })).toBeTruthy(); // the goal's team is preselected
+    pick('Goalscorer', 'Ada Striker');
     fireEvent.change(screen.getByLabelText('Minute'), { target: { value: '22' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
     await waitFor(() => expect(db.requests).toHaveLength(1));
@@ -101,7 +107,7 @@ describe('LiveController on match events', () => {
     await openMatch();
     const loadsBefore = db.selects;
     fireEvent.click(screen.getByRole('button', { name: 'Attribute' }));
-    fireEvent.change(screen.getByLabelText('Goalscorer'), { target: { value: 'p1' } });
+    pick('Goalscorer', 'Ada Striker');
     fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/changed since you loaded it/);
     expect(db.requests).toHaveLength(1);
@@ -110,10 +116,11 @@ describe('LiveController on match events', () => {
 
   it('voids an event with a required reason, and sends nothing when no reason is given', async () => {
     await openMatch();
-    window.prompt.mockReturnValueOnce('');
     fireEvent.click(screen.getByLabelText('Void event'));
+    expect(screen.getByRole('button', { name: 'Remove' }).disabled).toBe(true); // a reason is required
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(db.requests).toHaveLength(0);
-    fireEvent.click(screen.getByLabelText('Void event'));
+    await answerReason('wrong player');
     await waitFor(() => expect(db.requests).toHaveLength(1));
     expect(db.requests[0]).toEqual({ match_id: 'm1', action: 'void_event', event_id: 'e1', version: 1, reason: 'wrong player' });
   });
@@ -126,6 +133,7 @@ describe('LiveController on match events', () => {
     const chooser = await screen.findByRole('group', { name: 'Choose the goal to correct' });
     expect(within(chooser).getByText(/Ada Striker/)).toBeTruthy();
     fireEvent.click(within(chooser).getByRole('button', { name: 'Void this goal' }));
+    await answerReason('wrong player', false);
     await waitFor(() => expect(db.requests).toHaveLength(2));
     expect(db.requests[1]).toMatchObject({ action: 'void_event', event_id: 'e1', version: 3, reason: 'wrong player' });
   });
@@ -133,8 +141,8 @@ describe('LiveController on match events', () => {
   it('adds a card with a player, as one add_event request', async () => {
     await openMatch();
     fireEvent.click(screen.getByRole('button', { name: 'Add Card' }));
-    fireEvent.change(screen.getByLabelText('Card team'), { target: { value: 't2' } });
-    fireEvent.change(screen.getByLabelText('Carded player'), { target: { value: 'p3' } });
+    pick('Card team', 'Beta');
+    pick('Carded player', 'Cy Keeper');
     fireEvent.change(screen.getByLabelText('Card minute'), { target: { value: '55' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Card' }));
     await waitFor(() => expect(db.requests).toHaveLength(1));

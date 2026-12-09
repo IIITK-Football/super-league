@@ -10,6 +10,7 @@ import { rosterPlayerRpcArgs } from '../lib/rosterPlayerUpdate';
 import './TeamBuilder.css';
 import { PageSkeleton } from '../components/ui/states';
 import { Button } from '../components/ui/Button';
+import { Field } from '../components/ui/Field';
 
 const API_URL = API_BASE_URL;
 const positions = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'CF', 'ST'];
@@ -46,12 +47,8 @@ export const isChanged = (player) => editable(player) !== player.saved;
 function PlayStylePicker({ value, onChange }) {
     const style = getPlayStyle(value);
     return <div className="team-builder-playstyle">
-        <label>PlayStyle
-            <select value={value} onChange={(event) => onChange(event.target.value)}>
-                <option value="">Choose a PlayStyle</option>
-                {PLAY_STYLES.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-            </select>
-        </label>
+        <Field label="PlayStyle" value={value} onChange={(event) => onChange(event.target.value)}
+            options={[{ value: '', label: 'Choose a PlayStyle' }, ...PLAY_STYLES.map((option) => ({ value: option.id, label: option.name }))]} />
         {style ? <div className="team-builder-playstyle-preview">
             <img src={style.imageUrl} alt={`${style.name} PlayStyle`} />
             <div><strong>{style.name}</strong><p>{style.description}</p></div>
@@ -465,22 +462,15 @@ export function TeamBuilder() {
     if (loading) return <WorkspaceShell title="Team builder"><PageSkeleton label="Loading your team" /></WorkspaceShell>;
 
     const dictatorPicker = isDictator && <div className="team-builder-grid" aria-label="Choose a team">
-        <label>Division<select aria-label="Division" value={divisionId} onChange={(event) => chooseDivision(event.target.value)}>
-            <option value="">{divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
-            {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select></label>
-        <label>Season<select aria-busy={picking.seasons} aria-label="Season" value={seasonId} disabled={!divisionId || picking.seasons} onChange={(event) => chooseSeason(event.target.value)}>
-            <option value="">{picking.seasons ? '' : divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season'}</option>
-            {seasons.map((x) => <option key={x.id} value={x.id}>{x.name}{x.is_current ? ' (current)' : ''}</option>)}
-        </select></label>
-        <label>Team<select aria-busy={picking.teams} aria-label="Team" value={teamId} disabled={!seasonId || picking.teams} onChange={(event) => chooseTeam(event.target.value)}>
-            <option value="">{picking.teams ? '' : seasonId && !teams.length ? 'No teams in this season' : 'Choose a team'}</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select></label>
+        <Field label="Division" value={divisionId} onChange={(event) => chooseDivision(event.target.value)}
+            options={[{ value: '', label: divisions.length ? 'Choose a division' : 'No divisions yet' }, ...divisions.map((d) => ({ value: d.id, label: d.name }))]} />
+        <Field label="Season" aria-busy={picking.seasons} value={seasonId} disabled={!divisionId || picking.seasons} onChange={(event) => chooseSeason(event.target.value)}
+            options={[{ value: '', label: picking.seasons ? 'Loading…' : divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season' }, ...seasons.map((x) => ({ value: x.id, label: x.name, note: x.is_current ? 'Current' : null }))]} />
+        <Field label="Team" aria-busy={picking.teams} value={teamId} disabled={!seasonId || picking.teams} onChange={(event) => chooseTeam(event.target.value)}
+            options={[{ value: '', label: picking.teams ? 'Loading…' : seasonId && !teams.length ? 'No teams in this season' : 'Choose a team' }, ...teams.map((t) => ({ value: t.id, label: t.name }))]} />
     </div>;
-    const captainPicker = !isDictator && registrations.length > 1 && <label>Your team<select aria-label="Your team" value={registration?.id || ''} onChange={(event) => selectRegistration(event.target.value)}>
-        {registrations.map((item) => <option key={item.id} value={item.id}>{teamLabel(item)} · {item.season?.division?.name} {item.season?.name}{item.season?.is_current ? '' : ' (past season, read only)'}</option>)}
-    </select></label>;
+    const captainPicker = !isDictator && registrations.length > 1 && <Field label="Your team" value={registration?.id || ''} onChange={(event) => selectRegistration(event.target.value)}
+        options={registrations.map((item) => ({ value: item.id, label: `${teamLabel(item)} · ${item.season?.division?.name} ${item.season?.name}${item.season?.is_current ? '' : ' (past season, read only)'}` }))} />;
     const workspace = isDictator ? 'Dictator workspace' : 'Captain workspace';
     const squadLink = !isDictator && !readOnly && registration?.team_entry_id
         ? <Button href={`/team-builder/squad/${registration.team_entry_id}`}>Squad building</Button> : null;
@@ -652,7 +642,8 @@ export function TeamBuilder() {
                     <div className="team-builder-card-head"><div><p>{currentPlayer?.fullName}</p><span>{currentPlayer?.jerseyNumber ? `#${currentPlayer.jerseyNumber}` : 'No jersey number yet'}{currentPlayer?.position ? ` · ${currentPlayer.position}` : ''}</span></div></div>
                     <div className="team-builder-form-tabs"><button type="button" onClick={() => setActiveTab('basic')} className={activeTab === 'basic' ? 'is-active' : ''}>Position & Details</button><button type="button" onClick={() => setActiveTab('bio')} className={activeTab === 'bio' ? 'is-active' : ''}>Bio & Playstyle</button><button type="button" onClick={() => setActiveTab('stats')} className={activeTab === 'stats' ? 'is-active' : ''}>Attributes</button></div>
                     {activeTab === 'basic' && <div className="team-builder-grid team-builder-basic">
-                        <label>Position (Mandatory)<select value={currentPlayer.position} onChange={(event) => updatePlayer('position', event.target.value)}><option value="">Choose position</option>{positions.map((position) => <option key={position}>{position}</option>)}</select></label>
+                        <Field label="Position (mandatory)" value={currentPlayer.position} onChange={(event) => updatePlayer('position', event.target.value)}
+                            options={[{ value: '', label: 'Choose position' }, ...positions.map((position) => ({ value: position, label: position }))]} />
                         <label>Jersey number<input type="number" min="0" max="99" value={currentPlayer.jerseyNumber} onChange={(event) => updatePlayer('jerseyNumber', event.target.value)} /></label>
                         <label>Overall rating<input type="number" min="1" max="99" placeholder="Not set" value={currentPlayer.overallRating} onChange={(event) => updatePlayer('overallRating', event.target.value)} /></label>
                         
@@ -673,7 +664,8 @@ export function TeamBuilder() {
                             <span className="text-note text-fg-secondary">Must be a PNG format file with exact 500 × 500 resolution</span>
                         </div>
                     </div>}
-                    {activeTab === 'bio' && <div className="team-builder-grid"><label>Preferred foot<select value={currentPlayer.preferredFoot} onChange={(event) => updatePlayer('preferredFoot', event.target.value)}><option value="">Not set</option>{FEET.map((foot) => <option key={foot}>{foot}</option>)}</select></label><PlayStylePicker value={currentPlayer.playStyleId} onChange={(value) => updatePlayer('playStyleId', value)} /></div>}
+                    {activeTab === 'bio' && <div className="team-builder-grid"><Field label="Preferred foot" value={currentPlayer.preferredFoot} onChange={(event) => updatePlayer('preferredFoot', event.target.value)}
+                        options={[{ value: '', label: 'Not set' }, ...FEET.map((foot) => ({ value: foot, label: foot }))]} /><PlayStylePicker value={currentPlayer.playStyleId} onChange={(value) => updatePlayer('playStyleId', value)} /></div>}
                     {activeTab === 'stats' && <div className="team-builder-stats">{CARD_STATS.map(({ key }) => <label key={key}>{key}<input type="number" min="1" max="99" placeholder="Not set" value={currentPlayer.stats[key]} onChange={(event) => updateStat(key, event.target.value)} /></label>)}</div>}
                 </div>
                 {(error || success) && <p className={error ? 'team-builder-error' : 'team-builder-success'}>{error || success}</p>}

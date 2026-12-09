@@ -5,6 +5,7 @@
 // and published.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { pick } from '../../ui/__tests__/pick';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const api = vi.hoisted(() => ({ state: null, calls: [] }));
@@ -215,7 +216,7 @@ it('changes question order in the panel and saves it with the draft', async () =
   ] };
   show();
   fireEvent.click(await screen.findByRole('button', { name: /Second question/ }));
-  fireEvent.change(within(panel()).getByLabelText('Position in form'), { target: { value: '0' } });
+  pick('Position in form', '1');
   fireEvent.click(within(panel()).getByRole('button', { name: 'Done' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
   await screen.findByText(/Draft saved\. Applicants/);

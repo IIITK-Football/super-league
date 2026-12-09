@@ -9,12 +9,14 @@ import { fieldClass, primaryClass } from '../ui/controls';
 import { Switch } from '../ui/Switch';
 import { Menu } from '../ui/Menu';
 import { Choices } from '../ui/Choices';
+import { Notice } from './kit';
 const API_URL = API_BASE_URL;
 
 export default function ScheduleMatches() {
   // Empty until the division switch loads and selects the first division (or the dictator picks another).
   const [division, setDivision] = useState('');
   const [loading, setLoading] = useState(false);
+  const [outcome, setOutcome] = useState(null); // { tone, text }
   const [form, setForm] = useState({ home_team_id: '', away_team_id: '', date: '', venue: '', is_walkover: false, walkover_winner: '' });
 
   // Fetch teams specifically for the selected division!
@@ -28,10 +30,9 @@ export default function ScheduleMatches() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.home_team_id || !form.away_team_id) return alert('Choose both teams.');
-    if (form.home_team_id === form.away_team_id) {
-      return alert("A team cannot play against itself!");
-    }
+    if (!form.home_team_id || !form.away_team_id) return setOutcome({ tone: 'bad', text: 'Choose both teams.' });
+    if (form.home_team_id === form.away_team_id) return setOutcome({ tone: 'bad', text: 'A team cannot play against itself. Choose a different away team.' });
+    setOutcome(null);
 
     setLoading(true);
     try {
@@ -50,15 +51,15 @@ export default function ScheduleMatches() {
       });
       
       if (res.ok) {
-        alert("Match Scheduled" + (form.is_walkover ? " as a Walkover!" : "!"));
+        setOutcome({ tone: 'good', text: form.is_walkover ? 'Walkover registered.' : 'Match scheduled.' });
         setForm({ home_team_id: '', away_team_id: '', date: '', venue: '', is_walkover: false, walkover_winner: '' });
         refetch();
       } else {
         const errorData = await res.json();
-        alert(`Failed to schedule match: ${errorData.message || 'Unknown error'}`);
+        setOutcome({ tone: 'bad', text: `The match was not scheduled: ${errorData.message || 'the server refused it'}.` });
       }
     } catch (err) {
-      alert(`Failed to schedule match: ${err.message}`);
+      setOutcome({ tone: 'bad', text: `The match was not scheduled: ${err.message}.` });
     } finally {
       setLoading(false);
     }
@@ -130,6 +131,7 @@ export default function ScheduleMatches() {
           <button type="submit" disabled={loading} className={`${primaryClass} w-full mt-4`}>
             {loading ? (form.is_walkover ? "Registering Walkover..." : "Locking in Fixture...") : (form.is_walkover ? "Register Walkover" : "Schedule Match")}
           </button>
+          <Notice tone={outcome?.tone}>{outcome?.text}</Notice>
         </form>
       </div>
 

@@ -3,6 +3,7 @@
 // a test box, and when it is shown.
 import { useState } from 'react';
 import { Switch } from '../../ui/Switch';
+import { Field } from '../../ui/Field';
 import { fieldClass, fieldLabelClass, secondaryClass } from '../../ui/controls';
 import { cn } from '../../../utils/cn';
 import { FIELD_NAMES, FUT_KEYS, PATTERN_FIELDS, PRESETS, QUESTION_TYPES, conditionTargets, patternMatches, patternProblem } from '../registrationForm';
@@ -48,10 +49,9 @@ export function ConditionEditor({ condition, targets, onChange }) {
   return (
     <fieldset aria-label="Condition" className="m-0 grid grid-cols-1 gap-3 border-0 p-0">
       <legend className={`${fieldLabelClass} mb-2`}>Shown only when</legend>
-      <label className={label}>Answer<select value={condition.field} onChange={(e) => onChange({ ...condition, field: e.target.value, op: e.target.value === 'roll_number' ? 'prefix' : condition.op })} className={input}>
-        {targets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
-      <label className={label}>Is<select value={roll ? 'prefix' : condition.op} disabled={roll} onChange={(e) => onChange({ ...condition, op: e.target.value })} className={input}>
-        <option value="equals">Equal to</option><option value="prefix">Starting with</option></select></label>
+      <Field label="Answer" value={condition.field} onChange={(e) => onChange({ ...condition, field: e.target.value, op: e.target.value === 'roll_number' ? 'prefix' : condition.op })} options={targets} />
+      <Field label="Is" value={roll ? 'prefix' : condition.op} disabled={roll} onChange={(e) => onChange({ ...condition, op: e.target.value })}
+        options={[{ value: 'equals', label: 'Equal to' }, { value: 'prefix', label: 'Starting with' }]} />
       <label className={label}>Value<input value={condition.value} onChange={(e) => onChange({ ...condition, value: e.target.value })} className={input} /></label>
       <button type="button" className={`${secondaryClass} justify-self-start`} onClick={() => onChange(undefined)}>Always show</button>
     </fieldset>
@@ -84,7 +84,7 @@ export function QuestionEditor({ q, index, fields, questions, onChange }) {
   return (
     <div className="grid grid-cols-1 gap-5">
       <label className={label}>Question<input value={q.label} onChange={(e) => set({ label: e.target.value })} className={input} /></label>
-      <label className={label}>Type<select value={q.type} onChange={(e) => set({ type: e.target.value })} className={input}>{QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
+      <Field label="Type" value={q.type} onChange={(e) => set({ type: e.target.value })} options={QUESTION_TYPES} />
       <label className={label}>Help text<input value={q.help || ''} onChange={(e) => set({ help: e.target.value })} className={input} /></label>
       <Switch checked={q.required} onChange={(e) => set({ required: e.target.checked })}>Required</Switch>
       {['choice', 'multichoice'].includes(q.type) && <label className={label}>Options, one per line

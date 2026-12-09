@@ -7,6 +7,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { menuButton, pick, pickLater } from '../../components/ui/__tests__/pick';
 
 const db = { tables: {}, rpcError: null, rosterError: null, slowEntry: null };
 const auth = { roles: ['captain'] };
@@ -165,9 +166,9 @@ describe('TeamBuilder on season rosters', () => {
     seed({ pastSeason: true });
     renderBuilder();
     await screen.findByRole('button', { name: /01 Ada Striker/ });
-    const mine = screen.getByLabelText('Your team');
-    expect(within(mine).getAllByRole('option').map((o) => o.textContent)).toEqual(['Alpha · Freshers 2026', 'Alpha · Freshers 2025 (past season, read only)']);
-    fireEvent.change(mine, { target: { value: 'r0' } });
+    fireEvent.click(menuButton('Your team'));
+    expect((await screen.findAllByRole('menuitemradio')).map((o) => o.textContent)).toEqual(['Alpha · Freshers 2026', 'Alpha · Freshers 2025 (past season, read only)']);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /past season/ }));
     expect(await screen.findByText(/past season: captains can view it but not change it/i)).toBeTruthy();
   });
 
@@ -182,7 +183,7 @@ describe('TeamBuilder on season rosters', () => {
     auth.roles = ['dictator'];
     renderBuilder();
     await screen.findByRole('button', { name: /01 Ada Striker/ });
-    expect(screen.getByLabelText('Team').value).toBe('t1');
+    expect(menuButton('Team').getAttribute('aria-label')).toBe('Team: Alpha');
     expect(screen.getByText(/Dictator workspace/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/jersey number/i), { target: { value: '15' } });
     fireEvent.click(screen.getByRole('button', { name: /save player profiles/i }));
@@ -195,14 +196,12 @@ describe('TeamBuilder on season rosters', () => {
     db.tables.captain_assignments = db.tables.captain_assignments.filter((r) => r.user_id !== 'c1'); // not a captain
     renderBuilder();
     expect(await screen.findByText(/Pick a division, season and team/)).toBeTruthy();
-    expect(screen.getByLabelText('Season').disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Division'), { target: { value: 'd2' } });
-    expect(await screen.findByRole('option', { name: 'This division has no seasons' })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Division'), { target: { value: 'd1' } });
-    await waitFor(() => expect(screen.getByRole('option', { name: '2026 (current)' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Season'), { target: { value: 's1' } });
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Beta' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Team'), { target: { value: 't2' } });
+    expect(menuButton('Season').disabled).toBe(true);
+    pick('Division', 'Empty Division');
+    expect(await screen.findByLabelText('Season: This division has no seasons')).toBeTruthy();
+    pick('Division', 'Freshers');
+    await pickLater('Season', '2026');
+    await pickLater('Team', 'Beta');
     expect(await screen.findByRole('button', { name: /01 Wrong Team/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Ada Striker/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /change logo/i })).toBeNull(); // branding stays with the team's captain
@@ -217,8 +216,8 @@ describe('TeamBuilder on season rosters', () => {
     renderBuilder();
     await screen.findByRole('button', { name: /01 Ada Striker/ });
     db.slowEntry = 'e2'; // Beta's roster answers late
-    fireEvent.change(screen.getByLabelText('Team'), { target: { value: 't2' } });
-    fireEvent.change(screen.getByLabelText('Team'), { target: { value: 't1' } });
+    pick('Team', 'Beta');
+    pick('Team', 'Alpha');
     expect(await screen.findByRole('button', { name: /01 Ada Striker/ })).toBeTruthy();
     await new Promise((r) => setTimeout(r, 120));
     expect(screen.queryByRole('button', { name: /Wrong Team/ })).toBeNull();

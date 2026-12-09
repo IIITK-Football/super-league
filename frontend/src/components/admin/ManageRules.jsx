@@ -5,6 +5,9 @@ import { RulesBlocks } from '../rules/RulesBlocks';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import { BLOCK_TYPES, blockLabel, blockProblem, cleanBlock, newBlock, sameBlocks, visibleBlocks } from './rulesDraft';
 import { Skeleton } from '../ui/states';
+import { Choices } from '../ui/Choices';
+import { Menu } from '../ui/Menu';
+import { useConfirm } from './kit';
 
 const typeName = (type) => BLOCK_TYPES.find((t) => t.value === type)?.label || type;
 const when = (value) => new Date(value).toLocaleString();
@@ -47,7 +50,7 @@ function BlockEditor({ block, onChange }) {
   return <div aria-label="Block editor" role="group" className="space-y-3 rounded-card border border-rule bg-surface-card p-4">
     <h4 className="text-xs display tracking-wider text-fg-muted">{typeName(block.type)}</h4>
     {block.type !== 'notice' && <Field label="Title" value={block.title} onChange={(v) => set('title', v)} />}
-    {tones && <label className={`block ${labelClass}`}>Tone<select value={block.tone} onChange={(e) => set('tone', e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>{tones.map((tone) => <option key={tone} value={tone}>{tone}</option>)}</select></label>}
+    {tones && <Choices label="Tone" choices={tones.map((tone) => ({ value: tone, label: tone[0].toUpperCase() + tone.slice(1) }))} value={block.tone} onChange={(tone) => set('tone', tone)} />}
     {['section', 'callout', 'notice'].includes(block.type) && <Field label="Text" rows={4} value={block.body} onChange={(v) => set('body', v)} />}
     {block.type === 'section' && <Lines label="Points" value={block.items} onChange={(v) => set('items', v)} />}
     {block.type === 'steps' && <Lines label="Steps" value={block.items} onChange={(v) => set('items', v)} />}
@@ -56,6 +59,7 @@ function BlockEditor({ block, onChange }) {
 }
 
 export default function ManageRules({ season }) {
+  const confirm = useConfirm();
   const [blocks, setBlocks] = useState([]);
   const [saved, setSaved] = useState([]);
   const [versions, setVersions] = useState([]);
@@ -139,8 +143,8 @@ export default function ManageRules({ season }) {
     }, 'Draft saved. Visitors do not see it until you publish.');
   };
 
-  const publish = () => {
-    if (!window.confirm(`Publish these rules for ${season.name}? Visitors see them immediately.`)) return;
+  const publish = async () => {
+    if (!(await confirm({ title: `Publish these rules for ${season.name}?`, body: 'Visitors see them immediately.', confirmLabel: 'Publish' }))) return;
     run(async () => {
       await fetchApi(`${base}/publish`, { method: 'POST' });
       await load();
@@ -172,11 +176,11 @@ export default function ManageRules({ season }) {
               <button type="button" aria-label={`Move block ${i + 1} up`} className={ghostButton} disabled={busy || i === 0} onClick={() => move(i, -1)}>↑</button>
               <button type="button" aria-label={`Move block ${i + 1} down`} className={ghostButton} disabled={busy || i === blocks.length - 1} onClick={() => move(i, 1)}>↓</button>
               <button type="button" aria-label={`${b.hidden ? 'Show' : 'Hide'} block ${i + 1}`} className={ghostButton} disabled={busy} onClick={() => update({ ...b, hidden: !b.hidden })}>{b.hidden ? 'Show' : 'Hide'}</button>
-              <button type="button" aria-label={`Delete block ${i + 1}`} className={ghostButton} disabled={busy} onClick={() => window.confirm('Delete this block from the draft? Hide it instead to keep it.') && setBlocks(blocks.filter((x) => x.id !== b.id))}><Trash2 size={13} /></button>
+              <button type="button" aria-label={`Delete block ${i + 1}`} className={ghostButton} disabled={busy} onClick={async () => { if (await confirm({ title: 'Delete this block from the draft?', body: 'Hide it instead to keep it.', confirmLabel: 'Delete', danger: true })) setBlocks((all) => all.filter((x) => x.id !== b.id)); }}><Trash2 size={13} /></button>
             </div>
           </li>)}</ol>}
         <div className="flex gap-2">
-          <select aria-label="New block type" value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>{BLOCK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
+          <Menu label="New block type" value={type} onChange={setType} options={BLOCK_TYPES} />
           <button type="button" onClick={add} disabled={busy || blocks.length >= 100} className={ghostButton}><Plus size={13} /> Add block</button>
         </div>
       </div>

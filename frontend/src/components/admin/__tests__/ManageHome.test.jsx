@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { menuButton, pick, pickLater } from '../../ui/__tests__/pick';
 import ManageHome from '../ManageHome';
 import { encodeCommand, formatStart, parseStarts } from '../homeSettings';
 
@@ -48,11 +49,11 @@ describe('home settings screen', () => {
     expect(within(steps).getByRole('link', { name: /Open the bucket/ }).getAttribute('href')).toBe('https://dash.cloudflare.com/x');
     expect(steps.textContent).toContain('home-v1/master.m3u8');
     expect(screen.getByText(/shows the latest five/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('The home page opens on'), { target: { value: 'd1' } });
-    fireEvent.change(screen.getByLabelText('Video to show'), { target: { value: '1' } });
+    pick('The home page opens on', 'Division one');
+    pick('Video to show', 'home-v1');
     fireEvent.change(screen.getByLabelText(/Start times/), { target: { value: '0:00, 0:20' } });
-    fireEvent.change(screen.getByLabelText('Add an article'), { target: { value: 'a' } });
-    fireEvent.change(screen.getByLabelText('Add an article'), { target: { value: 'b' } });
+    pick('Add an article', 'Alpha');
+    pick('Add an article', 'Beta');
     fireEvent.click(screen.getByRole('button', { name: 'Move Beta up' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save home page' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Saved'));
@@ -62,7 +63,7 @@ describe('home settings screen', () => {
   it('blocks a bad time and shows why a save was refused', async () => {
     api.saveFail = new Error('home-v1/master.m3u8 was not found in the "intro" bucket.');
     open();
-    fireEvent.change(await screen.findByLabelText('Video to show'), { target: { value: '1' } });
+    await pickLater('Video to show', 'home-v1');
     fireEvent.change(screen.getByLabelText(/Start times/), { target: { value: 'soon' } });
     expect(screen.getByRole('button', { name: 'Save home page' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.change(screen.getByLabelText(/Start times/), { target: { value: '0' } });
@@ -74,18 +75,17 @@ describe('home settings screen', () => {
     let release;
     api.hold = [new Promise((resolve) => { release = resolve; })];
     render(<StrictMode><MemoryRouter><ManageHome /></MemoryRouter></StrictMode>);
-    const video = await screen.findByLabelText('Video to show');
-    fireEvent.change(video, { target: { value: '1' } });
+    await pickLater('Video to show', 'home-v1');
     release();
     await new Promise((resolve) => { setTimeout(resolve, 0); });
-    expect(screen.getByLabelText('Video to show').value).toBe('1');
+    expect(menuButton('Video to show').getAttribute('aria-label')).toBe('Video to show: home-v1');
   });
 
   it('saves no start times with the placeholder clip', async () => {
     open();
-    fireEvent.change(await screen.findByLabelText('Video to show'), { target: { value: '1' } });
+    await pickLater('Video to show', 'home-v1');
     fireEvent.change(screen.getByLabelText(/Start times/), { target: { value: '0:10' } });
-    fireEvent.change(screen.getByLabelText('Video to show'), { target: { value: '' } });
+    pick('Video to show', 'Built-in placeholder clip');
     fireEvent.click(screen.getByRole('button', { name: 'Save home page' }));
     await waitFor(() => expect(api.saved).toMatchObject({ video_version: null, video_starts: [] }));
   });
@@ -100,6 +100,6 @@ describe('home settings screen', () => {
     const retry = await screen.findByRole('button', { name: /Try again/ });
     api.fail = null;
     fireEvent.click(retry);
-    expect(await screen.findByLabelText('Video to show')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Video to show/ })).toBeTruthy();
   });
 });

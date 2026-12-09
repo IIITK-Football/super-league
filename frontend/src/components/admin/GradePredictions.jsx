@@ -5,8 +5,11 @@ import { Calculator, Loader2, CheckCircle2, RefreshCw, AlertTriangle } from 'luc
 import { supabase } from '../../lib/supabase';
 import { DivisionSwitch } from './DivisionSwitch';
 import { Skeleton } from '../ui/states';
+import { Notice, useConfirm } from './kit';
 
 export default function GradePredictions() {
+  const confirm = useConfirm();
+  const [outcome, setOutcome] = useState(null); // { tone, text }
   // Empty until the division switch loads and selects the first division (or the dictator picks another).
   const [division, setDivision] = useState('');
   const { data: resp, refetch, loading: fetchLoading } = useApi(`/admin/matches?status=completed&division=${division}`);
@@ -16,7 +19,8 @@ export default function GradePredictions() {
   const [isRegradingAll, setIsRegradingAll] = useState(false);
 
   const handleRegradeAll = async () => {
-    if (!confirm("⚠️ WARNING: This will re-calculate points for EVERY prediction in the database and synchronize the leaderboard. This operation may take a few seconds. Do you want to proceed?")) return;
+    if (!(await confirm({ title: 'Regrade every prediction?', body: 'Points are recalculated for every prediction in the database and the leaderboard is synchronised. It may take a few seconds.', confirmLabel: 'Regrade all', danger: true }))) return;
+    setOutcome(null);
     
     setIsRegradingAll(true);
     try {
@@ -30,14 +34,14 @@ export default function GradePredictions() {
       
       const result = await res.json();
       if (result.success) {
-        alert("✅ " + result.message);
+        setOutcome({ tone: 'good', text: result.message });
         refetch();
       } else {
-        alert("❌ Error: " + result.message);
+        setOutcome({ tone: 'bad', text: result.message });
       }
     } catch (err) {
       console.error(err);
-      alert("Mass regrade failed. Check console.");
+      setOutcome({ tone: 'bad', text: 'The regrade did not finish. Try again.' });
     } finally {
       setIsRegradingAll(false);
     }
@@ -48,7 +52,8 @@ export default function GradePredictions() {
   const gradedMatches = matches.filter(m => m.is_graded);
 
   const handleGrade = async (matchId, matchName) => {
-    if (!confirm(`Are you sure you want to grade predictions for ${matchName}?`)) return;
+    if (!(await confirm({ title: `Grade predictions for ${matchName}?`, confirmLabel: 'Grade' }))) return;
+    setOutcome(null);
     
     setGradingId(matchId);
     try {
@@ -63,14 +68,14 @@ export default function GradePredictions() {
       
       const result = await res.json();
       if (result.success) {
-        alert("✅ " + result.message);
+        setOutcome({ tone: 'good', text: result.message });
         refetch(); // Refresh the list so the match moves to the "Graded" section!
       } else {
-        alert("❌ Error: " + result.message);
+        setOutcome({ tone: 'bad', text: result.message });
       }
     } catch (err) {
       console.error(err);
-      alert("Grading failed. Check console.");
+      setOutcome({ tone: 'bad', text: 'Grading did not finish. Try again.' });
     } finally {
       setGradingId(null);
     }
@@ -143,6 +148,8 @@ export default function GradePredictions() {
             )}
           </button>
         </div>
+
+        <div className="mb-6"><Notice tone={outcome?.tone}>{outcome?.text}</Notice></div>
 
         {fetchLoading ? (
            <Skeleton shape="card" count={3} label="Loading matches" />

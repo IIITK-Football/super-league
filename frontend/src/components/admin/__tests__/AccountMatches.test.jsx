@@ -6,6 +6,8 @@
 // without an account, linking with exactly the RPC arguments.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConfirmProvider } from '../kit';
+import { answerConfirm, pickLater } from '../../ui/__tests__/pick';
 
 const rpc = vi.fn();
 const tables = {
@@ -41,14 +43,14 @@ const rows = [
   { player_id: 'p7', player_name: 'Fay Nobody', player_place: null, email: 'fay@iiitkottayam.ac.in', user_id: null, status: 'no_account' },
 ];
 
-beforeEach(() => { rpc.mockReset(); vi.spyOn(window, 'confirm').mockReturnValue(true); });
+beforeEach(() => { rpc.mockReset() });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('account matching', () => {
   it('shows loading, then counts for every case and the rows, ready first', async () => {
     let resolve;
     rpc.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
-    render(<AccountMatches />);
+    render(<ConfirmProvider><AccountMatches /></ConfirmProvider>);
     expect(screen.getByRole('status', { name: 'Loading matches' })).toBeTruthy();
     await act(async () => resolve({ data: rows, error: null }));
     const counts = screen.getByRole('list', { name: 'Match counts' }).textContent;
@@ -61,12 +63,13 @@ describe('account matching', () => {
   it('links exactly the previewed ready pairs after confirming, and reports skipped ones', async () => {
     rpc.mockImplementation(async (name) => (name === 'account_link_matches' ? { data: rows, error: null } : { data: { linked: 1, skipped: [{ player_id: 'p2', status: 'changed' }] }, error: null }));
     const onChanged = vi.fn();
-    render(<AccountMatches onChanged={onChanged} />);
+    render(<ConfirmProvider><AccountMatches onChanged={onChanged} /></ConfirmProvider>);
     const button = await screen.findByRole('button', { name: /Link all 2 ready matches/ });
-    window.confirm.mockReturnValueOnce(false);
     fireEvent.click(button);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
     expect(rpc).not.toHaveBeenCalledWith('apply_account_link_matches', expect.anything());
     fireEvent.click(button);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Link' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/1 player linked\. 1 changed since the preview and was skipped/));
     expect(rpc).toHaveBeenCalledWith('apply_account_link_matches', { p_expected: [{ player_id: 'p1', user_id: 'u1' }, { player_id: 'p2', user_id: 'u2' }] });
     expect(onChanged).toHaveBeenCalled();
@@ -78,10 +81,12 @@ describe('account matching', () => {
       if (name === 'apply_account_link_matches') return { data: null, error: { code: '42501', message: 'x' } };
       return { data: null, error: null };
     });
-    render(<AccountMatches />);
+    render(<ConfirmProvider><AccountMatches /></ConfirmProvider>);
     fireEvent.click(await screen.findByRole('button', { name: /Link all 2 ready matches/ }));
+    await answerConfirm('Link');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Only a dictator.*Nothing was linked/));
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Fay Nobody' }));
+    await answerConfirm('Dismiss');
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/waiting email of Fay Nobody was dismissed/));
     expect(rpc).toHaveBeenCalledWith('dismiss_player_link_key', { p_player: 'p7' });
     expect(screen.queryByRole('button', { name: 'Dismiss Ada Striker' })).toBeNull(); // ready rows are linked, not dismissed
@@ -89,7 +94,7 @@ describe('account matching', () => {
 
   it('reports a load failure with retry, and an empty state', async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } }).mockResolvedValueOnce({ data: [], error: null });
-    render(<AccountMatches />);
+    render(<ConfirmProvider><AccountMatches /></ConfirmProvider>);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded \(Only a dictator/));
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByText('No players are waiting for an account.')).toBeTruthy());
@@ -111,15 +116,13 @@ describe('manual link', () => {
     vi.useRealTimers();
     fireEvent.click(within(await screen.findByRole('list', { name: 'Manual matches' })).getByRole('button', { name: 'Choose ben@iiitkottayam.ac.in' }));
     expect(screen.getByText(/Account:/).textContent).toMatch(/ben@iiitkottayam.ac.in/);
-    await waitFor(() => expect(screen.getByRole('option', { name: 'WSL' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Link division'), { target: { value: 'd1' } });
-    await waitFor(() => expect(screen.getByRole('option', { name: '2026 (current)' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Link season'), { target: { value: 's1' } });
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Alpha' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Link team'), { target: { value: 'e1' } });
-    await waitFor(() => expect(screen.getByRole('option', { name: /Choose a player without an account \(1\)/ })).toBeTruthy());
-    expect(screen.queryByRole('option', { name: /Ada Striker/ })).toBeNull(); // already linked
-    fireEvent.change(screen.getByLabelText('Link player'), { target: { value: 'p2' } });
+    await pickLater('Division', 'WSL');
+    await pickLater('Season', '2026');
+    await pickLater('Team', 'Alpha');
+    fireEvent.click(await screen.findByRole('button', { name: /^Player/ }));
+    expect(await screen.findByRole('menuitemradio', { name: /Choose a player without an account \(1\)/ })).toBeTruthy();
+    expect(screen.queryByRole('menuitemradio', { name: /Ada Striker/ })).toBeNull(); // already linked
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Ben Back/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Link Ben Back' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/Ben Back is linked to ben@iiitkottayam.ac.in, in every season/));
     expect(rpc).toHaveBeenCalledWith('link_player_account', { p_player: 'p2', p_user: 'u9' });
@@ -139,14 +142,10 @@ describe('manual link', () => {
     await act(async () => { vi.advanceTimersByTime(300); });
     vi.useRealTimers();
     fireEvent.click(within(await screen.findByRole('list', { name: 'Manual matches' })).getByRole('button', { name: 'Choose ben@iiitkottayam.ac.in' }));
-    await waitFor(() => expect(screen.getByRole('option', { name: 'WSL' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Link division'), { target: { value: 'd1' } });
-    await waitFor(() => screen.getByRole('option', { name: '2026 (current)' }));
-    fireEvent.change(screen.getByLabelText('Link season'), { target: { value: 's1' } });
-    await waitFor(() => screen.getByRole('option', { name: 'Alpha' }));
-    fireEvent.change(screen.getByLabelText('Link team'), { target: { value: 'e1' } });
-    await waitFor(() => screen.getByRole('option', { name: /Ben Back/ }));
-    fireEvent.change(screen.getByLabelText('Link player'), { target: { value: 'p2' } });
+    await pickLater('Division', 'WSL');
+    await pickLater('Season', '2026');
+    await pickLater('Team', 'Alpha');
+    await pickLater('Player', '4 · Ben Back');
     fireEvent.click(screen.getByRole('button', { name: 'Link Ben Back' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/already linked to another player/));
   });

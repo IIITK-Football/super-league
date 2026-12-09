@@ -51,7 +51,7 @@ describe('your player card', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Right' }).getAttribute('aria-checked')).toBe('true'));
     expect(screen.getByLabelText('Overall').value).toBe('70');
     expect(screen.getByLabelText('Pace').value).toBe('80');
-    expect(screen.getByLabelText('Play style').value).toBe('Power Shot');
+    expect(screen.getByRole('button', { name: 'Play style: Power Shot' })).toBeTruthy();
     expect(within(screen.getByRole('list', { name: 'Your seasons' })).getByText(/WSL · 2026 \(current\): Alpha · #9 · ST/)).toBeTruthy();
     expect(card().textContent).toMatch(/Email: ada@iiitkottayam.ac.in/);
     expect(screen.getByRole('button', { name: /save my card/i }).getAttribute('aria-disabled') === 'true' || screen.getByRole('button', { name: /save my card/i }).disabled).toBe(true);
