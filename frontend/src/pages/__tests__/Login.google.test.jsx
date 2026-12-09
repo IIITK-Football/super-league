@@ -32,6 +32,8 @@ it('shows only the redirect button, and loads nothing from Google, when no clien
   install();
   mount();
   expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms');
+  expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy');
   expect(google.initialize).not.toHaveBeenCalled();
   expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
 });

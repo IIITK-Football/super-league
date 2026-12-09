@@ -42,6 +42,8 @@ const WorldCup = named(() => import('./pages/WorldCup'), 'WorldCup');
 const ShareRedirect = named(() => import('./pages/ShareRedirect'), 'ShareRedirect');
 const RoleWorkspace = named(() => import('./pages/RoleWorkspace'), 'RoleWorkspace');
 const DesignFoundations = named(() => import('./pages/design/DesignFoundations'), 'DesignFoundations');
+const Privacy = named(() => import('./pages/Legal'), 'Privacy');
+const Terms = named(() => import('./pages/Legal'), 'Terms');
 const RegistrationPage = named(() => import('./pages/registration/RegistrationPage'), 'RegistrationPage');
 const JoinTeam = named(() => import('./pages/registration/JoinTeam'), 'JoinTeam');
 
@@ -105,6 +107,9 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             {/* Unlinked review page for the design system; the explicit route wins over "/:division". */}
             <Route path="/design" element={<DesignFoundations />} />
+            {/* Public legal pages: stable addresses Google's sign-in review and the footer link to. */}
+            <Route path="/privacy" element={<PublicRoute width="narrow"><Privacy /></PublicRoute>} />
+            <Route path="/terms" element={<PublicRoute width="narrow"><Terms /></PublicRoute>} />
             <Route path="/hq-login" element={<AdminLogin />} />
             <Route path="/go/:division" element={<ShareRedirect />} />
             <Route path="/go/:division/:season" element={<ShareRedirect />} />

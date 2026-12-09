@@ -155,3 +155,11 @@ describe('squad rules walkthrough', () => {
     expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
   });
 });
+
+it('keeps the public legal walkthrough on guarded targets and tests both engines at both widths', () => {
+  const source = readFileSync(join(__dirname, '../../../scripts/ui-walkthrough/legal.mjs'), 'utf8');
+  for (const required of ['walkTarget(root, name)', "['chromium', 'webkit']", '[320, 390]',
+    'document.documentElement.scrollWidth <= innerWidth', 'await target.cleanup()']) {
+    expect(source).toContain(required);
+  }
+});

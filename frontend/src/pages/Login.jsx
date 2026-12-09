@@ -4,7 +4,7 @@ import { AccountScreen } from '../components/site/AccountScreen';
 import { errorClass, noticeClass, primaryClass, quietClass, secondaryClass } from '../components/ui/controls';
 import { Field } from '../components/ui/Field';
 import { LogIn, Mail } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { googleClientId } from '../lib/googleSignIn';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
@@ -141,6 +141,10 @@ export function Login() {
 
         <p className="m-0 border-t border-rule pt-4 text-note text-fg-secondary">
           Only @iiitkottayam.ac.in accounts can sign in
+        </p>
+        <p className="m-0 flex flex-wrap gap-x-4 text-note text-fg-secondary">
+          <span>Read the</span>
+          <span><Link to="/terms" className="text-fg underline">Terms</Link> and <Link to="/privacy" className="text-fg underline">Privacy policy</Link>.</span>
         </p>
     </AccountScreen>
   );

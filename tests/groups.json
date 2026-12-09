@@ -726,6 +726,7 @@
       "paths": [
         "frontend/src/**",
         "frontend/index.html",
+        "frontend/public/google-logo-120.png",
         "frontend/vite.config.js"
       ],
       "run": [
@@ -743,6 +744,7 @@
       "covers": [
         "frontend/src/**",
         "frontend/index.html",
+        "frontend/public/google-logo-120.png",
         "frontend/vite.config.js"
       ],
       "testPaths": [

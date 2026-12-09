@@ -142,6 +142,8 @@ describe('Footer and section links', () => {
     expect(links[0].href).toBe('/wsl/2026/standings');
     show(<Footer teams={[{ id: '1', name: 'Reds', href: '/teams/1' }]} divisionName="Women" links={links} />);
     expect(screen.getByRole('link', { name: 'Reds' }).getAttribute('href')).toBe('/teams/1');
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByRole('link')).toHaveLength(5);
+    expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');
+    expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms');
   });
 });
