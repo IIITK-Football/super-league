@@ -247,6 +247,48 @@ The pre-migration backup is also the first run on Node 24, pnpm 12 and the new a
 ### Also in this release
 The Next.js runtime is removed, dependencies and tools are updated, and `.github/dependabot.yml` starts working once it is on `main`.
 
+## Production release: phase 6 (registration, teaming, scorer, brackets, sign-in allowlists)
+
+Registration opens with this release. Captain applications, teaming, the phone scorer workspace, stages and brackets,
+the player's own card editor and dictator-managed sign-in allowlists ship together.
+
+### Migrations (after `20261208000000`, all forward-only)
+| Migration | What it does |
+|---|---|
+| `20261209000000`–`20261209000012` | Season registration: settings, numbered forms, applications, identity and contact details, the player match, one position, the funnel and the review queue |
+| `20261212000000` | The match's scorer may award and correct the final result; `my_scorable_matches` |
+| `20261212000001`–`20261212000003` | Captain requests, teaming (offers, join links, placement) and the funnel's teaming figures |
+| `20261213000000` | Competition stages, bracket slots, the penalty rule (penalties only on a level score) |
+| `20261220000000` | Sign-in access rules; the Auth triggers read them; seeded with `iiitkottayam.ac.in`, so sign-up is unchanged until a dictator adds a college |
+| `20261220000001` | The audit history records a single allowed address as changed, never the address |
+
+### Rehearsal on the production-shaped clone (2026-12-09)
+`~/sl-prod-clone` (127.0.0.1:56322 only), holding the 2026-11-20 production backup data. An earlier rehearsal had
+applied `20261202000000` and `20261202000001` without recording them; both were verified present (the event table and
+report exist, the legacy goals table, assist counts and match columns are gone) and recorded on the clone only. Then
+every pending migration from `20261203000000` to `20261220000000` (29) was applied, each in its own transaction with its
+history row (`apply-pending`), with no failure. Row counts before and after were identical: 479 accounts, 201 players,
+200 roster places, 18 teams and team entries, 29 matches, 113 match events, 394 predictions, 3 seasons, 3 divisions,
+10 role grants. The allowlist held exactly the college domain. No match held penalties, so the penalty rule had nothing
+to refuse. A fresh restore drill of the latest production backup needs the owner's read-only R2 token and age key
+(owner step).
+
+### Staging
+Every phase 6 item passed its walkthrough on staging (served `d4a4031`, the allowlist `eba4e01`), Chromium and WebKit;
+evidence in `~/sl-review/2026-12-09-phase6-staging`. Staging's seed refused to run once 23 walkthrough accounts had
+piled up; they were deleted and walkthroughs now delete their own accounts.
+
+### Steps (owner)
+1. Optional, recommended: the restore drill of the latest production backup into the clone (`docs/backups.md`), then
+   re-run the rehearsal.
+2. Merge the release pull request with a merge commit.
+3. Wait for the verified pre-migration backup and the green Pages and Worker builds; approve `Database Production`.
+   Cancel any older waiting production run.
+4. Check: the home page, a season's registration page signed out, `/dictator` → Sign-in access (one entry: the college
+   domain), a division's standings and fixtures.
+5. Open registration: choose the season in the dictator dashboard → Registration → Window (opens, closes, teaming
+   close), hostels, the form (publish it), captain applications on if wanted; publish the rules.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
