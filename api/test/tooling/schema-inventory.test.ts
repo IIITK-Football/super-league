@@ -90,7 +90,7 @@ describe('schema inventory on the local database', () => {
     // + 9 for the division and season lifecycle (20261206000000) and 9 for versioned rules (20261207000000).
     // + save_home_settings (20261208000000).
     // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001) , 2 for the player match (20261209000002) and 3 for account details (20261209000003).
-    expect(by('function')).toHaveLength(187); // + 65 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261212000001 to 20261212000003), the scorer's results (20261212000000) competition stages (20261213000000) sign-in access (20261220000000) and season exports (20261222000000)
+    expect(by('function')).toHaveLength(191); // + 69 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261212000001 to 20261212000003), the scorer's results (20261212000000) competition stages (20261213000000) sign-in access (20261220000000) season exports (20261222000000) and fantasy settings (20261223000000, 20261223000001)
     expect(by('policy')).toHaveLength(69); // + the read policies of captain requests, offers, stages and bracket slots
     // the division and season model (20261119000000_divisions_and_seasons.sql)
     for (const t of ['divisions', 'seasons', 'section_types', 'season_sections', 'team_entries', 'division_flairs']) {
@@ -127,7 +127,7 @@ describe('schema inventory on the local database', () => {
     expect(triggers).toContain('public.teams.audit_teams');
     expect(triggers).toContain('public.newsletter.audit_newsletter');
     expect(triggers).toContain('public.user_profiles.audit_user_profiles');
-    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(70); // 54 + the audit and guard triggers of captain requests, teaming and competition (20261212000001 to 20261213000000) + the sign-in rules' audit triggers by kind (20261220000001)
+    expect(triggers.filter((t) => t.startsWith('public.'))).toHaveLength(71); // 54 + the audit and guard triggers of captain requests, teaming and competition (20261212000001 to 20261213000000) + the sign-in rules' audit triggers by kind (20261220000001) + the prediction pick lock (20261223000001)
   });
 
   it('includes function bodies and security-definer settings used to judge drift', () => {

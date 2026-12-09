@@ -124,6 +124,6 @@ describe('groups.json', () => {
     for (const file of ['api/src/seasonFantasy.ts', 'frontend/src/components/admin/FantasyWorkspace.jsx', 'frontend/src/pages/fantasy/PredictionForm.jsx']) {
       expect(affectedGroups([file], config), file).toContain('fantasy');
     }
-    expect(affectedGroups(['supabase/migrations/20261221000001_fantasy_settings.sql'], config)).toContain('database');
+    expect(affectedGroups(['supabase/migrations/20261223000001_fantasy_settings.sql'], config)).toContain('database');
   });
 });
