@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { clubPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote } from './ui';
 import { Timeline } from './match/Timeline';
+import PublicLineups from './lineup/PublicLineups';
 import { GoalBurst } from './celebrate/GoalBurst';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { staleClass } from './ui/useStaleWhileLoading';
@@ -153,6 +154,7 @@ export default function MatchTimeline() {
         ) : (
           <Timeline events={goals} home={home} away={away} seasonId={matchData.season_id} />
         )}
+        <PublicLineups matchId={matchData.id} teams={{ home, away }} active={matchData.status} />
       </div>
     </div>
   );

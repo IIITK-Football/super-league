@@ -52,6 +52,7 @@ it('shows public free agents and invites the selected player for the captain’s
   let invited = false;
   const player = { player_id: 'player', name: 'Ada', position: 'CM', phone: 'private-phone' };
   fetchApi.mockImplementation(async (path) => {
+    if (path === '/captain/entries/entry/lineup-fixtures') return { data: [{ match_id: 'm1', date: '2026-12-20T10:00:00Z', opponent: 'Owls', home: true, lineup_status: 'draft' }] };
     if (path === `${endpoint}/pool`) return { data: [player] };
     if (path === `${endpoint}/invites`) { invited = true; return { data: { id: 'invite' } }; }
     const offers = invited ? [{ id: 'invite', direction: 'invite', status: 'pending', player }] : [];
@@ -60,6 +61,7 @@ it('shows public free agents and invites the selected player for the captain’s
   render(<MemoryRouter initialEntries={['/team-builder/squad/entry']}>
     <Routes><Route path="/team-builder/squad/:entry" element={<SquadBuilding />} /></Routes>
   </MemoryRouter>);
+  expect((await screen.findByRole('link', { name: /vs Owls/ })).getAttribute('href')).toBe('/team-builder/lineup/m1/entry');
   fireEvent.click(await screen.findByRole('button', { name: /^Ada/ }));
   const dialog = screen.getByRole('dialog', { name: 'Ada' });
   expect(within(dialog).queryByText('private-phone')).toBeNull();

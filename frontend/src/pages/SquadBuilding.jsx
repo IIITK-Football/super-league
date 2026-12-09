@@ -63,6 +63,7 @@ function Squad({ entry }) {
   const board = load.data;
   const canInvite = board?.window.teaming_open && board.squad.length < board.squad_max;
   const pool = useStaleWhileLoading(async () => canInvite ? (await fetchApi(`${endpoint}/pool`)).data : [], [endpoint, canInvite]);
+  const fixtures = useStaleWhileLoading(async () => (await fetchApi(`/captain/entries/${entry}/lineup-fixtures`)).data, [entry]);
   const confirm = useConfirm();
   const [active, setActive] = useState(null);
   const [links, setLinks] = useState(false);
@@ -111,6 +112,16 @@ function Squad({ entry }) {
               }
             }}>Release</Button>} />)}
         </RowList>
+      </Section>
+      <Section title="Lineups">
+        {fixtures.error ? <ErrorState thing="the fixtures" problem={fixtures.error} onRetry={fixtures.reload} />
+          : !fixtures.data ? <Skeleton shape="row" label="Loading fixtures" />
+            : fixtures.data.length === 0 ? <p className="m-0 text-cell text-fg-secondary">No fixtures need a lineup right now.</p>
+              : <RowList label="Fixtures">
+                {fixtures.data.map((match) => <Row key={match.match_id} to={`/team-builder/lineup/${match.match_id}/${entry}`}
+                  title={`${match.home ? 'vs' : 'at'} ${match.opponent}`} meta={match.date ? dayTime(match.date) : 'Kickoff to be set'}
+                  aside={<Badge tone={match.lineup_status === 'submitted' ? 'good' : 'quiet'}>{match.lineup_status === 'submitted' ? (match.published ? 'Public' : 'Submitted') : match.lineup_status === 'draft' ? 'Draft' : 'Not set'}</Badge>} />)}
+              </RowList>}
       </Section>
       {['request', 'invite'].map((direction) => {
         const title = direction === 'request' ? 'Requests to join' : 'Invitations sent';
