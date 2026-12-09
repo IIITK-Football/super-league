@@ -6,7 +6,7 @@ import { requestClient } from './lib/supabase/clients';
 import { applicantQuery, dictator } from './registrationApplications';
 
 type Client = ReturnType<typeof requestClient>;
-type Row = Record<string, string | number | boolean | null>;
+type Row = Record<string, unknown>;
 type Table = { columns: string[]; rows: Row[] };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE = 1000;
