@@ -76,7 +76,9 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   try {
     const { page, context, seen } = await device(browser, { width, height: 800 }, dictator);
     current = page;
-    page.on('console', (m) => { if (m.type() === 'error') seen.push(`console: ${m.text()}`); });
+    // A failed request is judged by its own response below (with its address), not by the browser's console echo of it.
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) seen.push(`console: ${m.text()}`); });
+    page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(site) && !/\/api\/dev\//.test(r.url())) seen.push(`${r.status()} ${r.url()}`); });
     assert.notEqual((await createUser(`before@${domain}`)).status < 300, true, 'an unlisted domain is refused before it is allowed');
 
     // 1. The dictator opens Sign-in access and sees the college domain.
