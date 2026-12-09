@@ -4,7 +4,12 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-09 afternoon: Claude at its limit, handing to Codex)
+## Current status (2026-12-09 late afternoon: Codex owns the rest)
+
+Claude is out of capacity; Codex continues from `~/sl-codex-handoff-2026-12-09.md` (see its "Update (latest)").
+Local develop's newest commit is the sitewide Matches change (`4ed0f5d`), all unpushed until PR #206 merges.
+
+## Earlier status (2026-12-09 afternoon: Claude at its limit, handing to Codex)
 
 Start at `~/sl-codex-handoff-2026-12-09.md` (exact state and next steps). Summary: PR #206 (phase 6) is green and
 waits for the owner; local develop holds all phase 7 work plus sitewide commits 1-2 and SL-073 media on
