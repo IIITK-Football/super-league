@@ -75,7 +75,7 @@ $$;
 CREATE TEMP TABLE pool AS SELECT pg_temp.as_user(2, $q$SELECT public.free_agent_pool('c41b0000-0000-4000-8000-000000000001')::text$q$)::jsonb AS v;
 SELECT is((SELECT jsonb_array_length(v) FROM pool), 5, 'the pool lists the five confirmed registrants (not the one in review)');
 SELECT is((SELECT array_agg(DISTINCT k ORDER BY k) FROM pool, jsonb_array_elements(pool.v) x, jsonb_object_keys(x) k),
-  ARRAY['assists', 'career', 'goals', 'image_url', 'name', 'overall_rating', 'play_style', 'player_id', 'position', 'preferred_foot'],
+  ARRAY['assists', 'career', 'goals', 'image_url', 'looking_for', 'name', 'overall_rating', 'play_style', 'player_id', 'position', 'positions', 'preferred_foot'],
   'a free agent carries public card fields only');
 SELECT ok(position('private answer' IN (SELECT v::text FROM pool)) = 0 AND position('+91' IN (SELECT v::text FROM pool)) = 0,
   'no application answer or phone number reaches a captain');
