@@ -90,7 +90,7 @@ describe('schema inventory on the local database', () => {
     // + 9 for the division and season lifecycle (20261206000000) and 9 for versioned rules (20261207000000).
     // + save_home_settings (20261208000000).
     // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001) , 2 for the player match (20261209000002) and 3 for account details (20261209000003).
-    expect(by('function')).toHaveLength(185); // + 63 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261212000001 to 20261212000003), the scorer's results (20261212000000) competition stages (20261213000000) and sign-in access (20261220000000)
+    expect(by('function')).toHaveLength(187); // + 65 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261212000001 to 20261212000003), the scorer's results (20261212000000) competition stages (20261213000000) sign-in access (20261220000000) and season exports (20261222000000)
     expect(by('policy')).toHaveLength(69); // + the read policies of captain requests, offers, stages and bracket slots
     // the division and season model (20261119000000_divisions_and_seasons.sql)
     for (const t of ['divisions', 'seasons', 'section_types', 'season_sections', 'team_entries', 'division_flairs']) {
