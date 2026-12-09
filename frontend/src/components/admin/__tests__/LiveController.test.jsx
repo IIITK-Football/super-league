@@ -19,7 +19,6 @@ const players = [
 vi.mock('../../../hooks/useApi', () => ({
   useApi: (endpoint) => ({ data: endpoint.startsWith('/players') ? { data: players } : { data: [match] }, refetch: vi.fn(), loading: false }),
 }));
-vi.mock('../DivisionSwitch', () => ({ DivisionSwitch: () => null }));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ hasRole: (r) => r === 'scorer' }) }));
 vi.mock('../../../lib/api', () => ({ API_BASE_URL: 'http://api.test' }));
 vi.mock('../../../lib/supabase', () => ({
@@ -46,7 +45,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 async function openMatch() {
-  render(<ConfirmProvider><LiveController /></ConfirmProvider>);
+  render(<ConfirmProvider><LiveController division="d" /></ConfirmProvider>);
   fireEvent.click(await screen.findByText(/Alpha vs Beta/));
   await screen.findByText(/Match events \(/);
 }
@@ -72,7 +71,7 @@ describe('LiveController on match events', () => {
     expect(screen.getByText('No events recorded yet.')).toBeTruthy();
     cleanup();
     db.eventsError = 'permission denied';
-    render(<ConfirmProvider><LiveController /></ConfirmProvider>);
+    render(<ConfirmProvider><LiveController division="d" /></ConfirmProvider>);
     fireEvent.click(await screen.findByText(/Alpha vs Beta/));
     expect(await screen.findByText(/Events could not be loaded \(permission denied\)/)).toBeTruthy();
     db.eventsError = null;

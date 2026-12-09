@@ -4,7 +4,6 @@ import { API_BASE_URL } from '../../lib/api';
 import { Calendar, Swords } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { StageBracket } from '../../pages/Standings';
-import { DivisionSwitch } from './DivisionSwitch';
 import { fieldClass, primaryClass } from '../ui/controls';
 import { Switch } from '../ui/Switch';
 import { Menu } from '../ui/Menu';
@@ -12,9 +11,8 @@ import { Choices } from '../ui/Choices';
 import { Notice } from './kit';
 const API_URL = API_BASE_URL;
 
-export default function ScheduleMatches() {
-  // Empty until the division switch loads and selects the first division (or the dictator picks another).
-  const [division, setDivision] = useState('');
+// `division` is the slug the dashboard is working in (chosen once in the bar).
+export default function ScheduleMatches({ division }) {
   const [loading, setLoading] = useState(false);
   const [outcome, setOutcome] = useState(null); // { tone, text }
   const [form, setForm] = useState({ home_team_id: '', away_team_id: '', date: '', venue: '', is_walkover: false, walkover_winner: '' });
@@ -68,11 +66,6 @@ export default function ScheduleMatches() {
   return (
     <div className=" space-y-8 animate-in fade-in duration-500">
       
-      {/* LEAGUE TOGGLE */}
-      <div className="flex justify-center mb-8">
-        <DivisionSwitch value={division} onChange={setDivision} />
-      </div>
-
       <div className="bg-surface-card border border-rule rounded-card p-8 max-w-2xl mx-auto">
         <h3 className="flex items-center gap-2 display m-0 text-card-title mb-6">
           <Calendar size={24} className="text-fg-secondary" /> Fixture Generator

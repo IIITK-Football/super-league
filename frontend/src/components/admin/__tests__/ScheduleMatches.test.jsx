@@ -12,11 +12,7 @@ vi.mock('../../../hooks/useApi', () => ({
   }),
 }));
 vi.mock('../../../lib/supabase', () => ({ supabase: {} }));
-vi.mock('../DivisionSwitch', async () => {
-  const { useEffect } = await import('react');
-  return { DivisionSwitch: ({ onChange }) => { useEffect(() => { onChange('new-division'); }, [onChange]); return null; } };
-});
-const show = () => render(<MemoryRouter><ScheduleMatches /></MemoryRouter>);
+const show = () => render(<MemoryRouter><ScheduleMatches division="new-division" /></MemoryRouter>);
 afterEach(cleanup);
 
 describe('the fixture generator bracket preview', () => {

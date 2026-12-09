@@ -3,15 +3,13 @@ import { useApi } from '../../hooks/useApi';
 import { API_BASE_URL } from '../../lib/api';
 import { Calculator, Loader2, CheckCircle2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { DivisionSwitch } from './DivisionSwitch';
 import { Skeleton } from '../ui/states';
 import { Notice, useConfirm } from './kit';
 
-export default function GradePredictions() {
+// `division` is the slug the dashboard is working in (chosen once in the bar).
+export default function GradePredictions({ division }) {
   const confirm = useConfirm();
   const [outcome, setOutcome] = useState(null); // { tone, text }
-  // Empty until the division switch loads and selects the first division (or the dictator picks another).
-  const [division, setDivision] = useState('');
   const { data: resp, refetch, loading: fetchLoading } = useApi(`/admin/matches?status=completed&division=${division}`);
   const matches = resp?.data || [];
   
@@ -125,10 +123,6 @@ export default function GradePredictions() {
   return (
     <div className=" space-y-8 animate-in fade-in duration-500 pb-20">
       
-      <div className="flex justify-center mb-4">
-        <DivisionSwitch value={division} onChange={setDivision} />
-      </div>
-
       <div className="bg-surface-card border border-rule rounded-card p-6 sm:p-8">
         <div className="flex items-center gap-3 mb-8 border-b border-rule pb-4">
           <Calculator className="text-accent" size={24} />

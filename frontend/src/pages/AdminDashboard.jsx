@@ -136,9 +136,9 @@ function Dashboard({ homeLink }) {
     else if (page === 'competition') body = <CompetitionWorkspace key={season.id} season={season} />;
     else if (page === 'matches') {
       body = <PartsPage title="Matches" parts={[
-        { id: 'fixtures', label: 'Fixtures', body: <ScheduleMatches /> },
-        { id: 'live', label: 'Live', body: <LiveController /> },
-        { id: 'grading', label: 'Grading', body: <GradePredictions /> },
+        { id: 'fixtures', label: 'Fixtures', body: <ScheduleMatches key={division.slug} division={division.slug} /> },
+        { id: 'live', label: 'Live', body: <LiveController key={division.slug} division={division.slug} /> },
+        { id: 'grading', label: 'Grading', body: <GradePredictions key={division.slug} division={division.slug} /> },
       ]} />;
     } else { follows = false; body = <Navigate to={scope.seasonPath('overview')} replace />; }
     if (follows) body = <HeaderLead.Provider value={<SeasonMenu />}>{body}</HeaderLead.Provider>;

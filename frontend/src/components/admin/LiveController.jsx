@@ -3,18 +3,16 @@ import { useApi } from '../../hooks/useApi';
 import { API_BASE_URL } from '../../lib/api';
 import { Activity, Trophy, CheckCircle, CheckCircle2, X, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { DivisionSwitch } from './DivisionSwitch';
 import { useAuth } from '../../context/AuthContext';
 import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
 import { Field } from '../ui/Field';
 import { useConfirm } from './kit';
 import { Skeleton } from '../ui/states';
 
-export default function LiveController() {
+// `division` is the slug the dashboard is working in (chosen once in the bar).
+export default function LiveController({ division }) {
   const confirm = useConfirm();
   const { hasRole } = useAuth();
-  // Empty until the division switch loads and selects the first division (or the dictator picks another).
-  const [division, setDivision] = useState('');
   const { data: resp, refetch } = useApi(`/admin/matches?status=live,scheduled&division=${division}`);
   const { data: playersResp } = useApi(`/players?division=${division}`); // the selected division's current season roster 
   
@@ -220,12 +218,6 @@ export default function LiveController() {
     setGoalForm(prev => ({ ...prev, is_own_goal: isOwn, assist_id: isOwn ? '' : prev.assist_id }));
   };
 
-  const handleDivisionSwitch = (newDiv) => {
-    setDivision(newDiv);
-    setSelectedMatch(null);
-    setShowGoalForm(false);
-  };
-
   const getPlayerName = (id) => {
     const player = allPlayers.find(p => p.id === id);
     return player ? `${player.first_name} ${player.last_name}` : 'Unknown Player';
@@ -234,10 +226,6 @@ export default function LiveController() {
   return (
     <div className="space-y-4">
       
-      <div className="flex justify-center">
-        <DivisionSwitch value={division} onChange={handleDivisionSwitch} />
-      </div>
-
       {/* Scoring happens pitch-side on a phone: once a match is open its controls take the screen. */}
       {selectedMatch && <button type="button" onClick={() => { setSelectedMatch(null); setShowGoalForm(false); }} className={`${secondaryClass} w-full sm:w-auto`}>All matches</button>}
       <div className={selectedMatch ? 'hidden' : 'grid grid-cols-1 gap-3 md:grid-cols-2'}>
