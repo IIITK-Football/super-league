@@ -100,3 +100,22 @@ describe('sign-in access walkthrough', () => {
     expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
   });
 });
+
+describe('season exports walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/exports.mjs');
+  const text = readFileSync(runner, 'utf8');
+
+  it('rejects an unknown target before connecting to any service', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('usage: node scripts/ui-walkthrough/exports.mjs local|staging');
+  });
+
+  it('runs both engines, checks the file against the database, the refusal and the history, and removes its accounts', () => {
+    expect(text).toMatch(/\[\['chromium', 390\], \['webkit', 320\]\]/);
+    for (const check of ['the file has one row per confirmed registration', 'is refused to a normal account', "table_name=eq.season_exports"]) expect(text).toContain(check);
+    expect(text).toMatch(/finally \{[\s\S]*archived: true/);
+    expect(text).toMatch(/await target\.cleanup\(\)/);
+    expect(text).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
+  });
+});
