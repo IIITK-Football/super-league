@@ -7,7 +7,7 @@ import { useToast } from '../../ui/Toast';
 import { useEffect, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
-import FutCard from '../../players/FutCard';
+import CardShowcase from '../../players/CardShowcase';
 import { fieldClass, fieldLabelClass, secondaryClass } from '../../ui/controls';
 import { EditPanel, useConfirm } from '../kit';
 import { cn } from '../../../utils/cn';
@@ -105,7 +105,7 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
     <EditPanel id="player" open title={name} onClose={onClose} dirty={dirty} error={state.error} notice={state.notice}
       footer={<Button variant="primary" type="submit" form="player-form" loading={state.busy === 'save'} disabled={!dirty || (busy && state.busy !== 'save')}>Save</Button>}>
       <div className="grid justify-items-start gap-3">
-        <FutCard player={previewPlayer(draft, place.player?.image_url)} portrait={portrait ?? undefined} />
+        <CardShowcase light={false} player={previewPlayer(draft, place.player?.image_url)} portrait={portrait ?? undefined} />
         <div className="flex flex-wrap items-center gap-3">
           <label className={secondaryClass}>
             <ImagePlus aria-hidden="true" className="size-4" /> {state.busy === 'portrait' ? 'Uploading…' : 'Portrait'}

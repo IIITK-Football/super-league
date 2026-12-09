@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { ImagePlus, Search, UserPlus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { useLatestSearch } from '../../../hooks/useLatestSearch';
-import FutCard from '../../players/FutCard';
+import CardShowcase from '../../players/CardShowcase';
 import { Skeleton } from '../../ui/states';
 import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../../ui/controls';
 import { EditPanel } from '../kit';
@@ -177,7 +177,7 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
           {creating && (
             <form id="new-player-form" noValidate aria-label="New player" onSubmit={create} className="grid gap-5">
               <div className="grid justify-items-start gap-3">
-                <FutCard player={previewPlayer(draft, null)} portrait={picture?.status === 'local' ? picture : undefined} />
+                <CardShowcase light={false} player={previewPlayer(draft, null)} portrait={picture?.status === 'local' ? picture : undefined} />
                 <div className="flex flex-wrap items-center gap-3">
                   <label className={secondaryClass}><ImagePlus aria-hidden="true" className="size-4" /> {picture?.status === 'local' ? 'Change portrait' : 'Portrait'}
                     <input type="file" accept="image/png" className="sr-only" aria-label="New portrait file" onChange={(e) => {

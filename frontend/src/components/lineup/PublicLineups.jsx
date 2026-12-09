@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { fetchApi } from '../../hooks/useApi';
 import { Button, Sheet } from '../ui';
 import { ErrorState, Skeleton } from '../ui/states';
-import FutCard from '../players/FutCard';
+import CardShowcase from '../players/CardShowcase';
 import Pitch from './Pitch';
 
 const MESSAGES = {
@@ -48,7 +48,7 @@ export default function PublicLineups({ matchId, teams, active }) {
         );
       })}
       <Sheet label={card?.name ?? 'Player'} open={!!card} onClose={() => setCard(null)}>
-        {card && <FutCard player={{ display_name: card.name, overall_rating: card.overall_rating, attributes: card.attributes, image_url: card.image_url }}
+        {card && <CardShowcase light={false} player={{ display_name: card.name, overall_rating: card.overall_rating, attributes: card.attributes, image_url: card.image_url }}
           position={card.position} jersey={card.jersey_number} />}
       </Sheet>
     </section>
