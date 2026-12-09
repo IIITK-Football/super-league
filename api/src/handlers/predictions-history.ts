@@ -1,6 +1,6 @@
 import { requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
-import { resolveScope, ScopeError } from '../lib/scope';
+import { resolveScope } from '../lib/scope';
 import { actualPlayers, breakdown, effectiveSettings } from '../lib/grading';
 
 async function getSupabaseClient(request: Request) {
@@ -77,8 +77,6 @@ export async function GET(request: Request) {
         breakdown: pred.status === 'graded' ? breakdown(pred, match, actualPlayers(rawMatch.match_events ?? []), settings) : null
       };
     });
-
-    if (scope.section_on === false && !enriched.length) throw new ScopeError(404, 'This section is not available for this season');
 
     return Response.json({
       success: true,

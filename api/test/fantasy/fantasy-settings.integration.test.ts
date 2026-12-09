@@ -142,7 +142,9 @@ describe('fantasy settings', { timeout: 30000 }, () => {
 
     const leaderboard = await import('../../src/handlers/predictions-leaderboard');
     const board = await leaderboard.GET(new Request(`http://localhost/api/predictions/leaderboard?${scoped}`, json(null)));
-    expect(board.status).toBe(404); // nobody has points yet, so a season switched off shows nothing
+    expect(board.status).toBe(200); // the page learns the game is off from the answer, even with no points yet
+    const empty = await board.json();
+    expect([empty.data.fantasy.enabled, empty.data.overall]).toEqual([false, []]);
 
     await admin.from('predictions').update({ points_awarded: 40, status: 'graded' }).eq('match_id', matchId);
     const withPoints = await leaderboard.GET(new Request(`http://localhost/api/predictions/leaderboard?${scoped}`, json(null)));

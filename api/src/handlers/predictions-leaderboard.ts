@@ -1,6 +1,6 @@
 import { requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
-import { resolveScope, ScopeError } from '../lib/scope';
+import { resolveScope } from '../lib/scope';
 import { effectiveSettings } from '../lib/grading';
 
 export async function GET(request: Request) {
@@ -14,8 +14,7 @@ export async function GET(request: Request) {
     // 1. The season's top 100 users by fantasy points (graded predictions on this season's matches)
     const { data: ranked, error } = await supabase.rpc('season_fantasy_leaderboard', { p_season: scope.season.id, p_limit: 100 });
     if (error) throw error;
-    // Switched off, the standings stay readable for a season that has played; one that never did is simply not there.
-    if (scope.section_on === false && !(ranked ?? []).length) throw new ScopeError(404, 'This section is not available for this season');
+    // Switched off, the standings stay readable (and the page learns the game is off from `fantasy.enabled`).
     const { data: stored, error: settingsError } = await supabase.rpc('fantasy_settings', { p_season: scope.season.id });
     if (settingsError) throw settingsError;
     const pointsByUser = new Map((ranked ?? []).map((r: any) => [r.user_id, r.points]));
