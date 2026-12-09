@@ -6,6 +6,7 @@ import { Crest, ErrorState, Leaderboard, Skeleton } from '../../components/ui';
 import { PageHead } from '../../components/site/PageHead';
 import { teamIndex } from '../home/divisionData';
 import { History } from './History';
+import { DEFAULT_SETTINGS } from './settings';
 import { Persona } from './Persona';
 import { Predictor } from './Predictor';
 
@@ -32,11 +33,14 @@ export function Fantasy() {
 }
 
 function SeasonFantasy({ seasonScope, user }) {
-  const archive = seasonScope.season?.is_current === false;
+  const board = useApi('/predictions/leaderboard');
+  // Earlier seasons, and a season where fantasy was switched off, open read-only: the standings and your own picks.
+  const off = board.data?.data?.fantasy?.enabled === false;
+  const archive = seasonScope.season?.is_current === false || off;
+  const settings = { ...DEFAULT_SETTINGS, ...(board.data?.data?.fantasy?.settings ?? {}) };
   const schedule = useApi(archive ? null : '/schedule?limit=100');
   const players = useApi(archive ? null : '/players');
   const teams = useApi('/teams');
-  const board = useApi('/predictions/leaderboard');
   const history = useHistory(seasonScope);
 
   const clubs = teamIndex(teams.data?.data, []);
@@ -55,6 +59,7 @@ function SeasonFantasy({ seasonScope, user }) {
   return (
     <>
       <PageHead season title={label} />
+      {off && <p role="status" className="m-0 mb-4 rounded-card bg-surface-card p-4 text-base text-fg-muted">Predictions are switched off for this season. Your saved picks and the standings stay open.</p>}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:grid-cols-2 laptop:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {!archive && <div className="min-w-0 laptop:col-start-1">
           <Persona division={seasonScope.divisionRecord} clubs={clubs} rank={at >= 0 ? at + 1 : null} points={at >= 0 ? overall[at].total_points : 0} onSaved={board.refetch} />
@@ -66,7 +71,7 @@ function SeasonFantasy({ seasonScope, user }) {
         </div>
         {!archive && (
           <div className="min-w-0 sm:col-span-2 laptop:col-span-1 laptop:col-start-1">
-            <Predictor key={seasonScope.division} request={schedule} clubs={clubs} players={players.data?.data ?? []} onSaved={history.reload} />
+            <Predictor key={seasonScope.division} request={schedule} clubs={clubs} players={players.data?.data ?? []} onSaved={history.reload} settings={settings} />
           </div>
         )}
         <div className="min-w-0 sm:col-span-2 laptop:col-span-1 laptop:col-start-1">

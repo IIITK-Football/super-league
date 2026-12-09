@@ -122,6 +122,8 @@ describe('fantasy', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: /Reds.*Blues/ }));
     expect(await screen.findByText(/You have predicted this match: 2 - 0/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Change prediction' }));
+    expect((await screen.findByLabelText('Reds goals')).value).toBe('2');
     cleanup();
     state.predicted = false;
     state.fail = new Error('Nice try! You have already predicted this match.');
@@ -153,5 +155,28 @@ describe('fantasy', () => {
     await waitFor(() => expect(panel.getByText(/Result 2 - 1/)).toBeTruthy());
     expect(panel.getByText('Spot on')).toBeTruthy();
     expect(panel.getByText('300 points')).toBeTruthy();
+  });
+
+  it('asks for a home win, a draw or an away win when the season predicts results only', async () => {
+    state.api['/predictions/leaderboard'] = { ...state.api['/predictions/leaderboard'], fantasy: { enabled: true, settings: { scoreline_enabled: false, outcome_enabled: true, outcome_points: 150 } } };
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /Reds.*Blues/ }));
+    const lock = await screen.findByRole('button', { name: 'Lock in prediction' });
+    expect(screen.queryByLabelText('Reds goals')).toBeNull();
+    fireEvent.click(lock);
+    expect(screen.getByRole('alert').textContent).toContain('home win, a draw or an away win');
+    fireEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lock in prediction' }));
+    await screen.findByText(/Prediction locked in/);
+    expect(posts()).toEqual([['/predictions/m', 'POST', { predicted_outcome: 'draw' }]]);
+    expect(screen.getByText('150')).toBeTruthy();
+  });
+
+  it('opens read-only, with its standings and your picks, when predictions are switched off', async () => {
+    state.api['/predictions/leaderboard'] = { ...state.api['/predictions/leaderboard'], fantasy: { enabled: false, settings: {} } };
+    open();
+    expect(screen.getByText(/switched off for this season/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Predict' })).toBeNull();
+    expect(screen.getByText(/Ace \(you\)/, { selector: 'b' })).toBeTruthy();
   });
 });

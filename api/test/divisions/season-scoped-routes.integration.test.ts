@@ -152,6 +152,20 @@ describe('scope resolution', () => {
   });
 });
 
+describe('scope resolution of a switched-off section', () => {
+  it('refuses it unless the caller asks to keep reading, and then says it is off', async () => {
+    const { resolveScope } = await import('../../src/lib/scope');
+    const { publicClient } = await import('../../src/lib/supabase/clients');
+    const query = { division: 'ridge-cup', season: `${tag}-2027` };
+    const { data: season } = await admin.from('seasons').select('id').eq('slug', `${tag}-2027`).single();
+    await admin.from('season_sections').upsert({ season_id: season!.id, section_key: 'fantasy', enabled: false });
+    await expect(resolveScope(publicClient(), query, { section: 'fantasy' })).rejects.toMatchObject({ status: 404 });
+    expect(await resolveScope(publicClient(), query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: false });
+    await admin.from('season_sections').upsert({ season_id: season!.id, section_key: 'fantasy', enabled: true });
+    expect(await resolveScope(publicClient(), query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: true });
+  });
+});
+
 describe('standings, teams and statistics', () => {
   it('standings are the season\'s own table and schedule', async () => {
     const { status, body } = await call('standings', `division=ridge-cup&season=${tag}-2027`);

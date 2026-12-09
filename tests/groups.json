@@ -670,8 +670,12 @@
         "api/src/handlers/wc-teams.ts",
         "api/src/lib/wc/**",
         "api/src/lib/grading.ts",
+        "api/src/seasonFantasy.ts",
         "api/test/fantasy/**",
         "frontend/src/components/admin/GradePredictions.jsx",
+        "frontend/src/components/admin/FantasyWorkspace.jsx",
+        "frontend/src/components/admin/__tests__/FantasyWorkspace.test.jsx",
+        "frontend/src/pages/fantasy/**",
         "worldcup2026_current_group_standings.json"
       ],
       "run": [
@@ -694,10 +698,15 @@
         "api/src/handlers/predictions-history.ts",
         "api/src/handlers/predictions-leaderboard.ts",
         "api/src/lib/grading.ts",
-        "frontend/src/components/admin/GradePredictions.jsx"
+        "api/src/seasonFantasy.ts",
+        "frontend/src/components/admin/GradePredictions.jsx",
+        "frontend/src/components/admin/FantasyWorkspace.jsx",
+        "frontend/src/pages/fantasy/**"
       ],
       "testPaths": [
-        "api/test/fantasy/**"
+        "api/test/fantasy/**",
+        "frontend/src/components/admin/__tests__/FantasyWorkspace.test.jsx",
+        "frontend/src/pages/fantasy/__tests__/**"
       ]
     },
     "frontend-components": {

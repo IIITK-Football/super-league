@@ -10,14 +10,17 @@ function Prediction({ prediction }) {
   const match = prediction.matches;
   const graded = prediction.status === 'graded';
   const points = prediction.points_awarded || 0;
-  const exact = graded && prediction.predicted_home_score === match.home_score && prediction.predicted_away_score === match.away_score;
+  const hasScore = prediction.predicted_home_score != null;
+  const call = hasScore ? `${prediction.predicted_home_score} - ${prediction.predicted_away_score}`
+    : { home: `${match.home_team_name} to win`, draw: 'a draw', away: `${match.away_team_name} to win` }[prediction.predicted_outcome] ?? '';
+  const exact = graded && hasScore && prediction.predicted_home_score === match.home_score && prediction.predicted_away_score === match.away_score;
   return (
     <li className="grid gap-2 border-b border-row-line px-2 py-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0">
           <p className="display m-0 text-name">{match.home_team_name} <span className="text-fg-secondary">v</span> {match.away_team_name}</p>
           <p className="m-0 text-label text-fg-secondary">
-            {new Date(match.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · Your call {prediction.predicted_home_score} - {prediction.predicted_away_score}
+            {new Date(match.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · Your call {call}
             {graded && ` · Result ${match.home_score} - ${match.away_score}`}
             {exact && <span className="text-accent"> · Exact score</span>}
           </p>
