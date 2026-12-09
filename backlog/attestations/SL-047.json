@@ -1,0 +1,11 @@
+{
+  "id": "SL-047",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-09T01:34:42.802Z",
+      "note": "Recorded runs of scripts/ui-walkthrough/allowlist.mjs on staging (served eba4e01) and on stream stack a (c69f875), Chromium 390 px and WebKit 320 px: the dictator added a domain and a single guest address on Sign-in access; new accounts on that domain and at that address were accepted and an address outside both was refused; the dictator removed the domain through the confirm card; the existing account kept its id, address and a working session, and a new account on the removed domain was refused; the history recorded each change. pgTAP 060-062 and api/test/api-services/signin-access.integration.test.ts: password and admin sign-up, refused email change, grandfathering, audit rows, and captain, scorer, editor, normal and signed-out callers refused. Evidence: ~/sl-review/2026-12-09-phase6-staging/als."
+    }
+  ]
+}
