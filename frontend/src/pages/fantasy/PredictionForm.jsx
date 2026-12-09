@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useCallback, useEffect, useState } from 'react';
 import { fetchApi } from '../../hooks/useApi';
-import { Button, Choices, ErrorState, Field, Skeleton } from '../../components/ui';
+import { Button, Choices, ErrorState, Skeleton } from '../../components/ui';
 import { DEFAULT_SETTINGS } from './settings';
 
 const MAX_GOALS = 20;
@@ -24,7 +24,6 @@ const ScoreInput = ({ team, value, onChange }) => (
 // One scorer and one assist for every goal predicted for a side.
 function Goals({ team, rows, players, onChange }) {
   if (!rows.length) return null;
-  const options = (list, first) => [...first, ...list.map((p) => ({ value: p.id, label: playerName(p) }))];
   const set = (at, field, value) => onChange(rows.map((row, i) => (i !== at ? row
     : { ...row, [field]: value, ...(field === 'scorer' && row.assist === value ? { assist: '' } : {}) })));
   return (
@@ -32,10 +31,10 @@ function Goals({ team, rows, players, onChange }) {
       {rows.map((row, i) => (
         <fieldset key={i} className="m-0 grid gap-3 border-0 border-t border-row-line p-0 pt-3 sm:grid-cols-2">
           <legend className="display float-left mb-1 text-label text-accent sm:col-span-2">{team} goal {i + 1}</legend>
-          <Field label="Scorer" value={row.scorer} onChange={(e) => set(i, 'scorer', e.target.value)}
-            options={options(players, [{ value: '', label: 'Choose the scorer' }])} className="clear-both" />
-          <Field label="Assist" value={row.assist} onChange={(e) => set(i, 'assist', e.target.value)}
-            options={options(players.filter((p) => p.id !== row.scorer), [{ value: '', label: 'Choose the assist' }, { value: 'Unassisted', label: 'Unassisted' }])} />
+          <Choices label="Scorer" value={row.scorer} onChange={(v) => set(i, 'scorer', v)}
+            choices={players.map((p) => ({ value: p.id, label: playerName(p) }))} />
+          <Choices label="Assist" value={row.assist} onChange={(v) => set(i, 'assist', v)}
+            choices={[{ value: 'Unassisted', label: 'Unassisted' }, ...players.filter((p) => p.id !== row.scorer).map((p) => ({ value: p.id, label: playerName(p) }))]} />
         </fieldset>
       ))}
     </>

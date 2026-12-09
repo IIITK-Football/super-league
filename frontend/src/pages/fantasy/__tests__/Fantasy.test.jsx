@@ -109,9 +109,11 @@ describe('fantasy', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lock in prediction' }));
     expect(screen.getByRole('alert').textContent).toContain('scorer and an assist');
     expect(posts()).toEqual([]);
-    fireEvent.change(screen.getByLabelText('Scorer'), { target: { value: 'p1' } });
-    expect([...screen.getByLabelText('Assist').options].map((o) => o.value)).toEqual(['', 'Unassisted', 'p2']);
-    fireEvent.change(screen.getByLabelText('Assist'), { target: { value: 'Unassisted' } });
+    const scorer = within(screen.getByRole('radiogroup', { name: 'Scorer' }));
+    fireEvent.click(scorer.getByRole('radio', { name: 'Ada' }));
+    const assist = within(screen.getByRole('radiogroup', { name: 'Assist' }));
+    expect(assist.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Unassisted', 'Bo']);
+    fireEvent.click(assist.getByRole('radio', { name: 'Unassisted' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lock in prediction' }));
     await screen.findByText(/Prediction locked in/);
     expect(posts()).toEqual([['/predictions/m', 'POST', { predicted_home_score: 1, predicted_away_score: 0, predicted_scorers: ['p1'], predicted_assists: [] }]]);
