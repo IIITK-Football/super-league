@@ -79,7 +79,7 @@ describe('the match list', () => {
     expect(screen.getByRole('link', { name: 'Score Greens v Golds' }).getAttribute('href')).toBe('/workspaces/scorer/b');
     const live = screen.getByRole('region', { name: 'Live' });
     expect(within(live).getByRole('link').getAttribute('href')).toBe('/workspaces/scorer/c');
-    expect(within(live).getByText('1–0')).toBeTruthy();
+    expect(within(live).getByText('1 to 0')).toBeTruthy();
   });
 
   it('shows an error with Try again when the list cannot load', async () => {

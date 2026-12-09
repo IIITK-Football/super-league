@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { MatchScore } from './ui/MatchScore';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -141,7 +142,7 @@ export default function MatchTimeline() {
             {side(home)}
             {matchData.status === 'scheduled'
               ? <span className="display text-xl text-fg-secondary">vs</span>
-              : <span className="display-italic text-stat text-accent laptop:text-h1-lg">{matchData.home_score} - {matchData.away_score}</span>}
+              : <span className="grid justify-items-center"><span className="sr-only">{matchData.home_score ?? 0} to {matchData.away_score ?? 0}</span><MatchScore home={matchData.home_score ?? 0} away={matchData.away_score ?? 0} className="text-stat laptop:text-h1-lg" /></span>}
             {side(away)}
           </div>
           {over && (

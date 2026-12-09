@@ -4,6 +4,7 @@
 // event is corrected or removed, and the result at the foot. Every change is one request to the live route; after it,
 // accepted or not, the match is read again so the screen shows what the server holds. A refused or failed save says
 // so beside the control that sent it; a stale version shows the saved event.
+import { MatchScore } from '../ui/MatchScore';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -187,7 +188,7 @@ export function ScorerMatch({ matchId }) {
           {[teams[0], null, teams[1]].map((team) => (team === null ? (
             <div key="score" className="grid justify-items-center gap-1 pt-1">
               <p aria-live="polite" aria-label={`Score ${match.home_score ?? 0} to ${match.away_score ?? 0}`} className="display-italic m-0 whitespace-nowrap text-stat leading-none tabular-nums text-accent">
-                {match.home_score ?? 0}–{match.away_score ?? 0}
+                <MatchScore home={match.home_score ?? 0} away={match.away_score ?? 0} />
               </p>
               {shootout && <p className="m-0 whitespace-nowrap text-note text-fg-secondary">{match.home_penalties}–{match.away_penalties} pens</p>}
             </div>

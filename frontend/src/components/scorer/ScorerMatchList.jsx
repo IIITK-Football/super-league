@@ -2,6 +2,7 @@
 // The scorer's matches: every match their live assignments allow, across divisions and seasons, grouped Live,
 // Upcoming and Recent. Each row opens the match at its own address (/workspaces/scorer/:matchId), so a link to one
 // match can be shared with its scorer.
+import { MatchScore } from '../ui/MatchScore';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Crest, EmptyState, ErrorState, LiveDot, Skeleton, dayLabel, timeLabel } from '../ui';
@@ -29,7 +30,7 @@ function MatchRow({ match }) {
             match.date ? <><span>{dayLabel(match.date)}</span><span className="tabular-nums">{timeLabel(match.date)}</span></> : <span>Date to come</span>
           ) : (
             <>
-              <span className="display-italic text-score tabular-nums text-accent">{match.home_score ?? 0}–{match.away_score ?? 0}</span>
+              <span><span className="sr-only">{match.home_score ?? 0} to {match.away_score ?? 0}</span><MatchScore home={match.home_score ?? 0} away={match.away_score ?? 0} className="text-score" /></span>
               {match.status === 'live' ? <span className="flex items-center gap-1 font-bold uppercase"><LiveDot />Live</span>
                 : <span className="font-bold uppercase">{match.result_kind && match.result_kind !== 'played' ? match.result_kind : 'Full time'}</span>}
             </>
