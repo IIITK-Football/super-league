@@ -4,7 +4,17 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-09 late morning: Claude, lean plan)
+## Current status (2026-12-09 midday: Claude, all phase 7 builds landed locally)
+
+- PR #206 (phase 6): the full CI run failed on three frontend tests that need Supabase env values (CI has none); fixed
+  (`e4e5ef4`, tests mock the client) and pushed to the PR. Owner merges once its `gate` is green.
+- Landed on LOCAL develop (not pushed): SL-046, SL-103, SL-029, SL-043, SL-053, SL-061, SL-116, and Codex's SL-075 and
+  SL-063. Migrations in order: 20261222000000, 20261223000000/001/100/200/300/400. Frontend 656 tests (also without env
+  values), build, API tsc, strict check (499 files), tooling 703 tests; new pgTAP files pass.
+- Next after the merge: push develop, one staging pass (walkthroughs: exports, fantasy, lineups, share, squadrules,
+  legal, partner feed), `done` each item; SL-099 quality sweep; phase 7 gate; clone rehearsal; release PR.
+
+## Earlier status (2026-12-09 late morning: Claude, lean plan)
 
 - **Phase 6 complete; release PR #206** (develop `7f4906f` pushed). Owner merges, approves `Database Production`,
   opens registration (`~/sl-owner-asks-2026-12-10.md`). Clone rehearsal recorded in `docs/release.md`.
