@@ -186,7 +186,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
   );
 }
 
-export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder, disabled = false, invalid = false, describedBy }) {
+export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder, disabled = false, invalid = false, describedBy, onBlur, required = false }) {
   const id = useId().replace(/:/g, '');
   const button = useRef(null);
   const [open, setOpen] = useState(false);
@@ -223,6 +223,7 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
   const close = (byKey = false) => {
     restoreFocus.current = true;
     setOpen(false);
+    onBlur?.();
     if (byKey || !animate || reducedMotionNow()) return;
     setLeaving(true);
     clearTimeout(timer.current);
@@ -233,7 +234,7 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
   return (
     <>
       <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
-        aria-label={current ? `${label}: ${current.label}` : label} disabled={disabled} aria-invalid={invalid || undefined} aria-describedby={describedBy}
+        aria-label={current ? `${label}: ${current.label}` : label} disabled={disabled} aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={describedBy}
         onClick={(event) => (open ? close() : openWith(event.detail === 0))}
         onKeyDown={(event) => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); openWith(true); } }}
         className={cn('flex min-h-target min-w-0 items-center gap-2 text-left text-base transition-colors duration-(--duration-hover)',

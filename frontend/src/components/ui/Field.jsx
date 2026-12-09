@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { Menu } from './Menu';
 import { cn } from '../../utils/cn';
 
@@ -13,6 +13,7 @@ const answer = 'display-italic w-full border-0 border-b-2 border-rule bg-transpa
 // `big` is an answer typed large on an underline, for one question at a time.
 export function Field({ label, options, error, reason, className, hideLabel = false, big = false, ...props }) {
   const id = useId();
+  const holder = useRef(null);
   const noteId = `${id}-note`;
   const note = error || (props.disabled ? reason : null);
   const look = big ? answer : control;
@@ -23,10 +24,18 @@ export function Field({ label, options, error, reason, className, hideLabel = fa
         ? <span id={id} className={hideLabel ? 'sr-only' : 'text-label font-bold uppercase text-fg-secondary'}>{label}</span>
         : <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-label font-bold uppercase text-fg-secondary'}>{label}</label>}
       {options ? (
+        <span className="relative block" ref={holder}>
         <Menu label={label} value={String(props.value ?? '')} className={cn('h-[50px] w-full rounded-input bg-surface-input px-4', error ? 'border-danger' : 'border-surface-input')}
           placeholder={props.placeholder ?? 'Choose'} disabled={props.disabled} invalid={Boolean(error)} describedBy={note ? noteId : undefined}
           options={options.map((option) => ({ ...option, value: String(option.value) }))}
+          required={props.required} onBlur={props.onBlur}
           onChange={(value) => props.onChange?.({ target: { value, name: props.name } })} />
+        {/* A required menu still stops the form: an unseen input holds the answer, and sends focus to the menu. */}
+        {props.required && !props.disabled && (
+          <input tabIndex={-1} aria-hidden="true" required value={String(props.value ?? '')} onChange={() => {}} onFocus={() => holder.current?.querySelector('button')?.focus()}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px w-full opacity-0" />
+        )}
+        </span>
       ) : big ? (
         // A big answer shows a blinking cursor while it waits, so it reads at once as somewhere to type.
         <span className="relative block">

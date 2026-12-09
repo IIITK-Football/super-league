@@ -357,9 +357,9 @@ export default function LiveController({ division }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Card colour" value={cardForm.kind} onChange={e => setCardForm({ ...cardForm, kind: e.target.value })} options={[{ value: 'yellow', label: 'Yellow card' }, { value: 'red', label: 'Red card' }]} />
               <input type="text" aria-label="Card minute" placeholder="Minute" value={cardForm.minute} onChange={e => setCardForm({ ...cardForm, minute: e.target.value })} className={`${fieldClass} w-full`} />
-              <Field label="Card team" value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} placeholder="Select team..."
+              <Field label="Card team" required value={cardForm.team_id} onChange={e => setCardForm({ ...cardForm, team_id: e.target.value, player_id: '' })} placeholder="Select team..."
                 options={[{ value: selectedMatch.home_team_id, label: `${selectedMatch.home_team_name} (Home)` }, { value: selectedMatch.away_team_id, label: `${selectedMatch.away_team_name} (Away)` }]} />
-              <Field label="Carded player" disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} placeholder="Select player..."
+              <Field label="Carded player" required disabled={!cardForm.team_id} value={cardForm.player_id} onChange={e => setCardForm({ ...cardForm, player_id: e.target.value })} placeholder="Select player..."
                 options={allPlayers.filter(p => (p.team_id || p.teams?.id) === cardForm.team_id).map(p => ({ value: p.id, label: `${p.first_name} ${p.last_name}` }))} />
             </div>
             <button type="submit" disabled={busyId !== ''} className={`${primaryClass} w-full`}>{busyId !== '' ? 'Saving...' : 'Confirm Card'}</button>
@@ -372,7 +372,7 @@ export default function LiveController({ division }) {
                 <button type="button" onClick={() => setShowGoalForm(false)} className="text-fg-secondary hover:text-fg"><X size={18}/></button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label={goalForm.is_own_goal ? 'Offending team (own goal)' : 'Scoring team'} value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} placeholder="Select team..."
+                <Field label={goalForm.is_own_goal ? 'Offending team (own goal)' : 'Scoring team'} required value={goalForm.team_id} onChange={e => setGoalForm({...goalForm, team_id: e.target.value, player_id: '', assist_id: ''})} placeholder="Select team..."
                   options={[{ value: selectedMatch.home_team_id, label: `${selectedMatch.home_team_name} (Home)` }, { value: selectedMatch.away_team_id, label: `${selectedMatch.away_team_name} (Away)` }]} />
                 <div>
                   <label className="block text-note font-bold text-fg-secondary uppercase tracking-normal mb-2">Minute</label>

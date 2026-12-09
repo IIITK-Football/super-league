@@ -101,6 +101,16 @@ describe('Field and SeasonSelect', () => {
     expect(screen.getByRole('button', { name: 'Pick: Nothing yet' }).disabled).toBe(true);
   });
 
+  it('stops a form while a required menu has no answer, and calls onBlur when the list closes', () => {
+    const onBlur = vi.fn();
+    const options = [{ value: '', label: 'Choose' }, { value: '1', label: 'One' }];
+    const { container } = render(<form><Field label="Pick" required value="" onChange={() => {}} onBlur={onBlur} options={options} /></form>);
+    expect(container.querySelector('form').checkValidity()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /^Pick/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^One/ }));
+    expect(onBlur).toHaveBeenCalled();
+  });
+
   it('is hidden with one season and reports the chosen slug', () => {
     const seasons = [{ id: '1', slug: '2025', name: '2025' }, { id: '2', slug: '2026', name: '2026', is_current: true }];
     const onChange = vi.fn();

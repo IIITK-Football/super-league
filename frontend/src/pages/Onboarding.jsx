@@ -123,7 +123,7 @@ export function Onboarding({ worldCup = false }) {
 
           {worldCup && (
           <div className="grid grid-cols-1 gap-4">
-            <Field label="Predict your 2026 World Champion" value={wcFlair} onChange={(e) => setWcFlair(e.target.value)} placeholder="Select a country"
+            <Field label="Predict your 2026 World Champion" required value={wcFlair} onChange={(e) => setWcFlair(e.target.value)} placeholder="Select a country"
               options={wcTeams.map((t) => ({ value: t.name, label: t.name }))} />
           </div>
           )}
