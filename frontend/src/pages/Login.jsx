@@ -5,11 +5,13 @@ import { errorClass, noticeClass, primaryClass, quietClass, secondaryClass } fro
 import { Field } from '../components/ui/Field';
 import { LogIn, Mail } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { GoogleSignIn } from '../components/GoogleSignIn';
+import { googleClientId } from '../lib/googleSignIn';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
 import { SIGNIN_REFUSED_MESSAGE } from '../lib/authRules';
 
 export function Login() {
-  const { signInWithGoogle, signInWithPassword, signUpWithPassword, requestPasswordReset, roles, loading, user } = useAuth();
+  const { signInWithGoogle, signInWithGoogleToken, signInWithPassword, signUpWithPassword, requestPasswordReset, roles, loading, user } = useAuth();
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'reset'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,6 +20,8 @@ export function Login() {
   const [notice, setNotice] = useState(null);
   const [captchaToken, setCaptchaToken] = useState(null);
   const [captchaReset, setCaptchaReset] = useState(0);
+  const [googleDown, setGoogleDown] = useState(false);
+  const officialGoogle = Boolean(googleClientId()) && !googleDown;
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -64,6 +68,15 @@ export function Login() {
     if (err) setError(err);
   };
 
+  // Google's button and One Tap: the same account as the redirect flow; a refused account says why, right here.
+  const handleGoogleToken = async (token, nonce) => {
+    setError(null);
+    setBusy(true);
+    const { error: err } = await signInWithGoogleToken(token, nonce);
+    if (err) setError(err);
+    setBusy(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -94,9 +107,12 @@ export function Login() {
 
   return (
     <AccountScreen title="Sign in" intro="Use your college account.">
-        <button type="button" onClick={handleGoogle} disabled={loading || busy} className={`${secondaryClass} w-full`}>
-          <LogIn size={17} /> Continue with Google
-        </button>
+        {officialGoogle ? <GoogleSignIn onToken={handleGoogleToken} onUnavailable={() => setGoogleDown(true)} />
+          : (
+            <button type="button" onClick={handleGoogle} disabled={loading || busy} className={`${secondaryClass} w-full`}>
+              <LogIn size={17} /> Continue with Google
+            </button>
+          )}
 
         <div className="flex items-center gap-3 text-note uppercase text-fg-secondary">
           <span className="h-px flex-1 bg-rule" /> or use email and password <span className="h-px flex-1 bg-rule" />

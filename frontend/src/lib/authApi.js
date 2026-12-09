@@ -59,6 +59,15 @@ export function createAuthApi(supabase, { origin }) {
     return error ? fail(friendly(error)) : { error: null };
   }
 
+  // Google's own button and One Tap hand back an ID token. Supabase checks it (and the nonce it was made with) and
+  // signs the same account in, so the user id is the one the redirect flow gives. A refused account fails in the Auth
+  // trigger (the sign-in allowlist), and the person sees the same message as the redirect flow.
+  async function signInWithGoogleToken(token, nonce) {
+    if (!token) return fail('Google did not send a sign-in. Try again, or use your college email and password.');
+    const { error } = await auth.signInWithIdToken({ provider: 'google', token, ...(nonce ? { nonce } : {}) });
+    return error ? fail(friendly(error)) : { error: null };
+  }
+
   // Changing a password on an older session needs an emailed one-time code (Supabase "Secure
   // password change"). `needsReauth` tells the caller to ask for the code and retry with it.
   async function setPassword(password, code) {
@@ -119,6 +128,7 @@ export function createAuthApi(supabase, { origin }) {
     signInWithPassword,
     signUpWithPassword,
     signInWithGoogle,
+    signInWithGoogleToken,
     setPassword,
     requestPasswordChangeCode,
     linkGoogle,
