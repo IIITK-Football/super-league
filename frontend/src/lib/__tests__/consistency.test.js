@@ -33,7 +33,21 @@ export function problems(text) {
   return found;
 }
 
+// Styling is the design system's utilities and tokens. The only stylesheets are the global ones and the legacy World
+// Cup archive's own; no page or component brings a stylesheet or CSS module of its own.
+const STYLESHEETS = ['index.css', join('design', 'tokens.css'), join('pages', 'FifaPrediction.css'), join('pages', 'KnockoutBracket.css'), join('components', 'bracket', 'MatchNode.css')];
+const stylesheets = (dir) => readdirSync(dir).flatMap((name) => {
+  const path = join(dir, name);
+  if (statSync(path).isDirectory()) return name === 'node_modules' ? [] : stylesheets(path);
+  return name.endsWith('.css') ? [relative(SRC, path)] : [];
+});
+
 describe('sitewide consistency', () => {
+  it('has no page or component stylesheet and no CSS module outside the World Cup archive', () => {
+    const extra = stylesheets(SRC).filter((path) => !STYLESHEETS.includes(path));
+    expect(extra).toEqual([]);
+  });
+
   it('finds the patterns it forbids', () => {
     expect(problems('<select value="a"></select>')).toHaveLength(1);
     expect(problems('if (window.confirm("Sure?")) go();')).toHaveLength(1);

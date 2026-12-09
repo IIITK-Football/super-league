@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import './AutocompleteInput.css';
 import { API_BASE_URL } from '../lib/api';
 
 export function AutocompleteInput({ value, onChange, onSelect, placeholder, positionFilter = '' }) {
@@ -119,7 +118,7 @@ export function AutocompleteInput({ value, onChange, onSelect, placeholder, posi
   };
 
   return (
-    <div className="autocomplete-wrapper" ref={wrapperRef}>
+    <div className="relative w-full" ref={wrapperRef}>
       <input
         type="text"
         className="team-card award-input-override"
@@ -131,30 +130,30 @@ export function AutocompleteInput({ value, onChange, onSelect, placeholder, posi
       />
       
       {showDropdown && (inputValue.length >= 2) && createPortal(
-        <div className="autocomplete-dropdown portal-autocomplete-dropdown" style={dropdownStyle}>
+        <div className="portal-autocomplete-dropdown max-h-[250px] overflow-y-auto rounded-card border border-rule bg-surface-card text-fg shadow-(--elevation-3)" style={dropdownStyle}>
           {isSearching ? (
-            <div className="autocomplete-item loading">Searching...</div>
+            <div className="flex items-center justify-center px-4 py-3 text-cell italic text-fg-secondary">Searching...</div>
           ) : suggestions.length > 0 ? (
             suggestions.map((player) => {
               const displayName = player.name || `${player.first_name || ''} ${player.last_name || ''}`.trim();
               return (
                 <div 
                   key={player.id} 
-                  className="autocomplete-item"
+                  className="flex cursor-pointer items-center justify-between gap-3 border-b border-rule px-4 py-3 last:border-b-0 hover:bg-surface-row-hover"
                   onClick={() => handleSelect(player)}
                 >
-                  <div className="player-details">
-                    <span className="player-name">{displayName}</span>
-                    {player.position && positionFilter !== 'GK' && <span className="player-pos">{player.position}</span>}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="truncate text-base font-semibold">{displayName}</span>
+                    {player.position && positionFilter !== 'GK' && <span className="rounded-sm bg-surface-row-hover px-1.5 py-0.5 text-note font-bold text-accent">{player.position}</span>}
                   </div>
                   {(player.country || player.team || player.teams?.name || player.wc_teams?.name) && (
-                    <span className="player-country">{player.country || player.team || player.teams?.name || player.wc_teams?.name}</span>
+                    <span className="shrink-0 text-note uppercase text-fg-secondary">{player.country || player.team || player.teams?.name || player.wc_teams?.name}</span>
                   )}
                 </div>
               );
             })
           ) : (
-            <div className="autocomplete-item empty">No players found</div>
+            <div className="flex items-center justify-center px-4 py-3 text-cell italic text-fg-secondary">No players found</div>
           )}
         </div>,
         document.body
