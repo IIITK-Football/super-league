@@ -28,7 +28,7 @@ describe('scorer phone walkthrough', () => {
   const runner = join(__dirname, '../../../scripts/ui-walkthrough/scorer.mjs');
 
   it.each([
-    [['staging'], {}, 'against the local stack'],
+    [['production'], {}, 'local|staging'],
     [['local'], { SL_WALKTHROUGH_PORT: '65536' }, 'valid local Vite port'],
   ])('rejects a bad invocation before connecting to any service', (args, env, message) => {
     const result = spawnSync(process.execPath, [runner, ...args], {
@@ -41,7 +41,8 @@ describe('scorer phone walkthrough', () => {
 
   it('checks the stack and Worker before writing temporary fixtures', () => {
     const scorer = readFileSync(runner, 'utf8');
-    expect(scorer).toMatch(/localProblems\(keys,[\s\S]*environment, 'local'[\s\S]*await createFixtures/);
+    // walkTarget checks the stack (local: localProblems; staging: verifyTarget and the staging Worker) before anything is written.
+    expect(scorer).toMatch(/await walkTarget\(root, targetName\)[\s\S]*environment, 'local'[\s\S]*await createFixtures/);
     expect(scorer).toMatch(/finally \{[\s\S]*cleanupFixtures\(db, made\)/);
     expect(scorer).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
   });
