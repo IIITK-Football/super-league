@@ -126,4 +126,11 @@ describe('groups.json', () => {
     }
     expect(affectedGroups(['supabase/migrations/20261223000001_fantasy_settings.sql'], config)).toContain('database');
   });
+
+  it('runs the match-operations tests for match sharing', () => {
+    for (const file of ['api/src/seasonShare.ts', 'frontend/src/components/admin/ShareWorkspace.jsx', 'frontend/src/components/match/ShareMatch.jsx', 'frontend/src/pages/ShareRedirect.jsx']) {
+      expect(affectedGroups([file], config), file).toContain('match-operations');
+    }
+    expect(affectedGroups(['supabase/migrations/20261223000200_match_sharing.sql'], config)).toContain('database');
+  });
 });
