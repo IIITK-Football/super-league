@@ -4,6 +4,27 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Current status (2026-12-09 morning: Claude, overnight run)
+
+Running the overnight plan (`~/.claude/plans/consider-that-current-staging-playful-dongarra-of-0064136c-0dad-4a61-b531-57a405f8ef79.md`);
+owner approvals are in memory (`overnight-approvals-2026-12-09`) and owner steps in `~/sl-owner-asks-2026-12-10.md`.
+- **Phase 6:** SL-045, SL-104, SL-113, SL-114 and SL-047 (sign-in allowlists, moved into phase 6 for the release) are
+  done. SL-050 and SL-054 are attested; their `pnpm work done` runs are next, then `pnpm work phase 6 --base 36b0376`,
+  the clone rehearsal and the release PR.
+- **Re-phase (`c944747`):** phase 7 = SL-053, SL-116, SL-043, SL-061, SL-063, SL-103, SL-046, SL-029, SL-075, SL-099;
+  phase 8 = SL-108, SL-073, SL-074, SL-102. SL-075 is rescoped to Google brand verification.
+- **Stream stacks:** `node scripts/stream-env.mjs <a|b|c> init|env`, `SL_STREAM=<id>` for `local-db.sh`, API tests,
+  walkthroughs and `test-accounts.mjs`. Worktrees `~/sl-stream-{a,b,c}`, brief `~/sl-stream-brief-2026-12-09.md`.
+  Four stacks plus three builders overloaded Colima (4 CPU, 8 GB); B and C stacks are stopped until the phase 6 gate.
+- **Streams:** A (`stream-a`): SL-047 landed; now SL-053 then SL-116. B (`stream-b`, paused): SL-043 database and API
+  committed (`95ddc5c`, migrations 20261221000000–001), frontend uncommitted in the worktree; SL-061, SL-063 next
+  (SL-063 follows D-09: partner keys). C (`stream-c`, paused): SL-046 integrity report committed (`cd38592`,
+  20261222000000), API handlers uncommitted; SL-103 next.
+- **Landing rule:** re-date each stream's migrations at landing to follow the latest migration already on develop
+  (staging applies in timestamp order and refuses an older one).
+- **Walkthroughs** now delete the accounts they create (`target.cleanup()`): staging's seed refused to run after 23
+  walkthrough accounts piled up (deleted 2026-12-09; the seed reruns at the next migration push).
+
 ## Current status (2026-12-08 late: Claude, phase 6 integrated on develop `f8820e9`)
 
 All four phase 6 streams are on `develop` and pushed (staging deploys the migrations and seed through the approved
