@@ -119,4 +119,11 @@ describe('groups.json', () => {
     }
     expect(config.groups['match-operations'].testPaths).toContain('frontend/src/components/scorer/__tests__/**');
   });
+
+  it('runs the fantasy tests for the season fantasy settings, and the database group for their migration', () => {
+    for (const file of ['api/src/seasonFantasy.ts', 'frontend/src/components/admin/FantasyWorkspace.jsx', 'frontend/src/pages/fantasy/PredictionForm.jsx']) {
+      expect(affectedGroups([file], config), file).toContain('fantasy');
+    }
+    expect(affectedGroups(['supabase/migrations/20261221000001_fantasy_settings.sql'], config)).toContain('database');
+  });
 });
