@@ -91,7 +91,7 @@ describe('schema inventory on the local database', () => {
     // + save_home_settings (20261208000000).
     // + 16 for registration settings and forms (20261209000000) and 12 for applications (20261209000001) , 2 for the player match (20261209000002) and 3 for account details (20261209000003).
     expect(by('function')).toHaveLength(191); // + 69 from registration (20261209000000 to 20261209000012), captain requests and teaming (20261212000001 to 20261212000003), the scorer's results (20261212000000) competition stages (20261213000000) sign-in access (20261220000000) season exports (20261222000000) and fantasy settings (20261223000000, 20261223000001)
-    expect(by('policy')).toHaveLength(69); // + the read policies of captain requests, offers, stages and bracket slots
+    expect(by('policy')).toHaveLength(71); // + the read policies of captain requests, offers, stages and bracket slots, and the fantasy archive policies (20261223000000)
     // the division and season model (20261119000000_divisions_and_seasons.sql)
     for (const t of ['divisions', 'seasons', 'section_types', 'season_sections', 'team_entries', 'division_flairs']) {
       expect(by('table').map((r) => r.object), t).toContain(`public.${t}`);
