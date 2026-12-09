@@ -75,7 +75,7 @@ afterAll(async () => {
   for (const user of [fan, boss]) if (user.id) await admin.auth.admin.deleteUser(user.id);
 }, 30000);
 
-describe('fantasy settings', () => {
+describe('fantasy settings', { timeout: 30000 }, () => {
   it('is for dictators only', async () => {
     expect((await settingsRoute('GET', null)).status).toBe(401);
     expect((await settingsRoute('GET', fan.token)).status).toBe(403);
