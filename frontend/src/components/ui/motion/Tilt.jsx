@@ -21,7 +21,7 @@ function useSeen(box) {
 // value) gives it a short lift, as when an answer lands on it. It rests while off screen, and stays flat with less
 // motion.
 // How far the phone must lean (degrees) for the card to lean all the way: small, so ordinary hand movement shows.
-const LEAN_DEGREES = 10;
+const LEAN_DEGREES = 8;
 const hasMotionSensor = () => typeof window !== 'undefined' && 'DeviceOrientationEvent' in window
   && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
@@ -36,8 +36,6 @@ export function Tilt({ children, max = 14, idle = false, pulse, className, style
   const sy = useSpring(y, { stiffness: 160, damping: 18 });
   const lift = useMotionValue(1);
   const glare = useMotionValue(idle ? 0.35 : 0);
-  const rotateY = useTransform(sx, [0, 1], [-max, max]);
-  const rotateX = useTransform(sy, [0, 1], [max, -max]);
   const gx = useTransform(sx, (v) => `${(v * 100).toFixed(1)}%`);
   const gy = useTransform(sy, (v) => `${(v * 100).toFixed(1)}%`);
 
@@ -50,6 +48,10 @@ export function Tilt({ children, max = 14, idle = false, pulse, className, style
   // On a phone the card also follows how the phone is held: the first reading counts as level, and leaning it either way
   // from there leans the card. A finger on the card takes over. iOS asks permission from a tap (see `allowMotion`).
   const [sensing, setSensing] = useState(false);
+  // A phone's tilt is a slow, small movement, so the card turns about two and a half times as far as it does for a pointer.
+  const reach = sensing ? max * 2.5 : max;
+  const rotateY = useTransform(sx, [0, 1], [-reach, reach]);
+  const rotateX = useTransform(sy, [0, 1], [reach, -reach]);
   useEffect(() => {
     if (reduce || !seen || !hasMotionSensor()) return undefined;
     setSensing(true); // where permission is needed (iOS) nothing arrives until a tap grants it, which does no harm
@@ -96,7 +98,7 @@ export function Tilt({ children, max = 14, idle = false, pulse, className, style
 
   return (
     <motion.div ref={box} className={className} onPointerDown={allowMotion} onPointerEnter={enter} onPointerMove={follow} onPointerLeave={leave} onPointerCancel={leave}
-      style={{ ...style, rotateX, rotateY, scale: lift, transformPerspective: 900, '--glare-x': gx, '--glare-y': gy, '--glare': glare, touchAction: 'pan-y' }}>
+      style={{ ...style, rotateX, rotateY, scale: lift, transformPerspective: sensing ? 600 : 900, '--glare-x': gx, '--glare-y': gy, '--glare': glare, touchAction: 'pan-y' }}>
       {children}
     </motion.div>
   );
