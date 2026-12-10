@@ -41,6 +41,7 @@ const fill = (label, value) => fireEvent.change(screen.getByLabelText(label), { 
 const submit = () => fireEvent.click(document.querySelector('form button[type="submit"]'));
 
 beforeEach(() => {
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', ''); // these tests are about the redirect button; a local env value must not change them
   sessionStorage.clear();
   state.siteKey = false;
 });
