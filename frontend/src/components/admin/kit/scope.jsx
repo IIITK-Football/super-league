@@ -115,9 +115,9 @@ export function DivisionMenu({ className }) {
   const { divisions, division } = scope;
   if (!division) return null;
   return (
-    <Menu label="Division" tone="chrome" className={className} value={division.slug}
+    <Menu label="Division" tone="chrome" arrowBeside className={className} value={division.slug}
       options={divisions.map((d) => ({
-        value: d.slug, label: d.name, note: d.visibility === 'public' ? null : 'Hidden',
+        value: d.slug, label: d.name, note: d.visibility === 'public' ? null : d.visibility === 'registration' ? 'Link only' : 'Hidden',
         icon: <Crest name={d.name} logoUrl={d.logo_url} color={d.primary_color} size={28} />,
       }))}
       onChange={scope.chooseDivision} />
