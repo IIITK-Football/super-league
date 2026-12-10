@@ -63,8 +63,9 @@ export function TestMode({ children }) {
   const close = () => { if (!switching.current) setOpen(false); };
   return (
     <TestModeContext.Provider value={enabled}>
+      {/* A developer tool (the Worker answers it only locally and on staging): a small floating button, never a bar above the header. */}
       {personas && (
-        <aside aria-label="Test mode controls" className="sl-root flex justify-end border-b border-rule bg-surface-page px-gutter py-1">
+        <aside aria-label="Test mode controls" className="sl-root fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] z-(--z-chrome)">
           <Button aria-haspopup="dialog" aria-expanded={open} onClick={() => { setError(null); setOpen(true); }}>
             Test mode{current ? ` · ${current.label}` : ''}
           </Button>
