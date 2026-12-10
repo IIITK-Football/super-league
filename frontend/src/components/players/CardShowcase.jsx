@@ -10,7 +10,7 @@ import FutCard from './FutCard';
 // `light={false}` leaves out the glow where the surroundings already have one. Every other prop goes to the card.
 export default function CardShowcase({ pulse, idle = false, light = true, max, size, className, ...card }) {
   const less = useLessMotion();
-  const lean = max ?? ((size ?? 260) > 200 ? 12 : 8);
+  const lean = max ?? ((size ?? 260) > 200 ? 18 : 10);
   return (
     <div className={`relative grid w-fit justify-items-center${className ? ` ${className}` : ''}`}>
       {light && (

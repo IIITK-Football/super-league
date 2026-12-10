@@ -20,8 +20,8 @@ function useSeen(box) {
 // foil inside can catch it. `idle` lets it sway slowly on its own while nobody touches it; `pulse` (any changing
 // value) gives it a short lift, as when an answer lands on it. It rests while off screen, and stays flat with less
 // motion.
-// How far the phone must lean (degrees) for the card to lean all the way.
-const LEAN_DEGREES = 25;
+// How far the phone must lean (degrees) for the card to lean all the way: small, so ordinary hand movement shows.
+const LEAN_DEGREES = 10;
 const hasMotionSensor = () => typeof window !== 'undefined' && 'DeviceOrientationEvent' in window
   && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
