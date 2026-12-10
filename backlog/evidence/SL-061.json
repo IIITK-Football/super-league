@@ -1,0 +1,74 @@
+{
+  "head": "802a4e554dc1ac9b24c6e30efddb8e497bcfd8f9",
+  "tree": "3f59fe24bb6dece861d16165aadc8c7a0149913c",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-10T11:16:11.854Z",
+  "groups": [
+    {
+      "name": "match-operations",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
+          "exit": 0,
+          "ms": 25141
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
+          "exit": 0,
+          "ms": 2574
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/scorer",
+          "exit": 0,
+          "ms": 1887
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 1247
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 67556
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 61824
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "match-operations",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-061",
+  "base": "198611af27a6ff2ab9e7e37dce67489e89217310"
+}

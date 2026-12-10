@@ -1,0 +1,62 @@
+{
+  "head": "34c5008a1e7eefc4ddc2dd316c3a321ad39a74b9",
+  "tree": "68664a8361a99302010db8659b112d8d0bf11d15",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-10T09:39:54.357Z",
+  "groups": [
+    {
+      "name": "fantasy",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/fantasy",
+          "exit": 0,
+          "ms": 11389
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 1006
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 53849
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 23148
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "fantasy",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-043",
+  "base": "885dcdf438d4e4048ee7b3b898637c75b1a28fd2"
+}

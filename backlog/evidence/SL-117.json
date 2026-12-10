@@ -1,0 +1,68 @@
+{
+  "head": "802a4e554dc1ac9b24c6e30efddb8e497bcfd8f9",
+  "tree": "3f59fe24bb6dece861d16165aadc8c7a0149913c",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-10T11:25:59.856Z",
+  "groups": [
+    {
+      "name": "match-operations",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
+          "exit": 0,
+          "ms": 21909
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
+          "exit": 0,
+          "ms": 2094
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/scorer",
+          "exit": 0,
+          "ms": 1761
+        }
+      ]
+    },
+    {
+      "name": "database",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh test",
+          "exit": 0,
+          "ms": 5918
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 48389
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "match-operations",
+    "database",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-117",
+  "base": "340e26228fb9ac38f1265a5eb7519ebb6837ade0"
+}

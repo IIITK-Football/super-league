@@ -1,0 +1,17 @@
+{
+  "id": "SL-029",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-10T08:48:29.124Z",
+      "note": "dashboard latency baseline 2026-12-08, SL-029-staging-dashboard-baseline.json"
+    },
+    {
+      "checkId": "C2",
+      "by": "oreoruuser",
+      "at": "2026-12-10T08:48:29.226Z",
+      "note": "dashboard latency baseline 2026-12-08, SL-029-staging-dashboard-baseline.json"
+    }
+  ]
+}
