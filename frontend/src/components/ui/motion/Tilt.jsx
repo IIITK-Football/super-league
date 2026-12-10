@@ -48,10 +48,11 @@ export function Tilt({ children, max = 14, idle = false, pulse, className, style
   // On a phone the card also follows how the phone is held: the first reading counts as level, and leaning it either way
   // from there leans the card. A finger on the card takes over. iOS asks permission from a tap (see `allowMotion`).
   const [sensing, setSensing] = useState(false);
-  // A phone's tilt is a slow, small movement, so the card turns about two and a half times as far as it does for a pointer.
+  // A phone's tilt is a slow, small movement, so the card turns about two and a half times as far sideways as it does for a pointer.
   const reach = sensing ? max * 2.5 : max;
   const rotateY = useTransform(sx, [0, 1], [-reach, reach]);
-  const rotateX = useTransform(sy, [0, 1], [reach, -reach]);
+  const up = sensing ? reach / 2 : reach; // on a phone, up and down turns half as far as side to side
+  const rotateX = useTransform(sy, [0, 1], [up, -up]);
   useEffect(() => {
     if (reduce || !seen || !hasMotionSensor()) return undefined;
     setSensing(true); // where permission is needed (iOS) nothing arrives until a tap grants it, which does no harm
