@@ -25,7 +25,7 @@ describe('retired match event stores', () => {
     expect(offenders(/from\(['"]goals['"]\)|goals!|goals\s*\(\s*player_id/)).toEqual([]);
   });
   it('no code reads or writes the matches JSON event columns or the assists snapshot', () => {
-    expect(offenders(/legacy_player_assist_counts|\.own_goals\b|match\.scorers|match\.assists|updatePayload\.(scorers|assists|own_goals)|select\([^)]*\bown_goals\b/)).toEqual([]);
+    expect(offenders(/legacy_player_assist_counts|\.own_goals\b|match\.scorers|match\.assists|updatePayload\.(scorers|assists|own_goals)|select\([^)]*\bown_goals\b/, [/seasonExports\.ts$/])).toEqual([]); // the export reads season_player_stats.own_goals, not the matches column
   });
   it('the manual score route is gone and nothing posts to it', () => {
     expect(existsSync(join(root, 'api/src/handlers/matches-update.ts'))).toBe(false);
