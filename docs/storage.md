@@ -2,7 +2,7 @@
 
 The R2 buckets the product uses today, who reads and writes them, and how each environment reaches them. Naming and
 host decisions are in [D-06](decisions/D-06-domains-and-buckets.md); variables are in [environment.md](environment.md).
-Existing objects and their URLs stay where they are and keep resolving.
+Existing objects and their URLs stay where they are (in the older buckets) and keep resolving until those are retired.
 
 ## Rules
 
@@ -11,9 +11,9 @@ Existing objects and their URLs stay where they are and keep resolving.
 - **Keys come from the server**, from the owning record: `players/<player-id>.png`, `teams/<team-id>/logo.png`,
   `news/<generated-id>.<ext>` (extension from a fixed list of image types). A client filename never becomes a key.
 - **Environments are isolated**: local uses `sl-local-*` (emulated by `wrangler dev`), staging `sl-staging-*`, production
-  the original names. Outside production a production media host is refused as a public base, and a missing binding or
+  `sl-prod-*`. Outside production a production media host is refused as a public base, and a missing binding or
   base is a clear error (503), never a fallback to a hard-coded host.
-- **The home video is read through `R2_VIDEO` only**, by `/api/media`; there is no public host for it in the Worker.
+- **The home video is read through `R2_VIDEO` only** (then `R2_OLD_VIDEO` for a stream not copied yet), by `/api/media`; there is no public host for it in the Worker.
 - **Uploads go through the Worker** as authenticated multipart requests. No caller uses signed uploads.
 
 ## Staging and local contain no production content (owner, 2026-12-02)
@@ -24,16 +24,43 @@ catalog art). Fixtures arrive with the local media fixtures work.
 
 ## Buckets
 
-| Bucket (production) | Access | Binding and counterparts | Written by | Read by |
+One organised bucket per purpose in each environment, named `sl-<env>-media-<purpose>` (`sl-local-media-*` emulated by
+`wrangler dev`, `sl-staging-media-*`, `sl-prod-media-*`). Public ones have one custom domain each (`media-<purpose>.superleague.dpdns.org`,
+`stg-media-<purpose>…` on staging).
+
+| Bucket | Binding | Keys | Written by | Read by |
 |---|---|---|---|---|
-| `news-images` | public (`r2.dev`) | `R2_NEWS`; `sl-staging-news-images`, `sl-local-news-images` | `POST /api/admin/newsletter/image` (editor and dictator) | Browsers, by the stored `image_url` |
-| `player-images` | public (`r2.dev`) | `R2_PLAYERS`; `sl-staging-player-images`, `sl-local-player-images` | `api/src/lib/roster/playerImage.ts`, through the dictator portrait route (`/api/admin/player-image`) and the player's own portrait route (`/api/profile/player-portrait`) | Browsers, by `players.image_url` |
-| `team-logos` | public (`r2.dev`) | `R2_LOGOS`; `sl-staging-team-logos`, `sl-local-team-logos` | `POST /api/captain/team-branding` (captain with a writable assignment, `teams/<id>/logo.png`) and `POST/DELETE /api/admin/divisions/:id/logo` (dictator, `divisions/<id>/<random>.png`) | Browsers, by `teams.logo_url` |
-| `intro` | public (`r2.dev`), read through the binding by the Worker | `R2_VIDEO` (read only); `sl-staging-intro`, `sl-local-intro` | The owner, by hand: versioned `home-v<N>` folders and the older `superLeague*`, `wsl*`, `freshers*` streams | `GET/HEAD /api/media/<stream>/…`, `checkVideo` when a dictator saves the home video |
-| `playstyles` | public (`r2.dev`); the app uses the binding | `R2_PLAYSTYLES` (read only); `sl-staging-playstyles`, `sl-local-playstyles` | The owner, by hand | `GET /api/media/playstyles/<file>` (`frontend/src/data/playStyles.js`) |
-| `screenshot` | public (`r2.dev`); the app uses the binding | `R2_SCREENSHOT` (read only); `sl-staging-screenshot`, `sl-local-screenshot` | `og-screenshots.yml` on `main` (S3 API, its own key) | `GET /api/media/screenshot/<file>`, used by the share-preview function `frontend/functions/_middleware.js` |
-| `fresher-images` | public (`r2.dev`); the app uses the binding | `R2_FRESHER` (read only); `sl-staging-fresher-images`, `sl-local-fresher-images` | Nothing; the earlier portrait bucket | `GET /api/media/fresher-images/<file>`; older `players.image_url` values still hold its public URL until the objects move to `player-images` (D-06) |
-| `backup` | **private** | **Deliberately not bound** to the Worker; the backup workflow's own S3 key only | `db-backup.yml` (encrypted, S3 API) | `docs/backups.md` restore procedure. Never referenced from the app or `VITE_*` |
+| `…-media-players` (public) | `R2_PLAYERS` | `players/<player-id>.<ext>` | `api/src/lib/roster/playerImage.ts` (dictator and the player's own portrait route) | Browsers, by `players.image_url` |
+| `…-media-logos` (public) | `R2_LOGOS` | `teams/<id>/logo.<ext>`, `divisions/<id>/<random>.png`, `share/<season>/<id>.<ext>` | Captain team branding, dictator division logo, season share images | Browsers, by `teams.logo_url` and similar |
+| `…-media-news` (public) | `R2_NEWS` | `news/<id>.<ext>` | `POST /api/admin/newsletter/image` (editor and dictator) | Browsers, by the stored address |
+| `…-media-playstyles` | `R2_PLAYSTYLES` | `playstyles/<file>` | The owner, by hand | `GET /api/media/playstyles/<file>` |
+| `…-media-video` | `R2_VIDEO` | `video/<stream>/…` (`video/home-v<N>/` for the home video) | The owner, by hand | `GET/HEAD /api/media/<stream>/…`, `checkVideo` |
+| `…-media-screenshots` | `R2_SCREENSHOT` | `screenshots/<page>.png` | `og-screenshots.yml` on `main` | `GET /api/media/screenshot/<file>`, the share-preview function |
+| `backup` (**private**) | **Deliberately not bound** | n/a | `db-backup.yml` (own S3 key) | `docs/backups.md`. Never referenced from the app |
+
+Anything the port could not place by its owner is kept under `archive/<old-bucket>/<old key>` in the matching bucket.
+
+### The older buckets (read only, until retired)
+
+`player-images`, `fresher-images`, `team-logos`, `news-images`, `playstyles`, `intro` and `screenshot` (staging and local have `sl-staging-*` /
+`sl-local-*` counterparts) are bound as `R2_OLD_<PURPOSE>` (`R2_OLD_FRESHER` for `fresher-images`). Nothing writes to them. Their public
+addresses keep working, and the Worker reads a file from its old bucket when the new bucket does not hold it yet
+(play-style icons, screenshots, video). Retiring a bucket means turning its public access off and removing its binding.
+
+## The media port (dictator, Media page)
+
+`/dictator/club/media` copies every stored file into the organised buckets and then points the stored addresses at the copies:
+
+1. **Plan** reads every old bucket and every stored address (`media_references`), and records one row per file and reference in
+   `media_moves`. A reference to a file that does not exist is reported and left alone. An address in none of these buckets is left alone.
+2. **Copy and verify** copies in batches and reads each copy back, comparing size and SHA-256. A mismatch marks the move failed.
+3. **Change addresses** is refused until every move is verified, then replaces each address in its one cell and logs the exact old and new
+   text (`media_rewrite_log`). **Undo** puts every cell back exactly.
+
+The old buckets are never written, so the port can be undone at any point, and a copy that fails changes nothing. Keys come from the
+record that owns the address (`newKeyFor` in `api/src/lib/mediaPort.ts`); news images are keyed by a stable id from the old key.
+Production order: create the six `sl-prod-media-*` buckets and connect their `media-<purpose>` domains (owner), deploy, then run
+Plan, Copy and verify, Change addresses. Retire the old buckets later, after a rollback window and the owner's go-ahead.
 
 ## Read-only assets
 

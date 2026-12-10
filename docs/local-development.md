@@ -49,7 +49,7 @@ If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP
   only prints the plan. The same script fills staging (`staging --apply`, the same folder name); both refuse any bucket that is
   not the environment's own `sl-*` bucket. Nothing is copied from production.
 - The home video is read only through the `R2_VIDEO` binding (`/api/media`); nothing is fetched from a public host. Play-style
-  icons, share images and the older portraits are read through `R2_PLAYSTYLES`, `R2_SCREENSHOT` and `R2_FRESHER` at
+  icons, share images and the older portraits are read through `R2_PLAYSTYLES`, `R2_SCREENSHOT` and `R2_OLD_FRESHER` at
   `/api/media/<bucket>/<file>`; the local buckets are empty until the media fixtures arrive, so icons are missing locally until then.
 
 ## Explicit local commands
