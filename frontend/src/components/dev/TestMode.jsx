@@ -66,7 +66,7 @@ export function TestMode({ children }) {
       {/* A developer tool (the Worker answers it only locally and on staging): a small floating button, never a bar above the header. */}
       {personas && (
         <aside aria-label="Test mode controls" className="sl-root fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] z-(--z-chrome)">
-          <Button aria-haspopup="dialog" aria-expanded={open} onClick={() => { setError(null); setOpen(true); }}>
+          <Button className="min-h-0 bg-surface-card px-3 py-1.5 text-note shadow-(--elevation-3)" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setError(null); setOpen(true); }}>
             Test mode{current ? ` · ${current.label}` : ''}
           </Button>
           <Sheet id="test-personas" label="Test mode" open={open} onClose={close}>
