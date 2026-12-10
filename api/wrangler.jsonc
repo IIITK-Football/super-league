@@ -75,7 +75,9 @@
         "SL_PRODUCTION_SUPABASE_REF": "obkxfepdpdufxawhzaen",
         "MEDIA_BASE_NEWS": "https://stg-media-news.superleague.dpdns.org",
         "MEDIA_BASE_PLAYERS": "https://stg-media-players.superleague.dpdns.org",
-        "MEDIA_BASE_LOGOS": "https://stg-media-logos.superleague.dpdns.org"
+        "MEDIA_BASE_LOGOS": "https://stg-media-logos.superleague.dpdns.org",
+        "MEDIA_BASE_PLAYSTYLES": "https://stg-media-playstyles.superleague.dpdns.org",
+        "MEDIA_BASE_SCREENSHOTS": "https://stg-media-screenshots.superleague.dpdns.org"
       }
     },
     // Production: deployed only by Cloudflare Workers Builds from main (api/scripts/deploy-production.mjs), reached only
@@ -105,7 +107,9 @@
         "SL_ENVIRONMENT": "production",
         "MEDIA_BASE_NEWS": "https://media-news.superleague.dpdns.org",
         "MEDIA_BASE_PLAYERS": "https://media-players.superleague.dpdns.org",
-        "MEDIA_BASE_LOGOS": "https://media-logos.superleague.dpdns.org"
+        "MEDIA_BASE_LOGOS": "https://media-logos.superleague.dpdns.org",
+        "MEDIA_BASE_PLAYSTYLES": "https://media-playstyles.superleague.dpdns.org",
+        "MEDIA_BASE_SCREENSHOTS": "https://media-screenshots.superleague.dpdns.org"
       }
     }
   }

@@ -34,6 +34,7 @@ function dictatorRoute(name: string, run: Run) {
 const environment = () => process.env.SL_ENVIRONMENT ?? 'local';
 const basesFromEnvironment = (): Partial<Record<Purpose, string>> => ({
   players: process.env.MEDIA_BASE_PLAYERS, logos: process.env.MEDIA_BASE_LOGOS, news: process.env.MEDIA_BASE_NEWS,
+  playstyles: process.env.MEDIA_BASE_PLAYSTYLES, screenshots: process.env.MEDIA_BASE_SCREENSHOTS,
 });
 const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async (data: ArrayBuffer) => hex(await crypto.subtle.digest('SHA-256', data));

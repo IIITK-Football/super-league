@@ -59,6 +59,14 @@ describe('the plan', () => {
     expect(plan.moves.find((m) => m.rewrite_row_id === 'p1')).toMatchObject({ new_key: 'players/p1.png', new_url: 'https://media-players.example/players/p1.png', rewrite_table: 'players' });
     expect(plan.moves.find((m) => m.rewrite_row_id === 'p2')).toMatchObject({ old_bucket: 'fresher-images', new_key: 'players/p2.jpg' });
   });
+  it('moves a stored playstyle address onto the playstyles domain when it has one, and reports it when it has none', () => {
+    const references = [ref('play_styles', 'icon_url', 's1', 'https://playstyles.superleague.dpdns.org/Finesse.png')];
+    const withBase = planMoves({ buckets, objects, references, bases: { ...bases, playstyles: 'https://media-playstyles.example' } });
+    expect(withBase.moves.find((m) => m.rewrite_row_id === 's1')).toMatchObject({ new_key: 'playstyles/Finesse.png', new_url: 'https://media-playstyles.example/playstyles/Finesse.png' });
+    const without = planMoves({ buckets, objects, references, bases });
+    expect(without.moves.find((m) => m.rewrite_row_id === 's1')).toBeUndefined();
+    expect(without.missing.some((m) => m.rowId === 's1')).toBe(true);
+  });
   it('archives a file nothing refers to, with no cell', () => {
     expect(plan.moves.find((m) => m.old_key === 'unused.png')).toMatchObject({ new_key: 'archive/player-images/unused.png', rewrite_table: null, new_url: null });
   });

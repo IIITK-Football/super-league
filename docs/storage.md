@@ -25,8 +25,9 @@ catalog art). Fixtures arrive with the local media fixtures work.
 ## Buckets
 
 One organised bucket per purpose in each environment, named `sl-<env>-media-<purpose>` (`sl-local-media-*` emulated by
-`wrangler dev`, `sl-staging-media-*`, `sl-prod-media-*`). Public ones have one custom domain each (`media-<purpose>.superleague.dpdns.org`,
-`stg-media-<purpose>…` on staging).
+`wrangler dev`, `sl-staging-media-*`, `sl-prod-media-*`). Every one has a custom domain (`media-<purpose>.superleague.dpdns.org`, `stg-media-<purpose>…` on staging), including video, playstyles
+and screenshots (connected 2026-12-10). Stored addresses use the news, players and logos domains and the playstyles and screenshots
+ones; the home video is still served by the Worker, which reads its bucket directly.
 
 | Bucket | Binding | Keys | Written by | Read by |
 |---|---|---|---|---|

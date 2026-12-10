@@ -111,6 +111,9 @@ export function newKeyFor(ref: Reference, bucket: OldBucket, key: string, conten
   if (owner === 'divisions.logo_url') return { purpose: 'logos', key: `divisions/${ref.rowId}/${id}.${ext}` };
   if (owner === 'share_content.image_url') return { purpose: 'logos', key: `share/${id}.${ext}` };
   if (owner === 'newsletter.image_url' || owner === 'newsletter.content') return { purpose: 'news', key: `news/${id}.${ext}` };
+  // A file of a folder-copied bucket keeps its place under the bucket's folder, where the whole-bucket copy puts it too.
+  const folder = COPIED_WHOLE[bucket.purpose];
+  if (folder) return { purpose: bucket.purpose, key: `${folder}/${key}` };
   return { purpose: bucket.purpose, key: archiveKey(bucket.name, key) };
 }
 
