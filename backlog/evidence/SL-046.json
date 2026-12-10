@@ -1,9 +1,9 @@
 {
-  "head": "802a4e554dc1ac9b24c6e30efddb8e497bcfd8f9",
-  "tree": "3f59fe24bb6dece861d16165aadc8c7a0149913c",
-  "clean": true,
+  "head": "33b577fa676fb0ae1a0820deaf5d75d70c761971",
+  "tree": "1a5161634fa1906fa6af6ada01c526b6414e7d90",
+  "clean": false,
   "dryRun": false,
-  "at": "2026-12-10T11:08:07.003Z",
+  "at": "2026-12-10T11:40:30.992Z",
   "groups": [
     {
       "name": "divisions",
@@ -14,13 +14,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
           "exit": 0,
-          "ms": 30883
+          "ms": 34497
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
           "exit": 0,
-          "ms": 4189
+          "ms": 3840
         }
       ]
     },
@@ -33,19 +33,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
           "exit": 0,
-          "ms": 25421
+          "ms": 17901
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
           "exit": 0,
-          "ms": 2225
+          "ms": 1885
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/scorer",
           "exit": 0,
-          "ms": 1895
+          "ms": 1648
         }
       ]
     },
@@ -58,13 +58,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 1561
+          "ms": 1770
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 65125
+          "ms": 80857
         }
       ]
     },
@@ -77,7 +77,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 89708
+          "ms": 130532
         }
       ]
     }

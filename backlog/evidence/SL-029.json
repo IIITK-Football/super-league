@@ -1,9 +1,9 @@
 {
-  "head": "df372d52addb198bf8503a82fe0d5a2d07f9ac14",
-  "tree": "d26387e94ebdf9dfb1264c59fe4cd96ca2e4ec56",
+  "head": "33b577fa676fb0ae1a0820deaf5d75d70c761971",
+  "tree": "1a5161634fa1906fa6af6ada01c526b6414e7d90",
   "clean": true,
   "dryRun": false,
-  "at": "2026-12-10T09:37:41.114Z",
+  "at": "2026-12-10T11:32:45.350Z",
   "groups": [
     {
       "name": "divisions",
@@ -14,13 +14,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
           "exit": 0,
-          "ms": 33639
+          "ms": 65071
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
           "exit": 0,
-          "ms": 3740
+          "ms": 6359
         }
       ]
     }

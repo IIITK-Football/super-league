@@ -1,9 +1,9 @@
 {
-  "head": "34c5008a1e7eefc4ddc2dd316c3a321ad39a74b9",
-  "tree": "68664a8361a99302010db8659b112d8d0bf11d15",
-  "clean": true,
+  "head": "33b577fa676fb0ae1a0820deaf5d75d70c761971",
+  "tree": "1a5161634fa1906fa6af6ada01c526b6414e7d90",
+  "clean": false,
   "dryRun": false,
-  "at": "2026-12-10T09:39:54.357Z",
+  "at": "2026-12-10T11:35:52.094Z",
   "groups": [
     {
       "name": "fantasy",
@@ -14,7 +14,7 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/fantasy",
           "exit": 0,
-          "ms": 11389
+          "ms": 19648
         }
       ]
     },
@@ -27,13 +27,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 1006
+          "ms": 2561
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 53849
+          "ms": 82668
         }
       ]
     },
@@ -46,7 +46,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 23148
+          "ms": 76297
         }
       ]
     }
