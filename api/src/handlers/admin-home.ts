@@ -34,7 +34,7 @@ export async function GET(request: Request) {
         video_version: version,
         video_starts: (settings.data.video_starts ?? []).map(Number),
         news_ids: (chosen.data ?? []).map((row) => row.newsletter_id),
-        upload: { bucket: videoBucket(), bucketUrl: videoBucketUrl(), nextVersion: next, nextFolder: videoFolder(next), files: VIDEO_FILES },
+        upload: { bucket: videoBucket(), bucketUrl: videoBucketUrl(), nextVersion: next, nextFolder: videoFolder(next), folderIn: 'video', files: VIDEO_FILES },
       },
     });
   } catch (error) {

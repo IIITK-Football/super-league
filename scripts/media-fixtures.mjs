@@ -2,10 +2,10 @@
 // Synthetic media fixtures for LOCAL and STAGING: nothing here is copied from, or points at, production.
 //
 //   node scripts/media-fixtures.mjs local            print the plan (nothing is written)
-//   node scripts/media-fixtures.mjs local --apply    generate, upload to the sl-local-* buckets, point the home page at it
-//   node scripts/media-fixtures.mjs staging --apply  the same for sl-staging-intro and sl-staging-screenshot
+//   node scripts/media-fixtures.mjs local --apply    generate, upload to the sl-local-media-* buckets, point the home page at it
+//   node scripts/media-fixtures.mjs staging --apply  the same for sl-staging-media-video and sl-staging-media-screenshots
 //   node scripts/media-fixtures.mjs staging --apply --remove-folder=home-v2
-//                                                    also delete that older folder's objects from sl-staging-intro
+//                                                    also delete that older folder's objects from sl-staging-media-video
 //
 // What it makes (ffmpeg and wrangler must be installed):
 // - the home video: a generated test pattern stored sideways, encoded with the ladder the dictator screen documents
@@ -58,14 +58,14 @@ export function fixturePlan(target, videoFiles = VIDEO_LAYOUT) {
   const { folder } = TARGETS[target];
   const plan = [];
   const add = (bucket, key, make) => { assertBucket(target, bucket); plan.push({ bucket, key, type: typeOf(key), ...(make ? { make } : {}) }); };
-  for (const file of videoFiles) add(`sl-${target}-intro`, `${folder}/${file}`);
-  PAGE_IMAGES.forEach((page, i) => add(`sl-${target}-screenshot`, `${page}.png`, { w: 1200, h: 630, style: ['stripes', 'rings', 'dots', 'grid'][i % 4], index: i + 1 }));
+  for (const file of videoFiles) add(`sl-${target}-media-video`, `video/${folder}/${file}`);
+  PAGE_IMAGES.forEach((page, i) => add(`sl-${target}-media-screenshots`, `screenshots/${page}.png`, { w: 1200, h: 630, style: ['stripes', 'rings', 'dots', 'grid'][i % 4], index: i + 1 }));
   if (target === 'local') {
-    playStyleFiles().forEach((file, i) => add('sl-local-playstyles', file, { w: 256, h: 256, style: 'badge', index: i + 1 }));
+    playStyleFiles().forEach((file, i) => add('sl-local-media-playstyles', `playstyles/${file}`, { w: 256, h: 256, style: 'badge', index: i + 1 }));
     for (const n of [1, 2, 3]) {
-      add('sl-local-news-images', `news/fixture-${n}.png`, { w: 1200, h: 675, style: ['stripes', 'rings', 'grid'][n - 1], index: n + 2 });
-      add('sl-local-player-images', `players/fixture-${n}.png`, { w: 500, h: 500, style: 'bust', index: n });
-      add('sl-local-team-logos', `teams/fixture-${n}/logo.png`, { w: 256, h: 256, style: 'badge', index: n + 4 });
+      add('sl-local-media-news', `news/fixture-${n}.png`, { w: 1200, h: 675, style: ['stripes', 'rings', 'grid'][n - 1], index: n + 2 });
+      add('sl-local-media-players', `players/fixture-${n}.png`, { w: 500, h: 500, style: 'bust', index: n });
+      add('sl-local-media-logos', `teams/fixture-${n}/logo.png`, { w: 256, h: 256, style: 'badge', index: n + 4 });
     }
   }
   return plan;
@@ -348,7 +348,7 @@ async function main() {
       writeFileSync(file, makePng(item.make.w, item.make.h, item.make.style, item.make.index));
       item.file = file;
     } else {
-      item.file = join(video.dir, item.key.slice(TARGETS[target].folder.length + 1));
+      item.file = join(video.dir, item.key.slice('video/'.length + TARGETS[target].folder.length + 1));
     }
   }
 
@@ -369,11 +369,11 @@ async function main() {
   if (removal) {
     if (!/^home-v[1-9]\d{0,3}$/.test(removal) || removal === TARGETS[target].folder) throw new Error(`Refusing to remove "${removal}".`);
     const keys = await oldVideoKeys(target, removal);
-    console.log(`Removing ${keys.length} objects of ${removal} from sl-${target}-intro...`);
-    assertBucket(target, `sl-${target}-intro`);
+    console.log(`Removing ${keys.length} objects of ${removal} from sl-${target}-media-video...`);
+    assertBucket(target, `sl-${target}-media-video`);
     await pool(keys, target === 'local' ? 1 : 4, async (key) => {
       if (!key.startsWith(`${removal}/`)) throw new Error(`Refusing to delete ${key}`);
-      await wrangler(['r2', 'object', 'delete', `sl-${target}-intro/${key}`, mode]);
+      await wrangler(['r2', 'object', 'delete', `sl-${target}-media-video/video/${key}`, mode]);
     });
   }
 }

@@ -44,16 +44,22 @@ describe('staging deploy command', () => {
     expect(stagingProblems(ci, topLevel).join()).toContain('top-level');
   });
 
-  it('binds staging to exactly its seven sl-staging-* buckets', () => {
+  it('binds staging to exactly its six organised buckets and the seven it ports from, all sl-staging-*', () => {
     const staging = readConfig().env.staging;
     expect(Object.fromEntries(staging.r2_buckets.map((b: { binding: string; bucket_name: string }) => [b.binding, b.bucket_name]))).toEqual({
-      R2_NEWS: 'sl-staging-news-images',
-      R2_PLAYERS: 'sl-staging-player-images',
-      R2_LOGOS: 'sl-staging-team-logos',
-      R2_VIDEO: 'sl-staging-intro',
-      R2_PLAYSTYLES: 'sl-staging-playstyles',
-      R2_SCREENSHOT: 'sl-staging-screenshot',
-      R2_FRESHER: 'sl-staging-fresher-images',
+      R2_NEWS: 'sl-staging-media-news',
+      R2_PLAYERS: 'sl-staging-media-players',
+      R2_LOGOS: 'sl-staging-media-logos',
+      R2_VIDEO: 'sl-staging-media-video',
+      R2_PLAYSTYLES: 'sl-staging-media-playstyles',
+      R2_SCREENSHOT: 'sl-staging-media-screenshots',
+      R2_OLD_NEWS: 'sl-staging-news-images',
+      R2_OLD_PLAYERS: 'sl-staging-player-images',
+      R2_OLD_LOGOS: 'sl-staging-team-logos',
+      R2_OLD_VIDEO: 'sl-staging-intro',
+      R2_OLD_PLAYSTYLES: 'sl-staging-playstyles',
+      R2_OLD_SCREENSHOT: 'sl-staging-screenshot',
+      R2_OLD_FRESHER: 'sl-staging-fresher-images',
     });
     expect(mediaProblems(staging).filter((p: string) => !p.includes('MEDIA_BASE'))).toEqual([]);
   });

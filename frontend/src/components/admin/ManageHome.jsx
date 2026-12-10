@@ -25,7 +25,7 @@ function UploadSteps({ upload }) {
         <pre className="m-0 mt-2 overflow-x-auto rounded-input bg-surface-input p-3 text-note">{command}</pre>
         <Button className="mt-2" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</Button>
       </li>
-      <li className="break-words">Open the <b>{upload.bucket}</b> bucket and upload the whole <code>{upload.nextFolder}</code> folder, keeping its name.
+      <li className="break-words">Open the <b>{upload.bucket}</b> bucket, go into its <code>{upload.folderIn ?? 'video'}</code> folder and upload the whole <code>{upload.nextFolder}</code> folder, keeping its name.
         <a href={upload.bucketUrl} target="_blank" rel="noreferrer" className="ml-2 inline-flex min-h-target items-center gap-1 text-accent">Open the bucket in Cloudflare<ExternalLink aria-hidden="true" className="size-4" /></a>
         <p className="m-0 text-fg-secondary">It must contain: {upload.files.map((file) => `${upload.nextFolder}/${file}`).join(', ')} and the rest of the chunks.</p>
       </li>

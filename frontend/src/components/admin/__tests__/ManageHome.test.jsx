@@ -23,7 +23,7 @@ vi.mock('../../../hooks/useApi', () => ({
     if (path.startsWith('/news')) return { data: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }] };
     return { data: {
       current_division_id: null, video_version: null, video_starts: [], news_ids: [],
-      upload: { bucket: 'intro', bucketUrl: 'https://dash.cloudflare.com/x', nextVersion: 1, nextFolder: 'home-v1', files: ['master.m3u8'] },
+      upload: { bucket: 'sl-local-media-video', folderIn: 'video', bucketUrl: 'https://dash.cloudflare.com/x', nextVersion: 1, nextFolder: 'home-v1', files: ['master.m3u8'] },
     } };
   },
 }));
@@ -61,7 +61,7 @@ describe('home settings screen', () => {
   });
 
   it('blocks a bad time and shows why a save was refused', async () => {
-    api.saveFail = new Error('home-v1/master.m3u8 was not found in the "intro" bucket.');
+    api.saveFail = new Error('home-v1/master.m3u8 was not found in the "sl-local-media-video" bucket.');
     open();
     await pickLater('Video to show', 'home-v1');
     fireEvent.change(screen.getByLabelText(/Start times/), { target: { value: 'soon' } });

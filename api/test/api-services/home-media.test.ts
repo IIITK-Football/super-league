@@ -18,7 +18,8 @@ const held = {
   'home-v1/v0/chunk_000.ts': '0123456789',
   'home-v3/v0/chunk_000.ts': 'x',
 };
-const bound = () => bindBuckets({ R2_VIDEO: memoryVideoBucket(held) });
+// The files sit in the bucket the video came from; a ported copy under video/ is read first (see the last test).
+const bound = () => bindBuckets({ R2_OLD_VIDEO: memoryVideoBucket(held) });
 const get = (path: string, init: RequestInit = {}, device = 'viewer') =>
   createApp().request(`http://localhost/api/media/${path}`, { ...init, headers: { 'user-agent': device, ...(init.headers as Record<string, string>) } });
 
@@ -109,5 +110,11 @@ describe('home video from the bound bucket', () => {
     expect(await statuses('/nothing-here', 61)).toBe(429);
     expect(await statuses('/media/home-v1/v0/chunk_000.ts', 600)).toBe(200);
     expect(await statuses('/media/home-v1/v0/chunk_000.ts', 1)).toBe(429);
+  });
+  it('reads a ported stream from video/ in the new bucket, and the old bucket only for a stream not copied yet', async () => {
+    bindBuckets({ R2_VIDEO: memoryVideoBucket({ 'video/home-v1/v0/chunk_000.ts': 'NEW-COPY' }), R2_OLD_VIDEO: memoryVideoBucket(held) });
+    expect(await (await get('home-v1/v0/chunk_000.ts')).text()).toBe('NEW-COPY');
+    expect(await (await get('home-v3/v0/chunk_000.ts')).text()).toBe('x');
+    expect((await get('home-v9/v0/chunk_000.ts')).status).toBe(404);
   });
 });

@@ -540,6 +540,7 @@
         "api/src/lib/http.ts",
         "api/src/lib/rate-limit.ts",
         "api/src/lib/storage.ts",
+        "api/src/lib/mediaPort.ts",
         "api/src/handlers/media.ts",
         "api/src/handlers/dev-session.ts",
         "api/src/handlers/admin-newsletter-image.ts",
