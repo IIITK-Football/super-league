@@ -107,17 +107,6 @@ export function Login() {
 
   return (
     <AccountScreen title="Sign in" intro="Use your college account.">
-        {officialGoogle ? <GoogleSignIn onToken={handleGoogleToken} onUnavailable={() => setGoogleDown(true)} />
-          : (
-            <button type="button" onClick={handleGoogle} disabled={loading || busy} className={`${secondaryClass} w-full`}>
-              <LogIn size={17} /> Continue with Google
-            </button>
-          )}
-
-        <div className="flex items-center gap-3 text-note uppercase text-fg-secondary">
-          <span className="h-px flex-1 bg-rule" /> or use email and password <span className="h-px flex-1 bg-rule" />
-        </div>
-
         <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-2" noValidate>
           <Field label="College email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email"
             enterKeyHint={mode === 'reset' ? 'send' : 'next'} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" required />
@@ -132,6 +121,17 @@ export function Login() {
             <Mail size={16} /> {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
           </button>
         </form>
+
+        <div className="flex items-center gap-3 text-note uppercase text-fg-secondary">
+          <span className="h-px flex-1 bg-rule" /> or <span className="h-px flex-1 bg-rule" />
+        </div>
+
+        {officialGoogle ? <GoogleSignIn onToken={handleGoogleToken} onUnavailable={() => setGoogleDown(true)} />
+          : (
+            <button type="button" onClick={handleGoogle} disabled={loading || busy} className={`${secondaryClass} w-full`}>
+              <LogIn size={17} /> Continue with Google
+            </button>
+          )}
 
         <div className="flex flex-wrap gap-x-5">
           {mode !== 'signin' && <button type="button" onClick={() => switchMode('signin')} className={quietClass}>Sign in</button>}
