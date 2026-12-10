@@ -43,13 +43,13 @@ DO $$
 DECLARE pair text[];
 BEGIN
   FOREACH pair SLICE 1 IN ARRAY ARRAY[
-    ['pub-07c808f42c4640ceb3db8a0ef856e898.r2.dev', 'news-img.superleague.dpdns.org'],
-    ['pub-2120148333e34c86923298628f99f20f.r2.dev', 'player-img.superleague.dpdns.org'],
+    ['pub-07c808f42c4640ceb3db8a0ef856e898.r2.dev', 'news.superleague.dpdns.org'],
+    ['pub-2120148333e34c86923298628f99f20f.r2.dev', 'players.superleague.dpdns.org'],
     ['pub-faaac762b0254fb88c3967f021ced499.r2.dev', 'logos.superleague.dpdns.org'],
-    ['pub-b7d837d92cb644838cb24feef9b3329e.r2.dev', 'video.superleague.dpdns.org'],
+    ['pub-b7d837d92cb644838cb24feef9b3329e.r2.dev', 'intro.superleague.dpdns.org'],
     ['pub-44b1a3890e2b40c4836f3a3c8e18f090.r2.dev', 'playstyles.superleague.dpdns.org'],
-    ['pub-5fcbf3326b604a8284068a24252f1585.r2.dev', 'shots.superleague.dpdns.org'],
-    ['pub-156b66d0ff7841bc9601620610a8ebd3.r2.dev', 'fresher-img.superleague.dpdns.org'],
+    ['pub-5fcbf3326b604a8284068a24252f1585.r2.dev', 'screenshots.superleague.dpdns.org'],
+    ['pub-156b66d0ff7841bc9601620610a8ebd3.r2.dev', 'freshers.superleague.dpdns.org'],
     ['pub-c999a250934d4712a25333ceff10c73b.r2.dev', 'stg-news.superleague.dpdns.org'],
     ['pub-b62195e579bd4e96b5b0c15cb5e55bb7.r2.dev', 'stg-players.superleague.dpdns.org'],
     ['pub-489c77c12df044fc9c0f0ce27758deca.r2.dev', 'stg-logos.superleague.dpdns.org']

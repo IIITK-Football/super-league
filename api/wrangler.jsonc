@@ -85,8 +85,8 @@
       ],
       "vars": {
         "SL_ENVIRONMENT": "production",
-        "MEDIA_BASE_NEWS": "https://news-img.superleague.dpdns.org",
-        "MEDIA_BASE_PLAYERS": "https://player-img.superleague.dpdns.org",
+        "MEDIA_BASE_NEWS": "https://news.superleague.dpdns.org",
+        "MEDIA_BASE_PLAYERS": "https://players.superleague.dpdns.org",
         "MEDIA_BASE_LOGOS": "https://logos.superleague.dpdns.org"
       }
     }
