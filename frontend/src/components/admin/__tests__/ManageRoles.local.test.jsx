@@ -10,6 +10,8 @@
 //                           scripts/staging-checks.mjs (reads .env.staging.local; refuses any other project)
 // Sessions come from admin-generated one-time links (no password sign-in, no CAPTCHA, no email sent).
 import { spawnSync } from 'node:child_process';
+import { answerConfirm, menuButton, pickLater } from '../../ui/__tests__/pick';
+import { ConfirmProvider } from '../kit';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -93,7 +95,7 @@ describe.skipIf(!TARGET)(`roles and assignments through the real Data API (${TAR
 
   async function dictatorFinds(account, labelFragment) {
     fireEvent.change(screen.getByLabelText(/Find (captain for .+|scorer)/), { target: { value: labelFragment } });
-    await waitFor(() => expect(within(screen.getByLabelText(account)).getAllByRole('option').length).toBeGreaterThan(1), { timeout: 15000 });
+    await waitFor(() => expect(menuButton(account).disabled).toBe(false), { timeout: 15000 });
   }
 
   beforeAll(async () => {
@@ -148,7 +150,7 @@ describe.skipIf(!TARGET)(`roles and assignments through the real Data API (${TAR
       const [captainNow, setCaptainNow] = useState(null);
       return <CaptainPanel open team={{ id: entry, name: teamName }} captain={captainNow} onClose={() => {}} onChanged={async () => setCaptainNow(await holding())} />;
     }
-    render(<Captain />);
+    render(<ConfirmProvider><Captain /></ConfirmProvider>);
     const choose = async (label) => {
       pick(`Find captain for ${teamName}`, `${tag}-ui-default`);
       fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^Make .*${label}.* captain$`) }, { timeout: 15000 }));
@@ -162,8 +164,8 @@ describe.skipIf(!TARGET)(`roles and assignments through the real Data API (${TAR
     await waitFor(() => expect((screen.queryByRole('status')?.textContent ?? '')).toMatch(/default2.* is now the captain/), { timeout: 15000 });
     expect((await admin.from('captain_assignments').select('user_id').eq('team_entry_id', entry)).data).toEqual([{ user_id: scorer.id }]);
     expect(await grantsOf(normal.id)).toEqual([]);
-    window.confirm = () => true;
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }, { timeout: 15000 }));
+    await answerConfirm(/^revoke/i);
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/no longer the captain/), { timeout: 15000 });
     expect((await admin.from('captain_assignments').select('id').eq('team_entry_id', entry)).data).toEqual([]);
     expect(await grantsOf(scorer.id)).toEqual([]);
@@ -171,15 +173,12 @@ describe.skipIf(!TARGET)(`roles and assignments through the real Data API (${TAR
 
   it('a dictator assigns a scorer to one match and revokes it', async () => {
     holder.client = dictator.client;
-    render(<ManageScorers />);
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} Division` })).toBeTruthy(), { timeout: 15000 });
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
+    await pickLater('Division', `${tag} Division`);
     await dictatorFinds('Scorer', `${tag}-ui-default`);
-    pick('Scorer', scorer.id);
-    pick('Division', world.division);
-    await waitFor(() => expect(screen.getByRole('option', { name: `${tag} 2026 (current)` })).toBeTruthy(), { timeout: 15000 });
-    pick('Season', world.season);
-    await waitFor(() => expect(screen.getByRole('option', { name: new RegExp(`${tag} Reds vs ${tag} Blues`) })).toBeTruthy(), { timeout: 15000 });
-    pick('Match', world.match);
+    await pickLater('Scorer', `${tag}-ui-default2`);
+    await pickLater('Season', `${tag} 2026`);
+    await pickLater('One match', `${tag} Reds vs ${tag} Blues`);
     fireEvent.click(screen.getByRole('button', { name: /assign scorer/i }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/can now score that match/), { timeout: 15000 });
     expect((await admin.from('scorer_assignments').select('match_id, season_id').eq('user_id', scorer.id)).data).toEqual([{ match_id: world.match, season_id: null }]);
@@ -187,9 +186,9 @@ describe.skipIf(!TARGET)(`roles and assignments through the real Data API (${TAR
     // The assigned scorer can now update that match through the Data API (and no other data).
     const own = await scorer.client.from('matches').update({ minute: '5' }).eq('id', world.match).select('id');
     expect(own.data).toHaveLength(1);
-    window.confirm = () => true;
     const row = (await screen.findAllByRole('listitem', {}, { timeout: 15000 })).find((li) => li.textContent.includes(`${tag}-ui-default2`));
     fireEvent.click(within(row).getByRole('button', { name: /revoke/i }));
+    await answerConfirm(/^revoke/i);
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/no longer scores/), { timeout: 15000 });
     expect(await grantsOf(scorer.id)).toEqual([]);
     const after = await scorer.client.from('matches').update({ minute: '6' }).eq('id', world.match).select('id');

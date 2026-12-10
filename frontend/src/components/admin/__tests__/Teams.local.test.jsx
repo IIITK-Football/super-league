@@ -16,6 +16,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
+import { answerConfirm, pickLater } from '../../ui/__tests__/pick';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -51,6 +52,7 @@ vi.mock('../kit/scope', async () => {
 });
 
 import TeamsWorkspace from '../teams/TeamsWorkspace';
+import { ConfirmProvider } from '../kit';
 
 function connection() {
   if (TARGET === 'local') {
@@ -139,7 +141,7 @@ const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { 
 const WAIT = { timeout: 15000 };
 const notice = (re) => waitFor(() => expect(screen.getAllByRole('status').map((el) => el.textContent).join(' | ')).toMatch(re), WAIT);
 const page = (entry) => render(
-  <MemoryRouter initialEntries={[`/dictator/${tag}/2026/teams${entry ? `/${entry}` : ''}`]}><Routes><Route path="/dictator/*" element={<TeamsWorkspace />} /></Routes></MemoryRouter>,
+  <MemoryRouter initialEntries={[`/dictator/${tag}/2026/teams${entry ? `/${entry}` : ''}`]}><ConfirmProvider><Routes><Route path="/dictator/*" element={<TeamsWorkspace />} /></Routes></ConfirmProvider></MemoryRouter>,
 );
 const close = async () => { fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT); };
 
@@ -198,7 +200,7 @@ describe.skipIf(!TARGET)(`The Teams page through the real Data API (${TARGET ?? 
     type('New first name', `${tag}Ada`);
     type('New last name', 'Striker');
     type('New jersey', '9');
-    type('New position', 'ST');
+    await pickLater('Position', 'ST');
     type('New rating', '74');
     fireEvent.click(screen.getByRole('button', { name: /create player/i }));
     await notice(/Ada Striker added to .*linked to/);
@@ -228,21 +230,22 @@ describe.skipIf(!TARGET)(`The Teams page through the real Data API (${TARGET ?? 
     expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', ada.roster_memberships[0].id).single()).jersey_number).toBe(10);
 
     // Move Ada to Beta within the season.
-    type('Move to team', made.entries.Beta);
+    await pickLater('Move to', `${tag} Beta`);
     fireEvent.click(screen.getByRole('button', { name: /^move$/i }));
+    await answerConfirm(/^move$/i);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     expect(must(await admin.from('roster_memberships').select('team_entry_id').eq('id', ada.roster_memberships[0].id).single()).team_entry_id).toBe(made.entries.Beta);
 
     // Take the veteran off this season's roster: the player and last season's place stay.
     fireEvent.click(await screen.findByRole('button', { name: /^Open .*Vera Veteran/ }, WAIT));
     fireEvent.click(screen.getByRole('button', { name: /take off the roster/i }));
+    await answerConfirm(/^take off/i);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     expect(must(await admin.from('roster_memberships').select('season_id').eq('player_id', made.veteran))).toEqual([{ season_id: made.seasons.old }]);
   }, 120000);
 
   it('a dictator creates a team in the season and deletes a player who never played', async () => {
     holder.client = dictator.client;
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     page();
     await screen.findByRole('list', { name: 'Teams' }, WAIT);
 
@@ -268,8 +271,8 @@ describe.skipIf(!TARGET)(`The Teams page through the real Data API (${TARGET ?? 
     await close();
     fireEvent.click(await screen.findByRole('button', { name: /^Open .*Temp Trialist/ }, WAIT));
     fireEvent.click(screen.getByRole('button', { name: /delete player/i }));
+    await answerConfirm(/^delete/i);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
-    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/Delete .*Temp Trialist for good/));
     expect(must(await admin.from('players').select('id').eq('id', temp.id))).toEqual([]);
     expect(must(await admin.from('roster_memberships').select('id').eq('player_id', temp.id))).toEqual([]);
   }, 120000);

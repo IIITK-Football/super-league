@@ -177,7 +177,8 @@ describe.skipIf(!TARGET)(`Your team through the real Data API (${TARGET ?? 'skip
     holder.user = { id: boss.id, roles: ['dictator'] };
     open();
     await screen.findByRole('button', { name: new RegExp(`${tag}Zed`) }, { timeout: 15000 }); // their own team; other teams are in the dictator dashboard
-    expect(screen.queryByRole('button', { name: new RegExp(`${tag}Ada`) })).toBeNull();
+    // Ada also plays for this team (places[2]), so she is listed; the other team's own roster place is not this page's.
+    expect(screen.getByRole('button', { name: new RegExp(`${tag}Ada`) })).toBeTruthy();
   }, 60000);
 
   it('a user assigned to the team without the captain role is refused and nothing is written', async () => {
