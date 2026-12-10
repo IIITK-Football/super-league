@@ -1,0 +1,11 @@
+{
+  "id": "SL-115",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-03T05:31:15.861Z",
+      "note": "Local at 87e031e and staging develop.super-league.pages.dev after the push: scripts/ui-walkthrough/addresses.mjs passed in Chromium and WebKit at 390 and 1280 (every section of the 3 seeded divisions, club path and back, 5 old addresses and the old home query redirect, header links naming a season). A temporary second season locally exercised the season picker, back and forward, and the unknown-season message in both engines; the season was removed. Staging has one season per division so the picker there is not exercised."
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+/* The World Cup archive's own faces load only with the archive, not with every page of the league. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&display=swap');
+
 .fifa-prediction-page *, .fifa-prediction-page *::before, .fifa-prediction-page *::after {
         box-sizing: border-box;
         margin: 0;

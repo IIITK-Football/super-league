@@ -60,6 +60,12 @@ describe('seed guard', () => {
     expect(r.status).toBe(0);
   });
 
+  it('excludes the two dedicated Test mode fixtures from the non-fixture limit', () => {
+    const result = run(addUsers('guardlimit', 20));
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
   it('leaves the database unchanged', () => {
     const r = spawnSync('psql', [LOCAL_DB, '-Atc', "select count(*) from auth.users where email like 'guard%'"], { encoding: 'utf8' });
     expect(r.stdout.trim()).toBe('0');

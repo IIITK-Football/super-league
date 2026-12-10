@@ -84,16 +84,16 @@ SELECT is(pg_temp.link_of('d1900000-0000-4000-8000-000000000002'), NULL::uuid, '
 -- C5: self-service ----------------------------------------------------------------------------------------------------
 SELECT is(pg_temp.as_user(3, $q$SELECT (public.my_player() ->> 'first_name')$q$), 'Linked', 'a linked player reads their own card');
 SELECT is(pg_temp.as_user(3, $q$SELECT (public.my_player() ->> 'email')$q$), 'al.fan@iiitkottayam.ac.in', 'and their own Auth email');
-SELECT lives_ok($$SELECT pg_temp.as_user(3, $q$SELECT public.update_my_player('https://media.example/players/d1900000-0000-4000-8000-000000000001.png', 'Left')::text$q$)$$,
+SELECT lives_ok($$SELECT pg_temp.as_user(3, $q$SELECT public.update_my_player('https://media.example/players/d1900000-0000-4000-8000-000000000001.png', NULL, 70, '{"Pace": 80}', 'Left', 'Power Shot')::text$q$)$$,
   'a linked player sets their own portrait and preferred foot');
 SELECT results_eq($$SELECT image_url, attributes FROM public.players WHERE id = 'd1900000-0000-4000-8000-000000000001'$$,
   $$VALUES ('https://media.example/players/d1900000-0000-4000-8000-000000000001.png'::text,
             '{"stats": {"Pace": {"total": 80}}, "playStyle": "Power Shot", "keep": 1, "bio": {"preferredFoot": "Left"}}'::jsonb)$$,
   'only the portrait and foot changed; rating, stats, play style and other values are untouched');
 SELECT is((SELECT overall_rating FROM public.players WHERE id = 'd1900000-0000-4000-8000-000000000001'), 70, 'the rating is unchanged');
-SELECT throws_ok($$SELECT pg_temp.as_user(3, $q$SELECT public.update_my_player('https://media.example/players/d1900000-0000-4000-8000-000000000002.png', 'Left')::text$q$)$$,
+SELECT throws_ok($$SELECT pg_temp.as_user(3, $q$SELECT public.update_my_player('https://media.example/players/d1900000-0000-4000-8000-000000000002.png', NULL, 70, '{}', 'Left', NULL)::text$q$)$$,
   '22023', NULL, 'another player''s portrait is refused');
-SELECT throws_ok($$SELECT pg_temp.as_user(4, $q$SELECT public.update_my_player(NULL, 'Right')::text$q$)$$,
+SELECT throws_ok($$SELECT pg_temp.as_user(4, $q$SELECT public.update_my_player(NULL, NULL, NULL, '{}', 'Right', NULL)::text$q$)$$,
   '42501', NULL, 'a user without a linked player is refused');
 
 -- C6: audit -------------------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 -- Group: database. Verifies the deterministic local seed (supabase/seed.sql).
 -- Run: pnpm exec supabase test db --local   (from the repository root, local stack only)
 BEGIN;
-SELECT plan(33);
+SELECT plan(35);
 
 -- Row volumes (documented in docs/local-seed.md)
 SELECT is((SELECT count(*) FROM public.teams)::int, 24, 'teams: 8 per division x 3');
@@ -17,10 +17,10 @@ SELECT hasnt_table('public', 'goals', 'the goals table is retired');
 -- Seed accounts are identified by address, so accounts a developer creates locally while
 -- testing sign-in do not change these counts.
 CREATE TEMP VIEW seed_users AS
-  SELECT id, email FROM auth.users WHERE email ~ '^(lamb|river|diana|sydney|fan[0-9]{2})@iiitkottayam\.ac\.in$';
+  SELECT id, email FROM auth.users WHERE email ~ '^(lamb|river|diana|sydney|catherine|victor|fan[0-9]{2})@iiitkottayam\.ac\.in$';
 
-SELECT is((SELECT count(*) FROM public.user_profiles p JOIN seed_users s ON s.id = p.id)::int, 50, 'profiles: 4 named + 46 fans');
-SELECT is((SELECT count(*) FROM seed_users)::int, 50, 'seed auth users match seed profiles');
+SELECT is((SELECT count(*) FROM public.user_profiles p JOIN seed_users s ON s.id = p.id)::int, 52, 'profiles: 6 named + 46 fans');
+SELECT is((SELECT count(*) FROM seed_users)::int, 52, 'seed auth users match seed profiles');
 SELECT is((SELECT count(*) FROM public.newsletter)::int, 24, 'news articles');
 SELECT hasnt_table('public', 'polls', 'the unused polls feature is gone');
 SELECT is((SELECT count(*) FROM public.captain_assignments)::int, 2, 'captain assignments');
@@ -42,8 +42,18 @@ SELECT results_eq(
 -- Roles are independent grants; a plain account has none (the editor also scores, the Beef's captain also scores one match)
 SELECT results_eq(
   $$SELECT r.role, count(*)::int FROM public.user_roles r JOIN seed_users s ON s.id = r.user_id GROUP BY r.role ORDER BY r.role$$,
-  $$VALUES ('captain', 2), ('dictator', 1), ('editor', 1), ('scorer', 2)$$,
+  $$VALUES ('captain', 2), ('dictator', 1), ('editor', 2), ('scorer', 3)$$,
   'role distribution, and no legacy admin in seed');
+
+SELECT results_eq(
+  $$SELECT s.email::text, r.role::text FROM seed_users s JOIN public.user_roles r ON r.user_id = s.id
+    WHERE s.email IN ('catherine@iiitkottayam.ac.in', 'victor@iiitkottayam.ac.in') ORDER BY s.email, r.role$$,
+  $$VALUES ('catherine@iiitkottayam.ac.in'::text, 'editor'::text), ('victor@iiitkottayam.ac.in', 'scorer')$$,
+  'Test mode editor and scorer hold independent grants');
+SELECT results_eq(
+  $$SELECT d.slug::text FROM public.scorer_assignments a JOIN public.seasons s ON s.id = a.season_id
+    JOIN public.divisions d ON d.id = s.division_id WHERE a.user_id = '60000000-0000-4000-8000-000000000006'$$,
+  $$VALUES ('harbor-league'::text)$$, 'Test mode scorer is assigned to Harbor League');
 
 -- every assigned captain in the seed holds the captain role (the captain function requires both)
 SELECT is((SELECT count(*) FROM public.captain_assignments ca

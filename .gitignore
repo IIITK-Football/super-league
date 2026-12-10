@@ -22,3 +22,4 @@ frontend/src/pages/FifaPrediction.html
 # OS Files
 .DS_Store
 Thumbs.db
+.streams/

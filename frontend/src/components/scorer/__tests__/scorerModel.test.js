@@ -1,0 +1,81 @@
+// Group: match-operations. The scorer workspace's pure helpers: the clock read from the stored fields (running, paused,
+// half time, full time) and the requests that move it, the list grouping, own goals counting for the other side, and
+// the event form's checks.
+import { describe, expect, it } from 'vitest';
+import { clockOf, countsFor, eventFields, formProblem, groupMatches, halfTime, newestFirst, nudgeClock, pauseClock, resultRequests, startClock } from '../scorerModel';
+
+const match = { home_team_id: 'h', away_team_id: 'a' };
+const at = '2026-12-08T10:00:00.000Z';
+
+describe('the clock', () => {
+  it('reads running, paused, half time, full time and not started', () => {
+    const start = new Date(at).getTime();
+    expect(clockOf({ status: 'live', minute: "20'", timer_start_time: at, timer_calibration: 20 }, start + 7 * 60000 + 5000)).toMatchObject({ minute: 27, running: true, state: 'Running' });
+    expect(clockOf({ status: 'live', minute: "33'", timer_start_time: null, timer_calibration: 33 })).toMatchObject({ minute: 33, running: false, state: 'Paused' });
+    expect(clockOf({ status: 'live', minute: 'HT', timer_start_time: null, timer_calibration: 45 })).toMatchObject({ minute: 45, state: 'Half time' });
+    expect(clockOf({ status: 'completed', minute: 'FT', timer_calibration: 90 })).toMatchObject({ minute: 90, state: 'Full time' });
+    expect(clockOf({ status: 'scheduled', minute: "0'" })).toMatchObject({ minute: 0, state: 'Not started' });
+  });
+
+  it('starts from the minute shown and stops at the minute reached', () => {
+    const now = new Date(at);
+    expect(startClock({ minute: 45 }, now)).toEqual({ action: 'update_time', minute: "45'", timer_start_time: at, timer_calibration: 45 });
+    expect(pauseClock({ minute: 61 })).toEqual({ action: 'update_time', minute: "61'", timer_start_time: null, timer_calibration: 61 });
+    expect(halfTime({ minute: 46 })).toEqual({ action: 'update_time', minute: 'HT', timer_start_time: null, timer_calibration: 46 });
+    expect(nudgeClock({ minute: 0, running: false }, -1)).toMatchObject({ minute: "0'", timer_calibration: 0 });
+    expect(nudgeClock({ minute: 30, running: true }, 1, now)).toEqual({ action: 'update_time', minute: "31'", timer_start_time: at, timer_calibration: 31 });
+  });
+});
+
+describe('events', () => {
+  it('counts an own goal for the other side, and builds its request with the conceding team', () => {
+    expect(countsFor({ kind: 'own_goal', team_id: 'h' }, match)).toBe('a');
+    expect(countsFor({ kind: 'yellow', team_id: 'h' }, match)).toBeNull();
+    expect(eventFields({ kind: 'own_goal', side: 'a', player_id: 'p', assist_id: 'q', minute: '12', added: '' }, match))
+      .toEqual({ kind: 'own_goal', team_id: 'h', player_id: 'p', assist_player_id: null, minute: 12, added_minute: null });
+  });
+
+  it('checks a card has its player and the minutes are in range', () => {
+    expect(formProblem({ kind: 'red', player_id: '', minute: '', added: '' })).toMatch(/player/);
+    expect(formProblem({ kind: 'goal', player_id: '', minute: '151', added: '' })).toMatch(/0 to 150/);
+    expect(formProblem({ kind: 'goal', player_id: '', minute: '90', added: '31' })).toMatch(/0 to 30/);
+    expect(formProblem({ kind: 'goal', player_id: '', minute: '90', added: '4' })).toBeNull();
+  });
+
+  it('orders the timeline newest first, unknown minutes last', () => {
+    const order = newestFirst([{ id: 'a', minute: 10 }, { id: 'b', minute: null }, { id: 'c', minute: 45, added_minute: 2 }, { id: 'd', minute: 46 }]).map((e) => e.id);
+    expect(order).toEqual(['d', 'c', 'a', 'b']);
+  });
+});
+
+describe('the match list', () => {
+  it('groups live, upcoming (soonest first) and recent (latest first), leaving out empty groups', () => {
+    const groups = groupMatches([
+      { id: '1', status: 'scheduled', date: '2026-12-10' }, { id: '2', status: 'scheduled', date: '2026-12-09' },
+      { id: '3', status: 'completed', date: '2026-12-01' }, { id: '4', status: 'completed', date: '2026-12-05' },
+    ]);
+    expect(groups.map((g) => [g.title, g.matches.map((m) => m.id)])).toEqual([['Upcoming', ['2', '1']], ['Recent', ['4', '3']]]);
+  });
+});
+
+describe('the result requests', () => {
+  const draft = (over) => ({ kind: 'played', winner: 'home', home: 3, away: 0, reason: '', shootout: false, homePens: 0, awayPens: 0, ...over });
+  const played = { result_kind: 'played', home_penalties: null, away_penalties: null };
+
+  it('ends a match, with the shootout when there was one', () => {
+    expect(resultRequests(played, draft(), true)).toEqual([{ action: 'close_match' }]);
+    expect(resultRequests(played, draft({ shootout: true, homePens: 5, awayPens: 4 }), true)).toEqual([{ action: 'close_match', home_penalties: 5, away_penalties: 4 }]);
+  });
+
+  it('after full time sends only what changed: the shootout, its removal, or nothing', () => {
+    const level = { ...played, home_penalties: 4, away_penalties: 3 };
+    expect(resultRequests(level, draft({ shootout: true, homePens: 4, awayPens: 3 }), false)).toEqual([]);
+    expect(resultRequests(level, draft({ shootout: true, homePens: 4, awayPens: 2 }), false)).toEqual([{ action: 'set_penalties', home_penalties: 4, away_penalties: 2 }]);
+    expect(resultRequests(level, draft(), false)).toEqual([{ action: 'set_penalties', home_penalties: null, away_penalties: null }]);
+  });
+
+  it('awards a result, or clears an award back to the score the events give', () => {
+    expect(resultRequests(played, draft({ kind: 'forfeit', home: 0, away: 3, reason: ' late ' }), false)).toEqual([{ action: 'award_result', kind: 'forfeit', home: 0, away: 3, reason: 'late' }]);
+    expect(resultRequests({ ...played, result_kind: 'walkover' }, draft(), false)).toEqual([{ action: 'award_result', kind: 'played' }]);
+  });
+});

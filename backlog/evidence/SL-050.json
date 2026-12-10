@@ -1,0 +1,94 @@
+{
+  "head": "ac7e834f37411954e058f8a15aa713257a50b205",
+  "tree": "92fd4712528382a3dd1b440632222a5c8dfe07d8",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-09T01:47:57.840Z",
+  "groups": [
+    {
+      "name": "match-operations",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
+          "exit": 0,
+          "ms": 46761
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/admin/__tests__/LiveController.test.jsx",
+          "exit": 0,
+          "ms": 1524
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/scorer",
+          "exit": 0,
+          "ms": 2043
+        }
+      ]
+    },
+    {
+      "name": "auth-roles",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/roles",
+          "exit": 0,
+          "ms": 22336
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageRoles.local.test.jsx",
+          "exit": 0,
+          "ms": 5851
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 3521
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 42007
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 55317
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "match-operations",
+    "auth-roles",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-050",
+  "base": "47e66699308a9a562a7a96d34f3af218da35cf5d"
+}

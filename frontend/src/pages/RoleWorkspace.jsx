@@ -1,29 +1,39 @@
 import { Navigate } from 'react-router-dom';
 import { AdminDashboard } from './AdminDashboard';
+import { ScorerWorkspace } from './ScorerWorkspace';
 import { TeamBuilder } from './TeamBuilder';
+import { SquadBuilding } from './SquadBuilding';
 import ManageNews from '../components/admin/ManageNews';
 import { WorkspaceShell } from '../components/site/WorkspaceShell';
 import { useAuth } from '../context/AuthContext';
+import { useTestMode } from '../components/dev/TestMode';
 import { PageSkeleton } from '../components/ui/states';
 
-// Which grants may open each workspace. Roles are independent and none implies another: a scorer reaches the dashboard
-// (which shows them only Live Matches), a captain the team builder, an editor the newsletter. A dictator manages
-// everything, so the dictator grant opens each of them. The server and the database check the same rules.
 const OPENS = {
-    dictator: ['dictator', 'scorer'],
+    dictator: ['dictator'],
+    scorer: ['scorer'],
     captain: ['captain', 'dictator'],
     editor: ['editor', 'dictator'],
 };
 
-export function RoleWorkspace({ requiredRole }) {
+export function RoleWorkspace({ requiredRole, squad = false }) {
     const { user, roles, loading } = useAuth();
+    const testMode = useTestMode();
 
-    if (loading) return <PageSkeleton label="Loading your workspace" />;
-    if (!user) return <Navigate to="/login" replace />;
-    if (!roles) return <PageSkeleton label="Loading your workspace" />;
-    if (!(OPENS[requiredRole] ?? []).some((r) => roles.includes(r))) return <Navigate to="/" replace />;
+    if (loading || (user && !roles)) return <PageSkeleton label="Loading your workspace" />;
+    if (!user || !OPENS[requiredRole].some((role) => roles.includes(role))) {
+        if (testMode === undefined) return <PageSkeleton label="Loading your workspace" />;
+        if (testMode) return (
+            <WorkspaceShell title="Workspace access">
+                <p role="status">{user ? 'This account does not have access to this workspace.' : 'Sign in to open this workspace.'}</p>
+            </WorkspaceShell>
+        );
+        return <Navigate to={user ? '/' : '/login'} replace />;
+    }
 
-    if (requiredRole === 'dictator') return <AdminDashboard homeLink />;
-    if (requiredRole === 'editor') return <WorkspaceShell title="Newsroom"><ManageNews /></WorkspaceShell>;
-    return <TeamBuilder />;
+    if (requiredRole === 'dictator') return <AdminDashboard key={user.id} homeLink />;
+    if (requiredRole === 'scorer') return <ScorerWorkspace key={user.id} />;
+    if (requiredRole === 'editor') return <WorkspaceShell key={user.id} title="Newsroom"><ManageNews /></WorkspaceShell>;
+    if (squad) return <SquadBuilding key={user.id} />;
+    return <TeamBuilder key={user.id} />;
 }

@@ -113,7 +113,7 @@ SELECT throws_ok($$INSERT INTO public.matches (home_team_id, away_team_id, seaso
 SELECT throws_ok($$UPDATE public.matches SET home_team_id = away_team_id WHERE id = 'e0300000-0000-4000-8000-000000000001'$$, '23514', 'The teams of a match cannot change once it has events', 'the teams cannot change once events exist');
 
 -- Awarded results ---------------------------------------------------------------------------------------------------
-SELECT throws_ok($$SELECT pg_temp.as_user(3, $q$SELECT public.award_match_result('e0300000-0000-4000-8000-000000000002', 'walkover', 3, 0, 'no show')::text$q$)$$, '42501', 'Only a dictator can award a result', 'a scorer cannot award a result');
+SELECT throws_ok($$SELECT pg_temp.as_user(3, $q$SELECT public.award_match_result('e0300000-0000-4000-8000-000000000002', 'walkover', 3, 0, 'no show')::text$q$)$$, '42501', 'Only a dictator or a scorer assigned to the match can award a result', 'a scorer assigned to another match cannot award a result');
 SELECT throws_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.award_match_result('e0300000-0000-4000-8000-000000000002', 'walkover', 3, 0, '  ')::text$q$)$$, '22023', 'An awarded result needs a reason', 'an awarded result needs a reason');
 SELECT throws_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.award_match_result('e0300000-0000-4000-8000-000000000001', 'walkover', 3, 0, 'no show')::text$q$)$$, '23514', NULL, 'a match with goal events cannot be awarded');
 SELECT lives_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.award_match_result('e0300000-0000-4000-8000-000000000002', 'walkover', 3, 0, 'opponent did not turn up')::text$q$)$$, 'a dictator awards a walkover');

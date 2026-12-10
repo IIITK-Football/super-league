@@ -47,10 +47,10 @@ describe('captcha token', () => {
     expect(sb.auth.signInWithPassword).toHaveBeenNthCalledWith(2, { email, password: 'long-enough-1' });
   });
 
-  it('does not contact Supabase for a non-college email even with a token', async () => {
+  it('does not contact Supabase for a malformed email even with a token', async () => {
     const sb = fakeSupabase();
-    const r = await createAuthApi(sb, { origin }).signInWithPassword('a@gmail.com', 'long-enough-1', 'tok');
-    expect(r.error).toMatch(/@iiitkottayam\.ac\.in/);
+    const r = await createAuthApi(sb, { origin }).signInWithPassword('not-an-email', 'long-enough-1', 'tok');
+    expect(r.error).toMatch(/email address/i);
     expect(sb.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 

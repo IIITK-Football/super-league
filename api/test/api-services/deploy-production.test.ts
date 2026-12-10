@@ -25,6 +25,13 @@ describe('production deploy command', () => {
     expect(r.stderr).toContain('production deploys only from main');
   });
 
+  it('refuses a Test mode variable from either configuration source', () => {
+    const config = readConfig();
+    expect(check({ ...ci, SL_DEV_LOGIN: '' }).stderr).toContain('SL_DEV_LOGIN');
+    config.env.production.vars.SL_DEV_LOGIN = '0';
+    expect(productionProblems(ci, config)).toContain('SL_DEV_LOGIN must not be set for production.');
+  });
+
   it('refuses outside Workers Builds', () => {
     expect(check({ WORKERS_CI_BRANCH: 'main' }).status).toBe(1);
   });

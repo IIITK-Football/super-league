@@ -2,9 +2,7 @@
 // One home page: division addresses lead to it, its season picker is always there, and it opens docked for a visitor
 // who comes from another page.
 import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DivisionRedirect } from '../../routes/DivisionRedirect';
 import { cameFromAnotherPage, notePath, resetVisit } from '../../lib/siteVisit';
 import { divisionTarget } from '../../components/site/siteLinks';
 import { Showcase } from '../../components/ui';
@@ -12,18 +10,15 @@ import { Showcase } from '../../components/ui';
 vi.mock('../../lib/supabase', () => ({ supabase: {} }));
 vi.mock('hls.js', () => ({ default: class { static isSupported = () => false; } }));
 afterEach(() => { cleanup(); resetVisit(); vi.unstubAllGlobals(); });
-const Where = () => { const l = useLocation(); return <p>{l.pathname + l.search}</p>; };
 
-it('leads division and season addresses to the one home page', () => {
-  for (const [from, to] of [['/wsl', '/?division=wsl'], ['/wsl/2027', '/?division=wsl&season=2027']]) {
-    render(<MemoryRouter initialEntries={[from]}><Routes>
-      <Route path="/" element={<Where />} /><Route path="/:division" element={<DivisionRedirect />} /><Route path="/:division/:season" element={<DivisionRedirect />} />
-    </Routes></MemoryRouter>);
-    expect(screen.getByText(to)).toBeTruthy();
-    cleanup();
-  }
-  expect(divisionTarget('/profile', 'wsl')).toBe('/?division=wsl');
-  expect(divisionTarget('/teams', 'wsl')).toBe('/teams?division=wsl');
+it('names the division and season in every header division link', () => {
+  const wsl = { slug: 'wsl', landing_season: '2027' };
+  expect(divisionTarget('/profile', wsl)).toBe('/wsl/2027');
+  expect(divisionTarget('/other/2026/teams', wsl)).toBe('/wsl/2027/teams');
+  expect(divisionTarget('/other/2026/teams/abc', wsl)).toBe('/wsl/2027/teams');
+  expect(divisionTarget('/other/2026', wsl)).toBe('/wsl/2027');
+  // A division with no public season has only its short address, which says so.
+  expect(divisionTarget('/other/2026/teams', { slug: 'new' })).toBe('/new');
 });
 
 it('opens on the full footage for a first arrival and docked after another page', () => {

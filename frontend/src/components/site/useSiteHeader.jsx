@@ -5,6 +5,7 @@ import { useLeague } from '../../context/LeagueContext';
 import { useDivisions } from '../../hooks/useDivisions';
 import { supabase } from '../../lib/supabase';
 import { RegionBar, Sheet, sectionLinks, sheetLink } from '../ui';
+import { seasonPath } from '../../lib/routes';
 import { workspaceLinks } from './siteLinks';
 
 function useMyPlayer(user) {
@@ -23,7 +24,7 @@ function useMyPlayer(user) {
 export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const { user, roles } = useAuth();
   const { seasonScope } = useLeague();
-  const { divisions } = useDivisions({ publicOnly: true });
+  const { divisions } = useDivisions({ publicOnly: true, withSeasons: true });
   const { pathname } = useLocation();
   const mine = useMyPlayer(user);
   const [sheet, setSheet] = useState(null);
@@ -39,11 +40,10 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const item = (href, label) => <Link key={label} className={sheetLink} to={href} aria-current={pathname === href.split('?')[0] ? 'page' : undefined} onClick={() => setSheet(null)}>{label}</Link>;
   const sheets = (
     <>
-      <Sheet id="sl-sheet-menu" label="Menu" open={sheet === 'menu'} onClose={() => setSheet(null)}>
+      <Sheet id="sl-sheet-menu" label="Menu" underBar open={sheet === 'menu'} onClose={() => setSheet(null)}>
         <nav aria-label="Menu" className="grid">
-          {item(division && pathname !== '/' ? `/?division=${division}` : '/', 'Home')}
+          {item(division && season && pathname !== '/' ? seasonPath(division, season.slug) : '/', 'Home')}
           {links.map((l) => item(l.href, l.label))}
-          {item('/wc', 'World Cup')}
         </nav>
         {work.length > 0 && (
           <nav aria-label="Your workspaces" className="grid border-t border-rule pt-4">
@@ -54,5 +54,5 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
       </Sheet>
     </>
   );
-  return { header, sheets, links, mine };
+  return { header, sheets, links, mine, open: Boolean(sheet) };
 }

@@ -1,0 +1,318 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+// One match on the scorer's phone. Top to bottom: the score row with each side's Goal (one tap records a goal whose
+// scorer is not known yet), the clock and status under it, then the timeline, where goals get their scorer and every
+// event is corrected or removed, and the result at the foot. Every change is one request to the live route; after it,
+// accepted or not, the match is read again so the screen shows what the server holds. A refused or failed save says
+// so beside the control that sent it; a stale version shows the saved event.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { Button, Crest, ErrorState, Sheet, Skeleton, StaleNote } from '../ui';
+import { ScorerEventSheet } from './ScorerEventSheet';
+import { ScorerResultSheet } from './ScorerResultSheet';
+import { failureText, postLive, readScorer } from './scorerApi';
+import {
+  KINDS, clockOf, countsFor, eventFields, formOf, halfTime, isGoal, minuteText, newestFirst, nudgeClock, pauseClock, startClock,
+} from './scorerModel';
+
+const REFRESH_MS = 15000; // the match is read again this often while open, so another scorer's change shows
+const STALE_MS = 15000; // live data older than this stops recording (DESIGN.md, States)
+
+const CardGlyph = ({ kind }) => <span aria-hidden="true" className={`inline-block h-4 w-3 rounded-[2px] ${kind === 'red' ? 'bg-danger' : 'bg-card-yellow'}`} />;
+
+function Notice({ notice, area, children }) {
+  if (!notice || notice.area !== area) return null;
+  return notice.ok
+    ? <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-cell text-fg">{notice.text}{children}</div>
+    : <p role="alert" className="m-0 flex items-start gap-2 text-cell text-fg"><span aria-hidden="true" className="mt-[0.45em] size-2 shrink-0 rounded-full bg-danger" />{notice.text}</p>;
+}
+
+function useNow(ms) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(timer);
+  }, [ms]);
+  return now;
+}
+
+export function ScorerMatch({ matchId }) {
+  const [state, setState] = useState({ status: 'loading', data: null, syncedAt: 0, failedAt: 0 });
+  const [busy, setBusy] = useState(null); // the area whose request is in flight
+  const [notice, setNotice] = useState(null); // { area, ok, text }
+  const [lastGoal, setLastGoal] = useState(null); // the goal just recorded with one tap: { event, teamName }
+  const [form, setForm] = useState(null);
+  const [formError, setFormError] = useState('');
+  const [choose, setChoose] = useState(null); // goals to pick from when -1 has no goal without a scorer
+  const [result, setResult] = useState(false);
+  const [resultError, setResultError] = useState('');
+  const now = useNow(5000);
+  const sheetOpen = Boolean(form || choose || result);
+
+  const load = useCallback(async (quiet = false) => {
+    const r = await readScorer(`/scorer/matches/${matchId}`);
+    setState((s) => {
+      if (r.ok) return { status: 'ready', data: r.data, syncedAt: Date.now(), failedAt: 0 };
+      // A failed refresh keeps what is shown (marked stale below); a refusal replaces it.
+      if (quiet && s.data && (r.status === 0 || r.status >= 500)) return { ...s, failedAt: Date.now() };
+      const status = { 401: 'signed-out', 403: 'denied', 404: 'missing' }[r.status] ?? 'error';
+      return { status, data: null, syncedAt: 0, failedAt: Date.now() };
+    });
+    return r;
+  }, [matchId]);
+  useEffect(() => { load(); }, [load]);
+
+  // Read again every 15 s while the page is in view and no sheet is open (a sheet holds the event being changed).
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => {
+    if (state.status !== 'ready' || sheetOpen) return undefined;
+    const timer = setInterval(() => { if (!document.hidden) loadRef.current(true); }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [state.status, sheetOpen]);
+
+  if (state.status === 'loading') return <Skeleton shape="scoreline" label="Loading the match" />;
+  if (state.status === 'denied') return <><BackLink /><ErrorState problem="You are not assigned to score this match. A dictator can assign you to it or to its season." /></>;
+  if (state.status === 'missing') return <><BackLink /><ErrorState problem="This match does not exist any more." /></>;
+  if (state.status === 'signed-out') return <ErrorState problem="Your session has ended. Sign in again to keep scoring." />;
+  if (state.status === 'error') return <><BackLink /><ErrorState thing="the match" onRetry={() => { setState((s) => ({ ...s, status: 'loading' })); load(); }} /></>;
+
+  const { match, events, players } = state.data;
+  const teams = [
+    { id: match.home_team_id, side: 'home', name: match.home?.name ?? 'Home', short: match.home?.short_name || match.home?.name || 'Home', logoUrl: match.home?.logo_url, color: match.home?.team_color },
+    { id: match.away_team_id, side: 'away', name: match.away?.name ?? 'Away', short: match.away?.short_name || match.away?.name || 'Away', logoUrl: match.away?.logo_url, color: match.away?.team_color },
+  ];
+  const teamName = (id) => teams.find((t) => t.id === id)?.name ?? '';
+  const name = (id) => players.find((p) => p.id === id)?.name ?? 'Unknown player';
+  const squad = (teamId) => players.filter((p) => p.team_id === teamId);
+  const clock = clockOf(match, now);
+  const done = match.status === 'completed';
+  const awarded = match.result_kind && match.result_kind !== 'played';
+  const goals = events.filter((e) => isGoal(e.kind));
+  const fromEvents = { home: goals.filter((e) => countsFor(e, match) === match.home_team_id).length, away: goals.filter((e) => countsFor(e, match) === match.away_team_id).length };
+  const blank = events.filter((e) => e.kind === 'goal' && !e.player_id).length;
+  const stale = state.failedAt > state.syncedAt && now - state.syncedAt > STALE_MS;
+  const staleFor = `${Math.round((now - state.syncedAt) / 1000)}s ago`;
+  // Recording waits while a request is in flight, and stops while the data is stale (with the reason).
+  const blocked = (area) => (stale ? { disabled: true, 'aria-describedby': 'scorer-stale' } : { loading: busy === area, disabled: Boolean(busy) && busy !== area });
+
+  // One request to the live route; whatever the answer, read the match again so the screen is what the server holds.
+  const run = async (area, body, { okText } = {}) => {
+    setBusy(area);
+    setNotice(null);
+    const answer = await postLive(match.id, body);
+    if (answer.ok) setNotice({ area, ok: true, text: okText?.(answer) ?? answer.message });
+    else if (!(answer.status === 409 && answer.candidates)) setNotice({ area, ok: false, text: failureText(answer) });
+    await load(true);
+    setBusy(null);
+    return answer;
+  };
+
+  const goal = async (team) => {
+    setLastGoal(null);
+    const answer = await run('score', { action: 'score_step', side: team.side, delta: 1, id: crypto.randomUUID(), minute: clock.minute },
+      { okText: () => `Goal for ${team.name}. Scorer not known yet.` });
+    if (answer.ok && answer.event) setLastGoal({ event: answer.event, teamName: team.name });
+  };
+  const takeBack = async (team) => {
+    setLastGoal(null);
+    const answer = await run('score', { action: 'score_step', side: team.side, delta: -1 });
+    if (answer.status === 409 && answer.candidates) setChoose({ team, candidates: answer.candidates });
+  };
+  const undo = async () => {
+    const { event } = lastGoal;
+    setLastGoal(null);
+    await run('score', { action: 'void_event', event_id: event.id, version: event.version, reason: 'Undone straight after it was recorded' }, { okText: () => 'Goal undone.' });
+  };
+  const removeChosen = async (event) => {
+    setChoose(null);
+    await run('score', { action: 'void_event', event_id: event.id, version: event.version, reason: 'Score corrected (-1)' }, { okText: () => 'Goal removed.' });
+  };
+
+  const openNew = (kind, teamId) => { setFormError(''); setForm({ kind, side: teamId, player_id: '', assist_id: '', minute: String(clock.minute), added: '' }); };
+  const openEvent = (event) => { setFormError(''); setLastGoal(null); setForm(formOf(event, match)); };
+  const saveForm = async (body) => {
+    setBusy('sheet');
+    setFormError('');
+    const answer = await postLive(match.id, body);
+    if (answer.ok) {
+      setForm(null);
+      setNotice({ area: 'events', ok: true, text: answer.message });
+    } else if (answer.status === 409 && answer.event) {
+      // Someone else changed it: show the saved event, with its version, so the scorer decides again.
+      setForm(answer.event.voided_at ? null : formOf(answer.event, match));
+      if (answer.event.voided_at) setNotice({ area: 'events', ok: false, text: 'That event was already removed.' });
+      else setFormError('This event changed since you opened it. It now shows what is saved; make your change again.');
+    } else setFormError(failureText(answer));
+    await load(true);
+    setBusy(null);
+  };
+  const save = () => {
+    const fields = eventFields(form, match);
+    saveForm(form.event_id
+      ? { action: 'edit_event', event_id: form.event_id, version: form.version, changes: fields }
+      : { action: 'add_event', event: { id: crypto.randomUUID(), ...fields } });
+  };
+  const remove = (reason) => saveForm({ action: 'void_event', event_id: form.event_id, version: form.version, reason });
+
+  const saveResult = async (requests) => {
+    setBusy('result');
+    setResultError('');
+    let failed = null;
+    let last = null;
+    for (const body of requests) {
+      last = await postLive(match.id, body);
+      if (!last.ok) { failed = last; break; }
+    }
+    if (failed) setResultError(failureText(failed));
+    else { setResult(false); setNotice({ area: 'result', ok: true, text: last?.message ?? 'Saved.' }); }
+    await load(true);
+    setBusy(null);
+  };
+
+  const where = [match.division?.name, match.season?.name].filter(Boolean).join(' · ');
+  const shootout = match.home_penalties !== null && match.home_penalties !== undefined;
+
+  return (
+    <div className="grid gap-3">
+      <BackLink />
+      <header className="grid gap-1">
+        <h1 className="display m-0 break-words text-card-title laptop:text-h2">{teams[0].name} v {teams[1].name}</h1>
+        {where && <p className="m-0 text-label text-fg-secondary">{where}</p>}
+        {stale && <><StaleNote since={staleFor} /><p id="scorer-stale" className="m-0 text-cell text-fg">Reconnect to record events. Nothing is lost: the match is read again as soon as the connection returns.</p></>}
+      </header>
+
+      <section aria-label="Score" className="grid gap-3 rounded-card bg-surface-card p-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
+          {[teams[0], null, teams[1]].map((team) => (team === null ? (
+            <div key="score" className="grid justify-items-center gap-1 pt-1">
+              <p aria-live="polite" aria-label={`Score ${match.home_score ?? 0} to ${match.away_score ?? 0}`} className="display-italic m-0 whitespace-nowrap text-stat leading-none tabular-nums text-accent">
+                {match.home_score ?? 0}–{match.away_score ?? 0}
+              </p>
+              {shootout && <p className="m-0 whitespace-nowrap text-note text-fg-secondary">{match.home_penalties}–{match.away_penalties} pens</p>}
+            </div>
+          ) : (
+            <div key={team.id} className="grid min-w-0 content-start justify-items-center gap-2 text-center">
+              <Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={36} />
+              <p title={team.name} className="display m-0 w-full truncate text-cell">{team.short}</p>
+              {!awarded && (
+                <>
+                  <Button variant="primary" className="h-16 w-full px-2" aria-label={`Goal for ${team.name}`} {...blocked('score')} onClick={() => goal(team)}>Goal</Button>
+                  <div className="grid w-full grid-cols-2 gap-1">
+                    <Button className="w-full px-1" aria-label={`Take a goal from ${team.name}`} {...blocked('score')} onClick={() => takeBack(team)}>−1</Button>
+                    <Button className="w-full gap-0.5 px-1" aria-label={`Card for ${team.name}`} {...blocked('score')} onClick={() => openNew('yellow', team.id)}><CardGlyph kind="yellow" /><CardGlyph kind="red" /></Button>
+                  </div>
+                </>
+              )}
+            </div>
+          )))}
+        </div>
+        {awarded && <p className="m-0 text-cell text-fg">{match.result_kind === 'walkover' ? 'Walkover' : 'Forfeit'} awarded: {match.result_reason}</p>}
+        <Notice notice={notice} area="score">
+          {lastGoal && (
+            <span className="flex gap-2">
+              <Button className="min-h-target px-3 text-cell" onClick={() => openEvent(lastGoal.event)}>Add scorer</Button>
+              <Button className="min-h-target px-3 text-cell" {...blocked('score')} onClick={undo}>Undo</Button>
+            </span>
+          )}
+        </Notice>
+      </section>
+
+      <section aria-label="Clock" className="grid gap-3 rounded-card bg-surface-card p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="grid">
+            {done ? <p className="display-italic m-0 text-stat leading-none">FT</p>
+              : <p className="display-italic m-0 text-stat leading-none tabular-nums">{clock.minute}′</p>}
+            {!done && <p className="m-0 text-label font-bold uppercase text-fg-secondary">{clock.state}</p>}
+          </div>
+          {!done && (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="primary" {...blocked('clock')} onClick={() => run('clock', clock.running ? pauseClock(clock) : startClock(clock), { okText: () => (clock.running ? 'Clock paused.' : 'Clock running.') })}>
+                {clock.running ? 'Pause' : clock.state === 'Half time' ? 'Second half' : 'Start'}
+              </Button>
+              {clock.state !== 'Half time' && clock.state !== 'Not started' && <Button {...blocked('clock')} onClick={() => run('clock', halfTime(clock), { okText: () => 'Half time.' })}>Half time</Button>}
+            </div>
+          )}
+        </div>
+        {!done && (
+          <div className="flex flex-wrap gap-2">
+            <Button className="px-4" aria-label="One minute back" {...blocked('clock')} onClick={() => run('clock', nudgeClock(clock, -1), { okText: () => 'Clock set.' })}>−1 min</Button>
+            <Button className="px-4" aria-label="One minute on" {...blocked('clock')} onClick={() => run('clock', nudgeClock(clock, 1), { okText: () => 'Clock set.' })}>+1 min</Button>
+          </div>
+        )}
+        <Notice notice={notice} area="clock" />
+      </section>
+
+      <section aria-labelledby="scorer-events" className="grid gap-1 rounded-card bg-surface-card p-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-1">
+          <h2 id="scorer-events" className="display m-0 text-card-title">Timeline</h2>
+          {!awarded && <Button {...blocked('events')} onClick={() => openNew('goal', match.home_team_id)}>Add event</Button>}
+        </div>
+        {blank > 0 && <p className="m-0 px-2 text-cell text-accent">{blank === 1 ? 'One goal needs its scorer.' : `${blank} goals need their scorer.`}</p>}
+        <div className="px-2"><Notice notice={notice} area="events" /></div>
+        {events.length === 0 ? <p className="m-0 p-3 text-cell text-fg-muted">No goals or cards yet. They appear here as you record them, newest first.</p> : (
+          <ul className="m-0 list-none p-0">
+            {newestFirst(events).map((e) => {
+              const unknown = isGoal(e.kind) && !e.player_id;
+              const title = e.player_id ? name(e.player_id) : unknown ? 'Scorer not known yet' : 'Unknown player';
+              const detail = [
+                e.kind === 'own_goal' ? `Own goal, counts for ${teamName(countsFor(e, match))}` : `${KINDS[e.kind]} · ${teamName(e.team_id)}`,
+                e.assist_player_id ? `Assist: ${name(e.assist_player_id)}` : null,
+              ].filter(Boolean).join(' · ');
+              return (
+                <li key={e.id}>
+                  <button type="button" disabled={stale || Boolean(busy)} onClick={() => openEvent(e)} aria-label={`${minuteText(e)} ${title}, ${detail}. ${e.kind === 'goal' && !e.player_id ? 'Add the scorer' : 'Correct'}`}
+                    className="row-hover grid min-h-[56px] w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 border-b border-row-line px-2 py-2 text-left text-fg disabled:opacity-55">
+                    <span className="display-italic text-lg tabular-nums">{minuteText(e)}</span>
+                    <span className="min-w-0">
+                      <b className="flex items-center gap-2 text-name">{!isGoal(e.kind) && <CardGlyph kind={e.kind} />}<span className="truncate">{title}</span></b>
+                      <span className="block text-label text-fg-secondary">{detail}</span>
+                    </span>
+                    <span className={`text-label font-bold uppercase ${unknown ? 'text-accent' : 'text-fg-secondary'}`}>{unknown ? 'Add scorer' : 'Edit'}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label="Result" className="mt-3 grid justify-items-center gap-3 border-t border-outline pt-5">
+        {done && <p className="m-0 text-cell text-fg-muted">Full time. Goals, cards and the result can still be corrected.</p>}
+        <Button variant={done ? 'secondary' : 'danger'} {...blocked('result')} onClick={() => { setResultError(''); setResult(true); }}>
+          {done ? 'Correct the result' : 'Final whistle'}
+        </Button>
+        <Notice notice={notice} area="result" />
+      </section>
+
+      <ScorerEventSheet key={form?.event_id ?? (form ? 'new' : 'none')} form={form} match={match} teams={teams} squad={squad} busy={busy === 'sheet'} error={formError}
+        onChange={setForm} onClose={() => setForm(null)} onSave={save} onRemove={remove} />
+      <Sheet label="Which goal should come off?" open={Boolean(choose)} onClose={() => setChoose(null)} rise>
+        {choose && (
+          <>
+            <h2 data-sheet-grab className="display-italic m-0 text-h1">Which goal should come off?</h2>
+            <p className="m-0 text-fg-muted">Every goal for {choose.team.name} has a scorer. Choose the one that was a mistake.</p>
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {newestFirst(choose.candidates).map((e) => (
+                <li key={e.id}>
+                  <Button className="w-full justify-start" onClick={() => removeChosen(e)}>{`${minuteText(e)} · ${e.player_id ? name(e.player_id) : 'Scorer not known yet'}${e.kind === 'own_goal' ? ' (own goal)' : ''}`}</Button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Sheet>
+      <ScorerResultSheet open={result} match={match} teams={teams} goals={goals.length} score={fromEvents} busy={busy === 'result'} error={resultError}
+        onSave={saveResult} onClose={() => setResult(false)} />
+    </div>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link to="/workspaces/scorer/live" className="inline-flex min-h-target items-center gap-2 justify-self-start text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
+      <ArrowLeft aria-hidden="true" className="size-4" />All matches
+    </Link>
+  );
+}
+

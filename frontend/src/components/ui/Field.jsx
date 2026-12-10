@@ -5,21 +5,32 @@ import { cn } from '../../utils/cn';
 
 const control = 'h-[50px] w-full rounded-input border border-surface-input bg-surface-input px-4 text-base text-fg placeholder:text-fg-muted disabled:cursor-not-allowed disabled:opacity-55 aria-[invalid=true]:border-danger';
 
-// An input, or a select when it has `options` ([{ value, label }]). An error names the problem and the fix.
-export function Field({ label, options, error, reason, className, ...props }) {
+const answer = 'display-italic w-full border-0 border-b-2 border-rule bg-transparent px-0 pb-3 pt-1 text-prompt leading-none text-fg caret-accent outline-none transition-colors duration-(--duration-base) placeholder:text-fg-muted placeholder:opacity-40 focus:border-accent focus-visible:outline-none aria-[invalid=true]:border-danger laptop:text-h1 [&>option]:bg-surface-card [&>option]:text-base [&>option]:not-italic';
+
+// An input, or a select when it has `options` ([{ value, label }]). An error names the problem and the fix. `hideLabel`
+// keeps the label for assistive technology only, where a prompt above already says it.
+// `big` is an answer typed large on an underline, for one question at a time.
+export function Field({ label, options, error, reason, className, hideLabel = false, big = false, ...props }) {
   const id = useId();
   const noteId = `${id}-note`;
   const note = error || (props.disabled ? reason : null);
-  const shared = { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': note ? noteId : undefined, className: control, ...props };
+  const look = big ? answer : control;
+  const shared = { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': note ? noteId : undefined, className: look, ...props };
   return (
     <div className={cn('font-body grid gap-2', className)}>
-      <label htmlFor={id} className="text-label font-bold uppercase text-fg-secondary">{label}</label>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-label font-bold uppercase text-fg-secondary'}>{label}</label>
       {options ? (
         <span className="relative">
-          <select {...shared} className={cn(control, 'appearance-none pr-10')}>
+          <select {...shared} className={cn(look, 'appearance-none pr-10')}>
             {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
-          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted" />
+          <ChevronDown aria-hidden="true" className={cn('pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted', big ? 'size-6' : 'size-4')} />
+        </span>
+      ) : big ? (
+        // A big answer shows a blinking cursor while it waits, so it reads at once as somewhere to type.
+        <span className="relative block">
+          <input {...shared} className={cn(look, 'peer pl-5')} placeholder={props.placeholder ?? 'Type here'} />
+          {!props.value && <span aria-hidden="true" className="pointer-events-none absolute left-0 top-[0.2em] h-[0.85em] w-[3px] rounded-pill bg-accent text-prompt motion-safe:animate-caret peer-focus:hidden laptop:text-h1" />}
         </span>
       ) : <input {...shared} />}
       {note && (

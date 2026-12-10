@@ -4,6 +4,7 @@ import { useLeague } from '../context/LeagueContext';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { sectionPath, seasonPath } from '../lib/routes';
 
 export function TopNavbar() {
     const { division, seasonScope } = useLeague();
@@ -15,31 +16,19 @@ export function TopNavbar() {
     
     const currentPath = location.pathname;
 
-    const sectionPaths = {
-        overview: seasonScope.season ? `/${division}/${seasonScope.season.slug}` : `/${division}`,
-        fixtures: '/matches',
-        standings: `/standings/${division}`,
-        teams: '/teams',
-        stats: '/leaderboard',
-        fantasy: '/fantasy',
-        news: '/vault',
-        rules: '/rules',
-    };
+    const season = seasonScope.season?.slug;
+    const sectionPaths = Object.fromEntries(['fixtures', 'standings', 'teams', 'stats', 'fantasy', 'news', 'rules']
+        .map((key) => [key, season ? sectionPath(division, season, key) : '/']));
+    sectionPaths.overview = season ? seasonPath(division, season) : '/';
     const views = [
         { path: '/', label: 'Home' },
         ...seasonScope.sections.filter(({ key, enabled, navVisible }) => enabled && navVisible && sectionPaths[key])
             .map(({ key, label }) => ({ path: sectionPaths[key], label, section: key })),
-        { path: '/wc', id: 'fifa', label: 'World Cup' },
     ];
 
+    // The World Cup archive is reached only by its address, /wc: no menu links to it.
     const handleNav = (v) => {
-        if (v.id === 'fifa') {
-            navigate('/wc');
-        } else {
-            const query = new URLSearchParams({ division });
-            if (seasonScope.season) query.set('season', seasonScope.season.slug);
-            navigate(v.section && v.section !== 'overview' ? `${v.path}?${query}` : v.path);
-        }
+        navigate(v.path);
         setMenuOpen(false);
     };
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Search, ShieldCheck } from 'lucide-react';
+import { Search, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
 import { fieldClass } from '../ui/controls';
 import { Skeleton } from '../ui/states';
+import { Switch } from '../ui/Switch';
 
 // Roles are independent grants: no role implies another and a normal user holds none. A captain or scorer grant only
 // acts together with an assignment (a team entry, or a season or match), which the dictator makes under Teams & Rosters
@@ -87,13 +88,12 @@ export default function ManageRoles({ currentUserId }) { // eslint-disable-line 
     {search.status === 'ready' && !accounts.length && <p className="text-fg-secondary">{query.trim() ? `No account matches “${query.trim()}”.` : 'No accounts yet.'}</p>}
     {accounts.length > 0 && <ul aria-label="Accounts" className="divide-y divide-rule overflow-hidden rounded-card border border-rule">{accounts.map((account) => <li key={account.user_id} className="space-y-2 bg-surface-card p-4">
       <p className="break-words font-bold text-fg">{account.label}{account.user_id === currentUserId && <span className="ml-2 text-xs font-normal text-fg-secondary">(you)</span>}</p>
-      <fieldset disabled={savingUserId === account.user_id} className="flex flex-wrap gap-x-5 gap-y-2">
+      <fieldset disabled={savingUserId === account.user_id} className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
         <legend className="sr-only">Roles for {account.label}</legend>
-        {roleOptions.map((option) => <label key={option.value} className="flex items-center gap-2 text-sm text-fg-muted">
-          <input type="checkbox" checked={account.roles.includes(option.value)} aria-label={`${option.label} for ${account.label}`}
-            onChange={(event) => toggle(account, option.value, event.target.checked)} />
+        {roleOptions.map((option) => <Switch key={option.value} checked={account.roles.includes(option.value)} aria-label={`${option.label} for ${account.label}`}
+          onChange={(event) => toggle(account, option.value, event.target.checked)}>
           {option.label}
-        </label>)}
+        </Switch>)}
       </fieldset>
       {roleOptions.filter((o) => o.assignment && account.roles.includes(o.value) && !assignments[o.assignment][account.user_id]).map((o) =>
         <p key={o.value} className="text-xs text-accent">{o.label} role without an assignment: it cannot act until a dictator assigns {o.value === 'captain' ? 'a team' : 'a season or match'}.</p>)}

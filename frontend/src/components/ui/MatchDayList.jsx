@@ -7,7 +7,7 @@ import { EmptyState } from './states';
 
 // The one way matches are listed anywhere on the site: a match day at a time, opening on the live or next day.
 // `scope` names what is listed (a season, a club's season), so the shown day starts again when it changes.
-export function MatchDays({ matches, scope, empty = 'No fixtures this season.', matchHref = (match) => `/matches/${match.id}` }) {
+export function MatchDays({ matches, scope, quietGoals, empty = 'No fixtures this season.', matchHref = (match) => `/matches/${match.id}` }) {
   const [day, setDay] = useState({ scope: null, at: null });
   const days = matchDays(matches);
   if (!days.length) return <EmptyState body={empty} />;
@@ -15,7 +15,7 @@ export function MatchDays({ matches, scope, empty = 'No fixtures this season.', 
   return (
     <div className="grid gap-4">
       <DayStepper days={days} value={at} onChange={(next) => setDay({ scope, at: next })} />
-      {days[at]?.matches.map((match) => <ResultCard key={match.id} match={match} href={matchHref(match)} />)}
+      {days[at]?.matches.map((match) => <ResultCard key={match.id} match={match} href={matchHref(match)} announceGoals={!quietGoals?.includes(match.id)} />)}
     </div>
   );
 }

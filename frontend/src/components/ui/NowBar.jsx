@@ -8,11 +8,45 @@ import { LiveDot } from './LiveDot';
 import { StaleNote, Skeleton } from './states';
 import { dayLabel } from './matchDays';
 import { matchSummary } from './matchSummary';
+import { GoalLabel, MatchScore } from './MatchScore';
+import { useMatchGoal } from './useMatchGoal';
+import { staleClass } from './useStaleWhileLoading';
 
 const HEADINGS = { live: () => 'Live now', next: (day) => `Up next · ${day}`, latest: (day) => `Latest result · ${day}` };
 
+function NowMatch({ match, href, className }) {
+  const { live, scheduled, minute, time, label, winner } = matchSummary(match);
+  const goal = useMatchGoal(match);
+  const side = (key) => {
+    const team = match[key];
+    return (
+      <span className={cn('flex min-w-0 items-center gap-2', key === 'home' && 'flex-row-reverse')}>
+        <Crest {...team} size={28} />
+        <span className={cn('grid min-w-0', key === 'home' && 'justify-items-end')}>
+          <b className={cn('display max-w-full truncate text-cell', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>{team.shortName || team.name}</b>
+          {goal?.[key] && <GoalLabel />}
+        </span>
+      </span>
+    );
+  };
+  return (
+    <li className={className}>
+      <Link to={href} aria-label={label} className="row-hover grid min-h-target grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card px-2 py-1 text-fg no-underline">
+        {side('home')}
+        <span className="grid justify-items-center">
+          {scheduled ? <b className="display-italic text-lg text-fg">{time}</b>
+            : <MatchScore home={match.homeScore} away={match.awayScore} className="text-livescore leading-none" />}
+          <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && minute : 'FT'}</small>
+        </span>
+        {side('away')}
+      </Link>
+      {live && <span role="status" aria-atomic="true" className="sr-only">{goal?.text}</span>}
+    </li>
+  );
+}
+
 // The live, next or latest matches. Matches have the ResultCard shape. Hidden when there are none.
-export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSince, loading, className }) {
+export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSince, loading, refreshing, className }) {
   const heading = useId();
   if (loading) return <Skeleton shape="nowbar" className={className} label="Loading matches" />;
   if (!kind || !matches?.length) return null;
@@ -21,27 +55,10 @@ export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSin
       <h2 id={heading} className="display-italic m-0 flex items-center gap-2 text-pill text-accent sm:text-base">
         {kind === 'live' && <LiveDot stale={Boolean(staleSince)} />}{HEADINGS[kind](dayLabel(matches[0].date))}
       </h2>
-      <ul className="order-3 col-span-2 m-0 grid min-w-0 list-none gap-1 p-0 sm:order-none sm:col-span-1 sm:grid-cols-2">
-        {matches.map((match, index) => {
-          const { live, scheduled, time, label } = matchSummary(match);
-          return (
-            // Two at most, so the bar stays short; the rest are one tap away under All fixtures.
-            <li key={match.id} className={cn('min-w-0 sm:border-l sm:border-outline', matches.length === 1 && 'sm:col-span-2', index > 1 && 'hidden')}>
-              <Link to={matchHref(match)} aria-label={label} className="row-hover grid min-h-target grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-card px-2 py-1 text-fg no-underline">
-                <span className="flex min-w-0 items-center justify-end gap-2">
-                  <b className="display truncate text-cell">{match.home.shortName || match.home.name}</b><Crest {...match.home} size={28} />
-                </span>
-                <span className="grid justify-items-center">
-                  <b className={cn('display-italic', scheduled ? 'text-lg text-fg' : 'text-livescore leading-none text-accent')}>{scheduled ? time : `${match.homeScore}–${match.awayScore}`}</b>
-                  <small className="text-note font-bold uppercase text-fg-secondary">{scheduled ? dayLabel(match.date) : live ? time.replace('Live ', '') : 'FT'}</small>
-                </span>
-                <span className="flex min-w-0 items-center gap-2">
-                  <Crest {...match.away} size={28} /><b className="display truncate text-cell">{match.away.shortName || match.away.name}</b>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
+      <ul className={cn('order-3 col-span-2 m-0 grid min-w-0 list-none gap-1 p-0 sm:order-none sm:col-span-1 sm:grid-cols-2', staleClass(refreshing))}>
+        {matches.slice(0, 2).map((match) => (
+          <NowMatch key={match.id} match={match} href={matchHref(match)} className={cn('min-w-0 sm:border-l sm:border-outline', matches.length === 1 && 'sm:col-span-2')} />
+        ))}
       </ul>
       <Link to={allHref} className="display inline-flex min-h-target items-center gap-1 justify-self-end text-note text-fg-secondary no-underline hover:text-fg">
         All fixtures<ArrowRight aria-hidden="true" className="size-4" />

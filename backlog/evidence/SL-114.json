@@ -1,0 +1,88 @@
+{
+  "head": "003ad72514dfbeabf31fe146d1f9fa867e22404d",
+  "tree": "33c338b5a88e29582b61a67bbf3ba76c1ebccc6a",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-09T01:31:45.397Z",
+  "groups": [
+    {
+      "name": "rosters",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/rosters",
+          "exit": 0,
+          "ms": 20011
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/Teams.local.test.jsx src/pages/__tests__/TeamBuilder.local.test.jsx",
+          "exit": 0,
+          "ms": 4682
+        }
+      ]
+    },
+    {
+      "name": "auth-roles",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/roles",
+          "exit": 0,
+          "ms": 10489
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageRoles.local.test.jsx",
+          "exit": 0,
+          "ms": 4080
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 658
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 29415
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 15842
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "rosters",
+    "auth-roles",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-114",
+  "base": "0a8b76b"
+}

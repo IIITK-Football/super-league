@@ -9,6 +9,7 @@ import { API_BASE_URL } from '../lib/api';
 import { rosterPlayerRpcArgs } from '../lib/rosterPlayerUpdate';
 import './TeamBuilder.css';
 import { PageSkeleton } from '../components/ui/states';
+import { Button } from '../components/ui/Button';
 
 const API_URL = API_BASE_URL;
 const positions = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'CF', 'ST'];
@@ -481,6 +482,8 @@ export function TeamBuilder() {
         {registrations.map((item) => <option key={item.id} value={item.id}>{teamLabel(item)} · {item.season?.division?.name} {item.season?.name}{item.season?.is_current ? '' : ' (past season, read only)'}</option>)}
     </select></label>;
     const workspace = isDictator ? 'Dictator workspace' : 'Captain workspace';
+    const squadLink = !isDictator && !readOnly && registration?.team_entry_id
+        ? <Button href={`/team-builder/squad/${registration.team_entry_id}`}>Squad building</Button> : null;
 
     if (!registration) return <WorkspaceShell title="Team builder"><div className="team-builder">
         {isDictator
@@ -490,6 +493,7 @@ export function TeamBuilder() {
 
     if ((!registration.team?.logo_url || !registration.team?.team_color) && !isDictator && registration.registrationId && !readOnly) return <WorkspaceShell title="Team builder"><div className="team-builder">
         <div className="team-builder-shell">
+            {squadLink}
             <div className="team-builder-heading"><Shield size={28} /><p>Captain workspace / {registration.season?.division?.name} {registration.season?.name}</p><h1>Brand your<br /><em>team.</em></h1><span>Set your team identity before entering the Team Builder.</span></div>
             <form onSubmit={handleBrandingSubmit} className="team-builder-form team-builder-brand-form">
                 <div className="team-builder-brand-preview" style={{ borderColor: teamColor }}>
@@ -596,7 +600,7 @@ export function TeamBuilder() {
     );
 
     if (!players.length) return <WorkspaceShell title="Team builder"><div className="team-builder">
-        {dictatorPicker}{captainPicker}
+        {dictatorPicker}{captainPicker}{squadLink}
         {rosterLoading ? <PageSkeleton label="Loading the roster" /> : <div className="team-builder-empty"><Shield size={32} /><p>{teamLabel(registration)}</p>{error
             ? <><h1>Roster<br /><em>unavailable.</em></h1><span role="alert" className="team-builder-error">The roster could not be loaded: {error}</span></>
             : <><h1>Roster<br /><em>pending.</em></h1><span>{isDictator ? 'No players on this roster yet. Add them in Teams & Rosters.' : 'Your dictator is forming the player roster.'}</span></>}</div>}
@@ -640,6 +644,7 @@ export function TeamBuilder() {
             </div>
             <form onSubmit={handleSubmit} className="team-builder-form">
                 {dictatorPicker}{captainPicker}
+                {squadLink}
                 {readOnly && <p className="team-builder-brand-hint">This is a past season: captains can view it but not change it.</p>}
                 <div className="team-builder-player-nav"><div className="team-builder-player-tabs">{players.map((player, index) => <button type="button" key={player.id} onClick={() => { setActivePlayer(index); setActiveTab('basic'); }} className={index === activePlayer ? 'is-active' : ''}>{String(index + 1).padStart(2, '0')} {player.fullName || 'Player'}</button>)}</div></div>
                 <fieldset disabled={readOnly} className="team-builder-preview-fieldset">

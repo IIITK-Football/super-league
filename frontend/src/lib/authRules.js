@@ -1,12 +1,13 @@
-export const COLLEGE_EMAIL_DOMAIN = 'iiitkottayam.ac.in';
-export const COLLEGE_EMAIL_MESSAGE = `Use your college email address ending in @${COLLEGE_EMAIL_DOMAIN}.`;
+// Which domains and addresses may sign up is dictator configuration enforced by Auth (the database triggers), so the
+// browser only checks that something looks like an email address and explains a refusal.
+export const EMAIL_MESSAGE = 'Enter your email address.';
+export const SIGNIN_REFUSED_MESSAGE = "This email can't be used here. Ask the organisers to add your college.";
 export const MIN_PASSWORD_LENGTH = 8;
 
-const COLLEGE_EMAIL = /^[^@\s]+@iiitkottayam\.ac\.in$/i;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-// Frontend check for a clear message. The same rule is enforced by trusted Auth/database paths.
-export function isCollegeEmail(value) {
-  return typeof value === 'string' && COLLEGE_EMAIL.test(value.trim());
+export function isEmailAddress(value) {
+  return typeof value === 'string' && EMAIL.test(value.trim());
 }
 
 // Returns an error message, or null when the password is acceptable.

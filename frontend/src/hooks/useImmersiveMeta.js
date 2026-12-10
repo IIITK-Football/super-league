@@ -1,17 +1,12 @@
 import { useEffect } from 'react';
 
-// While a full-screen page is open: drawn edge to edge on phones (under a notch and behind the browser's bars) with
-// black browser chrome, and optionally kept out of search results.
+// While a full-screen page is open: black browser chrome, and optionally kept out of search results. Every page is
+// drawn edge to edge (viewport-fit=cover sits in index.html, so the first paint already has it); each fixed or sticky
+// edge pads itself with the safe-area insets.
 export function useImmersiveMeta({ noindex = false } = {}) {
   useEffect(() => {
     const add = (name, content) => document.head.appendChild(Object.assign(document.createElement('meta'), { name, content }));
     const added = [add('theme-color', '#000000'), ...(noindex ? [add('robots', 'noindex')] : [])];
-    const viewport = document.querySelector('meta[name="viewport"]');
-    const before = viewport?.content;
-    if (viewport) viewport.content = `${before}, viewport-fit=cover`;
-    return () => {
-      added.forEach((meta) => meta.remove());
-      if (viewport) viewport.content = before;
-    };
+    return () => added.forEach((meta) => meta.remove());
   }, [noindex]);
 }

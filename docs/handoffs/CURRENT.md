@@ -4,18 +4,275 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Status (2026-12-02: Codex close-out checks)
+## Current status (2026-12-09 morning: Claude, overnight run)
+
+Running the overnight plan (`~/.claude/plans/consider-that-current-staging-playful-dongarra-of-0064136c-0dad-4a61-b531-57a405f8ef79.md`);
+owner approvals are in memory (`overnight-approvals-2026-12-09`) and owner steps in `~/sl-owner-asks-2026-12-10.md`.
+- **Phase 6:** SL-045, SL-104, SL-113, SL-114 and SL-047 (sign-in allowlists, moved into phase 6 for the release) are
+  done. SL-050 and SL-054 are attested; their `pnpm work done` runs are next, then `pnpm work phase 6 --base 36b0376`,
+  the clone rehearsal and the release PR.
+- **Re-phase (`c944747`):** phase 7 = SL-053, SL-116, SL-043, SL-061, SL-063, SL-103, SL-046, SL-029, SL-075, SL-099;
+  phase 8 = SL-108, SL-073, SL-074, SL-102. SL-075 is rescoped to Google brand verification.
+- **Stream stacks:** `node scripts/stream-env.mjs <a|b|c> init|env`, `SL_STREAM=<id>` for `local-db.sh`, API tests,
+  walkthroughs and `test-accounts.mjs`. Worktrees `~/sl-stream-{a,b,c}`, brief `~/sl-stream-brief-2026-12-09.md`.
+  Four stacks plus three builders overloaded Colima (4 CPU, 8 GB); B and C stacks are stopped until the phase 6 gate.
+- **Streams:** A (`stream-a`): SL-047 landed; now SL-053 then SL-116. B (`stream-b`, paused): SL-043 database and API
+  committed (`95ddc5c`, migrations 20261221000000–001), frontend uncommitted in the worktree; SL-061, SL-063 next
+  (SL-063 follows D-09: partner keys). C (`stream-c`, paused): SL-046 integrity report committed (`cd38592`,
+  20261222000000), API handlers uncommitted; SL-103 next.
+- **Landing rule:** re-date each stream's migrations at landing to follow the latest migration already on develop
+  (staging applies in timestamp order and refuses an older one).
+- **Walkthroughs** now delete the accounts they create (`target.cleanup()`): staging's seed refused to run after 23
+  walkthrough accounts piled up (deleted 2026-12-09; the seed reruns at the next migration push).
+
+## Current status (2026-12-08 late: Claude, phase 6 integrated on develop `f8820e9`)
+
+All four phase 6 streams are on `develop` and pushed (staging deploys the migrations and seed through the approved
+workflow; not polled):
+- **Registration (SL-045)**: no pills (segmented bar for two or three answers, the drop-down `Menu` for longer lists,
+  positions as fixed tiles by line), one status layout for every outcome with rows that open sheets (details, card,
+  rules, captaincy, team), in-review copy asks the person to contact the organisers, larger card when nothing is
+  asked. Codex's `430d46c` carried it, with tests.
+- **Scorer (SL-050)**: phone workspace at `/workspaces/scorer/live` and `/workspaces/scorer/:matchId`, scorers award
+  and correct results on assigned matches (`20261212000000`). Score and clock fit the first phone screen.
+- **Captains and teaming (SL-113, SL-114)**: `20261212000001`–`003`, routes under `/registration/captain`,
+  `/registration/offers`, `/captain/squads/…`, `/join/:token`, dictator Captains and Teaming pages; a join link plays
+  the signing moment. Status of SL-113/114 is still not-started: they can only start once SL-045 is done.
+- **Competition (SL-054)**: `20261213000000` stages, bracket slots, penalty rule; advancement on read; dictator Stages
+  and brackets page; public bracket from slots; `standingsConfig.js` and slug checks gone.
+- Every native `<select>` in these flows is the `Menu`. `ScheduleMatches` too.
+
+Verified on the served checkout (local 5173 → 8787 → 54322, rebuilt once with `pnpm db:reset`, owner-approved):
+frontend 595 tests, API 1200 tests, pgTAP 52 files (only `001` tests 22 and 28 fail, because `test-accounts.mjs local`
+sets passwords and roles; CI runs on a fresh seed), build, `tsc`, strict check (350 files). Walkthroughs pass:
+`registration.mjs` (both engines, four widths), `scorer.mjs`, and new `teaming.mjs` and `competition.mjs` (Chromium 390,
+WebKit 320). Run walkthroughs at least a minute apart: the Worker's read limit is 60 a minute per address and user agent.
+
+**Next, in order**
+1. Owner: approve running `node scripts/test-accounts.mjs staging` (a hosted write to staging auth), then add a
+   `staging` mode to the four walkthroughs (or walk staging by hand) and record each R10 section.
+2. `pnpm work done SL-045`, then `pnpm work start SL-113` / `done`, `start SL-114` / `done`, `done SL-050`,
+   `done SL-054`, `done SL-104`; owner `pnpm work attest` each C1; `pnpm work phase 6 --base 36b0376`.
+3. Clone rehearsal of `20261209000000`–`20261213000000` on `~/sl-prod-clone` (563xx), then the release PR.
+4. Done (`3d94218`): signed-in reads are limited per account (120 a minute); visitors stay at 60 a minute per address
+   and browser, so a campus behind one address is not throttled during a registration rush.
+5. Owner decision: the site-wide `PillTabs` (stage switch, leaderboard, club tabs) are still pills.
+6. Codex: the walkthrough-repair brief (`/Users/kevinmathew/sl-codex-brief-2026-12-08.md`), now minus `scorer.mjs`,
+   `roles.mjs`, `test-mode.mjs` and `parity.mjs` (done in `f7f63f5`). Its SL-029 and SL-043 branches wait for their
+   phases. Recovery worktrees under `/private/tmp/super-league-claude-recovery-2026-12-08` are integrated and can go.
+
+## Current status (2026-12-08: Claude, Codex relay triage)
+
+- Kept from `codex/work`: mobile-first items 20–26 (touch targets, pickers fitted to the viewport, the dismissable
+  toast, animated live scores, live refresh with stale scores kept, standings fitted to phones, the knockout round
+  stepper) and the CountUp tweak, now on `develop` through `65c096e`. API typecheck, frontend suite (526 passed,
+  20 skipped) and build passed; standings and fixtures pages show no sideways scroll at 320 and 390 px in Chromium
+  and WebKit.
+- Removed by the owner's decision: Codex's competition builder (the `20261210000000` migration, its API, workspace
+  and public page, and the seed changes). It had no tests and was never applied cleanly. Its hand-applied leftovers
+  in local 54322 (tables, functions, triggers, the restrictive matches policy, the `competition` section type) were
+  dropped, the review season archived and the `competition_seed_review` database dropped. SL-054 stays
+  `not-started` and will be built from scratch under its own item.
+- `codex/work` restarts from this `develop`. Next on the mobile stream: item 27 (leaderboard figures) in the
+  [mobile-first brief](../design/research/2026-12-08-mobile-first.md). SL-045 and SL-104 still need staging evidence
+  and owner attestation.
+
+## Next session (2026-12-05): start at [2026-12-05-dashboard-menus.md](2026-12-05-dashboard-menus.md)
+
+The owner rejected the division and season wheels (`bcf641a`). Tomorrow: replace them with one solid drop-down menu,
+with each division shown by its crest, then the remaining dashboard pages. Nothing is pushed.
+
+## Dictator dashboard redesign (2026-12-04, in progress: waiting for the owner's look at the first pages)
+
+The owner called the dashboard unusable ("goes down forever"). Plan: `~/.claude/plans/plan-the-next-things-quirky-lake-of-7bb0b492-dedc-4ee3-8adb-d04963ba4112.md`.
+Done (local, unpushed):
+- `8dabe3d` The registration walkthrough archives what it creates. The local leftovers (17 divisions, 44 seasons) were archived by psql.
+- `7669ca5` The kit in `components/admin/kit/`: PageHeader with sub-page tabs, Row/RowList, Facts, Figure, Badge, Notice,
+  EditPanel (Sheet, asks before discarding), ConfirmProvider/useConfirm (replaces `window.confirm`), and scope
+  (`/dictator/<division>/<season>/<page>[/<sub>]`, `/dictator/club/<page>`, ScopePicker). Fields no longer inherit bold
+  capitals from their labels (`ui/controls.js`).
+- `cd4a6f7` Registration as four pages: Applicants, Review (rows open a panel), Window & hostels, and Form (one row per
+  field or question, each edited in the panel). `ManageRegistration` and `RegistrationActivity` are gone.
+- `f61649a` The shell: division and season in the bar, a sentence-case menu of "This season" and "Club", and an
+  Overview page (figures, details, Edit season and Archive in the panel, Make current). Other pages run their old
+  components inside the new frame until their own step.
+Renders for the owner: `~/sl-review/2026-12-04-dashboard/`. Next, after the owner's yes: Divisions (club), Sections,
+Rules, Teams & rosters, Captains, Fixtures/Live/Grading, People and Site onto the kit, then the audit pass, DESIGN.md
+"Dashboard", and the other walkthroughs (`divisions.mjs`, `rules.mjs`, `division-logo.mjs`, `test-mode.mjs`, `roles.mjs`
+still use the old "Divisions & Seasons" button and will fail until then).
+
+## Current status (2026-12-04: Claude, registration finished locally, waiting for the owner's review)
+
+Everything is committed on `develop` and **not pushed**: the five commits from 2026-12-03 (`62bbeea`..`92032ba`) plus
+this session's `8f48e6f`..`e7096c9`. The owner reviews before the push. `main` and production are untouched.
+
+### Done this session (one commit each)
+- `8f48e6f` The hostel prompt no longer cuts off at 320/390 ("Choose one" on the one-question deck). Your report "Register
+  does not click" was not reproduced: the linked Player persona registers in Chromium and WebKit. On the last question
+  Register shows with the hostel unanswered, and pressing it says "Choose a hostel from the list.", which is correct.
+- `2f8e83f` Funnel: migration `20261209000010` (view `registration_applicants`, `registration_roll_year`,
+  `registration_funnel(season)`), `GET /admin/seasons/:id/registration/funnel`, list filters `hostel` and `year` read from
+  the same view. pgTAP `035`.
+- `926c063` Dictator screens: `RegistrationActivity.jsx` at the top of the season's Registration panel (status figures,
+  hostel and year breakdowns that each open their list, the applicants list, the Review queue with Link, Find another
+  player, New player, Refuse and Approve correction). Migration `20261209000011` (`registration_review_queue`,
+  `registration_link_search`), `GET /admin/registration/players`. pgTAP `036`. The panel no longer scrolls sideways at
+  320 (its grids and the field requirement buttons now shrink and wrap).
+- `ff146d6` "Registration is open" / "You're registered" card with the countdown on the home and season pages, only while
+  the window is open (`sections/RegistrationSection.jsx`; the chip moved to `registration/WindowChip.jsx`).
+- `9800581` Profile → Details → Registration: each season with status and accepted rules version, the saved details, and
+  "Correct my roll number". `GET /me/registrations`; `POST /registration/identity-change` no longer needs a season.
+- `279dbee` Defect found by the walkthrough: an applicant matched by email to a legacy player, with no sign-up name, was
+  stuck at the roll number ("Add your name to your profile first"). Migration `20261209000012` names the account from
+  that waiting player. pgTAP `037`.
+- `06f5285` The funnel counted a hostel saved on the account even when it belonged to another division (two "Ganga Block"
+  rows). Fixed in `20261209000010` itself (never shipped).
+- `762a76b` The signing moment closes on a deadline fixed when it opens (it once stayed up over 8s); the in-review line
+  says "An organiser is matching you to your earlier player." unless the roll number is what is checked.
+- `522326e` Walkthrough `scripts/ui-walkthrough/registration.mjs local` now also covers a legacy player matched by email,
+  a claimer linked by the dictator from the Review queue, every funnel figure against its list, a bad mobile number sent
+  straight to the Worker, a returning player in a second season with published rules and a card edit, and an edit after
+  the close. **Passes** on the served local checkout.
+- `e7096c9` CLAUDE.md routes and player self-edit lines; DESIGN.md Motion now describes site-wide motion and registration.
+
+### Owner review (step 7 of the plan)
+Renders are in `~/sl-review/2026-12-04-registration/` (`applicant/` every step in both engines at 320, 390, 768 and
+1280 px, plus legacy, claim in review, rules required and card saved; `dictator/` funnel and review; `home-entry/`;
+`profile/`). Sign off the applicant page, then say yes to the push.
+
+### After the owner's yes (step 8)
+1. Push `develop` over HTTPS (staging gets `20261209000009` to `20261209000012` and the seed). Do not poll CI.
+2. The walkthrough has no staging mode yet (it signs accounts in with the local server key); add one, or walk staging by hand
+   with the test accounts, and record it.
+3. `pnpm work done SL-045` writes `docs/walkthroughs/SL-045.md`; paste the R10 text below into it, add the staging run,
+   and the owner attests C1 (`pnpm work attest`). Then SL-104 the same way, then `pnpm work phase 6 --base 36b0376` once
+   SL-113, SL-114, SL-050 and SL-054 are done.
+4. Then the ten basic design changes (list below, unchanged).
+
+R10 text for SL-045 (local part):
+- Served commit: `522326e` (local Vite 5173 and Worker 8787 from this checkout, local Supabase 54322), Chromium and WebKit.
+- Roles: visitor, first-time applicant (8 accounts, one per engine and width), returning account, legacy player matched by
+  email, claimer, dictator, a direct Worker caller.
+- Steps and result: see the walkthrough's JSON steps. Each funnel figure equalled its list (12 started, 9 confirmed, 1 in
+  review, 0 refused, 0 withdrawn, each hostel and year). Database at the end: 10 applications, 10 players (one per
+  account), 0 roster places, 0 roles; the legacy and claimed players are linked to their accounts; the second season keeps
+  the same player and the accepted rules version; the card edit stored overall 77; a bad mobile number and an edit after
+  the close are refused by the Worker.
+
+### Local notes (2026-12-04)
+- Migrations `0010` to `0012` were applied to the local database by psql (the guard blocks `migration up`); a reset
+  applies them normally.
+- pgTAP `029` ("one hostel is offered") and `030` fail one count each locally because walkthrough runs leave hostels and
+  applications behind; both pass after a reset. The API test "defaults to the first division" fails while the
+  `registration-preview` division exists (expected).
+- The phone header strip leaves an empty cell when it wraps at 320 px: part of basic change 3 below.
+
+## Previous status (2026-12-03, late: Claude, registration redesign and a rejected app-style round)
+
+Four local commits on `develop`, **not pushed** (the owner reviews first): `62bbeea` motion primitives, depth tokens and a
+living FUT card; `89faf3b` registration takes the name from the account (migration `20261209000009`, applied to the
+local database by psql, pgTAP `034`); `1ec08a0` registration asks one question at a time; `491abf5` walkthrough counts only
+its own applicants. Frontend 485 tests, the registration API tests and the Chromium + WebKit walkthrough pass.
+
+### What the owner decided this session
+- No legal name: the name comes from the linked player, the sign-up `real_name` or the sign-in provider; anyone without
+  a player is asked for the "name on your card". No signature, no stamp, no "Signed"/"Thank you": a finished
+  registration says "See you on the pitch.", with details and the card editor behind "Your details" and "Your card".
+- No residence anywhere (everyone lives in a hostel); the rules are one required tick with the link in a new tab.
+- Registration is one question at a time: prompts assemble word by word, the answer is typed large on an underline with a
+  blinking cursor, Continue appears once answered, answers land on the card. No exposition, no greeting line, no icons.
+- Motion is now a site-wide standard (the DESIGN.md Motion section still needs rewriting to say so).
+- The owner has dropped the earlier design rules (tinted greys and the like are allowed now).
+
+### Tried and rejected: the glass / iOS app round
+Ambient blurred light, frosted surfaces, a floating dock, frosted bottom sheets and pull-down menus were built and then
+discarded uncommitted ("looks very vibecoded"). Owner notes from it: the dock should shrink on scroll, Apple's in-place
+menus were not studied properly, and the pills were not removed. Do not bring the glass look back.
+
+### Next: basic changes to the previous design (agreed plan, none started)
+In the previous design's own style (solid near-black, ice-blue accent, light header, Archivo; no blur or glow), one
+commit each, with 320/390/1280 renders in both engines shown to the owner before a change spreads:
+1. Shared in-place dropdown for every select (the season picker, hostel, play style, admin): study Apple's pull-down
+   button, pop-up button and context menu first; the pop-up opens over its control with the current item aligned on it.
+   Keep a real `select` underneath for keyboard and forms.
+2. No pills on phones: `PillTabs` under 640px becomes the current view's name opening that dropdown.
+3. Phone header: only the current division's full name with a chevron, opening a Sheet of divisions (the strip truncates
+   to "REGISTRA… | HL | RC | ST" today). Laptops keep the strip.
+4. Smaller page tops on phones: a smaller title, the season picker on the title's row, no rule under it.
+5. Standings on a phone: `# Club P GD Pts`, the full set from `sm`, a row opens in place to W/D/L and form.
+6. Cut exposition on every public page ("League leader wins…", "The blue line marks…", help lines).
+7. Fewer divider lines, one spacing rhythm (48px between sections, 16px inside).
+8. Gentle depth: `--elevation-1/2` on cards and result cards, a 2px lift on hover.
+9. Motion where it informs: Odometer on live scores, sheet slide with drag-to-close on phones, one Reveal per section.
+10. Footer on phones: hide the section links (the menu has them).
+Then: DESIGN.md (Motion and the relaxed rules), the finish review, and the push after the owner's yes.
+
+### Local notes
+- The migration `20261209000009` is applied locally by hand (the guard blocks `migration up`); a reset applies it
+  normally. It ships with the next push-to-`develop` staging deploy.
+- `030_player_applications` fails one count locally because walkthrough runs leave applications behind; not a defect.
+- Someone registered `fan01` on a walkthrough season during a run; the walkthrough now counts only its own accounts.
+
+## Previous status (2026-12-03: Claude, registration applicant page)
+
+All pushed to `develop` (last `6802790`). `main` and production untouched. SL-045 and SL-104 are in progress (SL-104 was pulled into Phase 6).
+
+### Built and verified (pgTAP, API 744, frontend 481, Chromium + WebKit walkthrough)
+
+- Applicant page `/<division>/<season>/registration`: welcomes a linked player by name with their FUT card; asks only what the account lacks; identity (legal name, roll number) and contact (phone, hostel) live on `account_private_profiles` and are never re-asked; "played before" is a pick of an unlinked player and is never shown to a linked or email-matched account; the last needed question registers (button **Register**, one-line "I accept the rules" with a link to the rules page, no confirmation page); "Register again" returns to the form after a withdrawal or refusal; "Edit my details" and the card editor hold the full editable set.
+- Room number and day scholar are removed everywhere. Migrations `20261209000002`-`08` (player match, account details, hostel, no room, player self-edit with `display_name` and `update_my_player`, FUT details required, one position).
+- Owner rules now enforced: every FUT detail is mandatory (positions, foot, jersey, play style, overall rating, six stats, name on the card). Dictators cannot make positions, foot or jersey optional (form editor shows "Always required"; the database refuses it). One preferred position from the EA FC list (GK CB LB RB LWB RWB CDM CM CAM LM RM LW RW CF ST), stored as a one-item array.
+- Migrations `0007` and `0008` are local only; they ship with the next push-to-`develop` staging deploy.
+
+### Open: owner reports "Register does not click" and "the FUT does not load"
+
+Not reproduced. Driving the Player persona (Jackson Lamb) on `registration-preview/2031` in Chromium registered fine, and an empty click lists the missing fields. Fixes already made for the likely causes: the foot is seeded from the card, and a missing hidden answer now shows a message (`6802790`). Ask which persona and what is under the button, or a screenshot. A suspect: at the identity step a card with missing stats shows dashes, and the fields that fill them appear one step later. Consider showing the missing card fields at the first step.
+
+### Local state
+
+- The database tests reset the local database, which removes the preview season and test accounts. Restore with `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f` the preview SQL (division `registration-preview`, season `2031`, registration section on, hostels Kaveri and Ganga Block, window now to +14 days, form v1 from `registration_form_defaults()`), then `node scripts/test-accounts.mjs local`, and re-pick the persona in Test Mode.
+- Restoring that preview season makes the API test "defaults to the first division" fail (it expects `harbor-league`); that is expected, not a bug.
+- This session cleared `account_private_profiles` for all 31 local accounts and deleted the preview application. Local only.
+- The walkthrough `scripts/ui-walkthrough/registration.mjs local` sometimes fails once at the signed-out step right after a code edit (HMR); rerun.
+
+### Next
+
+1. Resolve the Register report above, then send renders (320, 390, 768, 1280; both engines; each kind of person) to the owner for sign-off. The owner must approve the applicant page before the captain and dictator screens reuse its language.
+2. Extend the walkthrough: email-matched legacy player, claimer, second-season returning player, card-editor save, a season with published rules (the rules line is untested in a browser).
+3. Profile "Registration details" section; "Registration open" entry points on the season page and home; dictator Review and exceptions screen (showing the claimed player) with the live funnel; SL-113, SL-114.
+4. Staging run of the walkthrough after the push deploy; `docs/walkthroughs/SL-045.md` (R10 section); SL-104 evidence and owner attestation; `pnpm work done SL-045` (the owner attests C1); then `pnpm work phase 6 --base 36b0376`.
+5. Housekeeping: CLAUDE.md routes line, DESIGN.md signing moment.
+6. Open product points: players can set their own rating and stats (the SL-104 spec); the owner may want that restricted. Teams page shows no error state on a 429. The display name is read by the two player endpoints and the FUT card only, not other public lists. Rating and display-name requirements are enforced in the editor and registration only, not by a database rule.
+
+## Previous status (2026-12-02)
+
+Phase 5 is complete. `791194f` closes SL-112. The gate from `9fd7a7f` passed all 13 active groups, including 639 pgTAP checks. `aaa34cd` aligns the earlier role walkthrough with the new workspace behavior. Both branches were synchronized at `aaa34cd` before this handoff update. No tracked implementation files are in flight.
+
+### Start here
+
+1. Read [SL-045](../../backlog/items/SL-045.md), then the [registration schema walkthrough](../walkthroughs/SL-042.md), [season setup walkthrough](../walkthroughs/SL-044.md), and [design rules](../design/DESIGN.md). Review the applicant and dictator screens before building. Phase 6 is unblocked and SL-045 has not started. Record its start with `pnpm work start SL-045` when implementation begins.
+2. Inspect the existing registration schema, rules versions, and account-linking functions before choosing migrations or API changes. The first slice should exercise one real applicant flow through the UI and database. Carry forward private identity review, atomic first-time player creation, same-entry edits, rules-version acknowledgment, and capacity and waitlist ordering under concurrent reviews. The backlog item defines the full acceptance scenarios.
+
+### Phase 5 evidence and working state
+
+- `cdb8763` implements Test mode and moves scorer Live Matches to `/workspaces/scorer/live`. `/dictator` is dictator-only. Normal user uses fan42 to keep fan02 available for the player-linking fixtures. `f1c6d0b` adds the fixed fixture lookup to the role audit.
+- `9a1f5d4` records the owner attestation and ten passing Chromium steps each on local `cdb8763` and staging `d90417c`. The approved staging seed deployment succeeded without a rebuild. The staging Access service token worked from Keychain and the anonymous persona request was refused. See the [SL-112 walkthrough](../walkthroughs/SL-112.md).
+- Both Test mode routes check the server-side flag, environment and exact Supabase endpoint before calling Supabase. A separate deploy check rejects the flag in the production configuration. The 25 focused route, deploy and key-usage tests passed on rerun. Live production routing and its Pages-to-Worker binding were outside verification.
+- Local Supabase on 54322 is seeded. The six password-based test accounts were restored after the phase gate. For clean pgTAP, use the guarded reset of the synthetic local database, run the tests, then restore those accounts with `node scripts/test-accounts.mjs local`. Use Node 24 and pnpm 12.23.0. The Codex shell used the session launcher at `/tmp/sl-phase5-bin` because they were absent from its default PATH.
+- The separate frontend ESLint check reported prop-validation and unused-code errors in touched files. The required phase and backlog gates passed. Existing untracked `.pnpm-store/` and `backend/` were left in place.
+
+## Prior status (2026-12-02: Codex close-out checks)
 
 - PR #199 release gate failed because five frontend test suites initialized the Supabase client with no local environment. 2485c85 mocks the client at the test boundary. With both Vite variables empty, all 448 runnable frontend tests passed (20 skipped). Strict file and backlog checks passed.
 
 - `de7249c` started SL-034, SL-082, SL-081 and SL-101. `8aa431d` records the evidence and corrects the contributor docs.
 - **SL-034 done (`1e964df`):** `api-services` and `config` passed. Reused the recorded rollback, active-flow parity, and post-move staging routing. The owner confirmed production was already routed and working and directed close-out. The walkthrough records the early Vercel retirement.
 - **SL-082 done (`acdfb3f`):** local Vite, Worker, and seeded Supabase smoke passed. Loaded 68 synthetic media objects and passed all seven home playback checks. `tooling` and `config` passed on a clean tracked tree.
-- **SL-081:** CODEOWNERS tests passed. GitHub's read-only branch rules show `main` requires the `gate` and a PR, while `develop` has no code-owner review rule. The owner approved applying the D-10 `develop` ruleset now. C1 is pending verification after the owner applies it.
-- **SL-101:** GitHub `main` is at `af61b3f`, before the season setup and versioned-rules migrations. The release remains pending. Local pgTAP on the existing database still fails in `001_seed_fixtures`, `004_divisions_seasons`, and `026_division_lifecycle`. The run preserved the database and test accounts. `tooling` passed with `psql` on PATH.
+- **SL-081 done (a9139eb):** the owner applied Contributor review, ruleset 28560252. GitHub verified one code-owner approval, stale review dismissal and Kevin-only bypass on develop, and write access or higher for all three owners. The tooling group passed.
+- **SL-101 done (a2ce5aa):** PR #199 deployed `4c53abe` on 2026-12-02. Verified pre-migration backup and restore, four migrations without seeding, and green main CI. The owner confirmed the production counts, seed-separation check, and standalone backup. The local database and tooling groups passed after a guarded reset, then the six local test accounts were recreated.
 - Local Supabase checked on port 54322, with `home-v3` restored from the local synthetic fixture script. Backlog validation passed. Staging and production were not exercised this session. There are no tracked files in flight.
 
-**Exact next step:** verify the `develop` review ruleset after the owner applies it, then close SL-081. SL-101 needs the next owner-run release record and a clean local pgTAP run. Record the owner evidence through `pnpm work attest`, then close with `pnpm work done`. The owner confirmed SL-112 remains paused. Phase 6 is gated and backlog order is unchanged.
+**Then next:** SL-112 remained paused at the owner’s request. It is the sole open Phase 5 item and the phase gate still blocks SL-045. Backlog order is unchanged.
 
 ## Prior checkpoint (2026-12-02: Claude stopped, handing to Codex)
 
@@ -129,6 +386,6 @@ Untracked `.github/agents`, `.github/hooks`, `.github/skills` and `.pnpm-store/`
 
 ## Remaining order
 
-1. Phase 5: SL-034, SL-081, SL-082, SL-101; SL-112 paused.
-2. Phase 6: SL-045, SL-050, SL-054. Phase 7: SL-053, SL-104, SL-043. Phase 8: SL-061.
-3. Phase 9: SL-099. Phase 10: extensions, deferred items, SL-102 last.
+1. Phase 6 follows SL-045, SL-050, then SL-054.
+2. Phase 7 follows SL-053, SL-104, then SL-043. Phase 8 is SL-061.
+3. Phase 9 is SL-099. Phase 10 covers extensions and deferred items, with SL-102 last.

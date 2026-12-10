@@ -187,6 +187,13 @@ describe('Bash: the safety boundaries from CLAUDE.md', () => {
   for (const c of denied) it(`denies: ${c}`, () => expect(bash(c)).toBe('deny'));
 });
 
+describe('Bash: --db-url reaches only the integration database and the three stream stacks', () => {
+  const url = (port: number) => `pnpm exec supabase test db --db-url postgresql://postgres:postgres@127.0.0.1:${port}/postgres`;
+  for (const port of [54322, 54422, 54522, 54622]) it(`allows ${port}`, () => expect(bash(url(port))).not.toBe('deny'));
+  // The superLeagueBackup project, the production clone and anything else stay refused.
+  for (const port of [55322, 56322, 54722, 5432, 54323]) it(`refuses ${port}`, () => expect(bash(url(port))).toBe('deny'));
+});
+
 describe('Bash: protected configuration needs the owner\'s confirmation', () => {
   const asks = [
     'sed -i s/a/b/ .claude/settings.json',

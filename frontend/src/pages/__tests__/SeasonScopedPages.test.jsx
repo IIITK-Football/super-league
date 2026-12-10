@@ -61,7 +61,7 @@ describe('season-scoped pages', () => {
     const url = queries().find((u) => u.pathname.endsWith('/leaderboard'));
     expect(url.searchParams.get('division')).toBe('wsl');
     expect(url.searchParams.get('season')).toBe('2027');
-    expect((await screen.findByLabelText('Season')).value).toBe('2027');
+    expect(await screen.findByRole('button', { name: /^Season: 2027/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Player stats' }).getAttribute('aria-selected')).toBe('true');
   });
 

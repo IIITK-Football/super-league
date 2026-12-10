@@ -116,17 +116,13 @@ try {
   ok('Scorers: assigning a scorer to one match stores the assignment and the scorer grant', s1.length === 1 && s1[0].match_id === match && (await admin.from('user_roles').select('role').eq('user_id', scorer.id).eq('role', 'scorer')).data.length === 1);
   await shot(p, '3-scorer-assigned');
 
-  // --- Scorer: Live Matches only -------------------------------------------------------------------------------
+  // --- Scorer: assigned matches only ---------------------------------------------------------------------------
   const ps = await page(browser, scorer);
-  await ps.goto('http://localhost:5173/dictator');
-  await ps.getByRole('button', { name: 'Live Matches' }).waitFor({ timeout: 20000 });
-  const sTabs = (await ps.locator('nav button').allInnerTexts()).map((t) => t.trim().toLowerCase());
-  await ps.getByText(/No matches assigned to you in this division/).first().waitFor({ timeout: 15000 }); // the default division has none assigned
-  await ps.waitForTimeout(4000); // let the sign-in events settle
-  await ps.getByRole('button', { name: `UIW ${tag}` }).click();
-  await ps.waitForTimeout(3000);
-  await ps.getByText(`${tag} Reds vs ${tag} Blues`).first().waitFor({ timeout: 15000 });
-  ok('Scorer sees Live Matches only, with just the assigned match', sTabs.length === 1 && sTabs[0] === 'live matches', sTabs.join(' | '));
+  await ps.goto('http://localhost:5173/workspaces/scorer/live');
+  await ps.getByRole('heading', { name: 'Your matches' }).waitFor({ timeout: 20000 });
+  await ps.getByRole('link', { name: `Score ${tag} Reds v ${tag} Blues` }).waitFor({ timeout: 15000 });
+  const matches = await ps.getByRole('link', { name: /^Score / }).count();
+  ok('Scorer sees just the assigned match', matches === 1, String(matches));
   await shot(ps, '4-scorer-live');
 
   // --- Captain: team builder and team details -----------------------------------------------------------------
@@ -146,8 +142,8 @@ try {
   // --- Captain without an assignment, editor-only and a normal user get no dashboard ------------------------------
   const pn = await page(browser, normal);
   await pn.goto('http://localhost:5173/dictator');
-  await pn.waitForURL('http://localhost:5173/', { timeout: 15000 });
-  ok('A normal user is sent home from the dashboard', true);
+  await pn.getByText('This account does not have access to this workspace.').waitFor({ timeout: 15000 });
+  ok('A normal user is refused the dashboard in place', new URL(pn.url()).pathname === '/dictator');
 } catch (e) {
   ok(`Unexpected error: ${String(e.message).slice(0, 200)}`, false);
 } finally {

@@ -1,0 +1,68 @@
+{
+  "head": "779c1ea3dfe864d815725242840ce0a6b23b4441",
+  "tree": "8d252264465a4d9e78a1d7398cd6b03065e6936f",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-09T01:37:06.512Z",
+  "groups": [
+    {
+      "name": "auth-identity",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/auth",
+          "exit": 0,
+          "ms": 11317
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/lib/__tests__/authRules.test.js src/lib/__tests__/authApi.test.js src/lib/__tests__/authApi.captcha.test.js src/lib/__tests__/authApi.reauth.test.js src/pages/__tests__ src/components/__tests__",
+          "exit": 0,
+          "ms": 5105
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 689
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 30104
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 15450
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "auth-identity",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-047",
+  "base": "c944747dd994f5d056066e16e753d7f891b4d6c0"
+}

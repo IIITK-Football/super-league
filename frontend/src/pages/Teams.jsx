@@ -1,31 +1,28 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
 import { useLeague } from '../context/LeagueContext';
 import { Crest, EmptyState, ErrorState, Skeleton } from '../components/ui';
 import { PageHead } from '../components/site/PageHead';
+import { clubPath, sectionPath } from '../lib/routes';
 import { ClubPage } from './club/ClubPage';
 
-// The season's clubs; ?team=<id> opens one (and &player=<id> a player in its squad), so both can be linked to and the
-// browser's back button works.
+// The season's clubs; /teams/<club> opens one (and /teams/<club>/<player> a player in its squad), so both can be linked to
+// and the browser's back button works.
 export function Teams() {
   const { seasonScope } = useLeague();
-  const [params, setParams] = useSearchParams();
+  const { team: teamId, player: playerId } = useParams();
+  const navigate = useNavigate();
   const teamsRequest = useApi('/teams');
   const playersRequest = useApi('/players');
   const standings = useApi('/standings');
   const teams = useMemo(() => (teamsRequest.data?.data || []).filter((t) => t.name), [teamsRequest.data]);
   const players = playersRequest.data?.data || [];
-  const selected = teams.find((t) => t.id === params.get('team'));
-  const open = (id) => setParams((current) => {
-    const next = new URLSearchParams(current);
-    if (id) next.set('team', id); else next.delete('team');
-    next.delete('player');
-    return next;
-  });
+  const selected = teams.find((t) => t.id === teamId);
+  const open = (id) => navigate(id ? clubPath(seasonScope.division, seasonScope.season?.slug, id) : sectionPath(seasonScope.division, seasonScope.season?.slug, 'teams'));
 
   if (selected) {
-    return <ClubPage key={selected.id} team={selected} players={players.filter((p) => p.team_id === selected.id)} standings={standings.data?.data?.standings} playerId={params.get('player')} onBack={() => open(null)} />;
+    return <ClubPage key={selected.id} team={selected} players={players.filter((p) => p.team_id === selected.id)} standings={standings.data?.data?.standings} playerId={playerId} onBack={() => open(null)} />;
   }
 
   let body;

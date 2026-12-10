@@ -35,11 +35,13 @@
   --font-body: "Archivo", sans-serif;
 
   /* Broadcast scale: headings, the live score and the leading figure are set big (owner, 2026-12-01). */
-  --text-h1: clamp(2.25rem, 10vw, 3.5rem);
+  --text-h1: clamp(1.75rem, 9vw, 3.5rem);
   --text-h1-lg: 5rem;
   --text-giant: clamp(7rem, 34vw, 11rem);
   --text-livescore: 2.25rem;
   --text-stat: 3rem;
+  /* One question at a time: the prompt over the answer. */
+  --text-prompt: clamp(1.5rem, 7vw, 2.75rem);
   --text-score: 1.5rem;
   --text-card-title: 1.15rem;
   --text-name: 1rem;
@@ -63,10 +65,27 @@
   --breakpoint-laptop: 60rem;
   --container-content: 75rem;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* The one curve for everything that enters or leaves (the picker's, 2026-12-08). The old name follows it. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: var(--ease-out);
   --duration-hover: 100ms;
   --duration-zoom: 600ms;
   --duration-fade: 700ms;
+  /* The motion standard. Enter and leave on --ease-out; --ease-in-out only for something already on screen that moves
+     or resizes. A thing seen many times a visit opens in --duration-open and leaves in --duration-close (about two
+     thirds); a press goes down in --duration-hover. Springs only follow a finger. Keyboard-started moves do not move. */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-open: 260ms;
+  --duration-close: 170ms;
+  --duration-fast: 120ms;
+  --duration-base: 240ms;
+  --duration-slow: 480ms;
+  --duration-stage: 900ms;
+
+  /* Depth: things sit on the page like objects. Each level is a soft shadow falling below, and a faint lit top edge. */
+  --elevation-1: 0 1px 0 0 color-mix(in srgb, var(--color-fg) 5%, transparent) inset, 0 6px 14px -8px rgb(0 0 0 / 0.8);
+  --elevation-2: 0 1px 0 0 color-mix(in srgb, var(--color-fg) 7%, transparent) inset, 0 14px 30px -14px rgb(0 0 0 / 0.9), 0 3px 8px -4px rgb(0 0 0 / 0.6);
+  --elevation-3: 0 1px 0 0 color-mix(in srgb, var(--color-fg) 9%, transparent) inset, 0 30px 60px -24px rgb(0 0 0 / 0.95), 0 8px 18px -8px rgb(0 0 0 / 0.7);
 
   --z-content: 2;
   --z-nowbar: 3;
@@ -101,7 +120,10 @@
 /* Every row that is a link: the faint lift with a 1px accent line below. The ground never takes a colour. */
 @utility row-hover {
   transition: background-color var(--duration-hover) linear, box-shadow var(--duration-hover) linear, border-color var(--duration-hover) linear;
-  &:is(:hover, .is-hover) { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-accent); }
+  /* Hover only where a pointer can hover: on a phone a tapped row would keep its lift. A touch shows it while pressed. */
+  &.is-hover { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-accent); }
+  @media (hover: hover) and (pointer: fine) { &:hover { background-color: var(--color-surface-row-hover); box-shadow: inset 0 -1px var(--color-accent); } }
+  &:active { background-color: var(--color-surface-row-hover); transition-duration: 0ms; }
 }
 
 /* The root of every design-system surface: face, selection, caret and numerals come from the system. */
@@ -110,6 +132,18 @@
   color: var(--color-fg);
   caret-color: var(--color-accent);
   font-variant-numeric: tabular-nums;
+  /* No grey flash over a tapped pill (the press itself answers), and no double-tap zoom delay on controls. */
+  -webkit-tap-highlight-color: transparent;
+  & :is(a, button, label, select, input, textarea, summary, [role="button"], [role="menuitemradio"]) { touch-action: manipulation; }
   & ::selection { background: var(--color-accent); color: var(--color-fg-on-accent); }
   & :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}
+
+/* A control that answers a press: it gives a little under the finger at once and settles back. Colours still change at
+   hover speed. Less motion keeps it still. */
+@utility press {
+  transition: color var(--duration-hover) linear, background-color var(--duration-hover) linear,
+    border-color var(--duration-hover) linear, scale var(--duration-close) var(--ease-out);
+  &:active:not([aria-disabled="true"]) { scale: 0.97; transition-duration: var(--duration-hover); }
+  @media (prefers-reduced-motion: reduce) { &:active:not([aria-disabled="true"]) { scale: 1; } }
 }

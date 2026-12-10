@@ -14,6 +14,7 @@
     { "id": "SL-070", "by": ["SL-071"], "date": "2026-11-30", "note": "The storage inventory is limited to the current buckets in SL-071; no object is moved or renamed." },
     { "id": "SL-105", "by": ["SL-071"], "date": "2026-11-30", "note": "The configured play-style icon host is part of the storage map." },
     { "id": "SL-072", "by": ["SL-106"], "date": "2026-11-30", "note": "Local media fixtures and emulation are verified together with playback." },
-    { "id": "SL-093", "by": ["SL-060"], "date": "2026-11-30", "note": "The home page, video and carousel are built once, in the new design." }
+    { "id": "SL-093", "by": ["SL-060"], "date": "2026-11-30", "note": "The home page, video and carousel are built once, in the new design." },
+    { "id": "SL-107", "by": ["SL-113"], "date": "2026-12-03", "note": "Captain-led team registration and its dictator approval are one atomic step in SL-113 (D-12): the captain request is part of the application and approval creates the team entry, assignment and roster place together." }
   ]
 }

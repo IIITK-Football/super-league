@@ -15,9 +15,12 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnvText, verifyTarget } from './staging-checks.mjs';
+import { localStackPorts } from './parity/lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LOCAL_API = 'http://127.0.0.1:54321';
+// The integration stack, or the stream stack named by SL_STREAM (a, b or c).
+const STACK = localStackPorts();
+const LOCAL_API = `http://127.0.0.1:${STACK.api}`;
 
 export const ACCOUNTS = [
   { email: 'lamb@iiitkottayam.ac.in', label: 'Dictator', roles: ['dictator'] },
@@ -48,7 +51,7 @@ async function main() {
   const name = process.argv[2];
   let options = {};
   if (name === 'local') {
-    const out = execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { cwd: join(root, STACK.dir), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     options = { status: JSON.parse(out.slice(out.indexOf('{'))) };
   } else if (name === 'staging') {
     const file = join(root, '.env.staging.local');
@@ -88,7 +91,7 @@ async function main() {
   }
   const folder = join(homedir(), 'sl-test-accounts');
   mkdirSync(folder, { recursive: true, mode: 0o700 });
-  const file = join(folder, `${name}.txt`);
+  const file = join(folder, `${name === 'local' && process.env.SL_STREAM ? `local-${process.env.SL_STREAM}` : name}.txt`);
   writeFileSync(file, `${lines.join('\n')}\n`, { mode: 0o600 });
   chmodSync(file, 0o600);
   process.stdout.write(`${ACCOUNTS.length} accounts have new passwords. They are in ${file}\n`);

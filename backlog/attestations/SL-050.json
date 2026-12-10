@@ -1,0 +1,11 @@
+{
+  "id": "SL-050",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-09T01:01:30.145Z",
+      "note": "Recorded runs of scripts/ui-walkthrough/scorer.mjs on staging (served d4a4031) and locally (d19f4a0), Chromium 320 px and WebKit 390 px: the assigned scorer opened Your matches and the match, scored one-tap goals with no scorer, attributed one later from the timeline without adding a goal, saw a failed save explained and the match read again, recorded full time with a shootout and corrected it from Correct the result; the public match showed the score; a scorer of another match and a signed-out visitor were refused. API tests scorer-workspace-access, scorer-final-result and live-events, and pgTAP 046-047: season and match scorers allowed; expired, revoked, other-match scorers, captains, normal accounts and signed-out callers refused; regrade flag and audit actor recorded. Evidence: ~/sl-review/2026-12-09-phase6-staging/scs."
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { COLLEGE_EMAIL_DOMAIN, COLLEGE_EMAIL_MESSAGE, isCollegeEmail, validateNewPassword } from './authRules';
+import { EMAIL_MESSAGE, SIGNIN_REFUSED_MESSAGE, isEmailAddress, validateNewPassword } from './authRules';
 
 const fail = (error) => ({ error });
 
@@ -7,6 +7,7 @@ function friendly(error) {
   if (/invalid login credentials/i.test(msg)) return 'Incorrect email or password.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the confirmation link.';
   if (/rate limit|too many/i.test(msg)) return 'Too many attempts. Please wait a few minutes and try again.';
+  if (/database error (saving new user|updating user)|not allowed to sign up|access denied/i.test(msg)) return SIGNIN_REFUSED_MESSAGE;
   if (/captcha/i.test(msg)) return 'The verification did not complete. Please try the verification again.';
   if (/provider is not enabled|unsupported provider/i.test(msg)) {
     return 'Google sign-in is not set up in this environment. Use your college email and password instead.';
@@ -16,7 +17,7 @@ function friendly(error) {
 
 /**
  * Auth actions for the website. `supabase` is injected so the rules can be tested.
- * Every email action checks the college domain before contacting Supabase, and password
+ * Every email action checks the address looks valid before contacting Supabase (the allowed domains are enforced by Auth), and password
  * changes always go through the signed-in account (updateUser) so the user ID never changes.
  */
 export function createAuthApi(supabase, { origin }) {
@@ -27,7 +28,7 @@ export function createAuthApi(supabase, { origin }) {
   const withCaptcha = (options, captchaToken) => (captchaToken ? { ...options, captchaToken } : options);
 
   async function signInWithPassword(email, password, captchaToken) {
-    if (!isCollegeEmail(email)) return fail(COLLEGE_EMAIL_MESSAGE);
+    if (!isEmailAddress(email)) return fail(EMAIL_MESSAGE);
     const credentials = { email: email.trim(), password };
     if (captchaToken) credentials.options = { captchaToken };
     const { error } = await auth.signInWithPassword(credentials);
@@ -35,7 +36,7 @@ export function createAuthApi(supabase, { origin }) {
   }
 
   async function signUpWithPassword(email, password, captchaToken) {
-    if (!isCollegeEmail(email)) return fail(COLLEGE_EMAIL_MESSAGE);
+    if (!isEmailAddress(email)) return fail(EMAIL_MESSAGE);
     const bad = validateNewPassword(password, email);
     if (bad) return fail(bad);
     const { data, error } = await auth.signUp({
@@ -52,8 +53,7 @@ export function createAuthApi(supabase, { origin }) {
       provider: 'google',
       options: {
         redirectTo: `${origin}/login`,
-        // Hints Google's chooser toward college accounts; enforcement happens server-side.
-        queryParams: { prompt: 'select_account', hd: COLLEGE_EMAIL_DOMAIN },
+                queryParams: { prompt: 'select_account' },
       },
     });
     return error ? fail(friendly(error)) : { error: null };
@@ -94,7 +94,7 @@ export function createAuthApi(supabase, { origin }) {
   }
 
   async function requestPasswordReset(email, captchaToken) {
-    if (!isCollegeEmail(email)) return fail(COLLEGE_EMAIL_MESSAGE);
+    if (!isEmailAddress(email)) return fail(EMAIL_MESSAGE);
     const { error } = await auth.resetPasswordForEmail(
       email.trim(),
       withCaptcha({ redirectTo: `${origin}/reset-password` }, captchaToken),

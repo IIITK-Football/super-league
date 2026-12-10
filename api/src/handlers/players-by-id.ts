@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ play
 
     const { data: card, error } = await supabase
       .from('players')
-      .select('id, first_name, last_name, image_url, overall_rating, attributes')
+      .select('id, first_name, last_name, display_name, image_url, overall_rating, attributes')
       .eq('id', player_id)
       .maybeSingle();
     if (error) throw error;
@@ -81,7 +81,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ play
       success: true,
       data: {
         id: card.id,
-        name: `${card.first_name} ${card.last_name}`.trim(),
+        name: card.display_name?.trim() || `${card.first_name} ${card.last_name}`.trim(),
+        display_name: card.display_name,
         first_name: card.first_name,
         last_name: card.last_name,
         image_url: card.image_url,

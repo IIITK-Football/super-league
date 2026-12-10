@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Crest } from '../Crest';
@@ -40,6 +40,12 @@ describe('LeagueTable', () => {
     expect(screen.getByText('The blue line marks the top 2.')).toBeTruthy();
   });
 
+  it('draws no qualifying line when the season does not say how many qualify', () => {
+    const view = show(<LeagueTable rows={rows} />);
+    expect(view.container.querySelector('[data-cut]')).toBeNull();
+    expect(screen.queryByText(/blue line/)).toBeNull();
+  });
+
   it("marks the viewer's club instead of the cut, drops columns when compact, and says when empty", () => {
     const view = show(<LeagueTable rows={rows} cut={2} mine="t3" compact />);
     expect(view.container.querySelector('[data-cut]')).toBeNull();
@@ -78,8 +84,46 @@ describe('ResultCard', () => {
     const [live, scheduled, done] = screen.getAllByRole('link').map((a) => a.getAttribute('aria-label'));
     expect(live).toBe('Reds 2–1 Blues, live, 67′');
     expect(scheduled).toMatch(/^Reds v Blues, /);
-    expect(done).toMatch(/^Reds 2–1 Blues, full time, /);
+    expect(done).toMatch(/^Reds 2–1 Blues, full time, .*Reds won$/);
     expect(screen.getAllByTestId('live-dot')).toHaveLength(1);
+  });
+
+  it('emphasizes a shootout winner and leaves a draw level', () => {
+    const draw = { ...match, homeScore: 1, status: 'completed' };
+    show(<><ResultCard match={{ ...draw, homePenalties: 3, awayPenalties: 4 }} /><ResultCard match={draw} /></>);
+    const [shootout, level] = screen.getAllByRole('link');
+    expect(shootout.getAttribute('aria-label')).toMatch(/Blues won$/);
+    expect(shootout.querySelector('.font-black').textContent).toContain('Blues');
+    expect(level.getAttribute('aria-label')).not.toMatch(/won/);
+    expect(level.querySelector('.font-black')).toBeNull();
+  });
+
+  it('announces a live increase once, restores the minute after 60 seconds, and clears a correction', () => {
+    vi.useFakeTimers();
+    try {
+      const live = { ...match, status: 'live', minute: 63 };
+      const view = show(<ResultCard match={live} />);
+      const update = (homeScore, awayScore, minute) => view.rerender(<MemoryRouter>
+        <ResultCard match={{ ...live, homeScore, awayScore, minute }} />
+      </MemoryRouter>);
+      const status = screen.getByRole('status');
+      expect(status.textContent).toBe('');
+      update(3, 1, 63);
+      expect(status.textContent).toBe('Goal, Reds 3–1 Blues, 63′');
+      const goal = within(screen.getByRole('link')).getByText('Goal');
+      expect(goal.parentElement.textContent).toContain('Reds');
+      act(() => vi.advanceTimersByTime(40_000));
+      update(3, 1, 64);
+      expect(status.textContent).toBe('Goal, Reds 3–1 Blues, 63′');
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(status.textContent).toBe('');
+      expect(screen.getByText('Live 64′')).toBeTruthy();
+      update(3, 2, 65);
+      expect(status.textContent).toBe('Goal, Reds 3–2 Blues, 65′');
+      update(2, 3, 65);
+      expect(status.textContent).toBe('');
+      expect(screen.queryByText('Goal')).toBeNull();
+    } finally { vi.useRealTimers(); }
   });
 
   it('is a toggle when it is picked from', () => {
@@ -154,5 +198,22 @@ describe('SectionHead and Crest', () => {
     const view = render(<><Crest name="Gotham City Police" /><Crest name="Reds" logoUrl="/r.png" /></>);
     expect(view.container.textContent).toBe('GCP');
     expect(view.container.querySelector('img').getAttribute('alt')).toBe('');
+  });
+});
+
+describe('ranks on a board', () => {
+  it('gives players level on the number a shared rank, and the next one skips', () => {
+    const board = [['a', 'Asha', 9], ['b', 'Ben', 7], ['c', 'Cal', 7], ['d', 'Dev', 5]].map(([key, title, stat]) => ({ key, title, stat }));
+    show(<Leaderboard title="Goals" rows={board} statLabel="goals" />);
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows[0]).toContain('Rank 1, Asha, 9 goals');
+    expect(rows[1]).toContain('Joint rank 2, Ben, 7 goals');
+    expect(rows[1]).toContain('2=');
+    expect(rows[1]).not.toContain('=2');
+    expect(rows[2]).toContain('Joint rank 2, Cal, 7 goals');
+    expect(rows[3]).toContain('Rank 4, Dev, 5 goals');
+    cleanup();
+    show(<Spotlight title="Assists" rows={board} statLabel="assists" />);
+    expect(screen.getByRole('button', { name: 'Joint rank 2, Cal, 7 assists' })).toBeTruthy();
   });
 });

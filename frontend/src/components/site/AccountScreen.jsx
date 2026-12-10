@@ -7,7 +7,7 @@ import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
 export function AccountScreen({ title, intro, back = { to: '/', label: 'Back' }, children }) {
   useImmersiveMeta();
   return (
-    <div className="sl-root grid min-h-screen bg-surface-page laptop:grid-cols-[1fr_1fr]">
+    <div className="sl-root grid min-h-svh bg-surface-page laptop:grid-cols-[1fr_1fr]">
       <header className="stage flex flex-col justify-between gap-6 px-gutter py-6 sm:px-gutter-md laptop:px-gutter-lg laptop:py-12">
         {back ? <Link to={back.to} className="inline-flex min-h-target w-fit items-center gap-2 text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg"><ArrowLeft aria-hidden="true" className="size-4" />{back.label}</Link> : <span />}
         <p aria-hidden="true" className="display-italic m-0 text-h1 leading-[0.95] laptop:text-[96px]">Super<br />League</p>

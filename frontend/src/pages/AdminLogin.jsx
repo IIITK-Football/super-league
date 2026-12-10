@@ -3,7 +3,7 @@ import { Key } from 'lucide-react';
 import { AccountScreen } from '../components/site/AccountScreen';
 import { errorClass, fieldClass, fieldLabelClass, primaryClass } from '../components/ui/controls';
 import { supabase } from '../lib/supabase'; // Or use your API route!
-import { COLLEGE_EMAIL_MESSAGE, isCollegeEmail } from '../lib/authRules';
+import { EMAIL_MESSAGE, isEmailAddress } from '../lib/authRules';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
 
 export function AdminLogin() {
@@ -19,8 +19,8 @@ export function AdminLogin() {
     setLoading(true);
     setError(null);
 
-    if (!isCollegeEmail(email)) {
-      setError(COLLEGE_EMAIL_MESSAGE);
+    if (!isEmailAddress(email)) {
+      setError(EMAIL_MESSAGE);
       setLoading(false);
       return;
     }

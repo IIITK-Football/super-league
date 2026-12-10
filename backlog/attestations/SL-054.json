@@ -1,0 +1,11 @@
+{
+  "id": "SL-054",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-09T01:01:30.335Z",
+      "note": "Recorded runs of scripts/ui-walkthrough/competition.mjs on staging (served d4a4031) and locally (d19f4a0), Chromium 390 px and WebKit 320 px: the dictator made a season a knockout, added the final fed by both semi-final winners and assigned a fixture to SF1 through the menus; a level semi-final was decided on penalties; filling the next round created the final; a visitor saw it in the public bracket; a corrected semi-final flagged the played final and the dictator kept it with its result unchanged. api/test/match-operations/competition.integration.test.ts and pgTAP 048-052 cover league, knockout and league-then-knockout formats, a remap or reschedule keeping every slot, penalties refused on an unlevel score, the replace decision, and refusals for captains, scorers, normal accounts and visitors. Evidence: ~/sl-review/2026-12-09-phase6-staging/cws."
+    }
+  ]
+}

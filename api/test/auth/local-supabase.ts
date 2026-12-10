@@ -1,11 +1,17 @@
-// Test helper: connects to THIS repository's local Supabase stack only (127.0.0.1:54321).
+// Test helper: connects to THIS repository's local Supabase stack only: the integration stack (127.0.0.1:54321), or
+// the parallel stream stack named by SL_STREAM (a, b or c: every port +100, +200 or +300; owner, 2026-12-09).
 import { spawnSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-// The repository root, where the Supabase CLI finds supabase/config.toml.
-const SUPABASE_DIR = `${__dirname}/../../..`;
+const STREAM_OFFSET: Record<string, number> = { a: 100, b: 200, c: 300 };
+const stream = process.env.SL_STREAM;
+if (stream && STREAM_OFFSET[stream] === undefined) throw new Error(`unknown stream '${stream}' (use a, b or c)`);
+const OFFSET = stream ? STREAM_OFFSET[stream] : 0;
+// Where the Supabase CLI finds config.toml: the repository root, or the stream's generated folder.
+const SUPABASE_DIR = stream ? `${__dirname}/../../../.streams/${stream}` : `${__dirname}/../../..`;
+export const LOCAL_API = `http://127.0.0.1:${54321 + OFFSET}`;
 
-export const MAILPIT = 'http://127.0.0.1:54324';
+export const MAILPIT = `http://127.0.0.1:${54324 + OFFSET}`;
 
 type Keys = { url: string; publishable: string; secret: string };
 
@@ -13,7 +19,7 @@ export function localKeys(): Keys {
   const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: SUPABASE_DIR });
   if (r.status !== 0) throw new Error('Local Supabase is not running. Start it with: pnpm db:start');
   const out = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
-  if (out.API_URL !== 'http://127.0.0.1:54321') throw new Error('Refusing to run: API is not the local stack on 127.0.0.1:54321');
+  if (out.API_URL !== LOCAL_API) throw new Error(`Refusing to run: API is not the local stack on ${LOCAL_API}`);
   if (!out.PUBLISHABLE_KEY || !out.SECRET_KEY) throw new Error('This Supabase CLI does not report publishable/secret keys; upgrade it.');
   return { url: out.API_URL, publishable: out.PUBLISHABLE_KEY, secret: out.SECRET_KEY };
 }
@@ -23,7 +29,7 @@ export function localKeys(): Keys {
 export function localJwtSecret(): string {
   const r = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', cwd: SUPABASE_DIR });
   const out = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
-  if (out.API_URL !== 'http://127.0.0.1:54321' || !out.JWT_SECRET) throw new Error('Refusing: not the local stack, or no JWT secret');
+  if (out.API_URL !== LOCAL_API || !out.JWT_SECRET) throw new Error('Refusing: not the local stack, or no JWT secret');
   return out.JWT_SECRET;
 }
 

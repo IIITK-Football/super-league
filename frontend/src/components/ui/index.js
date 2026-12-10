@@ -1,5 +1,6 @@
 // The design system's primitives. Pages import from here when they adopt it.
 export { Button } from './Button';
+export { Choices } from './Choices';
 export { Crest } from './Crest';
 export { DayStepper } from './DayStepper';
 export { Field } from './Field';
@@ -18,8 +19,11 @@ export { SectionHead } from './SectionHead';
 export { Sheet, sheetLink } from './Sheet';
 export { Showcase } from './Showcase';
 export { Spotlight } from './Spotlight';
+export { Switch } from './Switch';
 export { EmptyState, ErrorState, PageSkeleton, Skeleton, StaleNote } from './states';
 export { dayLabel, matchDays, openingDay, timeLabel } from './matchDays';
 export { minuteLabel } from './matchSummary';
 export { nowMatches } from './nowMatches';
 export { orderDivisions, sectionLinks, twoLines } from './sectionLinks';
+export { CountUp } from './CountUp';
+export { Odometer, PageFade, Reveal, RevealItem, Tilt, TypeOn } from './motion';

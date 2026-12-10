@@ -43,11 +43,19 @@ Owner, 2026-11-30:
 - A heading never changes with the pills under or over it. The pills name the view.
 - There is one home page (`/`); division addresses lead to it, and it is called "Home" everywhere. It opens on the
   full footage only for someone arriving there first; coming from another page it is already docked.
-- Every page with seasons shows the season picker, even with one season.
+- A season picker sits only where the content changes by season, under that section's heading, and changes that
+  section alone (owner, 2026-12-08): on the division home the Stats centre and Fantasy each have their own; there is no
+  page-wide picker. In the dictator dashboard only Registration, Teams and Matches pick a season; the Overview and Rules
+  are always the current season. With one season it is plain text.
+- A picker (`ui/Menu`, and `SeasonSelect` built on it) is one surface (owner, 2026-12-08): the pill opens out into the
+  list with the chosen item staying exactly where the control was, in ice blue with a tick; the others unfold around it
+  and it folds back on close. Never a second box under the control repeating the choice. About 260ms open and 170ms
+  close; no motion from the keyboard or with reduced motion.
 - A squad card expands where it is into the player's details. Nothing opens as a second box underneath.
 - Loading never shows words or a page spinner. It is drawn like the content arriving (`Skeleton` shapes: rows
   with crests and numbers, match sides, crest cards, leader boards, news, article, score stage), appears only after
-  300 ms, and moves as one slow wave. Add a shape rather than using a plain box. Selects stay empty while their
+  300 ms, then stays at least 400 ms so it never blinks for a frame, and breathes as one slow wave (opacity down to
+  0.6 over 1.6 s, never to half; still with less motion). Add a shape rather than using a plain box. Selects stay empty while their
   choices load; titles, pills and season pickers show at once.
 - Matches are listed one way everywhere: the match-day stepper over result cards (`MatchDays`).
 - An open player is one surface (`PlayerStage`): the card beside the name and numbers. In a squad it is the player in full
@@ -80,6 +88,18 @@ Owner, 2026-11-30:
 
 - A table row draws its rules and its accent hover line as borders: Safari does not paint a shadow on a row.
 - Check hover, rules and motion in Safari's engine as well as Chrome's.
+- Phones first (2026-12-08). Hover exists only where a pointer can hover; a touched row shows its lift while pressed.
+  A tap never flashes the browser's grey highlight: the control's press answers it (scale 0.97, at once, settling in
+  170ms). Going forward opens a page at its top with focus on its title; Back returns to where the visitor was.
+- The bar slides away while the reader scrolls down and returns as soon as they scroll up (8px dead zone; it always
+  shows near the top, with focus in it, or with its menu open; a laptop workspace keeps it). Bands under it follow it
+  through `--chrome-y`. On phones the menu opens under the bar, whose menu cell becomes its X; it fades in with a small
+  drop (from tablet width it slides in from the right). No bottom tab bar: sections are data and often more than five.
+- A workspace with sections keeps Sign out at the foot of their list on phones; the bar holds Home and the menu.
+- On phones the footer's links stand in two left-aligned columns, Home first.
+- The World Cup archive is reached only by its address, /wc: no menu, bar or footer links to it (owner, 2026-12-08).
+- Every page is drawn edge to edge (`viewport-fit=cover` in index.html). Each fixed or sticky edge pads itself with
+  the safe-area insets: header, sheet, footer. Page heights use `svh`; only the home opening's stage uses `lvh`.
 - Every home tab and section ends in a link to its page. Pictures zoom on hover: news slide and thumbnail, the
   spotlight player card and footer crests.
 
@@ -133,8 +153,30 @@ Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote
 
 ## Motion
 
-One authored moment: the home Showcase, shown on every division. Elsewhere only hover: a 100ms row tint and a 600ms
-picture zoom.
+Motion is a site-wide standard (owner, 2026-12-03), used where it informs: a change, an arrival or a confirmation,
+never as decoration. It comes from one set of primitives in `components/ui/motion`, so every page moves the same way:
+
+- `Odometer`: a figure whose digits roll in their own clipped slots when it changes (live scores, countdowns).
+- `Reveal` / `RevealItem`: a fade and a 16px rise the first time content scrolls into view, once; one per section.
+- `PageFade`: a page fades in (opacity only, 200ms) when the visitor moves forward to it; never on the first page of
+  a visit, and never on Back, which the browser (or the phone's swipe) already showed.
+- `Tilt`: a card held in the hand, leaning toward the pointer and lifting briefly when an answer lands on it.
+- `TypeOn`: letters arriving one after another, for a prompt being asked.
+
+Timing (2026-12-08): one curve, `--ease-out` (0.22, 1, 0.36, 1), for everything that enters or leaves; `--ease-in-out`
+only for something on screen that moves or resizes. Something seen many times a visit opens in 260ms and leaves in
+170ms; a press goes down in 100ms; reveals and rolling figures take 480ms; only authored moments run longer. Springs
+only follow a finger. Moves started from the keyboard do not animate. Only transform, opacity and filter animate.
+
+Hover stays quiet: a 100ms row tint and a 600ms picture zoom. The glass look (blur, frosted surfaces, a floating dock)
+was tried and rejected (2026-12-03).
+
+**Registration.** One question at a time: the prompt assembles word by word, the answer is typed large on an underline,
+Continue appears once there is an answer, and each answer lands on the living card. Registering plays the signing
+moment once per registration: the card turns in and settles under "See you on the pitch." for about three seconds, and
+a tap ends it. No exposition, greeting, signature or stamp.
+
+The home Showcase is the one long authored moment, shown on every division:
 
 **The video.** One stitched HLS video stored sideways, muted and looping, opening at the next of its configured start
 times on each visit. It plays through hls.js wherever the browser supports it (current Safari included); only an older

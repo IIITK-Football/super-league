@@ -10,5 +10,8 @@ export function matchSummary(match) {
   const time = live ? `Live${minute && ` ${minute}`}` : scheduled ? timeLabel(match.date) : dayLabel(match.date);
   const score = scheduled ? 'v' : `${match.homeScore}–${match.awayScore}`;
   const when = live ? `live${minute && `, ${minute}`}` : scheduled ? `${dayLabel(match.date)} ${timeLabel(match.date)}` : `full time, ${dayLabel(match.date)}`;
-  return { live, scheduled, time, label: `${match.home.name} ${score} ${match.away.name}, ${when}` };
+  const penalties = match.homePenalties != null && match.awayPenalties != null;
+  const margin = match.homeScore - match.awayScore || (penalties ? match.homePenalties - match.awayPenalties : 0);
+  const winner = !live && !scheduled && margin ? (margin > 0 ? 'home' : 'away') : null;
+  return { live, scheduled, minute, time, winner, label: `${match.home.name} ${score} ${match.away.name}, ${when}${winner ? `, ${match[winner].name} won` : ''}` };
 }

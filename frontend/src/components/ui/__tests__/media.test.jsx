@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewsSlider } from '../NewsSlider';
 import { Showcase } from '../Showcase';
@@ -34,11 +34,28 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const stories = [1, 2, 3].map((id) => ({ id, title: `Story ${id}`, category: 'Match', image_url: `/n${id}.png` }));
 
 describe('NewsSlider', () => {
+  function dragFrame({ reduce = true, items = stories } = {}) {
+    vi.stubGlobal('matchMedia', () => ({ matches: reduce }));
+    function Address() { return <output>{useLocation().pathname}</output>; }
+    render(<MemoryRouter><NewsSlider stories={items} /><Address /></MemoryRouter>);
+    const frame = screen.getByRole('link').parentElement.parentElement;
+    Object.defineProperty(frame, 'clientWidth', { value: 320 });
+    frame.setPointerCapture = vi.fn();
+    const point = (type, x, time, y = 50, target = frame) => {
+      const event = createEvent[type](target, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, button: 0 });
+      Object.defineProperty(event, 'timeStamp', { value: time });
+      fireEvent(target, event);
+    };
+    return { frame, point, strip: frame.firstElementChild };
+  }
+
   it('steps with the keyboard and the list, hiding the other slides', () => {
     render(<MemoryRouter><NewsSlider stories={stories} /></MemoryRouter>);
     const frame = screen.getByRole('region');
     expect(screen.getAllByRole('link')).toHaveLength(1);
+    const first = screen.getByRole('link');
     fireEvent.keyDown(frame, { key: 'ArrowRight' });
+    expect(first.classList.contains('pointer-events-none')).toBe(true);
     expect(screen.getByRole('link').getAttribute('href')).toBe('/article/2');
     expect(screen.getByRole('button', { name: 'Show story 2' }).getAttribute('aria-current')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Story 3/ }));
@@ -50,6 +67,82 @@ describe('NewsSlider', () => {
   it('says when there is no news', () => {
     render(<NewsSlider stories={[]} />);
     expect(screen.getByText('No news yet.')).toBeTruthy();
+  });
+
+  it('keeps the first five stories in order and moves focus with a focused slide', () => {
+    const items = [3, 2, 1, 5, 4, 6].map((id) => ({ id, title: `Story ${id}` }));
+    dragFrame({ items });
+    const first = screen.getByRole('link');
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    const next = screen.getByRole('link');
+    expect(next.getAttribute('href')).toBe('/article/2');
+    expect(document.activeElement).toBe(next);
+    expect(screen.queryByRole('button', { name: 'Show story 6' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show story 5' }));
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/article/4');
+    expect(screen.getByRole('button', { name: 'Next story' }).disabled).toBe(true);
+  });
+
+  it('tracks a horizontal drag before release and resists pulling past the first story', async () => {
+    const { frame, point, strip } = dragFrame();
+    point('pointerDown', 100, 0);
+    point('pointerMove', 164, 150);
+    expect(frame.setPointerCapture).toHaveBeenCalledWith(1);
+    await waitFor(() => expect(strip.style.transform).toBe('translateX(6%)'));
+    point('pointerCancel', 164, 160);
+    await waitFor(() => expect(strip.style.transform).toBe('none'));
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/article/1');
+  });
+
+  it('releases the gesture for a vertical pan and returns a slow short drag to its story', () => {
+    const { frame, point } = dragFrame();
+    point('pointerDown', 180, 0);
+    point('pointerMove', 174, 20, 85);
+    point('pointerUp', 70, 50, 110);
+    expect(frame.setPointerCapture).not.toHaveBeenCalled();
+    point('pointerDown', 180, 70);
+    point('pointerMove', 153, 200);
+    point('pointerUp', 153, 300);
+    expect(frame.setPointerCapture).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/article/1');
+  });
+
+  it('advances for a flick or a longer drag and keeps the next ordinary tap working', () => {
+    const { point } = dragFrame();
+    const first = screen.getByRole('link');
+    point('pointerDown', 180, 10, 50, first);
+    point('pointerMove', 165, 25);
+    point('pointerUp', 165, 35);
+    const second = screen.getByRole('link');
+    expect(second.getAttribute('href')).toBe('/article/2');
+    fireEvent.click(first, { detail: 1 });
+    expect(screen.getByRole('status').textContent).toBe('/');
+    point('pointerDown', 180, 100, 50, second);
+    point('pointerMove', 80, 300);
+    point('pointerUp', 80, 420);
+    const third = screen.getByRole('link');
+    expect(third.getAttribute('href')).toBe('/article/3');
+    point('pointerDown', 150, 500, 50, third);
+    point('pointerUp', 150, 520, 50, third);
+    fireEvent.click(third, { detail: 1 });
+    expect(screen.getByRole('status').textContent).toBe('/article/3');
+  });
+
+  it('can grab the strip during its settle and reverse the selection', async () => {
+    const { point, strip } = dragFrame({ reduce: false });
+    point('pointerDown', 180, 0);
+    point('pointerMove', 84, 170);
+    point('pointerUp', 84, 200);
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/article/2');
+    await waitFor(() => expect(strip.style.transform).toMatch(/^translateX\(-[1-9]/));
+    const settled = strip.style.transform;
+    expect(settled).not.toBe('translateX(-100%)');
+    point('pointerDown', 120, 230);
+    point('pointerMove', 220, 410);
+    point('pointerUp', 220, 440);
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/article/1');
+    await waitFor(() => expect(strip.style.transform).toBe('none'));
   });
 });
 

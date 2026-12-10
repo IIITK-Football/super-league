@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { AccountScreen } from '../components/site/AccountScreen';
-import { errorClass, fieldClass, fieldLabelClass, noticeClass, primaryClass, quietClass, secondaryClass } from '../components/ui/controls';
+import { errorClass, noticeClass, primaryClass, quietClass, secondaryClass } from '../components/ui/controls';
+import { Field } from '../components/ui/Field';
 import { LogIn, Mail } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
+import { SIGNIN_REFUSED_MESSAGE } from '../lib/authRules';
 
 export function Login() {
   const { signInWithGoogle, signInWithPassword, signUpWithPassword, requestPasswordReset, roles, loading, user } = useAuth();
@@ -18,6 +20,13 @@ export function Login() {
   const [captchaReset, setCaptchaReset] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Google sends a refused account back here with the reason in the address; say it in plain words.
+  useEffect(() => {
+    const returned = new URLSearchParams(`${location.search}&${location.hash.replace(/^#/, '')}`);
+    const reason = returned.get('error_description') || '';
+    if (/database error saving new user|access denied/i.test(reason)) setError(SIGNIN_REFUSED_MESSAGE);
+  }, [location.search, location.hash]);
 
   // The page the user was sent from, if any. Without one we keep the role-based default below.
   const from = location.state?.from?.pathname;
@@ -36,7 +45,7 @@ export function Login() {
       const destination = roles.includes('dictator') ? '/dictator'
         : roles.includes('captain') ? '/team-builder'
         : roles.includes('editor') ? '/editor'
-        : roles.includes('scorer') ? '/dictator'
+        : roles.includes('scorer') ? '/workspaces/scorer/live'
         : '/';
       sessionStorage.removeItem('authRedirect'); 
       navigate(destination, { replace: true });
@@ -94,13 +103,11 @@ export function Login() {
         </div>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-2" noValidate>
-          <label className={fieldLabelClass} htmlFor="login-email">College email</label>
-          <input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" className={fieldClass} required />
+          <Field label="College email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email"
+            enterKeyHint={mode === 'reset' ? 'send' : 'next'} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" required />
           {mode !== 'reset' && (
-            <>
-              <label className={fieldLabelClass} htmlFor="login-password">Password</label>
-              <input id="login-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} required />
-            </>
+            <Field label="Password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} enterKeyHint="go"
+              value={password} onChange={(e) => setPassword(e.target.value)} required />
           )}
           <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
           {error && <p role="alert" className={errorClass}>{error}</p>}

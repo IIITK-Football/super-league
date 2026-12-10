@@ -1,17 +1,19 @@
-// Where the header's division tabs lead: the same section of the chosen division, or the home page showing it.
-const SECTIONS = ['/matches', '/teams', '/leaderboard', '/vault', '/rules', '/fantasy'];
+import { sectionOf, sectionPath, seasonPath } from '../../lib/routes';
 
-export function divisionTarget(pathname, slug) {
-  if (pathname.startsWith('/standings/')) return `/standings/${slug}`;
-  return SECTIONS.includes(pathname) ? `${pathname}?division=${slug}` : `/?division=${slug}`;
+// Where the header's division tabs lead: the same section of the chosen division's season (its current one), or that
+// season's home page. A division without a public season leads to its short address, which says so.
+export function divisionTarget(pathname, division) {
+  const { slug, landing_season: season } = division;
+  if (!season) return `/${slug}`;
+  const section = sectionOf(pathname);
+  return section ? sectionPath(slug, season, section) : seasonPath(slug, season);
 }
 
 // The workspaces a signed-in account's grants open. The server and the database check the same grants.
 export const workspaceLinks = (roles) => [
   [['dictator'], '/dictator', 'Dictator dashboard'],
-  [['scorer'], '/dictator', 'Scorer workspace'],
+  [['scorer'], '/workspaces/scorer/live', 'Scorer workspace'],
   [['captain', 'dictator'], '/team-builder', 'Team builder'],
   [['editor', 'dictator'], '/editor', 'Newsroom'],
-].filter(([grants, href], at, all) => grants.some((g) => roles?.includes(g))
-  && all.findIndex(([g, h]) => h === href && g.some((r) => roles.includes(r))) === at)
+].filter(([grants]) => grants.some((g) => roles?.includes(g)))
   .map(([, href, label]) => ({ href, label }));

@@ -6,6 +6,11 @@ export async function GET(request: Request) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '10');
     const category = searchParams.get('category'); // <--- 1. Get Category from URL
+    // One article by its id (the article page), whatever page of the list it would fall on.
+    const id = searchParams.get('id');
+    if (id !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return Response.json({ success: true, data: [], meta: { total_items: 0, total_pages: 0, current_page: 1, items_per_page: 1 } });
+    }
 
     const from = (page - 1) * limit;
     const to = from + limit - 1;
@@ -15,7 +20,8 @@ export async function GET(request: Request) {
     let query = supabase.from('newsletter').select('*', { count: 'exact' });
 
     // 3. Filter by category ONLY if it's provided and not "Latest News" (assuming Latest News = All)
-    if (category && category !== 'Latest News' && category !== 'All') {
+    if (id) query = query.eq('id', id);
+    else if (category && category !== 'Latest News' && category !== 'All') {
       query = query.eq('category', category);
     }
 

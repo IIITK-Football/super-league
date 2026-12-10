@@ -1,4 +1,4 @@
-// Group: auth-identity. Auth actions must enforce the college rule before calling Supabase and
+// Group: auth-identity. Auth actions must check the address before calling Supabase and
 // must reuse the signed-in account (updateUser / linkIdentity) instead of creating another user.
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthApi } from '../authApi';
@@ -19,15 +19,23 @@ function fakeSupabase(overrides = {}) {
 const origin = 'http://127.0.0.1:5173';
 const college = 'student@iiitkottayam.ac.in';
 
-describe('domain rule before any Supabase call', () => {
-  it.each(['signInWithPassword', 'signUpWithPassword', 'requestPasswordReset'])('%s rejects non-college email', async (fn) => {
+describe('address check before any Supabase call', () => {
+  it.each(['signInWithPassword', 'signUpWithPassword', 'requestPasswordReset'])('%s rejects text that is not an email address', async (fn) => {
     const sb = fakeSupabase();
     const api = createAuthApi(sb, { origin });
-    const r = await api[fn]('someone@gmail.com', 'long-enough-1');
-    expect(r.error).toMatch(/@iiitkottayam\.ac\.in/);
+    const r = await api[fn]('someone-at-gmail', 'long-enough-1');
+    expect(r.error).toMatch(/email address/i);
     expect(sb.auth.signInWithPassword).not.toHaveBeenCalled();
     expect(sb.auth.signUp).not.toHaveBeenCalled();
     expect(sb.auth.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('a refused account', () => {
+  it.each(['Database error saving new user', 'Database error updating user'])('turns "%s" into a plain sentence', async (message) => {
+    const sb = fakeSupabase({ signUp: vi.fn().mockResolvedValue({ data: {}, error: { message } }) });
+    const r = await createAuthApi(sb, { origin }).signUpWithPassword('someone@other.edu', 'long-enough-1');
+    expect(r.error).toMatch(/can't be used here.*organisers/);
   });
 });
 
@@ -95,7 +103,7 @@ describe('Google identity', () => {
     await createAuthApi(sb, { origin }).signInWithGoogle();
     expect(sb.auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: `${origin}/login`, queryParams: { prompt: 'select_account', hd: 'iiitkottayam.ac.in' } },
+      options: { redirectTo: `${origin}/login`, queryParams: { prompt: 'select_account' } },
     });
   });
 

@@ -2,7 +2,7 @@ BEGIN;
 
 -- seed-guard:start
 -- This seed is for SYNTHETIC fixtures only (local development and the staging project). Refuse to
--- run on a database that holds real accounts: the seed's own accounts (lamb, river, diana, sydney,
+-- run on a database that holds real accounts: the seed's own accounts (lamb, river, diana, sydney, catherine, victor,
 -- fanNN @iiitkottayam.ac.in) are not counted, a handful of developer or tester accounts is fine,
 -- and a real production database always has far more than 20 other accounts.
 DO $$
@@ -12,7 +12,7 @@ BEGIN
   SELECT count(*) INTO other_accounts
   FROM auth.users
   WHERE email IS NULL
-     OR email !~ '^(lamb|river|diana|sydney|fan[0-9]{2})@iiitkottayam\.ac\.in$';
+     OR email !~ '^(lamb|river|diana|sydney|catherine|victor|fan[0-9]{2})@iiitkottayam\.ac\.in$';
   IF other_accounts > 20 THEN
     RAISE EXCEPTION 'Refusing to seed: found % non-fixture accounts. This seed is for synthetic fixtures only and must not run against a database with real users.', other_accounts;
   END IF;
@@ -184,6 +184,37 @@ SET email = EXCLUDED.email,
 INSERT INTO public.user_roles (user_id, role)
 SELECT id, role FROM _mega_users
 ON CONFLICT (user_id, role) DO NOTHING;
+-- Dedicated Test mode accounts are outside the fantasy fixture set.
+CREATE TEMP TABLE _test_mode_accounts ON COMMIT DROP AS
+SELECT * FROM (VALUES
+  ('60000000-0000-4000-8000-000000000005'::uuid, 'catherine@iiitkottayam.ac.in', 'Catherine Standish', 'Catherine', 'editor'),
+  ('60000000-0000-4000-8000-000000000006'::uuid, 'victor@iiitkottayam.ac.in', 'Victor Fixture', 'Victor', 'scorer')
+) AS fixtures(id, email, full_name, nickname, grant_name);
+
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at, is_sso_user, is_anonymous
+)
+SELECT id, 'authenticated', 'authenticated', email, '', '{"provider":"email","providers":["email"]}'::jsonb,
+  jsonb_build_object('full_name', full_name), now(), now(), false, false
+FROM _test_mode_accounts
+ON CONFLICT (id) DO NOTHING;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM _test_mode_accounts f JOIN auth.users u USING (id) WHERE u.email IS DISTINCT FROM f.email) THEN
+    RAISE EXCEPTION 'Test mode fixture ID is already occupied';
+  END IF;
+END $$;
+
+INSERT INTO public.user_profiles (id, email, real_name, nickname)
+SELECT f.id, f.email, f.full_name, f.nickname FROM _test_mode_accounts f JOIN auth.users u USING (id, email)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.user_roles (user_id, role)
+SELECT f.id, f.grant_name FROM _test_mode_accounts f JOIN auth.users u USING (id, email)
+ON CONFLICT (user_id, role) DO NOTHING;
+
 -- Grants are independent: the editor also holds the scorer grant (its assignments are below).
 INSERT INTO public.user_roles (user_id, role) VALUES ('60000000-0000-4000-8000-000000000003', 'scorer')
 ON CONFLICT (user_id, role) DO NOTHING;
@@ -547,7 +578,10 @@ ON CONFLICT (team_entry_id) DO NOTHING;
 
 -- Scorers: the editor scores a whole season (men's), and the Beef's captain scores one scheduled match.
 INSERT INTO public.scorer_assignments (user_id, season_id)
-SELECT '60000000-0000-4000-8000-000000000003'::uuid, season_id FROM _mega_seasons WHERE division = 'mens'
+SELECT u.id, s.season_id
+FROM (VALUES ('60000000-0000-4000-8000-000000000003'::uuid),
+             ('60000000-0000-4000-8000-000000000006'::uuid)) AS u(id)
+CROSS JOIN _mega_seasons s WHERE s.division = 'mens'
 ON CONFLICT DO NOTHING;
 INSERT INTO public.scorer_assignments (user_id, match_id)
 SELECT '60000000-0000-4000-8000-000000000002'::uuid, (SELECT id FROM public.matches m WHERE m.status = 'scheduled' ORDER BY m.date, m.id LIMIT 1)
@@ -835,7 +869,7 @@ SET instance_id = COALESCE(instance_id, '00000000-0000-0000-0000-000000000000'),
     email_change_token_new = COALESCE(email_change_token_new, ''), email_change = COALESCE(email_change, ''),
     email_change_token_current = COALESCE(email_change_token_current, ''), phone_change = COALESCE(phone_change, ''),
     phone_change_token = COALESCE(phone_change_token, ''), reauthentication_token = COALESCE(reauthentication_token, '')
-WHERE email ~ '^(lamb|river|diana|sydney|fan[0-9]{2})@iiitkottayam\.ac\.in$'
+WHERE email ~ '^(lamb|river|diana|sydney|catherine|victor|fan[0-9]{2})@iiitkottayam\.ac\.in$'
   AND (instance_id IS NULL OR confirmation_token IS NULL OR recovery_token IS NULL OR email_change_token_new IS NULL
        OR email_change IS NULL OR email_change_token_current IS NULL OR phone_change IS NULL OR phone_change_token IS NULL
        OR reauthentication_token IS NULL);
@@ -885,5 +919,68 @@ SELECT public.backfill_season_rules();
 -- The synthetic home video: scripts/media-fixtures.mjs loads it into this environment's own bucket as home-v3, and a reset
 -- or a rebuild points the home page at it again (only when nothing is published yet).
 UPDATE public.home_settings SET video_version = 3, video_starts = '{0,4,8}' WHERE video_version IS NULL;
+
+-- Competition formats. Harbor League stays a league with no stages (its implicit stage). Ridge Cup is a knockout: eight
+-- teams, quarter-finals, semi-finals and a final, its ties mapped to existing fixtures between the same clubs, one
+-- quarter-final level and decided on penalties, one semi-final level with no penalties yet (pending). Summit Trophy is
+-- a league (its 56 matches) whose top four go on to semi-finals and a final, not drawn yet. Stage and slot ids are
+-- fixed, so a rerun changes nothing; nothing here changes a score.
+CREATE TEMP TABLE _mega_comp ON COMMIT DROP AS
+SELECT
+  (SELECT season_id FROM _mega_seasons WHERE division = 'womens') AS ridge,
+  (SELECT season_id FROM _mega_seasons WHERE division = 'freshers') AS summit,
+  md5('mega-stage:ridge-cup:knockout')::uuid AS ridge_ko,
+  md5('mega-stage:summit-trophy:league')::uuid AS summit_league,
+  md5('mega-stage:summit-trophy:knockout')::uuid AS summit_ko;
+
+UPDATE public.seasons s SET format = 'league_knockout' FROM _mega_comp c
+WHERE s.id = c.summit AND s.format <> 'league_knockout'
+  AND NOT EXISTS (SELECT 1 FROM public.competition_stages st WHERE st.season_id = s.id);
+
+INSERT INTO public.competition_stages (id, season_id, kind, name, sort_order, advance_top_n)
+SELECT ridge_ko, ridge, 'knockout', 'Knockout', 1, NULL::smallint FROM _mega_comp
+UNION ALL SELECT summit_league, summit, 'league', 'League', 1, 4 FROM _mega_comp
+UNION ALL SELECT summit_ko, summit, 'knockout', 'Knockout', 2, NULL FROM _mega_comp
+ON CONFLICT (id) DO NOTHING;
+
+-- A Ridge Cup tie: the fixture where the first-named club was at home.
+CREATE FUNCTION pg_temp.ridge_match(home text, away text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $f$
+  SELECT md5('mega-match:womens:' || md5('mega-team:womens:' || home)::uuid::text || ':' || md5('mega-team:womens:' || away)::uuid::text)::uuid
+$f$;
+
+INSERT INTO public.bracket_slots (id, stage_id, code, round_label, round_order, position, home_source, away_source, match_id)
+SELECT md5('mega-slot:ridge-cup:' || v.code)::uuid, c.ridge_ko, v.code, v.round_label, v.round_order, v.position,
+       v.home_source::jsonb, v.away_source::jsonb, (SELECT m.id FROM public.matches m WHERE m.id = v.match_id
+         AND NOT EXISTS (SELECT 1 FROM public.bracket_slots x WHERE x.match_id = m.id))
+FROM _mega_comp c CROSS JOIN (VALUES
+  ('QF1', 'Quarter-finals', 1, 1, NULL, NULL, pg_temp.ridge_match('COBB', 'MARONI')),
+  ('QF2', 'Quarter-finals', 1, 2, NULL, NULL, pg_temp.ridge_match('CITYHALL', 'DOCKS')),
+  ('QF3', 'Quarter-finals', 1, 3, NULL, NULL, pg_temp.ridge_match('CROWN', 'ICEBERG')),
+  ('QF4', 'Quarter-finals', 1, 4, NULL, NULL, pg_temp.ridge_match('FALCONE', 'GCPD')),
+  ('SF1', 'Semi-finals', 2, 1, '{"kind":"winner","slot":"QF1"}', '{"kind":"winner","slot":"QF2"}', pg_temp.ridge_match('CITYHALL', 'MARONI')),
+  ('SF2', 'Semi-finals', 2, 2, '{"kind":"winner","slot":"QF3"}', '{"kind":"winner","slot":"QF4"}', pg_temp.ridge_match('FALCONE', 'ICEBERG')),
+  ('F', 'Final', 3, 1, '{"kind":"winner","slot":"SF1"}', '{"kind":"winner","slot":"SF2"}', NULL)
+) AS v(code, round_label, round_order, position, home_source, away_source, match_id)
+ON CONFLICT (id) DO NOTHING;
+
+-- Quarter-final 4 finished level: Falcone Family won it 4-3 on penalties.
+UPDATE public.matches SET home_penalties = 4, away_penalties = 3
+WHERE id = pg_temp.ridge_match('FALCONE', 'GCPD') AND home_penalties IS NULL AND home_score = away_score;
+
+UPDATE public.matches m SET stage_id = b.stage_id
+FROM public.bracket_slots b WHERE b.match_id = m.id AND b.stage_id = (SELECT ridge_ko FROM _mega_comp) AND m.stage_id IS NULL;
+UPDATE public.matches m SET stage_id = c.summit_league
+FROM _mega_comp c WHERE m.season_id = c.summit AND m.stage_id IS NULL
+  AND EXISTS (SELECT 1 FROM public.competition_stages WHERE id = c.summit_league);
+
+INSERT INTO public.bracket_slots (id, stage_id, code, round_label, round_order, position, home_source, away_source)
+SELECT md5('mega-slot:summit-trophy:' || v.code)::uuid, c.summit_ko, v.code, v.round_label, v.round_order, v.position,
+       replace(v.home_source, '@league', c.summit_league::text)::jsonb, replace(v.away_source, '@league', c.summit_league::text)::jsonb
+FROM _mega_comp c CROSS JOIN (VALUES
+  ('SF1', 'Semi-finals', 1, 1, '{"kind":"seed","stage":"@league","rank":1}', '{"kind":"seed","stage":"@league","rank":4}'),
+  ('SF2', 'Semi-finals', 1, 2, '{"kind":"seed","stage":"@league","rank":2}', '{"kind":"seed","stage":"@league","rank":3}'),
+  ('F', 'Final', 2, 1, '{"kind":"winner","slot":"SF1"}', '{"kind":"winner","slot":"SF2"}')
+) AS v(code, round_label, round_order, position, home_source, away_source)
+ON CONFLICT (id) DO NOTHING;
 
 COMMIT;

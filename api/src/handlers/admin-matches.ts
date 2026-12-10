@@ -136,6 +136,23 @@ export async function POST(request: Request) {
           .single();
 
     if (error) throw error;
+
+    // Optionally the match goes into a competition stage, or straight into a bracket slot (which puts it in the slot's
+    // stage). If that is refused, the new match is removed again, so nothing half-made stays.
+    const slot = typeof body.slot_id === 'string' && body.slot_id ? body.slot_id : null;
+    const stage = typeof body.stage_id === 'string' && body.stage_id ? body.stage_id : null;
+    if (slot || stage) {
+      const placed = slot
+        ? await supabase.rpc('map_bracket_slot', { p_slot: slot, p_match: data.id })
+        : await supabase.rpc('set_match_stage', { p_match: data.id, p_stage: stage });
+      if (placed.error) {
+        await supabase.from('matches').delete().eq('id', data.id);
+        throw placed.error;
+      }
+      const { data: placedMatch, error: readError } = await supabase.from('matches').select().eq('id', data.id).single();
+      if (readError) throw readError;
+      return Response.json({ success: true, message: "Match scheduled successfully", data: placedMatch });
+    }
     return Response.json({ success: true, message: "Match scheduled successfully", data });
   } catch (error) {
     return handleError(error, "Admin Create Match");

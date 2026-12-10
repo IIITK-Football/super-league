@@ -1,0 +1,11 @@
+{
+  "id": "SL-104",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-08T18:35:38.497Z",
+      "note": "Recorded runs: scripts/ui-walkthrough/registration.mjs on staging (served d4a4031) and locally (d19f4a0), WebKit 390 px: a returning player opened Your card from its row, set overall 77 and saved; the database stored 77 on their player. api/test/player-accounts/self-profile.integration.test.ts: allowed card fields saved; identity name, jersey, position and the account link unchanged; portrait only for their own player; the edited card is the same player in the roster, goals, season statistics and the public player page; audit through the players trigger. Out-of-range, protected and cross-player writes refused in pgTAP 033. Evidence: ~/sl-review/2026-12-09-phase6-staging."
+    }
+  ]
+}

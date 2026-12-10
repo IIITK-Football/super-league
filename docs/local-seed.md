@@ -12,9 +12,10 @@ pnpm exec supabase test db --local   # runs tests/database/*.test.sql (pgTAP)
 
 | Area | Rows |
 |---|---|
-| Divisions | `harbor-league` "Harbor League" (league format, teams from Slow Horses), `ridge-cup` "Ridge Cup" (knockout, The Penguin), `summit-trophy` "Summit Trophy" (knockout, The Bear); 8 teams each (24), 8 players per team (192). Every name is fictional: no real league, team or player appears in the seed |
+| Divisions | `harbor-league` "Harbor League" (league format, teams from Slow Horses), `ridge-cup` "Ridge Cup" (knockout, The Penguin), `summit-trophy` "Summit Trophy" (league then knockout, The Bear); 8 teams each (24), 8 players per team (192). Every name is fictional: no real league, team or player appears in the seed |
+| Competition | `harbor-league` has no stages (its implicit league). `ridge-cup` is a knockout: one stage, quarter-finals QF1–QF4, semi-finals SF1–SF2 and a final F, mapped to existing fixtures between the same clubs; QF4 is level and decided 4-3 on penalties, SF2 is level with no penalties (pending) and F has no fixture yet. `summit-trophy` is league then knockout: its 56 matches form the league stage (top 4 advance) and SF1 (1st v 4th), SF2 (2nd v 3rd) and F wait for the league to finish |
 | Matches | 56 per division (168): 40 completed, 1 live, 15 scheduled; 446 goals with assists/own goals; JSON scorer fields mirror `goals` |
-| Users | 50 accounts: `lamb@` (dictator), `river@` and `sydney@` (captains, each assigned to a team entry), `diana@` (editor) and 46 `fanNN@` default accounts for leaderboard/pagination volume |
+| Users | 52 accounts: `lamb@` (dictator), `river@` and `sydney@` (captains, each assigned to a team entry), `diana@` (editor) plus `catherine@` (editor only), `victor@` (scorer only) and 46 `fanNN@` default accounts for leaderboard/pagination volume |
 | Registrations | 2 Summit Trophy team-builder registrations with 16 members |
 | Predictions | 672 division predictions; World Cup fantasy: 16 teams, 64 players, 40 matches, 160 predictions, group/knockout/award picks, 50 leaderboard rows |
 | Content | 24 news articles (the unused polls feature was removed in `20261122000000`) |

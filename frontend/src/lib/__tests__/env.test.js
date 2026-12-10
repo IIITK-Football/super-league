@@ -63,3 +63,13 @@ describe('readPublicEnv', () => {
     }
   });
 });
+
+describe('the test run itself', () => {
+  // vite.config.js gives tests a local placeholder when the env files have no Supabase values (CI has none), so any
+  // module that creates the Supabase client can be imported in a test without an env file.
+  it('always has a valid local Supabase URL and a publishable key', () => {
+    expect(() => readPublicEnv(import.meta.env)).not.toThrow();
+    expect(import.meta.env.VITE_SUPABASE_URL).toMatch(/^https?:\/\//);
+    expect(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY).toBeTruthy();
+  });
+});

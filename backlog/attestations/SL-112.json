@@ -1,0 +1,11 @@
+{
+  "id": "SL-112",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-02T11:39:06.329Z",
+      "note": "Owner confirmed after the committed local and staging Chromium walkthroughs each passed ten checks. Real local roles and production refusal also passed."
+    }
+  ]
+}

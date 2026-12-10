@@ -14,10 +14,8 @@ const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
 // A real division slug as a value, a path segment or a query parameter. The project host (super-league.pages.dev) and the
 // service name (super-league-api) are not divisions.
 const REAL = /(['"`/=.])(super-league(?![.-]pages|-api)|wsl|freshers)(?=['"`/&?\s)]|$)/;
-const BRACKET_PRESENTATION = [
-  'frontend/src/components/admin/ScheduleMatches.jsx',
-  'frontend/src/data/standingsConfig.js',
-];
+// Brackets are drawn from each season's stages and slots (20261213000000), so no file needs a real division name.
+const BRACKET_PRESENTATION: string[] = [];
 
 describe('no real division names in the synthetic data or the code', () => {
   it('the seed names fictional divisions only', () => {
@@ -37,7 +35,9 @@ describe('no real division names in the synthetic data or the code', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('keeps the bracket exception small and real', () => {
-    for (const file of BRACKET_PRESENTATION) expect(read(file)).toMatch(REAL);
+  it('has no bracket exception left: the slug-keyed bracket templates are gone', () => {
+    expect(BRACKET_PRESENTATION).toEqual([]);
+    expect(read('frontend/src/components/admin/ScheduleMatches.jsx')).not.toMatch(REAL);
+    expect(() => read('frontend/src/data/standingsConfig.js')).toThrow();
   });
 });

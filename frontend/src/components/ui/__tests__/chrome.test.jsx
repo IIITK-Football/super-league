@@ -113,7 +113,7 @@ describe('NowBar', () => {
   it('stacks matches instead of scrolling them sideways, showing two', () => {
     const view = show(<NowBar kind="live" matches={[live, { ...live, id: 'l2' }, { ...live, id: 'l3' }]} allHref="/matches" />);
     expect(view.container.querySelector('ul').className).not.toMatch(/overflow|snap/);
-    expect([...view.container.querySelectorAll('li')].map((li) => li.className.split(' ').includes('hidden'))).toEqual([false, false, true]);
+    expect(view.container.querySelectorAll('li')).toHaveLength(2);
   });
 
   it('shows a dot only when live, greys it when stale, and hides without matches', () => {
@@ -139,7 +139,7 @@ describe('Footer and section links', () => {
   it('links only the enabled sections, with their configured labels and order, and each club', () => {
     const links = sectionLinks(sections, { division: 'wsl', season: '2026' });
     expect(links.map((l) => l.label)).toEqual(['Table', 'Stories']);
-    expect(links[0].href).toBe('/standings/wsl?division=wsl&season=2026');
+    expect(links[0].href).toBe('/wsl/2026/standings');
     show(<Footer teams={[{ id: '1', name: 'Reds', href: '/teams/1' }]} divisionName="Women" links={links} />);
     expect(screen.getByRole('link', { name: 'Reds' }).getAttribute('href')).toBe('/teams/1');
     expect(screen.getAllByRole('link')).toHaveLength(3);

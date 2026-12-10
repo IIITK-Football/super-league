@@ -1,20 +1,13 @@
-// Where each season section lives in the app. Labels, order and visibility come from the season's configuration.
-const PATHS = {
-  fixtures: () => '/matches',
-  standings: (division) => `/standings/${division}`,
-  teams: () => '/teams',
-  stats: () => '/leaderboard',
-  fantasy: () => '/fantasy',
-  news: () => '/vault',
-  rules: () => '/rules',
-};
+import { SECTION_PAGES, sectionPath } from '../../lib/routes';
 
+// The season's sections that have a page, in the season's configured order, with their addresses
+// (/<division>/<season>/<page>). Labels, order and visibility come from the season's configuration.
 export function sectionLinks(sections, { division, season }) {
-  const query = new URLSearchParams({ division, ...(season ? { season } : {}) });
+  if (!division || !season) return [];
   return [...(sections ?? [])]
-    .filter((s) => s.enabled && s.navVisible !== false && PATHS[s.key])
+    .filter((s) => s.enabled && s.navVisible !== false && SECTION_PAGES[s.key])
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .map((s) => ({ key: s.key, label: s.label, href: `${PATHS[s.key](division)}?${query}` }));
+    .map((s) => ({ key: s.key, label: s.label, href: sectionPath(division, season, s.key) }));
 }
 
 // A name of several words as two lines of similar length, for a narrow header ("Super" over "League").

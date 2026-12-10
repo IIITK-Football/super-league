@@ -5,7 +5,7 @@
 //   per-account rate limit. PATCH is now included (the earlier middleware missed it).
 // Same origin only: the browser reaches this through the Pages /api function, so no CORS policy is served.
 import { Hono } from 'hono';
-import { routes, type RouteModule } from './routes';
+import { devRoutes, routes, type RouteModule } from './routes';
 import { checkRateLimit } from './lib/rate-limit';
 import { boundBucket, isMediaPurpose } from './lib/storage';
 import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
@@ -52,6 +52,11 @@ export function setRelease(metadata: { id?: string; tag?: string } | undefined) 
 export function createApp() {
   const app = new Hono().basePath('/api');
 
+  // Test routes have their own fail-closed target gate and accept visitors.
+  for (const [path, load] of devRoutes) {
+    app.all(path, async (c) => (await load())(c.req.raw));
+  }
+
   app.use('*', async (_c, next) => {
     const problem = configProblem();
     if (problem) {
@@ -94,7 +99,15 @@ export function createApp() {
       // Video arrives as many small files (one every few seconds, per quality), so it has its own, larger allowance
       // and never uses up the one for pages and data.
       const media = c.req.path.startsWith('/api/media/');
-      if (!checkRateLimit(media ? `media_${device}` : device, media ? 600 : 60, 60_000).success) return fail(429, 'Too Many Requests');
+      if (media) {
+        if (!checkRateLimit(`media_${device}`, 600, 60_000).success) return fail(429, 'Too Many Requests');
+        return next();
+      }
+      // A signed-in reader is counted by account: on a campus many phones share one address and the same browser, and
+      // a registration rush must not exhaust one shared allowance. Visitors are still counted by address and browser.
+      const reader = c.req.header('authorization') ? await sessionUserId(c.req.header('authorization')) : null;
+      const allowed = reader ? checkRateLimit(`reader_${reader}`, 120, 60_000) : checkRateLimit(device, 60, 60_000);
+      if (!allowed.success) return fail(429, 'Too Many Requests');
       return next();
     }
     const userId = await sessionUserId(c.req.header('authorization'));

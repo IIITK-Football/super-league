@@ -21,6 +21,7 @@ export function shapeMatches(matches = [], clubs, liveMatch) {
     return {
       id: m.id, date: m.date, status: m.status === 'forfeited' ? 'completed' : m.status,
       homeScore: m.home_score ?? 0, awayScore: m.away_score ?? 0, minute: live ? liveMatch.minute : (m.status === 'live' ? m.minute ?? null : null), home, away,
+      homePenalties: m.home_penalties, awayPenalties: m.away_penalties,
     };
   });
 }

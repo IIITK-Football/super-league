@@ -194,20 +194,17 @@ async function main() {
     // G6: the assigned scorer records a goal and closes the match
     const sc = await open(who.scorer);
     await step('G6', 'the assigned scorer records a goal and the final whistle', sc, async () => {
-      await go(sc, '/dictator');
-      await sc.getByRole('button', { name: 'Live Matches' }).waitFor({ timeout: 30000 });
-      await sc.waitForTimeout(3000);
-      const label = sc.getByText(new RegExp(`${tag} Home( United)? vs ${tag} Away`)).first();
-      if (!(await label.isVisible().catch(() => false))) await sc.getByRole('button', { name: 'Super League' }).first().click().catch(() => {});
-      await label.waitFor({ timeout: 30000 });
-      await label.click();
-      await sc.getByRole('button', { name: '+1 Home' }).click();
+      await go(sc, '/workspaces/scorer/live');
+      await sc.getByRole('heading', { name: 'Your matches' }).waitFor({ timeout: 30000 });
+      await sc.getByRole('link', { name: new RegExp(`^Score ${tag} Home( United)? v ${tag} Away$`) }).click();
+      await sc.getByRole('button', { name: new RegExp(`^Goal for ${tag} Home( United)?$`) }).click();
       for (let i = 0; i < 30; i += 1) {
         const [m] = await db.select('matches', `select=home_score&id=eq.${match.id}`);
         if (m?.home_score === 1) break;
         await sc.waitForTimeout(500);
       }
       await sc.getByRole('button', { name: /final whistle/i }).click();
+      await sc.getByRole('dialog', { name: 'Final whistle' }).getByRole('button', { name: 'End the match' }).click();
       for (let i = 0; i < 30; i += 1) {
         const [m] = await db.select('matches', `select=home_score,status&id=eq.${match.id}`);
         if (m?.home_score === 1 && m?.status === 'completed') return 'goal stored and match completed';

@@ -2,7 +2,7 @@
 // Group: frontend-components. Access control finds accounts through the dictator-only account directory: labels are
 // the directory's (verified email with the name as context), never a profile email or raw id; search is debounced and
 // only the newest answer is shown; loading, no-match and error-with-retry states; roles are independent grants (one
-// checkbox per role), granted and removed one at a time, with a hint when a captain or scorer grant has no assignment.
+// switch per role), granted and removed one at a time, with a hint when a captain or scorer grant has no assignment.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,11 +40,11 @@ afterEach(cleanup);
 const rows = () => within(screen.getByRole('list', { name: 'Accounts' })).getAllByRole('listitem');
 
 describe('ManageRoles', () => {
-  it('lists accounts by their directory label, with one checkbox per independent role', async () => {
+  it('lists accounts by their directory label, with one switch per independent role', async () => {
     render(<ManageRoles currentUserId="me" />);
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(screen.getByText('3 accounts')).toBeTruthy();
-    const boxes = (label) => ['Captain', 'Scorer', 'Editor', 'Dictator'].map((r) => screen.getByLabelText(`${r} for ${label}`).checked);
+    const boxes = (label) => ['Captain', 'Scorer', 'Editor', 'Dictator'].map((r) => screen.getByRole('switch', { name: `${r} for ${label}` }).checked);
     expect(boxes('Ada Lane (ada.l@iiitkottayam.ac.in)')).toEqual([true, false, true, false]); // several grants at once
     expect(boxes('Ada Lane (ada@iiitkottayam.ac.in)')).toEqual([false, false, false, false]); // a normal user holds none
     expect(document.body.textContent).not.toMatch(/\bu1\b|\bu2\b/);

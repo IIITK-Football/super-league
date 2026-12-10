@@ -16,7 +16,18 @@ export default defineConfig(({ mode }) => {
     )
   }
 
+  // Tests run without env files in CI. Any module that creates the Supabase client then needs a URL and a publishable
+  // key, so tests get a local placeholder when the env files have none. Nothing is contacted with them, and a value
+  // from the env files (local development) still wins.
+  const fileEnv = loadEnv(mode, process.cwd(), 'VITE_')
+
   return {
+    test: {
+      env: {
+        VITE_SUPABASE_URL: fileEnv.VITE_SUPABASE_URL || 'http://127.0.0.1:54321',
+        VITE_SUPABASE_PUBLISHABLE_KEY: fileEnv.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_tests_only_placeholder',
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),

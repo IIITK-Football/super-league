@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { API_BASE_URL } from '../../lib/api';
 import { Calendar, Swords } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { WomensBracket, FreshersBracket } from '../../pages/Standings';
+import { StageBracket } from '../../pages/Standings';
 import { DivisionSwitch } from './DivisionSwitch';
 import { fieldClass, primaryClass } from '../ui/controls';
+import { Switch } from '../ui/Switch';
+import { Menu } from '../ui/Menu';
+import { Choices } from '../ui/Choices';
 const API_URL = API_BASE_URL;
 
 export default function ScheduleMatches() {
@@ -18,12 +21,14 @@ export default function ScheduleMatches() {
   const { data: teamsResp } = useApi(`/teams?division=${division}`);
   const teams = teamsResp?.data || [];
 
-  // Fetch the current standings/schedule data to display the bracket preview
-  const { data: standingsResp } = useApi(`/standings?division=${division}`);
-  const bracketMatches = standingsResp?.data?.bracketMatches || [];
+  const { data: standingsResp, refetch } = useApi(division ? `/standings?division=${division}` : null);
+  const competition = standingsResp?.data?.competition;
+  const brackets = competition?.stages.filter((stage) => stage.kind === 'knockout') ?? [];
+  const bracketTeams = new Map((competition?.teams ?? []).map((team) => [team.id, team]));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.home_team_id || !form.away_team_id) return alert('Choose both teams.');
     if (form.home_team_id === form.away_team_id) {
       return alert("A team cannot play against itself!");
     }
@@ -47,6 +52,7 @@ export default function ScheduleMatches() {
       if (res.ok) {
         alert("Match Scheduled" + (form.is_walkover ? " as a Walkover!" : "!"));
         setForm({ home_team_id: '', away_team_id: '', date: '', venue: '', is_walkover: false, walkover_winner: '' });
+        refetch();
       } else {
         const errorData = await res.json();
         alert(`Failed to schedule match: ${errorData.message || 'Unknown error'}`);
@@ -76,10 +82,8 @@ export default function ScheduleMatches() {
             {/* HOME TEAM SELECT */}
             <div className="min-w-0">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Home Team</label>
-              <select required value={form.home_team_id} onChange={e => setForm({...form, home_team_id: e.target.value})} className={`${fieldClass} w-full`}>
-                <option value="" disabled className="bg-surface-card text-fg">Select Home Team...</option>
-                {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
-              </select>
+              <Menu label="Home team" value={form.home_team_id} onChange={(v) => setForm({...form, home_team_id: v})} placeholder="Choose a team"
+                options={teams.map((t) => ({ value: t.id, label: t.name }))} />
             </div>
             
             <div className="hidden pt-6 sm:block">
@@ -89,10 +93,8 @@ export default function ScheduleMatches() {
             {/* AWAY TEAM SELECT */}
             <div className="min-w-0">
               <label className="block text-xs font-bold text-fg-secondary uppercase tracking-normal mb-2">Away Team</label>
-              <select required value={form.away_team_id} onChange={e => setForm({...form, away_team_id: e.target.value})} className={`${fieldClass} w-full`}>
-                <option value="" disabled className="bg-surface-card text-fg">Select Away Team...</option>
-                {teams.map(t => <option key={t.id} value={t.id} className="bg-surface-card text-fg">{t.name}</option>)}
-              </select>
+              <Menu label="Away team" value={form.away_team_id} onChange={(v) => setForm({...form, away_team_id: v})} placeholder="Choose a team"
+                options={teams.map((t) => ({ value: t.id, label: t.name }))} />
             </div>
           </div>
 
@@ -112,30 +114,15 @@ export default function ScheduleMatches() {
 
           {/* WALKOVER SETTINGS */}
           <div className="bg-surface-card border border-rule rounded-card p-4 space-y-4">
-            <div className="flex items-center gap-3">
-              <input 
-                type="checkbox" 
-                id="walkover-toggle"
-                checked={form.is_walkover}
-                onChange={(e) => setForm({...form, is_walkover: e.target.checked, walkover_winner: e.target.checked ? 'home' : ''})}
-                className="w-4 h-4 accent-white"
-              />
-              <label htmlFor="walkover-toggle" className="text-sm font-bold text-fg uppercase tracking-normal cursor-pointer">Register as Walkover (Instant 3-0 Win)</label>
-            </div>
+            <Switch checked={form.is_walkover}
+              onChange={(e) => setForm({...form, is_walkover: e.target.checked, walkover_winner: e.target.checked ? 'home' : ''})}>
+              Register as Walkover (Instant 3-0 Win)
+            </Switch>
             
             {form.is_walkover && (
               <div className="animate-in fade-in slide-in-from-top-2 pt-2 border-t border-rule">
-                <label className="block text-xs font-bold text-danger uppercase tracking-normal mb-2">Who gets the 3-0 Win?</label>
-                <select 
-                  required={form.is_walkover}
-                  value={form.walkover_winner} 
-                  onChange={e => setForm({...form, walkover_winner: e.target.value})} 
-                  className={`${fieldClass} w-full`}
-                >
-                  <option value="" disabled>Select the Winner...</option>
-                  <option value="home">Home Team (Left)</option>
-                  <option value="away">Away Team (Right)</option>
-                </select>
+                <Choices label="Who gets the 3-0 win?" required value={form.walkover_winner} onChange={(v) => setForm({...form, walkover_winner: v})}
+                  choices={[{ value: 'home', label: 'Home team' }, { value: 'away', label: 'Away team' }]} />
               </div>
             )}
           </div>
@@ -146,21 +133,15 @@ export default function ScheduleMatches() {
         </form>
       </div>
 
-      {/* RENDER THE SCHEDULE MAP FOR BRACKET DIVISIONS */}
-      {(division === 'wsl' || division === 'freshers') && (
-        <div className="mt-16 pt-8 border-t border-rule">
-          <div className="text-center mb-8">
-            <h3 className="display m-0 text-card-title mb-2">Live Preview</h3>
-            <p className="text-xs text-fg-secondary">This is how the bracket will look to the public based on the chronologically scheduled dates.</p>
-          </div>
-          
-          <div className="opacity-90 scale-95 origin-top">
-            {division === 'wsl' ? (
-              <WomensBracket matches={bracketMatches} title="Bracket Preview" buttonText="Current mapping of slots" />
-            ) : (
-              <FreshersBracket matches={bracketMatches} title="Bracket Preview" buttonText="Current mapping of slots" />
-            )}
-          </div>
+      {brackets.length > 0 && (
+        <div className="grid min-w-0 gap-6 border-t border-rule pt-8">
+          <h3 className="display m-0 text-card-title">Bracket preview</h3>
+          {brackets.map((stage) => (
+            <section key={stage.id ?? stage.sortOrder} className="grid min-w-0 gap-3" aria-label={stage.name}>
+              {brackets.length > 1 && <h4 className="m-0 text-label font-bold text-fg-secondary">{stage.name}</h4>}
+              <StageBracket slots={stage.slots ?? []} teams={bracketTeams} />
+            </section>
+          ))}
         </div>
       )}
 

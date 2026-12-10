@@ -1,21 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, Check, Layers, Loader2, Plus, RotateCcw, Save, ScrollText, Star, Trash2 } from 'lucide-react';
+import { Archive, Check, Layers, Loader2, Plus, RotateCcw, Save, Star, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { fetchApi } from '../../hooks/useApi';
-import ManageRules from './ManageRules';
 import DivisionLogo from './DivisionLogo';
 import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
 import { Skeleton } from '../ui/states';
+import { Switch } from '../ui/Switch';
+import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
+
+export { SEASON_FORMATS, SEASON_STATUSES, validateSeason };
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
-export const SEASON_STATUSES = ['planned', 'registration', 'active', 'completed'];
-export const SEASON_FORMATS = [
-  { value: 'league', label: 'League' },
-  { value: 'knockout', label: 'Knockout' },
-  { value: 'league_knockout', label: 'League + knockout' },
-];
-
 const blankDivision = () => ({ slug: '', name: '', short_name: '', primary_color: '' });
 const blankSeason = () => ({ slug: '', name: '', starts_on: '', ends_on: '', format: 'league' });
 
@@ -23,13 +19,6 @@ export function validateDivision(d) {
   if (!d.name.trim()) return 'Enter a division name.';
   if (!SLUG.test(d.slug)) return 'The slug may use lowercase letters, numbers and single hyphens (for example "inter").';
   if ([d.primary_color, d.secondary_color].some((value) => value && !HEX.test(value))) return 'The colour must look like #1a2b3c.';
-  return '';
-}
-
-export function validateSeason(s) {
-  if (!s.name.trim()) return 'Enter a season name.';
-  if (!SLUG.test(s.slug)) return 'The slug may use lowercase letters, numbers and single hyphens (for example "2026-27").';
-  if (s.starts_on && s.ends_on && s.ends_on < s.starts_on) return 'The end date must not be before the start date.';
   return '';
 }
 
@@ -68,12 +57,10 @@ export default function ManageDivisions() {
   const [selectedSeasonId, setSelectedSeasonId] = useState(null);
   const [sections, setSections] = useState([]);
   const [sectionsLoading, setSectionsLoading] = useState(false);
-  const [rulesSeasonId, setRulesSeasonId] = useState(null);
   const seasonLoad = useRef(0);
   const sectionLoad = useRef(0);
   const selectedDivision = divisions.find(({ id }) => id === selectedDivisionId);
   const selectedSeason = seasons.find(({ id }) => id === selectedSeasonId);
-  const rulesSeason = seasons.find(({ id }) => id === rulesSeasonId);
 
   const report = (err, success) => {
     if (err) { setMessage(''); setError(describeError(err)); return false; }
@@ -352,7 +339,6 @@ export default function ManageDivisions() {
           <div className="flex flex-wrap gap-2 xl:col-span-full">
             <button type="button" onClick={() => saveSeason(s)} disabled={!!busy} className={ghostButton}><Save size={13} /> Save</button>
             <button type="button" onClick={() => chooseSeason(s)} disabled={!!busy} className={ghostButton}><Layers size={13} /> Sections</button>
-            <button type="button" onClick={() => setRulesSeasonId(rulesSeasonId === s.id ? null : s.id)} disabled={!!busy} className={ghostButton}><ScrollText size={13} /> Rules</button>
             {!s.is_current && !s.archived_at && s.visibility === 'public' && <button type="button" onClick={() => makeCurrent(s)} disabled={!!busy} className={ghostButton}><Star size={13} /> Make current</button>}
             {lifecycleButtons(s, patchSeason)}
             {orderButtons(s.name, index, seasons.length, (offset) => reorder('seasons', seasons, index, offset))}
@@ -366,8 +352,8 @@ export default function ManageDivisions() {
         ? <p className="text-fg-secondary">No section types are defined.</p>
         : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 xl:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] xl:items-center">
           <div><label className={labelClass}>{sec.label} label<input value={sec.customLabel} placeholder={sec.label} maxLength={40} onChange={(e) => changeSection(sec.key, 'customLabel', e.target.value)} className={inputClass} /></label><p className="text-note text-fg-secondary">{sec.description}{!sec.saved && ' · default, not saved yet'}</p></div>
-          <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`} /> Enabled</label>
-          <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`} /> In navigation</label>
+          <Switch checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`}>Enabled</Switch>
+          <Switch checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`}>In navigation</Switch>
           <div className="flex gap-1">{orderButtons(sec.label, index, sections.length, (offset) => setSections(move(sections, index, offset)))}</div>
           <input aria-label={`${sec.label} settings`} value={sec.settingsText} onChange={(e) => changeSection(sec.key, 'settingsText', e.target.value)} placeholder='Settings JSON, e.g. {"placement": "top"}' className={`${inputClass} font-mono text-xs`} />
         </li>)}</ul>}
@@ -376,6 +362,5 @@ export default function ManageDivisions() {
       </button>
     </section>}
 
-    {rulesSeason && <ManageRules key={rulesSeason.id} season={rulesSeason} />}
   </div>;
 }

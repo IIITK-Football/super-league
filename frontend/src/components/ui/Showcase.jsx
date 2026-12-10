@@ -180,7 +180,7 @@ export function Showcase({ footage, header, band, children, className, startDock
       <div ref={chrome} onFocus={docked ? undefined : dock} style={docked ? undefined : { transform: 'translateY(-100%)' }}
         className={docked ? 'contents' : 'fixed inset-x-0 top-0 z-(--z-chrome)'}>
         {/* Keyboard focus inside the header always brings it back. */}
-        <div ref={headerBox} data-hidden={String(hidden)}
+        <div ref={headerBox} data-chrome-bar="" data-hidden={String(hidden)}
           className={cn('transition-[translate] duration-200 ease-out-expo motion-reduce:transition-none',
             docked ? 'sticky top-0 z-(--z-chrome)' : 'relative z-(--z-content)', hidden && '[&:not(:has(:focus-visible))]:-translate-y-full')}>{header}</div>
         <div ref={bandBox}>{band}</div>

@@ -23,12 +23,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('AdminLogin', () => {
-  it('rejects a non-college email without calling Supabase', async () => {
+  it('rejects a malformed email without calling Supabase', async () => {
     render(<AdminLogin />);
-    fill(/admin email/i, 'x@gmail.com');
+    fill(/admin email/i, 'x@gmail');
     fill(/passcode/i, 'long-enough-1');
     submit();
-    expect(await screen.findByText(/@iiitkottayam\.ac\.in/)).toBeTruthy();
+    expect(await screen.findByText(/email address/i)).toBeTruthy();
     expect(signInWithPassword).not.toHaveBeenCalled();
   });
 

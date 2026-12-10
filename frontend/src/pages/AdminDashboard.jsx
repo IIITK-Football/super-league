@@ -1,68 +1,163 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useState } from 'react';
+// The dictator's dashboard. The division and season are chosen once, in the bar; every job is its own page with its own
+// address (see components/admin/kit/scope.jsx), so nothing stacks under anything else and back and reload keep the
+// place. Season work and club-wide work are the two groups of the menu.
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { WorkspaceShell } from '../components/site/WorkspaceShell';
 import LiveController from '../components/admin/LiveController';
 import ScheduleMatches from '../components/admin/ScheduleMatches';
 import ManageNews from '../components/admin/ManageNews';
 import GradePredictions from '../components/admin/GradePredictions';
-import ManageCaptains from '../components/admin/ManageCaptains';
 import ManageScorers from '../components/admin/ManageScorers';
 import ManageRoles from '../components/admin/ManageRoles';
 import ManageDivisions from '../components/admin/ManageDivisions';
-import ManageRosters from '../components/admin/ManageRosters';
+import TeamsWorkspace from '../components/admin/teams/TeamsWorkspace';
+import { CaptainApplications } from '../components/admin/teams/CaptainApplications';
+import { TeamingWorkspace } from '../components/admin/teams/TeamingWorkspace';
+import ManageRules from '../components/admin/ManageRules';
 import AuditHistory from '../components/admin/AuditHistory';
+import SigninAccess from '../components/admin/SigninAccess';
 import ManageHome from '../components/admin/ManageHome';
-import { PageSkeleton } from '../components/ui/states';
-// `homeLink` is left out where there is no router around the dashboard.
-export function AdminDashboard({ homeLink = false }) {
-  const { user, hasRole, roles, signOut } = useAuth();
-  const [activeTab, setActiveTab] = useState('live');
+import SeasonOverview from '../components/admin/SeasonOverview';
+import RegistrationWorkspace from '../components/admin/registration/RegistrationWorkspace';
+import CompetitionWorkspace from '../components/admin/competition/CompetitionWorkspace';
+import AccountMatches from '../components/admin/AccountMatches';
+import ManualLink from '../components/admin/ManualLink';
+import { JumpRail, RailSection } from '../components/ui/JumpRail';
+import { ConfirmProvider, HeaderLead, PageHeader } from '../components/admin/kit';
+import { DashboardScopeProvider, DivisionMenu, SeasonMenu, landingSeason, useDashboardScope } from '../components/admin/kit/scope';
+import { EmptyState, ErrorState, PageSkeleton, Skeleton } from '../components/ui/states';
+import { Button } from '../components/ui';
+import { ToastProvider } from '../components/ui/Toast';
 
-  // The grants held now (my_roles), never a UI label. A dictator gets every tab; a scorer only Live Matches (the match
-  // workspace); nobody else gets in. Row level security and the API enforce the same rules.
-  const isDictator = hasRole('dictator');
-  const isScorer = hasRole('scorer');
-  if (!roles) return <div className="sl-root min-h-screen bg-surface-page"><PageSkeleton label="Verifying clearance" /></div>;
+// The menu, by job. Each page holds everything that job needs, so nothing is asked twice and related work is not spread
+// over several pages. Old addresses lead to the page that now holds their job.
+const SEASON_PAGES = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'registration', label: 'Registration' },
+  { id: 'captains', label: 'Captains' },
+  { id: 'teaming', label: 'Teaming' },
+  { id: 'teams', label: 'Teams' },
+  { id: 'matches', label: 'Matches' },
+  { id: 'competition', label: 'Stages and brackets' },
+  { id: 'rules', label: 'Rules' },
+];
+const CLUB_PAGES = [
+  { id: 'divisions', label: 'Divisions' },
+  { id: 'people', label: 'People' },
+  { id: 'site', label: 'Site' },
+  { id: 'signin', label: 'Sign-in access' },
+  { id: 'audit', label: 'Audit' },
+];
+export const MOVED = {
+  fixtures: ['matches'], live: ['matches'], grading: ['matches'],
+  access: ['people', 'roles'], scorers: ['people', 'scorers'], links: ['people', 'links'],
+  home: ['site', 'home'], news: ['site', 'newsletter'],
+};
 
-  // The Ultimate Kick-Out: No user OR neither a dictator nor a scorer!
-  if (!user || (!isDictator && !isScorer)) return (
-    <div className="min-h-screen bg-surface-page flex flex-col items-center justify-center text-fg p-10 space-y-4">
-      <h1 className="text-4xl display text-danger tracking-normal">403 Forbidden</h1>
-      <p className="text-fg-secondary tracking-normal uppercase text-sm">You do not have command clearance.</p>
+// A page made of parts that still keep their own layouts, until each part is redesigned.
+function PartsPage({ title, parts }) {
+  return (
+    <div className="grid grid-cols-1 gap-6">
+      <PageHeader title={title} />
+      <JumpRail sections={parts.map(({ id, label }) => ({ id, label }))}>
+        {parts.map((part) => <RailSection key={part.id} id={part.id} label={part.label}>{part.body}</RailSection>)}
+      </JumpRail>
     </div>
   );
+}
 
-  const tabs = isDictator ? [
-    { id: 'live', label: 'Live Matches', group: 'Match day' },
-    { id: 'schedule', label: 'Schedule', group: 'Match day' },
-    { id: 'grading', label: 'Grade Fantasy', group: 'Match day' },
-    { id: 'divisions', label: 'Divisions & Seasons', group: 'Competition' },
-    { id: 'rosters', label: 'Teams & Rosters', group: 'Competition' },
-    { id: 'captains', label: 'Captains', group: 'People' },
-    { id: 'scorers', label: 'Scorers', group: 'People' },
-    { id: 'roles', label: 'Access Control', group: 'People' },
-    { id: 'news', label: 'Newsletter', group: 'Site' },
-    { id: 'home', label: 'Home Page', group: 'Site' },
-    { id: 'audit', label: 'Audit History', group: 'Site' },
-  ] : [
-    { id: 'live', label: 'Live Matches' },
-  ];
+// A page that still has its own layout inside the dashboard's frame, until it is redesigned.
+function LegacyPage({ title, children }) {
+  return <div className="grid grid-cols-1 gap-6"><PageHeader title={title} />{children}</div>;
+}
+
+function Dashboard({ homeLink }) {
+  const { user, signOut } = useAuth();
+  const scope = useDashboardScope();
+  const { where, division, season, ready, failure } = scope;
+  const page = where.page ?? 'overview';
+  const nav = [
+    ...SEASON_PAGES.map((p) => ({ id: p.id, label: p.label, group: 'This season', to: division && season ? scope.seasonPath(p.id) : undefined })),
+    ...CLUB_PAGES.map((p) => ({ id: `club:${p.id}`, label: p.label, group: 'Club', to: scope.clubPath(p.id) })),
+  ].filter((item) => item.to);
+  const current = where.club ? `club:${page}` : page;
+
+  let body;
+  const moved = MOVED[page];
+  if (failure && !ready) body = <ErrorState thing="the divisions" onRetry={scope.reload} />;
+  else if (!ready) body = <Skeleton shape="table" label="Loading the dashboard" />;
+  else if (moved) {
+    const [to, part] = moved;
+    const clubPage = CLUB_PAGES.some((p) => p.id === to);
+    body = <Navigate to={`${clubPage ? scope.clubPath(to) : scope.seasonPath(to)}${part ? `#${part}` : ''}`} replace />;
+  } else if (where.club) {
+    if (page === 'divisions') body = <LegacyPage title="Divisions"><ManageDivisions /></LegacyPage>;
+    else if (page === 'people') body = <PartsPage title="People" parts={[
+      { id: 'roles', label: 'Roles', body: <ManageRoles currentUserId={user.id} /> },
+      { id: 'scorers', label: 'Scorers', body: <ManageScorers /> },
+      { id: 'links', label: 'Account links', body: <><AccountMatches /><ManualLink /></> },
+    ]} />;
+    else if (page === 'site') body = <PartsPage title="Site" parts={[
+      { id: 'home', label: 'Home page', body: <ManageHome /> },
+      { id: 'newsletter', label: 'Newsletter', body: <ManageNews /> },
+    ]} />;
+    else if (page === 'signin') body = <SigninAccess />;
+    else if (page === 'audit') body = <LegacyPage title="Audit"><AuditHistory /></LegacyPage>;
+    else body = <Navigate to={scope.clubPath('divisions')} replace />;
+  } else if (!division) {
+    body = <EmptyState body="There are no divisions yet." action={<Button variant="primary" href={scope.clubPath('divisions')}>Add a division</Button>} />;
+  } else if (!season) {
+    body = <EmptyState body={`${division.name} has no seasons yet.`} action={<Button variant="primary" href={scope.clubPath('divisions')}>Add a season</Button>} />;
+  } else {
+    // Pages are kept by page, not by season: another season swaps their content in place. Only the pages whose work
+    // changes by season carry the season menu, beside their title; the Overview and Rules are always the division's
+    // current season (an address naming another season leads there).
+    let follows = ['registration', 'teams', 'captains', 'teaming', 'competition'].includes(page);
+    const landing = landingSeason(scope.seasons);
+    if ((page === 'overview' || page === 'rules') && landing && landing.slug !== season.slug) {
+      body = <Navigate to={scope.seasonPath(page, undefined, { division: division.slug, season: landing.slug })} replace />;
+    } else if (page === 'overview') body = <SeasonOverview />;
+    else if (page === 'registration') body = <RegistrationWorkspace season={season} />;
+    else if (page === 'captains') body = <CaptainApplications key={season.id} season={season} />;
+    else if (page === 'teaming') body = <TeamingWorkspace key={season.id} season={season} />;
+    else if (page === 'rules') body = <LegacyPage title="Rules"><ManageRules key={season.id} season={season} /></LegacyPage>;
+    else if (page === 'teams') body = <TeamsWorkspace />;
+    else if (page === 'competition') body = <CompetitionWorkspace key={season.id} season={season} />;
+    else if (page === 'matches') {
+      body = <PartsPage title="Matches" parts={[
+        { id: 'fixtures', label: 'Fixtures', body: <ScheduleMatches /> },
+        { id: 'live', label: 'Live', body: <LiveController /> },
+        { id: 'grading', label: 'Grading', body: <GradePredictions /> },
+      ]} />;
+    } else { follows = false; body = <Navigate to={scope.seasonPath('overview')} replace />; }
+    if (follows) body = <HeaderLead.Provider value={<SeasonMenu />}>{body}</HeaderLead.Provider>;
+  }
 
   return (
-    <WorkspaceShell title={isDictator ? 'Dictator dashboard' : 'Scorer workspace'} nav={tabs} value={activeTab} onChange={setActiveTab} onSignOut={signOut}
-      homeLink={homeLink}>
-      {activeTab === 'live' && <LiveController />}
-      {isDictator && activeTab === 'schedule' && <ScheduleMatches />}
-      {isDictator && activeTab === 'captains' && <ManageCaptains />}
-      {isDictator && activeTab === 'scorers' && <ManageScorers />}
-      {isDictator && activeTab === 'roles' && <ManageRoles currentUserId={user.id} />}
-      {isDictator && activeTab === 'grading' && <GradePredictions />}
-      {isDictator && activeTab === 'news' && <ManageNews />}
-      {isDictator && activeTab === 'home' && <ManageHome />}
-      {isDictator && activeTab === 'divisions' && <ManageDivisions />}
-      {isDictator && activeTab === 'rosters' && <ManageRosters />}
-      {isDictator && activeTab === 'audit' && <AuditHistory />}
+    <WorkspaceShell title="Dictator" nav={nav} value={current} onSignOut={signOut} homeLink={homeLink}
+      bar={<DivisionMenu className="flex-1" />}>
+      <ToastProvider>{body}</ToastProvider>
     </WorkspaceShell>
+  );
+}
+
+// `homeLink` is left out where there is no link home.
+export function AdminDashboard({ homeLink = false }) {
+  const { user, hasRole, roles } = useAuth();
+  if (!roles) return <div className="sl-root min-h-svh bg-surface-page"><PageSkeleton label="Verifying clearance" /></div>;
+  if (!user || !hasRole('dictator')) return (
+    <div className="flex min-h-svh flex-col items-center justify-center space-y-4 bg-surface-page p-10 text-fg">
+      <h1 className="display text-4xl tracking-normal text-danger">403 Forbidden</h1>
+      <p className="text-sm uppercase tracking-normal text-fg-secondary">You do not have command clearance.</p>
+    </div>
+  );
+  return (
+    <ConfirmProvider>
+      <DashboardScopeProvider>
+        <Dashboard homeLink={homeLink} />
+      </DashboardScopeProvider>
+    </ConfirmProvider>
   );
 }

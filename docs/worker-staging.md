@@ -58,3 +58,7 @@ One-time setup (owner):
 Run: `node scripts/staging-media-check.mjs` uploads a portrait, a team logo and a news image through the staging site,
 checks each lands in its `sl-staging-*` bucket and serves the image, checks a normal account is refused, and cleans up.
 Revoke the token in Zero Trust to stop all automated access at once.
+
+## Test mode
+
+The Access-protected staging site enables Test mode for the expected staging Supabase project. An ordinary seed deployment adds the required fixture accounts. Verify with `node scripts/ui-walkthrough/test-mode.mjs staging`, using the Access service token above.
