@@ -26,10 +26,10 @@ export function DivisionPicker({ divisions, currentSlug, onChoose, className }) 
   return (
     <div className="flex min-w-0 flex-1">
       <Menu label="Division" tone="chrome" arrowBeside value={currentSlug || ''} placeholder="Division"
-        className={cn('display flex-1 text-pill text-fg sm:text-base', className)}
+        className={cn('display flex-1 text-pill sm:text-base', className)}
         options={divisions.map((d) => ({
           value: d.slug, label: d.name, note: d.visibility && d.visibility !== 'public' ? (d.visibility === 'registration' ? 'Link only' : 'Hidden') : null,
-          icon: <Crest name={d.name} logoUrl={d.logo_url} size={28} className="bg-surface-chrome-hover text-fg-on-chrome" />,
+          icon: <Crest name={d.name} logoUrl={d.logo_url} size={28} />,
         }))}
         onChange={onChoose} />
     </div>

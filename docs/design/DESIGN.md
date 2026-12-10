@@ -24,16 +24,15 @@ Super League's own, not measurements of another organisation's site.
 | Neutral greys with no tint | cards, rules, secondary text |
 | White | text and table figures |
 | Ice blue `#99d9d9` (hover `#bdeaea`) | selected tab, primary button, key numbers, qualifying line, focus |
-| Deep sea blue `#001628` (hover `#0b2c42`) | the header and its menus, with ice blue lettering and shadow blue hairlines (Seattle Kraken pairing, owner 2026-12-10) |
+| Light grey `#ececec` (hover `#dbdbdb`) | the header and its menus, with near-black lettering and `#b9b9b9` hairlines (the Kraken blue header was dropped, owner 2026-12-10) |
 | Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px accent line below; its ground never takes a colour (mint was rejected) |
 | Red `#ff4f45` | live dot, errors, removing |
 | Card yellow | the yellow card glyph only |
 
 No other colour. **No design colour comes from a crest or a photo:** layout and hierarchy must read with plain
 initials circles, and a leader card looks the same whatever the club. Crests only identify a club. The header is one bar on every page, public and workspace (`SiteBar`): a division drop-down on the left (crest, name in the
-display face, arrow beside it), then the account and menu cells, in deep sea blue with one hairline of shadow blue
-(`#355464`) below and between the cells; the name is white and leads, the icons and arrow are quiet ice blue (owner, 2026-12-10;
-the row of division cells, the light grey bar and the violet tab are gone).
+display face, arrow beside it), then the account and menu cells, on the light grey bar with one hairline below and
+between the cells (owner, 2026-12-10; the row of division cells and the violet tab are gone).
 The accents were chosen after the Seattle Kraken's ice blue, on the same black ground (owner, 2026-12-01).
 Colour never carries meaning alone: form shows W, D or L (a win is bold), goal difference is signed, live says
 "Live".

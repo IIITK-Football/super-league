@@ -11,15 +11,14 @@
   /* Hovered, selected and own rows, cards and controls: a faint lift, no colour. */
   --color-surface-row-hover: #222222;
   --color-surface-input: #323232;
-  /* The header and its menus: deep sea blue with ice blue lettering and rules (the Seattle Kraken pairing, owner 2026-12-10). */
-  --color-surface-chrome: #001628;
-  --color-surface-chrome-hover: #0b2c42;
+  --color-surface-chrome: #ececec;
+  --color-surface-chrome-hover: #dbdbdb;
   --color-fg: #ffffff;
   --color-fg-secondary: #a6a6a6;
   --color-fg-muted: #cccccc;
-  --color-fg-on-chrome: #99d9d9;
-  /* The hairlines in the header and its menus: the Kraken shadow blue, quiet beside the ice blue lettering. */
-  --color-chrome-rule: #355464;
+  --color-fg-on-chrome: #0b0b0b;
+  /* The hairlines in the light header and its menus. */
+  --color-chrome-rule: #b9b9b9;
   --color-fg-on-accent: #0b0b0b;
   --color-accent: #99d9d9;
   --color-accent-hover: #bdeaea;
