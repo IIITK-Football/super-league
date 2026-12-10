@@ -19,7 +19,8 @@ END;
 $$;
 
 -- The one place that names a registration-reachable season, so the Worker and the page need no wider read on the tables.
--- Only the registration and rules sections are switched on in what it returns, whatever the season has enabled.
+-- Only the sections that lead up to the tournament (registration, rules and teams) are switched on in what it returns,
+-- whatever the season has enabled; fixtures, standings, stats, fantasy and news stay off.
 CREATE FUNCTION public.registration_scope(p_division text, p_season text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
   SELECT jsonb_build_object(
@@ -29,7 +30,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
       'starts_on', s.starts_on, 'ends_on', s.ends_on, 'format', s.format, 'sort_order', s.sort_order,
       'season_sections', (SELECT COALESCE(jsonb_agg(jsonb_build_object('section_key', t.key, 'label', NULL, 'nav_visible', false,
           'sort_order', t.default_sort_order,
-          'enabled', t.key IN ('registration', 'rules') AND COALESCE(ss.enabled, t.default_enabled))), '[]'::jsonb)
+          'enabled', t.key IN ('registration', 'rules', 'teams') AND COALESCE(ss.enabled, t.default_enabled))), '[]'::jsonb)
         FROM public.section_types t
         LEFT JOIN public.season_sections ss ON ss.season_id = s.id AND ss.section_key = t.key)),
     'section_flags', public.section_flags(s))
@@ -41,6 +42,23 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.registration_scope(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.registration_scope(text, text) TO anon, authenticated;
+
+-- The team entries, rosters and sections of a registration-reachable season are readable (the teams page, teaming and
+-- captain applications run on them). Fixtures, results and standings are read through the Worker's scope, which refuses them.
+CREATE FUNCTION public.season_reachable(p_season uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+  SELECT EXISTS (SELECT 1 FROM public.seasons s JOIN public.divisions d ON d.id = s.division_id
+    WHERE s.id = p_season AND s.archived_at IS NULL AND s.visibility IN ('public', 'registration')
+      AND d.archived_at IS NULL AND d.visibility IN ('public', 'registration'));
+$$;
+REVOKE ALL ON FUNCTION public.season_reachable(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.season_reachable(uuid) TO anon, authenticated;
+DROP POLICY "Public read entries of visible seasons" ON public.team_entries;
+CREATE POLICY "Public read entries of visible seasons" ON public.team_entries FOR SELECT TO anon, authenticated USING (public.season_reachable(season_id));
+DROP POLICY "Public read memberships of visible seasons" ON public.roster_memberships;
+CREATE POLICY "Public read memberships of visible seasons" ON public.roster_memberships FOR SELECT TO anon, authenticated USING (public.season_reachable(season_id));
+DROP POLICY "Public read sections of visible seasons" ON public.season_sections;
+CREATE POLICY "Public read sections of visible seasons" ON public.season_sections FOR SELECT TO anon, authenticated USING (public.season_reachable(season_id));
 
 -- An applicant picks a hostel by name, so the hostels of a registration-reachable division are readable too.
 DROP POLICY "Hostels of public divisions" ON public.hostels;
@@ -141,5 +159,28 @@ AS $function$
   WHERE v.season_id = p_season AND (public.section_flags(s) ->> 'rules')::boolean
   ORDER BY v.version DESC
   LIMIT 1;
+$function$
+;
+
+-- A team join link previews for a registration-reachable season too.
+CREATE OR REPLACE FUNCTION public.join_link_preview(p_token text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((
+    SELECT jsonb_build_object('state', 'active', 'team', t.name, 'short_name', t.short_name, 'logo_url', t.logo_url, 'team_color', t.team_color,
+      'division', d.name, 'division_slug', d.slug, 'season', s.name, 'season_slug', s.slug, 'expires_at', l.expires_at,
+      'teaming_open', public.teaming_is_open(s.id),
+      'full', (SELECT count(*) FROM public.roster_memberships m WHERE m.team_entry_id = e.id)
+              >= COALESCE((SELECT r.squad_max FROM public.season_registration_settings r WHERE r.season_id = s.id), 12))
+    FROM public.team_join_links l
+    JOIN public.team_entries e ON e.id = l.team_entry_id
+    JOIN public.teams t ON t.id = e.team_id
+    JOIN public.seasons s ON s.id = e.season_id AND s.visibility IN ('public', 'registration') AND s.archived_at IS NULL
+    JOIN public.divisions d ON d.id = s.division_id AND d.visibility IN ('public', 'registration') AND d.archived_at IS NULL
+    WHERE p_token ~ '^[0-9a-f]{64}$' AND l.token_hash = public.join_token_hash(p_token)
+      AND l.revoked_at IS NULL AND l.expires_at > now()), jsonb_build_object('state', 'unavailable'));
 $function$
 ;

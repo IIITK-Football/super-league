@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(10);
+SELECT plan(13);
 
 INSERT INTO public.divisions (id, slug, name, visibility)
 VALUES ('c9100000-0000-4000-8000-000000000001', 'reg-only-div', 'Registration Only', 'registration'),
@@ -24,6 +24,11 @@ SELECT is((SELECT count(*)::int FROM public.seasons WHERE slug IN ('reg-only-202
 SELECT isnt(public.season_registration_window('c9110000-0000-4000-8000-000000000001'), NULL,
   'its registration window can be read');
 SELECT is(public.season_registration_window('c9110000-0000-4000-8000-000000000003'), NULL, 'a hidden season has none');
+SELECT ok(public.season_reachable('c9110000-0000-4000-8000-000000000001'), 'its team entries, rosters and sections can be read');
+SELECT ok(NOT public.season_reachable('c9110000-0000-4000-8000-000000000003'), 'a hidden season has none readable');
+SELECT is((SELECT array_agg(e->>'section_key' ORDER BY e->>'section_key') FROM jsonb_array_elements(
+    public.registration_scope('reg-only-div', 'reg-only-2027')->'season'->'season_sections') e WHERE (e->>'enabled')::boolean),
+  ARRAY['registration', 'rules', 'teams'], 'only the sections leading up to the tournament are on');
 RESET ROLE;
 
 SELECT throws_ok($$UPDATE public.seasons SET visibility = 'bogus' WHERE id = 'c9110000-0000-4000-8000-000000000002'$$,

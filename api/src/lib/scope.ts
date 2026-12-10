@@ -81,13 +81,19 @@ export function scopeFromUrl(supabase: SupabaseClient, request: Request, options
   return resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, options);
 }
 
-// The scope of a public registration or rules read. A division or season set to "registration only" is invisible to every
-// other read (RLS and the public filters), so it is named through the one database function that finds it
-// (registration_scope); anything else falls back to the ordinary public scope.
-export async function registrationScopeFromUrl(supabase: SupabaseClient, request: Request, section: 'registration' | 'rules'): Promise<Scope> {
-  const { searchParams } = new URL(request.url);
-  const division = searchParams.get('division')?.trim() || null;
-  const season = searchParams.get('season')?.trim() || null;
+// The scope of a read that belongs to the run-up to a tournament: registration, rules, teams and teaming. A division or season
+// set to "registration link only" is invisible to every other read (RLS and the public filters), so it is named through the
+// one database function that finds it (registration_scope, which switches on only those sections); anything else falls
+// back to the ordinary public scope.
+export type PreTournamentSection = 'registration' | 'rules' | 'teams';
+
+export async function registrationScope(
+  supabase: SupabaseClient,
+  params: { division?: string | null; season?: string | null },
+  section: PreTournamentSection,
+): Promise<Scope> {
+  const division = params.division?.trim() || null;
+  const season = params.season?.trim() || null;
   if (division && SLUG.test(division) && (!season || SLUG.test(season))) {
     const { data, error } = await supabase.rpc('registration_scope', { p_division: division, p_season: season });
     if (error) throw error;
@@ -97,7 +103,12 @@ export async function registrationScopeFromUrl(supabase: SupabaseClient, request
       return { division: found.division, season: found.season };
     }
   }
-  return scopeFromUrl(supabase, request, { section });
+  return resolveScope(supabase, { division, season }, { section });
+}
+
+export function registrationScopeFromUrl(supabase: SupabaseClient, request: Request, section: PreTournamentSection): Promise<Scope> {
+  const { searchParams } = new URL(request.url);
+  return registrationScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, section);
 }
 
 // Team ids entered in a season.
