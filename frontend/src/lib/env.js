@@ -15,6 +15,7 @@ export function privateViteVars(env) {
 }
 
 function isLocalUrl(value) {
+  if (value.startsWith('/')) return true; // a same-origin proxy path (the secure phone mode), local by construction
   try {
     const host = new URL(value).hostname;
     return host === '127.0.0.1' || host === 'localhost' || host === '[::1]' || host === '::1';
@@ -50,5 +51,8 @@ export function readPublicEnv(env = import.meta.env) {
   }
 
   if (problems.length) throw new EnvError(problems.join('\n'));
-  return { supabaseUrl: env.VITE_SUPABASE_URL, supabasePublishableKey: env.VITE_SUPABASE_PUBLISHABLE_KEY };
+  // A path like /supabase is the dev server's own proxy to the local stack: the page's address is put in front of it.
+  const url = env.VITE_SUPABASE_URL;
+  const supabaseUrl = url.startsWith('/') && typeof window !== 'undefined' ? `${window.location.origin}${url}` : url;
+  return { supabaseUrl, supabasePublishableKey: env.VITE_SUPABASE_PUBLISHABLE_KEY };
 }

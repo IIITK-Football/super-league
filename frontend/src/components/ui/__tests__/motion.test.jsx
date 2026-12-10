@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { Odometer, PageFade, Reveal, RevealItem, Tilt, TypeOn } from '../motion';
@@ -38,6 +38,32 @@ describe('motion primitives', () => {
     const view = render(<Tilt idle><TypeOn text="Asha" /></Tilt>);
     expect(view.container.textContent).toBe('Asha');
     expect(view.container.firstChild.getAttribute('style')).toBeNull();
+  });
+
+  it('Tilt leans with the phone, and stops listening when it goes', async () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    vi.stubGlobal('DeviceOrientationEvent', class {});
+    const added = vi.spyOn(window, 'addEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    const view = render(<Tilt><p>Card</p></Tilt>);
+    const listener = added.mock.calls.find(([name]) => name === 'deviceorientation')?.[1];
+    expect(listener, 'it listens for the phone moving').toBeTypeOf('function');
+    const card = view.container.firstChild;
+    const turn = () => card.style.transform;
+    listener({ gamma: 10, beta: 40 }); // the first reading is level
+    const level = turn();
+    listener({ gamma: 30, beta: 40 });
+    await waitFor(() => expect(turn()).not.toBe(level)); // the springs carry it over a few frames
+    view.unmount();
+    expect(removed.mock.calls.some(([name]) => name === 'deviceorientation')).toBe(true);
+  });
+
+  it('Tilt does not listen for the phone with less motion', () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    vi.stubGlobal('DeviceOrientationEvent', class {});
+    const added = vi.spyOn(window, 'addEventListener');
+    render(<Tilt><p>Card</p></Tilt>);
+    expect(added.mock.calls.some(([name]) => name === 'deviceorientation')).toBe(false);
   });
 
   it('PageFade does not fade the first page', () => {

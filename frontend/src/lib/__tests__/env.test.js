@@ -16,6 +16,11 @@ describe('readPublicEnv', () => {
     });
   });
 
+  it('accepts the dev server\'s own /supabase path (the secure phone mode) and puts the page address in front', () => {
+    const url = readPublicEnv({ ...local, VITE_SUPABASE_URL: '/supabase' }).supabaseUrl;
+    expect(url.endsWith('/supabase')).toBe(true);
+  });
+
   it('names missing variables without falling back to dummy values', () => {
     expect(() => readPublicEnv({ DEV: true })).toThrow(/VITE_SUPABASE_URL[\s\S]*VITE_SUPABASE_PUBLISHABLE_KEY/);
     expect(() => readPublicEnv({ DEV: true })).toThrow(EnvError);

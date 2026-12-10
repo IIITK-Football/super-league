@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 import { privateViteVars } from './src/lib/env.js'
 import { versionFile } from './scripts/build-version.js'
 
@@ -21,6 +22,10 @@ export default defineConfig(({ mode }) => {
   // from the env files (local development) still wins.
   const fileEnv = loadEnv(mode, process.cwd(), 'VITE_')
 
+  // SL_PHONE=1 (scripts/dev-phone.mjs): served over https on the local network so a phone can open the site and use its
+  // motion sensors, which browsers give only to secure pages. Supabase is reached through /supabase on this same origin.
+  const phone = process.env.SL_PHONE === '1'
+
   return {
     test: {
       env: {
@@ -32,13 +37,15 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       versionFile(),
+      ...(phone ? [basicSsl()] : []),
     ],
     // Local development is same-origin like the deployed site: /api goes to the API Worker (`pnpm --dir api dev`).
     server: {
       // The documented local address is http://127.0.0.1:5173 (Auth redirects, the Worker's media base). Bound explicitly: the
       // default `localhost` can resolve to IPv6 only, which refuses that address. `localhost` still opens it.
-      host: '127.0.0.1',
+      host: phone ? '0.0.0.0' : '127.0.0.1',
       proxy: {
+        ...(phone ? { '/supabase': { target: 'http://127.0.0.1:54321', changeOrigin: true, ws: true, rewrite: (path) => path.replace(/^\/supabase/, '') } } : {}),
         '/api': { target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:8787', changeOrigin: false },
       },
     },
