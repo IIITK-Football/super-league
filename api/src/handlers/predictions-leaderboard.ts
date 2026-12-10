@@ -11,11 +11,14 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const scope = await resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, { section: 'fantasy', allowOff: true });
 
-    // 1. The season's top 100 users by fantasy points (graded predictions on this season's matches)
-    const { data: ranked, error } = await supabase.rpc('season_fantasy_leaderboard', { p_season: scope.season.id, p_limit: 100 });
+    // 1. The season's top 100 users by fantasy points (graded predictions on this season's matches), read together with the
+    // season's fantasy settings (D-04: at most three rounds). Switched off, the standings stay readable (the page learns the
+    // game is off from `fantasy.enabled`).
+    const [{ data: ranked, error }, { data: stored, error: settingsError }] = await Promise.all([
+      supabase.rpc('season_fantasy_leaderboard', { p_season: scope.season.id, p_limit: 100 }),
+      supabase.rpc('fantasy_settings', { p_season: scope.season.id }),
+    ]);
     if (error) throw error;
-    // Switched off, the standings stay readable (and the page learns the game is off from `fantasy.enabled`).
-    const { data: stored, error: settingsError } = await supabase.rpc('fantasy_settings', { p_season: scope.season.id });
     if (settingsError) throw settingsError;
     const pointsByUser = new Map((ranked ?? []).map((r: any) => [r.user_id, r.points]));
     const rankedIds = (ranked ?? []).map((r: any) => r.user_id);

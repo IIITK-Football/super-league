@@ -18,13 +18,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const scope = await resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, { section: 'fantasy', allowOff: true });
 
-    // A season with fantasy switched off stays readable for the people who played it.
-    const { data: stored, error: settingsError } = await supabase.rpc('fantasy_settings', { p_season: scope.season.id });
-    if (settingsError) throw settingsError;
-    const settings = effectiveSettings(stored);
-
     // Fetch all predictions for this user, joined with match data + team names via FK join
-    const { data: predictions, error } = await supabase
+    const predictionsQuery = supabase
       .from('predictions')
       .select(`
         id,
@@ -55,7 +50,15 @@ export async function GET(request: Request) {
       .eq('matches.season_id', scope.season.id)
       .order('created_at', { ascending: false });
 
+    // Read together with the season's fantasy settings (D-04: at most three rounds). A season with fantasy switched off
+    // stays readable for the people who played it.
+    const [{ data: stored, error: settingsError }, { data: predictions, error }] = await Promise.all([
+      supabase.rpc('fantasy_settings', { p_season: scope.season.id }),
+      predictionsQuery,
+    ]);
+    if (settingsError) throw settingsError;
     if (error) throw error;
+    const settings = effectiveSettings(stored);
 
     // Flatten team names and compute breakdown
     const enriched = (predictions || []).map((pred: any) => {
