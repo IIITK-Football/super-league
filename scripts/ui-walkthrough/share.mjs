@@ -88,7 +88,11 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     ]) });
     await visitor.page.goto(`${site}/go/${tag}/cup`, { waitUntil: 'load' });
     await visitor.page.waitForURL(`**/matches/${live.id}`);
-    await visitor.page.getByRole('button', { name: 'Share' }).waitFor();
+    await visitor.page.getByRole('button', { name: 'Share', exact: true }).waitFor().catch(async (e) => {
+      if (shots) await visitor.page.screenshot({ path: join(shots, `${label}-stuck-live-match.png`), fullPage: true });
+      console.error('page text:', (await visitor.page.locator('main').innerText()).slice(0, 300));
+      throw e;
+    });
     await shot(visitor.page, `${label}-1-live-match`);
     step(`${label}: the link opened the live match, with a Share button`);
 
