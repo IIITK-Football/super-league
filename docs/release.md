@@ -289,6 +289,49 @@ piled up; they were deleted and walkthroughs now delete their own accounts.
 5. Open registration: choose the season in the dictator dashboard → Registration → Window (opens, closes, teaming
    close), hostels, the form (publish it), captain applications on if wanted; publish the rules.
 
+## Production release: phase 7 (exports, fantasy, lineups, sharing, squad rules, partner feed, pools, registration link, media port)
+
+The first-run notes for each feature are in its walkthrough under `docs/walkthroughs/`; this section is the release as a whole.
+
+### Migrations (forward-only; production applies whichever of these it has not recorded)
+| Migration | What it does |
+|---|---|
+| `20261220000001` | Sign-in access audit rows are private to the server |
+| `20261222000000` | Season exports and their integrity checks |
+| `20261223000000`, `20261223000001` | Division fantasy: archived predictions, fantasy settings per season |
+| `20261223000100` | Match lineups and starting positions |
+| `20261223000200` | Match sharing: the target rule, copy and pinned match |
+| `20261223000300` | Squad composition rules and the scouting pool |
+| `20261223000400` | The partner feed: read-only fixtures and results for other websites, with keys |
+| `20261226000000` | "Registration link only" visibility for divisions and seasons |
+| `20261227000000` | Pools and best-placed qualifiers (groups, entries, hand-set order) |
+| `20261228000000` | The media port (`media_moves`, `media_rewrite_log`, dictator-only functions); it changes no stored address by itself |
+
+### Rehearsal on the production-shaped clone (2026-12-10)
+`/Users/kevinmathew/sl-prod-clone` (ports 563xx only) was at `20261220000000` (56 recorded). Applying the 11 pending migrations, each in one
+transaction with its history row, succeeded (67 recorded, last `20261228000000`). Row counts before and after were identical: divisions 3,
+seasons 3, teams 18, team entries 18, players 201, roster places 200, matches 29, match events 113, season player stats 55,
+news 11, role grants 10. Every division and season stays `public`; the media port tables exist and are empty. The clone's players hold no portrait
+addresses (it is sanitised), so the address rewrite itself is rehearsed on staging, not here.
+
+### Staging
+Pushes to `develop` applied each migration with the synthetic seed. The browser walkthroughs for every item above (exports, fantasy, lineups,
+sharing, squad rules, legal pages, partner feed, pools, registration link, media port) are run against staging on the served commit and recorded
+in each item's walkthrough.
+
+### Release steps (the owner)
+1. Merge the `develop` into `main` pull request with a merge commit.
+2. Wait for the workflow's verified pre-migration backup, then approve `Database Production`.
+3. After `main` deploys the Worker and site, in the dictator dashboard open **Club, Media** (`/dictator/club/media`): **1. Plan**, read the counts
+   (missing files and anything unplaced are listed and never invented), **2. Copy and verify** until every move is verified (each copy is read back and
+   its SHA-256 compared), then **3. Change addresses**. **Undo** restores every address exactly. The old buckets are only ever read.
+4. Set the repository secret `R2_BUCKET_NAME` (used by the screenshot job) to `sl-prod-media-screenshots/screenshots`, so the sync lands under the folder the
+   Worker reads.
+5. Retire the old buckets only after a rollback window and your go-ahead; deleting any of them is a separate, final decision.
+
+Every production bucket now has a custom domain: `media-<news|players|logos|video|playstyles|screenshots>.superleague.dpdns.org`. The old domains stay on the old
+buckets, so old addresses keep working until retirement.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
