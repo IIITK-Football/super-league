@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
 import { Menu } from '../../ui/Menu';
-import { Crest } from '../../ui/Crest';
+import { DivisionPicker } from '../../ui/SiteBar';
 
 const ScopeContext = createContext(null);
 export const CLUB = 'club';
@@ -114,14 +114,7 @@ export function DivisionMenu({ className }) {
   const scope = useDashboardScope();
   const { divisions, division } = scope;
   if (!division) return null;
-  return (
-    <Menu label="Division" tone="chrome" arrowBeside className={className} value={division.slug}
-      options={divisions.map((d) => ({
-        value: d.slug, label: d.name, note: d.visibility === 'public' ? null : d.visibility === 'registration' ? 'Link only' : 'Hidden',
-        icon: <Crest name={d.name} logoUrl={d.logo_url} color={d.primary_color} size={28} />,
-      }))}
-      onChange={scope.chooseDivision} />
-  );
+  return <DivisionPicker divisions={divisions} currentSlug={division.slug} onChoose={scope.chooseDivision} className={className} />;
 }
 
 // The season menu beside a season page's title, newest first.

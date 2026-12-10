@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLeague } from '../../context/LeagueContext';
 import { useDivisions } from '../../hooks/useDivisions';
 import { supabase } from '../../lib/supabase';
-import { RegionBar, Sheet, sectionLinks, sheetLink } from '../ui';
+import { AccountCell, DivisionPicker, Sheet, SheetCell, SiteBar, sectionLinks, sheetLink } from '../ui';
 import { seasonPath } from '../../lib/routes';
 import { workspaceLinks } from './siteLinks';
 
@@ -21,7 +21,7 @@ function useMyPlayer(user) {
 
 // The site's only header (the divisions, the account and the menu) with its menu sheet, and the season's section
 // links that the footer shares. `divisionHref` says where choosing a division leads on this page.
-export function useSiteHeader({ divisionHref, currentDivision } = {}) {
+export function useSiteHeader({ divisionHref } = {}) {
   const { user, roles } = useAuth();
   const { seasonScope } = useLeague();
   const { divisions } = useDivisions({ publicOnly: true, withSeasons: true });
@@ -33,9 +33,13 @@ export function useSiteHeader({ divisionHref, currentDivision } = {}) {
   const work = user ? workspaceLinks(roles) : [];
   const { division, season, sections } = seasonScope;
   const links = sectionLinks(sections, { division, season: season?.slug });
+  const navigate = useNavigate();
+  const choose = (slug) => navigate(divisionHref ? divisionHref(slug, divisions.find((d) => d.slug === slug)) : `/${slug}`);
   const header = (
-    <RegionBar divisions={divisions.map((d) => ({ ...d, is_current: d.slug === currentDivision }))} currentSlug={division}
-      account={user ? { player: mine } : null} open={sheet} onOpen={setSheet} divisionHref={divisionHref} />
+    <SiteBar className="sticky top-0 z-(--z-chrome)" lead={<DivisionPicker divisions={divisions} currentSlug={division} onChoose={choose} />}>
+      <AccountCell account={user ? { player: mine } : null} />
+      <SheetCell open={sheet === 'menu'} onToggle={() => setSheet(sheet === 'menu' ? null : 'menu')} controls="sl-sheet-menu" />
+    </SiteBar>
   );
   const item = (href, label) => <Link key={label} className={sheetLink} to={href} aria-current={pathname === href.split('?')[0] ? 'page' : undefined} onClick={() => setSheet(null)}>{label}</Link>;
   const sheets = (

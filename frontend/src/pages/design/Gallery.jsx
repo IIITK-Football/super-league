@@ -3,8 +3,8 @@
 // shape; the examples tab uses real data.
 import { useState } from 'react';
 import {
-  Button, DayStepper, EmptyState, ErrorState, Field, Footer, LeagueTable, Leaderboard, NewsSlider, NowBar, PillTabs, RegionBar,
-  ResultCard, SeasonSelect, SectionHead, Sheet, Skeleton, Spotlight, StaleNote, sheetLink,
+  Button, DayStepper, EmptyState, ErrorState, Field, Footer, LeagueTable, Leaderboard, NewsSlider, NowBar, PillTabs,
+  ResultCard, SeasonSelect, SectionHead, Sheet, SheetCell, AccountCell, DivisionPicker, SiteBar, Skeleton, Spotlight, StaleNote, sheetLink,
 } from '../../components/ui';
 import CardShowcase from '../../components/players/CardShowcase';
 
@@ -59,8 +59,10 @@ export function Gallery() {
         </div>
       </Group>
       <Group title="Header and live bar">
-        <RegionBar className="relative" account={null} open={bar} onOpen={setBar} currentSlug="one" divisionHref={() => '#'}
-          divisions={[{ slug: 'one', name: 'Division one', short_name: 'ONE' }, { slug: 'two', name: 'Division two', short_name: 'TWO', sort_order: 1 }]} />
+        <SiteBar className="relative" lead={<DivisionPicker currentSlug="one" onChoose={() => {}} divisions={[{ slug: 'one', name: 'Division one' }, { slug: 'two', name: 'Division two', primary_color: '#8fd3c8' }]} />}>
+          <AccountCell account={null} />
+          <SheetCell open={bar === 'menu'} onToggle={() => setBar(bar === 'menu' ? null : 'menu')} controls="gallery-menu" />
+        </SiteBar>
         <NowBar kind="live" matches={[{ ...sample, status: 'live' }]} allHref="#" />
         <NowBar kind="next" matches={[{ ...sample, status: 'scheduled' }]} allHref="#" />
         <NowBar kind="live" matches={[{ ...sample, status: 'live' }]} allHref="#" staleSince="20s ago" />
