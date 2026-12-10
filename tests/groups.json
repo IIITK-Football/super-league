@@ -593,6 +593,8 @@
         "frontend/src/pages/ScorerWorkspace.jsx",
         "api/src/competition.ts",
         "api/src/lib/competition.ts",
+        "api/src/lib/pools.ts",
+        "api/src/lib/bracketTemplates.ts",
         "api/src/lib/competitionData.ts",
         "supabase/migrations/*competition*"
       ],
@@ -650,6 +652,8 @@
         "frontend/src/pages/ScorerWorkspace.jsx",
         "api/src/competition.ts",
         "api/src/lib/competition.ts",
+        "api/src/lib/pools.ts",
+        "api/src/lib/bracketTemplates.ts",
         "api/src/lib/competitionData.ts",
         "supabase/migrations/*competition*"
       ],
