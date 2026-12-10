@@ -4,7 +4,24 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-10 morning: Claude, pools and registration-link-only, local develop, not pushed)
+## Update 2026-12-10 afternoon: media port (pushed to develop, staging verified)
+
+- #206 merged; the production database job was approved and finished (production at the phase 6 schema). `develop` is pushed
+  through `8798bea`; the staging database has `20261228000000`.
+- The host-swap migration `20261225000000` was dropped before it reached any hosted database. Replaced by the **media port**
+  (`20261228000000`, `api/src/lib/mediaPort.ts`, `api/src/mediaPort.ts`, dictator page `/dictator/club/media`): copy every file into
+  `sl-<env>-media-<purpose>` buckets under organised keys, verify each copy by SHA-256, then rewrite the stored addresses, with an exact
+  undo. Old buckets are bound `R2_OLD_*`, read only. See `docs/storage.md`.
+- Evidence: pgTAP `093`, unit and integration tests, `scripts/ui-walkthrough/media-port.mjs` on local and on staging (served commit
+  `dcc3dff`: plan, verified copy, change, undo, change again, new addresses served; Chromium 390 and WebKit 320).
+- **Production steps (owner approves each):** create `sl-prod-media-{news,players,logos,video,playstyles,screenshots}` and connect
+  `media-{news,players,logos}.superleague.dpdns.org` (`media-video`, `media-playstyles`, `media-screenshots` are listed as production
+  hosts but not served publicly yet); deploy; run Plan, Copy and verify, Change addresses on the Media page; set the screenshot job's
+  `R2_BUCKET_NAME` secret to `sl-prod-media-screenshots` and make it sync under `screenshots/` (not done yet).
+- Open: `og-screenshots.yml` still syncs to the old screenshot bucket (the Worker falls back to it). SL-117 and SL-118 were added as
+  in-progress, which the release PR's records check will reject (new items must start not-started): reset before the release PR.
+
+## Earlier status (2026-12-10 morning: Claude, pools and registration-link-only)
 
 PR #206 is still open and green; local `develop` stays unpushed until the owner merges it (a push would enter the PR).
 Landed locally this session (all tests below pass on the local stack, 54322):
