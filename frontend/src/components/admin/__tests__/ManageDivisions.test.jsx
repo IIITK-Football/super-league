@@ -200,6 +200,9 @@ describe('divisions', () => {
     fireEvent.click(await screen.findByRole('button', { name: /archive/i }));
     await screen.findByText(/archived\./i);
     expect(db.tables.divisions[0].archived_at).toBeTruthy();
+    // Archived divisions are tucked behind a toggle, so a long history does not bury the live ones.
+    expect(screen.queryByRole('button', { name: /restore/i })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /show 1 archived/i }));
     expect(await screen.findByText('Archived')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: /restore/i }));
     await screen.findByText(/restored/i);

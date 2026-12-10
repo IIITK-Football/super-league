@@ -55,6 +55,7 @@ export default function ManageDivisions() {
   const [message, setMessage] = useState('');
   const [newDivision, setNewDivision] = useState(blankDivision);
   const [selectedDivisionId, setSelectedDivisionId] = useState(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [seasons, setSeasons] = useState([]);
   const [seasonsLoading, setSeasonsLoading] = useState(false);
   const [newSeason, setNewSeason] = useState(blankSeason);
@@ -303,7 +304,7 @@ export default function ManageDivisions() {
 
     {loading && !divisions.length ? <Skeleton shape="card" count={3} label="Loading divisions" /> : !divisions.length
       ? <p className="text-fg-secondary">No divisions yet. Add the first one above.</p>
-      : <ul aria-label="Divisions" className="space-y-3">{divisions.map((d, index) => <li key={d.id} className={`grid grid-cols-[minmax(0,1fr)] gap-3 rounded-card border p-4 ${selectedDivision?.id === d.id ? 'border-accent bg-surface-card' : 'border-rule bg-surface-card'}`}>
+      : <ul aria-label="Divisions" className="space-y-3">{divisions.map((d, index) => (d.archived_at && !showArchived && selectedDivision?.id !== d.id) ? null : <li key={d.id} className={`grid grid-cols-[minmax(0,1fr)] gap-3 rounded-card border p-4 ${selectedDivision?.id === d.id ? 'border-accent bg-surface-card' : 'border-rule bg-surface-card'}`}>
         <div className="space-y-1">
           <input aria-label={`Name of ${d.slug}`} value={d.name} onChange={(e) => changeDivision(d.id, 'name', e.target.value)} className={`${inputClass} font-bold`} />
           <div className="flex flex-wrap items-center gap-2 text-note text-fg-secondary">/{d.slug} {stateBadge(d)}</div>
@@ -316,6 +317,12 @@ export default function ManageDivisions() {
           <button type="button" onClick={() => deleteDivision(d)} disabled={!!busy} aria-label={`Delete ${d.name}`} className="rounded-input border border-danger px-3 py-2 text-danger disabled:opacity-40"><Trash2 size={13} /></button>
         </div>
       </li>)}</ul>}
+
+    {divisions.some((d) => d.archived_at) && (
+      <button type="button" onClick={() => setShowArchived((was) => !was)} aria-expanded={showArchived} className={ghostButton}>
+        {showArchived ? 'Hide archived divisions' : `Show ${divisions.filter((d) => d.archived_at).length} archived divisions`}
+      </button>
+    )}
 
     {selectedDivision && <DivisionLogo division={selectedDivision} onChanged={loadDivisions} />}
 
