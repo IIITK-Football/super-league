@@ -9,7 +9,7 @@ import { Menu } from '../../ui/Menu';
 const labelClass = 'grid min-w-0 gap-2 ' + fieldLabelClass;
 
 // A labelled choice from a list, drawn as the site's drop-down menu.
-function Pick({ label, value, onChange, options, placeholder }) {
+export function Pick({ label, value, onChange, options, placeholder }) {
   return (
     <div className="grid min-w-0 justify-items-start gap-2">
       <span className={fieldLabelClass}>{label}</span>
@@ -17,13 +17,13 @@ function Pick({ label, value, onChange, options, placeholder }) {
     </div>
   );
 }
-const kinds = { league: 'League', knockout: 'Knockout' };
+const kinds = { league: 'League', groups: 'Pools', knockout: 'Knockout' };
 
 const stageDraft = ({ id, kind, name, advance_top_n, advanceTopN }, at) => ({
   key: id ?? String(at), id, kind, name, advance: advance_top_n ?? advanceTopN ?? '',
 });
 
-function SavePanel({ title, footer, initial, draft, onClose, save, saving, error, children, disabled = false, saveLabel }) {
+export function SavePanel({ title, footer, initial, draft, onClose, save, saving, error, children, disabled = false, saveLabel }) {
   const form = useId();
   const dirty = JSON.stringify(initial) !== JSON.stringify(draft);
   return (
@@ -94,21 +94,24 @@ const sourceKinds = {
   fixture: 'From the fixture',
   team: 'A team',
   seed: 'Rank in a league stage',
+  group: 'Place in a pool',
+  best: 'Best placed across pools',
   winner: 'Winner of an earlier slot',
   loser: 'Loser of an earlier slot',
 };
-const initialSource = { team: { kind: 'team', team_id: '' }, seed: { kind: 'seed', stage: '', rank: 1 }, winner: { kind: 'winner', slot: '' }, loser: { kind: 'loser', slot: '' } };
+const initialSource = { group: { kind: 'group', stage: '', group: '', rank: 1 }, best: { kind: 'best', stage: '', rank: 2, place: 1 }, team: { kind: 'team', team_id: '' }, seed: { kind: 'seed', stage: '', rank: 1 }, winner: { kind: 'winner', slot: '' }, loser: { kind: 'loser', slot: '' } };
 
-function SourceFields({ side, source, leagues, previous, teams, onChange }) {
+export function SourceFields({ side, source, leagues, pools = [], previous, teams, onChange }) {
   const kind = source?.kind ?? 'fixture';
   const league = leagues.find((stage) => stage.id === source?.stage);
+  const pool = pools.find((stage) => stage.id === source?.stage);
   const patch = (field, value) => onChange({ ...source, [field]: value });
   return (
     <fieldset className="m-0 grid min-w-0 gap-3 rounded-card border border-rule p-3">
       <legend className={fieldLabelClass}>{side}</legend>
       <Pick label={side + ' source'} value={kind} onChange={(value) => onChange(initialSource[value] ?? null)}
         options={Object.entries(sourceKinds)
-          .filter(([value]) => !((value === 'seed' && !leagues.length) || (['winner', 'loser'].includes(value) && !previous.length)))
+          .filter(([value]) => !((value === 'seed' && !leagues.length) || (['group', 'best'].includes(value) && !pools.length) || (['winner', 'loser'].includes(value) && !previous.length)))
           .map(([value, name]) => ({ value, label: name }))} />
       {kind === 'team' && <Pick label={side + ' team'} value={source.team_id} onChange={(value) => patch('team_id', value)} placeholder="Choose a team"
         options={teams.map((team) => ({ value: team.id, label: team.name }))} />}
@@ -120,13 +123,34 @@ function SourceFields({ side, source, leagues, previous, teams, onChange }) {
             onChange={(event) => patch('rank', event.target.value)} />
         </label>
       </>}
+      {(kind === 'group' || kind === 'best') && <Pick label={side + ' pools stage'} value={source.stage} onChange={(value) => onChange({ ...source, stage: value, group: '' })} placeholder="Choose a pools stage"
+        options={pools.map((stage) => ({ value: stage.id, label: stage.name }))} />}
+      {kind === 'group' && <>
+        <Pick label={side + ' pool'} value={source.group} onChange={(value) => patch('group', value)} placeholder="Choose a pool"
+          options={(pool?.groups ?? []).map((group) => ({ value: group.code, label: group.name }))} />
+        <label className={labelClass}>{side} place in the pool
+          <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={64} value={source.rank} onChange={(event) => patch('rank', event.target.value)} />
+        </label>
+      </>}
+      {kind === 'best' && <div className="grid min-w-0 grid-cols-2 gap-3">
+        <label className={labelClass}>Placed
+          <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={16} value={source.rank} onChange={(event) => patch('rank', event.target.value)} />
+        </label>
+        <label className={labelClass}>Best of them
+          <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={32} value={source.place} onChange={(event) => patch('place', event.target.value)} />
+        </label>
+      </div>}
       {(kind === 'winner' || kind === 'loser') && <Pick label={side + ' earlier slot'} value={source.slot} onChange={(value) => patch('slot', value)}
         placeholder="Choose an earlier slot" options={previous.map((slot) => ({ value: slot.code, label: slot.code, note: slot.round_label }))} />}
     </fieldset>
   );
 }
 
-const sourcePayload = (source) => source?.kind === 'seed' ? { ...source, rank: Number(source.rank) } : source;
+export const sourcePayload = (source) => {
+  if (source?.kind === 'seed' || source?.kind === 'group') return { ...source, rank: Number(source.rank) };
+  if (source?.kind === 'best') return { ...source, rank: Number(source.rank), place: Number(source.place) };
+  return source;
+};
 const slotPayload = ({ code, round_label, round_order, position, home_source, away_source, manual }) => ({
   code: code.trim(), round_label: round_label.trim(), round_order: Number(round_order), position: Number(position),
   home_source: sourcePayload(home_source), away_source: sourcePayload(away_source), manual,
@@ -145,6 +169,7 @@ export function SlotEditor({ slot, stage, slots, stages, teams, commit, ...panel
     }
   };
   const leagues = stages.filter((row) => row.kind === 'league' && row.sort_order < stage.sort_order);
+  const pools = stages.filter((row) => row.kind === 'groups' && row.sort_order < stage.sort_order);
   const previous = rest.filter((row) => row.round_order < Number(draft.round_order));
   return (
     <SavePanel {...panel} title={slot ? 'Edit ' + slot.code : 'Add bracket slot'} initial={initial} draft={draft}
@@ -167,8 +192,8 @@ export function SlotEditor({ slot, stage, slots, stages, teams, commit, ...panel
             <input className={fieldClass} type="number" inputMode="numeric" min={1} max={64} required value={draft.position} onChange={(event) => patch('position', event.target.value)} />
           </label>
         </div>
-        <SourceFields side="Home" source={draft.home_source} leagues={leagues} previous={previous} teams={teams} onChange={(value) => patch('home_source', value)} />
-        <SourceFields side="Away" source={draft.away_source} leagues={leagues} previous={previous} teams={teams} onChange={(value) => patch('away_source', value)} />
+        <SourceFields side="Home" source={draft.home_source} leagues={leagues} pools={pools} previous={previous} teams={teams} onChange={(value) => patch('home_source', value)} />
+        <SourceFields side="Away" source={draft.away_source} leagues={leagues} pools={pools} previous={previous} teams={teams} onChange={(value) => patch('away_source', value)} />
         {slot?.manual && <Badge>Fixture pinned</Badge>}
       </fieldset>
     </SavePanel>
