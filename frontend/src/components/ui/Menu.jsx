@@ -57,7 +57,7 @@ function place(rect, rows, chosen, measuredWidth) {
   };
 }
 
-function List({ id, label, options, chosen, anchor, chrome, animate, leaving, onChoose, onClose }) {
+function List({ id, label, options, chosen, anchor, chrome, animate, leaving, onChoose, onClose, optionClassName }) {
   const less = useLessMotion();
   const still = less || !animate;
   const items = useRef([]);
@@ -167,7 +167,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
                     chrome ? 'px-3' : 'pl-[calc(1rem-1px)] pr-3',
                     on ? (chrome ? 'font-bold' : 'text-accent') : '')}>
                   {option.icon}
-                  <span className="min-w-0 flex-1 truncate font-semibold">{option.label}</span>
+                  <span className={cn('min-w-0 flex-1 truncate font-semibold', optionClassName)}>{option.label}</span>
                   {/* The note and the tick arrive once the list is open, so the control's shape holds only its label. */}
                   {option.note && <span style={{ opacity: grown ? 1 : 0, transition: motionOn ? `opacity 160ms ${EASE} ${grown ? 80 : 0}ms` : 'none' }}
                     className={cn('shrink-0 pl-3 text-note', chrome ? 'text-fg-on-chrome/70' : 'text-fg-secondary')}>{option.note}</span>}
@@ -186,7 +186,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
   );
 }
 
-export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder, disabled = false, invalid = false, describedBy, onBlur, required = false, arrowBeside = false }) {
+export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder, disabled = false, invalid = false, describedBy, onBlur, required = false, arrowBeside = false, optionClassName }) {
   const id = useId().replace(/:/g, '');
   const button = useRef(null);
   const [open, setOpen] = useState(false);
@@ -248,7 +248,7 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
         <ChevronDown aria-hidden="true" className={cn(!arrowBeside && 'ml-auto', 'size-4 shrink-0', onChrome ? 'text-fg-on-chrome/70' : 'text-fg-secondary')} />
       </button>
       {(open || leaving) && (
-        <List id={id} label={label} options={options} chosen={at} anchor={button.current} chrome={onChrome}
+        <List id={id} label={label} options={options} chosen={at} anchor={button.current} chrome={onChrome} optionClassName={optionClassName}
           animate={animate} leaving={!open} onChoose={choose} onClose={close} />
       )}
     </>
