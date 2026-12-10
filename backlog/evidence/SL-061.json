@@ -1,9 +1,9 @@
 {
-  "head": "156a0fcf9911cb98d3ae558f853ae29a31b330fb",
-  "tree": "e27c48c7176a7e77f882061d9836db8c7513f3c3",
-  "clean": false,
+  "head": "54647aeb1545da6cb84d4c1853785f63a5212011",
+  "tree": "0581e96bc76c2c922a14bc48a97c2c14eb58893f",
+  "clean": true,
   "dryRun": false,
-  "at": "2026-12-10T11:56:01.967Z",
+  "at": "2026-12-10T12:19:22.471Z",
   "groups": [
     {
       "name": "match-operations",
@@ -14,19 +14,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
           "exit": 0,
-          "ms": 19041
+          "ms": 16618
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
           "exit": 0,
-          "ms": 1927
+          "ms": 1358
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/scorer",
           "exit": 0,
-          "ms": 1944
+          "ms": 1272
         }
       ]
     },
@@ -39,13 +39,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 3065
+          "ms": 865
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 49963
+          "ms": 40820
         }
       ]
     },
@@ -58,7 +58,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 52677
+          "ms": 20186
         }
       ]
     }
