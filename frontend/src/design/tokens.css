@@ -18,6 +18,8 @@
   --color-fg-secondary: #a6a6a6;
   --color-fg-muted: #cccccc;
   --color-fg-on-chrome: #99d9d9;
+  /* The hairlines in the header and its menus: the Kraken shadow blue, quiet beside the ice blue lettering. */
+  --color-chrome-rule: #355464;
   --color-fg-on-accent: #0b0b0b;
   --color-accent: #99d9d9;
   --color-accent-hover: #bdeaea;

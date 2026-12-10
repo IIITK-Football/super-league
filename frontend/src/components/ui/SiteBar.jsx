@@ -7,13 +7,13 @@ import { Crest } from './Crest';
 import { Menu } from './Menu';
 
 // The cell shared by every button at the bar's right-hand end.
-export const barCell = 'grid h-[52px] w-[44px] shrink-0 sm:w-[52px] place-items-center border-l-2 border-fg-on-chrome bg-surface-chrome px-0 text-fg-on-chrome no-underline hover:bg-surface-chrome-hover aria-expanded:bg-surface-chrome-hover';
+export const barCell = 'grid h-[52px] w-[44px] shrink-0 sm:w-[52px] place-items-center border-l border-chrome-rule bg-surface-chrome px-0 text-fg-on-chrome/85 no-underline hover:bg-surface-chrome-hover aria-expanded:bg-surface-chrome-hover';
 
 // The one bar at the top of every page, public and workspace: a lead (the division picker, or a workspace's name) and
 // then its cells. Pages decide what the cells do; the look, the order and the safe-area handling live only here.
 export function SiteBar({ lead, children, className }) {
   return (
-    <header className={cn('font-body flex border-2 border-fg-on-chrome bg-surface-chrome pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] [&_:focus-visible]:outline-fg-on-chrome [&_:focus-visible]:-outline-offset-4', className)}>
+    <header className={cn('font-body flex border-b border-chrome-rule bg-surface-chrome pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] [&_:focus-visible]:outline-fg-on-chrome [&_:focus-visible]:-outline-offset-4', className)}>
       {lead}
       {children}
     </header>
@@ -26,10 +26,10 @@ export function DivisionPicker({ divisions, currentSlug, onChoose, className }) 
   return (
     <div className="flex min-w-0 flex-1">
       <Menu label="Division" tone="chrome" arrowBeside value={currentSlug || ''} placeholder="Division"
-        className={cn('display flex-1 text-pill sm:text-base', className)}
+        className={cn('display flex-1 text-pill text-fg sm:text-base', className)}
         options={divisions.map((d) => ({
           value: d.slug, label: d.name, note: d.visibility && d.visibility !== 'public' ? (d.visibility === 'registration' ? 'Link only' : 'Hidden') : null,
-          icon: <Crest name={d.name} logoUrl={d.logo_url} color={d.primary_color} size={28} />,
+          icon: <Crest name={d.name} logoUrl={d.logo_url} size={28} className="bg-surface-chrome-hover text-fg-on-chrome" />,
         }))}
         onChange={onChoose} />
     </div>
@@ -49,7 +49,7 @@ export function SheetCell({ open, onToggle, label = 'Menu', closeLabel, controls
   return (
     <button type="button" className={cn(barCell, className)} aria-expanded={open} aria-controls={controls} aria-haspopup={dialog ? 'dialog' : undefined}
       aria-label={open ? closeLabel ?? `Close ${label.toLowerCase()}` : label} onClick={onToggle}>
-      {open ? <X aria-hidden="true" className="size-6" /> : <MenuIcon aria-hidden="true" className="size-[26px]" strokeWidth={2.4} />}
+      {open ? <X aria-hidden="true" className="size-6" /> : <MenuIcon aria-hidden="true" className="size-6" strokeWidth={2} />}
     </button>
   );
 }

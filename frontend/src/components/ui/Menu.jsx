@@ -138,7 +138,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
           transition: motionOn ? `clip-path ${ms}ms ${EASE}, transform ${ms}ms ${EASE}, box-shadow ${ms}ms linear` : 'none',
         }}
         className={cn('absolute overflow-y-auto overscroll-contain border',
-          chrome ? 'rounded-card border-fg-on-chrome bg-surface-chrome text-fg-on-chrome' : 'rounded-[16px] border-rule bg-surface-card text-fg',
+          chrome ? 'rounded-card border-chrome-rule bg-surface-chrome text-fg-on-chrome' : 'rounded-[16px] border-rule bg-surface-card text-fg',
           grown ? 'shadow-(--elevation-3)' : 'shadow-none')}>
         <ul id={leaving ? undefined : id} role={leaving ? undefined : 'menu'} aria-label={leaving ? undefined : label} onKeyDown={onKeyDown}
           className="relative m-0 grid list-none" style={{ gap: GAP, padding: PAD }}>
@@ -245,7 +245,7 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
           (open || leaving) && 'invisible', // the list is the control while it is open
           className)}>
         {face}
-        <ChevronDown aria-hidden="true" className={cn(!arrowBeside && 'ml-auto', 'size-4 shrink-0', onChrome ? 'text-fg-on-chrome' : 'text-fg-secondary')} />
+        <ChevronDown aria-hidden="true" className={cn(!arrowBeside && 'ml-auto', 'size-4 shrink-0', onChrome ? 'text-fg-on-chrome/70' : 'text-fg-secondary')} />
       </button>
       {(open || leaving) && (
         <List id={id} label={label} options={options} chosen={at} anchor={button.current} chrome={onChrome}

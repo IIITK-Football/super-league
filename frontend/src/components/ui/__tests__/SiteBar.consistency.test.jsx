@@ -25,6 +25,10 @@ describe('the one site bar', () => {
     }
   });
 
+  it('draws its lines only in the bar: no other file borders in the chrome lettering colour', () => {
+    for (const file of walk('.').filter((f) => /\\.jsx?$/.test(f) && !/SiteBar\\.jsx$/.test(f))) expect(read(file), file).not.toMatch(/border-(?:[lrtb]-)?fg-on-chrome/);
+  });
+
   it('puts the dictator\'s division in the same drop-down as the public one', () => {
     expect(read('components/admin/kit/scope.jsx')).toMatch(/<DivisionPicker\b/);
     expect(read('components/site/useSiteHeader.jsx')).toMatch(/<DivisionPicker\b/);
