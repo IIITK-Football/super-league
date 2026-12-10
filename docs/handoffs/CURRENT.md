@@ -4,7 +4,28 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Current status (2026-12-09 late afternoon: Codex owns the rest)
+## Current status (2026-12-10 morning: Claude, pools and registration-link-only, local develop, not pushed)
+
+PR #206 is still open and green; local `develop` stays unpushed until the owner merges it (a push would enter the PR).
+Landed locally this session (all tests below pass on the local stack, 54322):
+- `fcc9843` Rules on the kit (cherry-picked) and its restored assertion.
+- **SL-118 registration link only** (`20261226000000`): `visibility = 'registration'` on divisions and seasons. Nothing lists
+  it; `registration_scope(division, season)` names it for the registration, rules, teams and teaming routes only (sections
+  registration, rules, teams are on in what it returns); team entries, rosters and sections read through `season_reachable`.
+  Worker: `registrationScope` in `api/src/lib/scope.ts`; frontend fallback in `LeagueContext`; Visibility menu on the season
+  Overview and a "Registration link only" button on the divisions page. pgTAP `091`, API tests in `registration-config`.
+- **SL-117 pools** (`20261227000000`): stage kind `groups` with `rules` and `best_placed`, pools, entries and hand orders;
+  sources `group` and `best`; `save_stage_groups`, `save_stage_overrides`, `generate_group_fixtures`. Worker: `lib/pools.ts`
+  (tie-breaks with head-to-head, lots, best Nth-placed, uneven pools), `lib/bracketTemplates.ts` (fixed, seeded, drawn,
+  third place), routes under `/admin/seasons/:id/competition/stages/:stage/{groups,overrides,fixtures,bracket}`. Screens:
+  `components/admin/competition/PoolEditors.jsx` and `PoolStage` on the Standings page. pgTAP `092`, unit and integration tests.
+- Phase 7 `fantasy` reads now run together (route-round budget), schema inventory counts and the export-reader scan updated.
+- Verified: frontend 673 tests and build, API tsc and the full suite (the only open failures were fixed), strict check.
+**Not done:** staging run and R10 walkthroughs for SL-117 and SL-118 and every phase 7 item, `pnpm work done`, the phase 7
+gate, clone rehearsal of `20261226000000` and `20261227000000`, the release PR. Owner: merge #206, connect the staging media
+domains, then push `develop` (standing authorization).
+
+## Earlier status (2026-12-09 late afternoon: Codex owns the rest)
 
 Claude is out of capacity; Codex continues from the handover folder `~/sl-codex-handover/` (start at its README).
 Local develop's newest commit is the sitewide Matches change (`4ed0f5d`), all unpushed until PR #206 merges.
