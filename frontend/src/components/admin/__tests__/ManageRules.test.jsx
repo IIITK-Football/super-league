@@ -50,6 +50,7 @@ it('adds, reorders and hides blocks, previews without publishing, then saves and
   fireEvent.change(screen.getByLabelText('Steps (one per line)'), { target: { value: 'Arrive\n\nWarm up' } });
   done();
   expect(screen.getByText(/Unsaved changes/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Publish' }).getAttribute('aria-disabled')).toBe('true'); // publish waits for a saved draft
   expect(api.calls.filter(([method]) => method !== 'GET')).toEqual([]);
 
   edit('Preview');
