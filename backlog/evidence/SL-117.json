@@ -1,9 +1,9 @@
 {
-  "head": "802a4e554dc1ac9b24c6e30efddb8e497bcfd8f9",
-  "tree": "3f59fe24bb6dece861d16165aadc8c7a0149913c",
-  "clean": true,
+  "head": "156a0fcf9911cb98d3ae558f853ae29a31b330fb",
+  "tree": "e27c48c7176a7e77f882061d9836db8c7513f3c3",
+  "clean": false,
   "dryRun": false,
-  "at": "2026-12-10T11:25:59.856Z",
+  "at": "2026-12-10T12:07:20.924Z",
   "groups": [
     {
       "name": "match-operations",
@@ -14,19 +14,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
           "exit": 0,
-          "ms": 21909
+          "ms": 18844
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
           "exit": 0,
-          "ms": 2094
+          "ms": 1676
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/scorer",
           "exit": 0,
-          "ms": 1761
+          "ms": 1631
         }
       ]
     },
@@ -37,9 +37,15 @@
       "commands": [
         {
           "cwd": ".",
+          "cmd": "bash scripts/local-db.sh reset --yes",
+          "exit": 0,
+          "ms": 30309
+        },
+        {
+          "cwd": ".",
           "cmd": "bash scripts/local-db.sh test",
           "exit": 0,
-          "ms": 5918
+          "ms": 4711
         }
       ]
     },
@@ -52,7 +58,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 48389
+          "ms": 31808
         }
       ]
     }

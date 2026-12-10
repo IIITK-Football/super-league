@@ -1,9 +1,9 @@
 {
-  "head": "802a4e554dc1ac9b24c6e30efddb8e497bcfd8f9",
-  "tree": "3f59fe24bb6dece861d16165aadc8c7a0149913c",
-  "clean": true,
+  "head": "156a0fcf9911cb98d3ae558f853ae29a31b330fb",
+  "tree": "e27c48c7176a7e77f882061d9836db8c7513f3c3",
+  "clean": false,
   "dryRun": false,
-  "at": "2026-12-10T11:20:20.178Z",
+  "at": "2026-12-10T11:58:45.188Z",
   "groups": [
     {
       "name": "api-services",
@@ -14,13 +14,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 1405
+          "ms": 1169
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 74233
+          "ms": 55000
         }
       ]
     },
@@ -33,13 +33,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
           "exit": 0,
-          "ms": 42541
+          "ms": 26873
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
           "exit": 0,
-          "ms": 5631
+          "ms": 4522
         }
       ]
     },
@@ -52,19 +52,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
           "exit": 0,
-          "ms": 24077
+          "ms": 22821
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
           "exit": 0,
-          "ms": 1953
+          "ms": 2696
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/scorer",
           "exit": 0,
-          "ms": 1896
+          "ms": 2460
         }
       ]
     },
@@ -77,7 +77,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 49409
+          "ms": 42047
         }
       ]
     }

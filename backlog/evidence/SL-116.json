@@ -1,9 +1,9 @@
 {
-  "head": "802a4e554dc1ac9b24c6e30efddb8e497bcfd8f9",
-  "tree": "3f59fe24bb6dece861d16165aadc8c7a0149913c",
-  "clean": true,
+  "head": "156a0fcf9911cb98d3ae558f853ae29a31b330fb",
+  "tree": "e27c48c7176a7e77f882061d9836db8c7513f3c3",
+  "clean": false,
   "dryRun": false,
-  "at": "2026-12-10T11:23:53.897Z",
+  "at": "2026-12-10T12:05:48.271Z",
   "groups": [
     {
       "name": "rosters",
@@ -14,13 +14,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/rosters",
           "exit": 0,
-          "ms": 33849
+          "ms": 34372
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/Teams.local.test.jsx src/components/captain/__tests__/CaptainWorkspace.local.test.jsx",
           "exit": 0,
-          "ms": 9319
+          "ms": 6717
         }
       ]
     },
@@ -33,13 +33,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 1197
+          "ms": 1184
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 65031
+          "ms": 46890
         }
       ]
     },
@@ -52,7 +52,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 51851
+          "ms": 45982
         }
       ]
     }
