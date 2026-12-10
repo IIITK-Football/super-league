@@ -17,7 +17,7 @@ export function HomePage() {
   }
   return (
     <div className="sl-root min-h-svh bg-surface-page">
-      <OneTapPrompt />
+      <OneTapPrompt afterScrollEnd />
       <main>
         <h1 className="sr-only">Super League</h1>
         <ConfiguredHome />

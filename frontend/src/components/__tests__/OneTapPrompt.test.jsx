@@ -12,7 +12,7 @@ import { OneTapPrompt } from '../OneTapPrompt';
 
 let google;
 const Where = () => <p data-testid="where">{useLocation().pathname + useLocation().search}</p>;
-const mount = () => render(<MemoryRouter initialEntries={['/']}><OneTapPrompt /><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
+const mount = (props = {}) => render(<MemoryRouter initialEntries={['/']}><OneTapPrompt {...props} /><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
 
 beforeEach(() => {
   google = { initialize: vi.fn(), prompt: vi.fn(), cancel: vi.fn(), renderButton: vi.fn() };
@@ -27,6 +27,28 @@ it('does nothing without a client id', async () => {
   mount();
   await new Promise((r) => setTimeout(r, 20));
   expect(google.initialize).not.toHaveBeenCalled();
+});
+
+it('waits for the bottom of the page when asked, then asks once', async () => {
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client.apps.googleusercontent.com');
+  const root = document.documentElement;
+  Object.defineProperty(root, 'scrollHeight', { configurable: true, value: 3000 });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  mount({ afterScrollEnd: true });
+  await new Promise((r) => setTimeout(r, 20));
+  expect(google.initialize).not.toHaveBeenCalled();
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 1500 });
+  window.dispatchEvent(new Event('scroll'));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(google.initialize).not.toHaveBeenCalled();
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 2200 });
+  window.dispatchEvent(new Event('scroll'));
+  await waitFor(() => expect(google.prompt).toHaveBeenCalledTimes(1));
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  window.dispatchEvent(new Event('scroll'));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(google.prompt).toHaveBeenCalledTimes(1);
 });
 
 it('does nothing for a signed-in visitor', async () => {
