@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewsSlider } from '../NewsSlider';
 import { Showcase } from '../Showcase';
 import { CUE } from '../ScrollCue';
-import { canLock, coverScale, settled, springStep } from '../showcaseMotion';
+import { canLock, coverScale } from '../showcaseMotion';
 import { nextHeader } from '../headerScroll';
 import { rememberVisit, visitStart } from '../showcaseStart';
 
@@ -147,24 +147,16 @@ describe('NewsSlider', () => {
 });
 
 describe('showcase motion', () => {
-  it('covers the box exactly at every angle', () => {
-    expect(coverScale(400, 800, 400, 800, 0)).toBe(1);
-    expect(coverScale(400, 800, 800, 400, Math.PI / 2)).toBeCloseTo(1);
-    expect(coverScale(400, 800, 400, 800, Math.PI / 4)).toBeGreaterThan(1);
-  });
-
-  it('settles on the target without overshooting', () => {
-    let turn = { x: 0, v: 0 };
-    let highest = 0;
-    for (let i = 0; i < 180; i += 1) { turn = springStep(turn, 1, 1 / 60); highest = Math.max(highest, turn.x); }
-    expect(settled(turn, 1)).toBe(true);
-    expect(highest).toBeLessThanOrEqual(1.001);
+  it('covers the box exactly, by the larger of the two ratios', () => {
+    expect(coverScale(400, 800, 400, 800)).toBe(1);
+    expect(coverScale(1280, 400, 1280, 720)).toBe(1);
+    expect(coverScale(400, 800, 1280, 720)).toBeCloseTo(800 / 720);
   });
 
   it('docks only at rest, past the runway', () => {
-    const rest = { scrollY: 500, travel: 500, touching: false, turning: false };
+    const rest = { scrollY: 500, travel: 500, touching: false };
     expect(canLock(rest)).toBe(true);
-    for (const change of [{ scrollY: 400 }, { touching: true }, { turning: true }]) expect(canLock({ ...rest, ...change })).toBe(false);
+    for (const change of [{ scrollY: 400 }, { touching: true }]) expect(canLock({ ...rest, ...change })).toBe(false);
   });
 });
 
@@ -213,11 +205,10 @@ describe('Showcase', () => {
     expect(screen.queryByLabelText('Kick-off')).toBeNull();
   });
 
-  it('turns sideways-stored footage upright in the docked panel', () => {
+  it('never turns the footage: it is horizontal and only scaled to cover', () => {
     motion(true);
-    render(<Showcase footage={{ ...footage, sideways: true }} />);
-    // A quarter turn; the browser rounds the angle it keeps.
-    expect(screen.getByLabelText('Kick-off').style.transform).toMatch(/rotate\(-1\.5708\d*rad\)/);
+    render(<Showcase footage={footage} />);
+    expect(screen.getByLabelText('Kick-off').style.transform).not.toMatch(/rotate/);
   });
 
   it('opens on the footage alone, with the header and live bar wholly out of view and no rounding to pixels', () => {

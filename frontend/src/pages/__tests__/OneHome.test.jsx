@@ -29,6 +29,6 @@ it('opens on the full footage for a first arrival and docked after another page'
   expect(cameFromAnotherPage()).toBe(false);
   notePath('/teams'); notePath('/');
   expect(cameFromAnotherPage()).toBe(true);
-  render(<Showcase footage={{ src: '/c.m3u8', alt: 'Footage', sideways: true, timestamps: [0] }} header={<p>bar</p>} startDocked />);
+  render(<Showcase footage={{ src: '/c.m3u8', alt: 'Footage', timestamps: [0] }} header={<p>bar</p>} startDocked />);
   expect(screen.getByTestId('showcase').dataset.docked).toBe('true');
 });

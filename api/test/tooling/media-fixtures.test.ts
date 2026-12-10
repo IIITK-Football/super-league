@@ -10,7 +10,7 @@ import { assertBucket, fixturePlan, makePng, PAGE_IMAGES, playStyleFiles } from 
 describe('fixture plan', () => {
   it('local: the app\'s whole video layout in the local intro bucket, plus images in sl-local buckets only', () => {
     const plan = fixturePlan('local') as { bucket: string; key: string; type: string }[];
-    for (const file of VIDEO_FILES) expect(plan, file).toContainEqual(expect.objectContaining({ bucket: 'sl-local-media-video', key: `video/home-v3/${file}` }));
+    for (const file of VIDEO_FILES) expect(plan, file).toContainEqual(expect.objectContaining({ bucket: 'sl-local-media-video', key: `video/home-v4/${file}` }));
     for (const page of PAGE_IMAGES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-local-media-screenshots', key: `screenshots/${page}.png` }));
     expect(plan.every((item) => item.bucket.startsWith('sl-local-'))).toBe(true);
     expect(plan.some((item) => item.bucket === 'sl-local-media-playstyles')).toBe(true);
@@ -21,7 +21,7 @@ describe('fixture plan', () => {
   it('staging: a new video folder and share images in the staging intro and screenshot buckets only', () => {
     const plan = fixturePlan('staging') as { bucket: string; key: string }[];
     expect(new Set(plan.map((item) => item.bucket))).toEqual(new Set(['sl-staging-media-video', 'sl-staging-media-screenshots']));
-    for (const file of VIDEO_FILES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-staging-media-video', key: `video/home-v3/${file}` }));
+    for (const file of VIDEO_FILES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-staging-media-video', key: `video/home-v4/${file}` }));
     expect(plan.some((item) => item.key.startsWith('video/home-v1/'))).toBe(false);
   });
 

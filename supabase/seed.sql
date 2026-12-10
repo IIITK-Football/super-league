@@ -916,9 +916,9 @@ FROM public.matches m WHERE m.id = p.match_id AND p.status = 'graded' AND p.grad
 -- Seeded seasons are created after the migrations ran: give them version 1 of their rules the same way.
 SELECT public.backfill_season_rules();
 
--- The synthetic home video: scripts/media-fixtures.mjs loads it into this environment's own bucket as home-v3, and a reset
+-- The synthetic home video: scripts/media-fixtures.mjs loads it into this environment's own bucket as home-v4, and a reset
 -- or a rebuild points the home page at it again (only when nothing is published yet).
-UPDATE public.home_settings SET video_version = 3, video_starts = '{0,4,8}' WHERE video_version IS NULL;
+UPDATE public.home_settings SET video_version = 4, video_starts = '{0,10,20,30,40}' WHERE video_version IS NULL;
 
 -- Competition formats. Harbor League stays a league with no stages (its implicit stage). Ridge Cup is a knockout: eight
 -- teams, quarter-finals, semi-finals and a final, its ties mapped to existing fixtures between the same clubs, one

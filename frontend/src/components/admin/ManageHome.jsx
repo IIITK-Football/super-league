@@ -21,7 +21,7 @@ function UploadSteps({ upload }) {
   const copy = () => navigator.clipboard?.writeText(command).then(() => setCopied(true), () => setCopied(false));
   return (
     <ol aria-label="Upload a new video" className="m-0 grid list-decimal grid-cols-[minmax(0,1fr)] gap-3 pl-5 text-cell">
-      <li>Name the stitched video <code>showcase.mp4</code>, stored sideways. In its folder, run this to make the <code>{upload.nextFolder}</code> folder:
+      <li>Name the stitched video <code>showcase.mp4</code>, a normal horizontal video (landscape, never turned). In its folder, run this to make the <code>{upload.nextFolder}</code> folder:
         <pre className="m-0 mt-2 overflow-x-auto rounded-input bg-surface-input p-3 text-note">{command}</pre>
         <Button className="mt-2" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</Button>
       </li>
