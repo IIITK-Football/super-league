@@ -55,7 +55,7 @@ try {
   // A run that stopped half way leaves its addresses changed, which disables Plan: put the environment back first.
   const portCall = async (path, method = 'GET') => (await fetch(`${site}/api/admin/media/${path}`, { method, headers: { ...target.headers, Authorization: `Bearer ${dictator.token}` } })).json();
   const left = (await portCall('port')).data?.counts?.reduce((n, row) => n + Number(row.applied), 0) ?? 0;
-  if (left > 0) { assert.ok((await portCall('undo', 'POST')).success !== false, 'the leftover addresses were restored'); steps.push(`undid ${left} addresses left by an earlier run`); }
+  if (left > 0) { assert.ok((await portCall('port/undo', 'POST')).success !== false, 'the leftover addresses were restored'); steps.push(`undid ${left} addresses left by an earlier run`); }
 
   const chromium = await playwright.chromium.launch();
   try {
@@ -81,7 +81,9 @@ try {
         const [now] = await db.select('teams', `id=eq.${team.id}&select=logo_url`);
         assert.ok(now.logo_url.endsWith(`/teams/${team.id}/logo.png`), `${round}: the team's logo moved to its organised key`);
         assert.ok(rewritten.every((m) => m.applied_at), `${round}: every referenced address changed`);
-        const sample = rewritten.filter((m) => /^https?:/.test(m.new_url ?? '')).slice(0, 6);
+        // Only this run's own logo: moves left by an earlier, interrupted run point at files its cleanup removed.
+        const sample = rewritten.filter((m) => /^https?:/.test(m.new_url ?? '') && m.new_url.includes(team.id)).slice(0, 6);
+        assert.ok(sample.length > 0, `${round}: the new logo address is among the changed ones`);
         for (const move of sample) {
           const res = await fetch(move.new_url, { method: 'HEAD' });
           assert.equal(res.status, 200, `${round}: ${move.new_url} is served`);
