@@ -1,9 +1,9 @@
 {
-  "head": "156a0fcf9911cb98d3ae558f853ae29a31b330fb",
-  "tree": "e27c48c7176a7e77f882061d9836db8c7513f3c3",
-  "clean": false,
+  "head": "2bd0733c80af4ad290fd8638df60d821259e6646",
+  "tree": "b0e1628c83d6980463fad875a15c8c9c01b7bc35",
+  "clean": true,
   "dryRun": false,
-  "at": "2026-12-10T11:58:45.188Z",
+  "at": "2026-12-10T12:21:17.601Z",
   "groups": [
     {
       "name": "api-services",
@@ -14,13 +14,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 1169
+          "ms": 844
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 55000
+          "ms": 40606
         }
       ]
     },
@@ -33,13 +33,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
           "exit": 0,
-          "ms": 26873
+          "ms": 25172
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
           "exit": 0,
-          "ms": 4522
+          "ms": 3223
         }
       ]
     },
@@ -52,19 +52,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
           "exit": 0,
-          "ms": 22821
+          "ms": 15808
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
           "exit": 0,
-          "ms": 2696
+          "ms": 1663
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/scorer",
           "exit": 0,
-          "ms": 2460
+          "ms": 1323
         }
       ]
     },
@@ -77,7 +77,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 42047
+          "ms": 22086
         }
       ]
     }
