@@ -262,11 +262,12 @@ export default function ManageDivisions() {
     const next = record.visibility === 'public' ? 'hidden' : 'public';
     return <>
       <button type="button" disabled={!!busy} onClick={() => patch(record, { visibility: next }, `"${record.name}" is now ${next}.`)} className={ghostButton}>{next === 'public' ? 'Publish' : 'Hide'}</button>
+      {record.visibility !== 'registration' && <button type="button" disabled={!!busy} onClick={() => patch(record, { visibility: 'registration' }, `"${record.name}" is now reachable by its registration link only.`)} className={ghostButton}>Registration link only</button>}
       <button type="button" disabled={!!busy} onClick={() => patch(record, { archived: true }, `"${record.name}" archived.`)} className={ghostButton}><Archive size={13} /> Archive</button>
     </>;
   };
 
-  const stateBadge = (row) => row.archived_at ? badge('Archived', 'red') : badge(row.visibility === 'public' ? 'Public' : 'Hidden');
+  const stateBadge = (row) => row.archived_at ? badge('Archived', 'red') : badge(row.visibility === 'public' ? 'Public' : row.visibility === 'registration' ? 'Registration link only' : 'Hidden');
   const changeSection = (key, field, value) => setSections((list) => list.map((s) => (s.key === key ? { ...s, [field]: value } : s)));
 
   const saveSections = () => {

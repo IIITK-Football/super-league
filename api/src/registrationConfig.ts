@@ -3,7 +3,7 @@
 // own client, so RLS applies and the audit actor is the person. What a setting, a pattern or a question may be is decided in
 // the database (registration_form_valid and the table checks), the one place that decides.
 import { handleError } from './lib/errorHandler';
-import { scopeFromUrl } from './lib/scope';
+import { registrationScopeFromUrl } from './lib/scope';
 import { publicClient, requestClient } from './lib/supabase/clients';
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -16,7 +16,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 async function publicRegistration(request: Request) {
   const supabase = publicClient();
   try {
-    const scope = await scopeFromUrl(supabase, request, { section: 'registration' });
+    const scope = await registrationScopeFromUrl(supabase, request, 'registration');
     const [window, form, hostels, headcount] = await Promise.all([
       supabase.rpc('season_registration_window', { p_season: scope.season.id }),
       supabase.rpc('registration_form', { p_season: scope.season.id }),

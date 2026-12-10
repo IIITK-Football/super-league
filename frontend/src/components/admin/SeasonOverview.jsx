@@ -15,7 +15,11 @@ import { loadNeedsYou } from './needsYou';
 import { Skeleton } from '../ui/states';
 import { useDashboardScope } from './kit/scope';
 import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
-import { seasonPath as publicSeasonPath } from '../../lib/routes';
+import { sectionPath, seasonPath as publicSeasonPath } from '../../lib/routes';
+
+// 'Registration link only': not listed or readable anywhere, but the season's registration page (and its rules) open by link.
+const VISIBILITY_OPTIONS = [{ value: 'public', label: 'Public' }, { value: 'registration', label: 'Registration link only' }, { value: 'hidden', label: 'Hidden' }];
+const VISIBILITY_NAMES = { public: 'Public', registration: 'Registration link only', hidden: 'Hidden' };
 
 const STATUS_NAMES = { planned: 'Planned', registration: 'Registration', active: 'Active', completed: 'Completed' };
 const formatName = (value) => SEASON_FORMATS.find((f) => f.value === value)?.label ?? value;
@@ -91,7 +95,7 @@ function SeasonEditor({ season, open, onClose, onSaved }) {
         </div>
         <Field label="Status" value={draft.status} onChange={set('status')} options={SEASON_STATUSES.map((x) => ({ value: x, label: STATUS_NAMES[x] ?? x }))} />
         <Field label="Format" value={draft.format} onChange={set('format')} options={SEASON_FORMATS} />
-        <Field label="Visibility" value={draft.visibility} onChange={set('visibility')} options={[{ value: 'public', label: 'Public' }, { value: 'hidden', label: 'Hidden' }]} />
+        <Field label="Visibility" value={draft.visibility} onChange={set('visibility')} options={VISIBILITY_OPTIONS} />
       </form>
     </EditPanel>
   );
@@ -144,8 +148,10 @@ export default function SeasonOverview() {
           ['Teams', counts ? counts.teams ?? '—' : '…'],
           ['Matches', counts ? `${counts.played ?? 0} of ${counts.matches ?? 0} played` : '…'],
           ['Registered', counts ? f?.confirmed ?? 0 : '…'],
-          ['Visibility', season.visibility === 'public' ? 'Public' : 'Hidden'],
-          ['Address', <a key="a" href={publicSeasonPath(division.slug, season.slug)} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">{publicSeasonPath(division.slug, season.slug)}</a>],
+          ['Visibility', VISIBILITY_NAMES[season.visibility] ?? 'Hidden'],
+          season.visibility === 'registration'
+            ? ['Registration link', <a key="a" href={sectionPath(division.slug, season.slug, 'registration')} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">{window.location.origin}{sectionPath(division.slug, season.slug, 'registration')}</a>]
+            : ['Address', <a key="a" href={publicSeasonPath(division.slug, season.slug)} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">{publicSeasonPath(division.slug, season.slug)}</a>],
         ]} />
       </Section>
 

@@ -161,3 +161,32 @@ describe('what a visitor may read', () => {
     expect((await anon().from('registration_form_drafts').select('*')).error?.code).toBe('42501');
   });
 });
+
+describe('a season reachable by its registration link only', () => {
+  const read = async (division: string, season: string) => {
+    const { registrationPublic } = await import('../../src/registrationConfig');
+    const response = await registrationPublic.GET(new Request(`http://localhost/api/registration?division=${division}&season=${season}`));
+    return { status: response.status, data: (await response.json()).data };
+  };
+
+  it('opens its registration page but stays out of every other read', async () => {
+    await admin.from('seasons').update({ visibility: 'registration' }).eq('id', otherSeasonId);
+    await admin.from('season_sections').upsert({ season_id: otherSeasonId, section_key: 'registration', enabled: true });
+    const found = await read(slug, '2031');
+    expect(found.status).toBe(200);
+    expect(found.data.season).toBe('2031');
+    expect((await anon().from('seasons').select('id').eq('id', otherSeasonId)).data).toEqual([]);
+    const standings = await import('../../src/handlers/standings');
+    const standingsResponse = await standings.GET(new Request(`http://localhost/api/standings?division=${slug}&season=2031`));
+    expect(standingsResponse.status).toBe(404);
+  });
+
+  it('works when the whole division is registration only, and is refused again once it is hidden', async () => {
+    await admin.from('divisions').update({ visibility: 'registration' }).eq('id', divisionId);
+    expect((await read(slug, '2031')).status).toBe(200);
+    expect((await anon().from('divisions').select('id').eq('id', divisionId)).data).toEqual([]);
+    await admin.from('divisions').update({ visibility: 'hidden' }).eq('id', divisionId);
+    expect((await read(slug, '2031')).status).toBe(404);
+    await admin.from('divisions').update({ visibility: 'public' }).eq('id', divisionId);
+  });
+});

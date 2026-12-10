@@ -2,7 +2,7 @@
 // caller's own client, so row-level security and the audit actor are the person; answers are checked in the database
 // against the form version the application keeps, and the server clock closes registration inside each write.
 import { handleError } from './lib/errorHandler';
-import { scopeFromUrl } from './lib/scope';
+import { registrationScopeFromUrl } from './lib/scope';
 import { publicClient, requestClient } from './lib/supabase/clients';
 
 type Client = ReturnType<typeof requestClient>;
@@ -23,7 +23,7 @@ async function applicant(request: Request) {
   const supabase = requestClient(request);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw { status: 401 };
-  const scope = await scopeFromUrl(publicClient(), request, { section: 'registration' });
+  const scope = await registrationScopeFromUrl(publicClient(), request, 'registration');
   return { supabase, user, season: scope.season.id, division: scope.division.id };
 }
 
