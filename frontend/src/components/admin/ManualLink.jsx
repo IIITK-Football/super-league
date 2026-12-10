@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { seasonLabel } from '../../lib/seasonLabel';
 import { Link2, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useRosterPicker } from '../../hooks/useRosterPicker';
@@ -47,7 +48,7 @@ export default function ManualLink({ onChanged }) {
       {account && <div className="grid gap-3 md:grid-cols-4">
         {select('Division', choice.divisionId, picker.chooseDivision, picker.divisions.map((d) => ({ value: d.id, label: d.name })),
           picker.loading === 'divisions' ? '' : 'Choose a division')}
-        {select('Season', choice.seasonId, picker.chooseSeason, picker.seasons.map((x) => ({ value: x.id, label: x.name, note: x.is_current ? 'Current' : null })),
+        {select('Season', choice.seasonId, picker.chooseSeason, picker.seasons.map((x) => ({ value: x.id, label: seasonLabel(x.name, picker.divisions.find((d) => d.id === choice.divisionId)?.name), note: x.is_current ? 'Current' : null })),
           picker.loading === 'seasons' ? '' : !choice.divisionId ? 'Choose a division first' : 'Choose a season')}
         {select('Team', choice.entryId, picker.chooseEntry, picker.entries.map((e) => ({ value: e.id, label: e.name })),
           picker.loading === 'entries' ? '' : !choice.seasonId ? 'Choose a season first' : picker.entries.length ? 'Choose a team' : 'No teams in this season')}

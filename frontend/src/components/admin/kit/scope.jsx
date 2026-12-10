@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
 import { Menu } from '../../ui/Menu';
+import { seasonLabel } from '../../../lib/seasonLabel';
 import { DivisionPicker } from '../../ui/SiteBar';
 
 const ScopeContext = createContext(null);
@@ -125,7 +126,7 @@ export function SeasonMenu({ className }) {
   const newestFirst = [...seasons].sort((a, b) => String(b.starts_on ?? b.slug).localeCompare(String(a.starts_on ?? a.slug)));
   return (
     <Menu label="Season" className={className} value={season.slug}
-      options={newestFirst.map((s) => ({ value: s.slug, label: s.name, note: s.is_current ? 'Current' : null }))}
+      options={newestFirst.map((s) => ({ value: s.slug, label: seasonLabel(s.name, division.name), note: s.is_current ? 'Current' : null }))}
       onChange={(slug) => scope.choose(division.slug, slug)} />
   );
 }

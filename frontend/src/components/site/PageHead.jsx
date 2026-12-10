@@ -17,6 +17,6 @@ export function PageHead({ title, season = false }) {
   return (
     <SectionHead as="h1" title={title} placement="title-block"
       action={season && seasonScope.seasons?.length > 0
-        ? <SeasonSelect seasons={seasonScope.seasons} value={seasonScope.season?.slug} onChange={choose} /> : null} />
+        ? <SeasonSelect divisionName={seasonScope.divisionRecord?.name} seasons={seasonScope.seasons} value={seasonScope.season?.slug} onChange={choose} /> : null} />
   );
 }

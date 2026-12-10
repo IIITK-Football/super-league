@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { seasonLabel } from '../../lib/seasonLabel';
 import { Activity, Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
@@ -166,7 +167,7 @@ export default function ManageScorers() {
         <Field label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)}
           options={[{ value: '', label: divisions.length ? 'Choose a division' : 'No divisions yet' }, ...divisions.map((d) => ({ value: d.id, label: d.name }))]} />
         <Field label="Season" value={seasonId} disabled={!divisionId} onChange={(e) => chooseSeason(e.target.value)}
-          options={[{ value: '', label: divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season' }, ...seasons.map((x) => ({ value: x.id, label: x.name, note: x.is_current ? 'Current' : null }))]} />
+          options={[{ value: '', label: divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season' }, ...seasons.map((x) => ({ value: x.id, label: seasonLabel(x.name, divisions.find((d) => d.id === divisionId)?.name), note: x.is_current ? 'Current' : null }))]} />
         <Field label="One match (optional)" value={matchId} disabled={!seasonId} onChange={(e) => setMatchId(e.target.value)}
           options={[{ value: '', label: 'Every match of the season' }, ...matches.map((m) => ({ value: m.id, label: `${named(m)} · ${m.date ? new Date(m.date).toLocaleDateString() : 'no date'}` }))]} />
         <label className={labelClass}>Expires (optional)
