@@ -63,9 +63,10 @@ export function TestMode({ children }) {
   const close = () => { if (!switching.current) setOpen(false); };
   return (
     <TestModeContext.Provider value={enabled}>
-      {/* A developer tool (the Worker answers it only locally and on staging): a small floating button, never a bar above the header. */}
+      {children}
+      {/* A developer tool (the Worker answers it only locally and on staging): one small button at the very bottom of the page, under the footer: it never sits over the header or any control. */}
       {personas && (
-        <aside aria-label="Test mode controls" className="sl-root fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] z-(--z-chrome)">
+        <aside aria-label="Test mode controls" className="sl-root flex justify-center bg-surface-footer px-gutter pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
           <Button className="min-h-0 bg-surface-card px-3 py-1.5 text-note shadow-(--elevation-3)" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setError(null); setOpen(true); }}>
             Test mode{current ? ` · ${current.label}` : ''}
           </Button>
@@ -86,7 +87,6 @@ export function TestMode({ children }) {
           </Sheet>
         </aside>
       )}
-      {children}
     </TestModeContext.Provider>
   );
 }
