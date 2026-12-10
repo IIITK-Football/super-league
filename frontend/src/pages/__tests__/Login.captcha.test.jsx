@@ -54,6 +54,7 @@ describe('Login page with Turnstile configured', () => {
   it('asks for the verification before sending a password sign-in', async () => {
     const sb = setup();
     fill(/college email/i, 'student@iiitkottayam.ac.in');
+    submit(); // the email step comes first
     fill(/^password/i, 'long-enough-1');
     submit();
     expect((await screen.findByRole('alert')).textContent).toMatch(/verification/i);
@@ -63,6 +64,7 @@ describe('Login page with Turnstile configured', () => {
   it('sends the token with sign-in and asks for a fresh one afterwards', async () => {
     const sb = setup();
     fill(/college email/i, 'student@iiitkottayam.ac.in');
+    submit(); // the email step comes first
     fill(/^password/i, 'long-enough-1');
     fireEvent.click(screen.getByRole('button', { name: /complete verification/i }));
     const before = state.widget.resetKey;
@@ -76,6 +78,7 @@ describe('Login page with Turnstile configured', () => {
     const sb = setup();
     fireEvent.click(screen.getAllByRole('button', { name: /create account/i })[0]);
     fill(/college email/i, 'student@iiitkottayam.ac.in');
+    submit(); // the email step comes first
     fill(/^password/i, 'long-enough-1');
     fireEvent.click(screen.getByRole('button', { name: /complete verification/i }));
     submit();
@@ -100,6 +103,7 @@ describe('Login page without Turnstile configured', () => {
   it('signs in without a token', async () => {
     const sb = setup();
     fill(/college email/i, 'student@iiitkottayam.ac.in');
+    submit(); // the email step comes first
     fill(/^password/i, 'long-enough-1');
     submit();
     await waitFor(() => expect(sb.auth.signInWithPassword).toHaveBeenCalledTimes(1));

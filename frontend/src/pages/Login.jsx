@@ -13,6 +13,7 @@ import { SIGNIN_REFUSED_MESSAGE } from '../lib/authRules';
 export function Login() {
   const { signInWithGoogle, signInWithGoogleToken, signInWithPassword, signUpWithPassword, requestPasswordReset, roles, loading, user } = useAuth();
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'reset'
+  const [step, setStep] = useState('email'); // 'email' first, then the one thing that mode still needs
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,6 +59,7 @@ export function Login() {
 
   const switchMode = (next) => {
     setMode(next);
+    if (step === 'email') setStep('email');
     setError(null);
     setNotice(null);
   };
@@ -81,6 +83,11 @@ export function Login() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    if (step === 'email') {
+      if (!email.trim()) { setError('Enter your college email to continue.'); return; }
+      setStep('secret');
+      return;
+    }
     // Turnstile is checked by Supabase Auth; here we only make sure the user completed it.
     if (turnstileSiteKey() && !captchaToken) {
       setError('Please complete the verification first.');
@@ -107,31 +114,45 @@ export function Login() {
 
   return (
     <AccountScreen title="Sign in" intro="Use your college account.">
+        {step === 'email' ? (
+          <>
+            {officialGoogle ? <GoogleSignIn onToken={handleGoogleToken} onUnavailable={() => setGoogleDown(true)} />
+              : (
+                <button type="button" onClick={handleGoogle} disabled={loading || busy} className={`${secondaryClass} w-full`}>
+                  <LogIn size={17} /> Continue with Google
+                </button>
+              )}
+            <div className="flex items-center gap-3 text-note uppercase text-fg-secondary">
+              <span className="h-px flex-1 bg-rule" /> or <span className="h-px flex-1 bg-rule" />
+            </div>
+          </>
+        ) : (
+          <p className="m-0 flex flex-wrap items-center gap-x-3 text-cell text-fg-secondary">
+            <span className="min-w-0 break-all text-fg">{email}</span>
+            <button type="button" onClick={() => { setStep('email'); setError(null); setNotice(null); }} className={quietClass}>Change</button>
+          </p>
+        )}
+
         <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-2" noValidate>
-          <Field label="College email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email"
-            enterKeyHint={mode === 'reset' ? 'send' : 'next'} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" required />
-          {mode !== 'reset' && (
-            <Field label="Password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} enterKeyHint="go"
-              value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {step === 'email' ? (
+            <Field label="College email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email"
+              enterKeyHint="go" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" required />
+          ) : (
+            <>
+              <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+              {mode !== 'reset' && (
+                <Field label="Password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} enterKeyHint="go" autoFocus
+                  value={password} onChange={(e) => setPassword(e.target.value)} required />
+              )}
+              <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
+            </>
           )}
-          <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
           {error && <p role="alert" className={errorClass}>{error}</p>}
           {notice && <p role="status" className={noticeClass}>{notice}</p>}
           <button type="submit" disabled={busy || loading} className={`${primaryClass} mt-2 w-full`}>
-            <Mail size={16} /> {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
+            {step === 'email' ? 'Continue' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
           </button>
         </form>
-
-        <div className="flex items-center gap-3 text-note uppercase text-fg-secondary">
-          <span className="h-px flex-1 bg-rule" /> or <span className="h-px flex-1 bg-rule" />
-        </div>
-
-        {officialGoogle ? <GoogleSignIn onToken={handleGoogleToken} onUnavailable={() => setGoogleDown(true)} />
-          : (
-            <button type="button" onClick={handleGoogle} disabled={loading || busy} className={`${secondaryClass} w-full`}>
-              <LogIn size={17} /> Continue with Google
-            </button>
-          )}
 
         <div className="flex flex-wrap gap-x-5">
           {mode !== 'signin' && <button type="button" onClick={() => switchMode('signin')} className={quietClass}>Sign in</button>}
