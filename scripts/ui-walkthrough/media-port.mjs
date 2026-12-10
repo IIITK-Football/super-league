@@ -52,6 +52,10 @@ try {
   [team] = await db.insert('teams', { name: `Port ${tag}`, logo_url: `${OLD_BASE}/${legacyKey}` });
   const denied = await fetch(`${site}/api/admin/media/port`, { headers: { ...target.headers, Authorization: `Bearer ${fan.token}` } });
   assert.equal(denied.status, 403);
+  // A run that stopped half way leaves its addresses changed, which disables Plan: put the environment back first.
+  const portCall = async (path, method = 'GET') => (await fetch(`${site}/api/admin/media/${path}`, { method, headers: { ...target.headers, Authorization: `Bearer ${dictator.token}` } })).json();
+  const left = (await portCall('port')).data?.counts?.reduce((n, row) => n + Number(row.applied), 0) ?? 0;
+  if (left > 0) { assert.ok((await portCall('undo', 'POST')).success !== false, 'the leftover addresses were restored'); steps.push(`undid ${left} addresses left by an earlier run`); }
 
   const chromium = await playwright.chromium.launch();
   try {
