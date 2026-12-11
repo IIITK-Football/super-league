@@ -83,6 +83,20 @@ describe('Sheet', () => {
     expect(document.documentElement.style.overflow).toBe('');
   });
 
+  it('gives the focus back to the button that controls it when the click did not focus anything (Safari)', () => {
+    function Controlled() {
+      const [open, setOpen] = useState(false);
+      return <><button type="button" aria-controls="the-sheet" onClick={() => setOpen(true)}>Open</button><Sheet id="the-sheet" label="Menu" open={open} onClose={() => setOpen(false)}><a href="#one">One</a></Sheet></>;
+    }
+    render(<Controlled />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    document.activeElement.blur();
+    fireEvent.click(opener); // a click in Safari leaves the button unfocused
+    expect(document.activeElement).not.toBe(document.body);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('closes from the backdrop', () => {
     const onClose = vi.fn();
     render(<Sheet label="Menu" open onClose={onClose}>x</Sheet>);

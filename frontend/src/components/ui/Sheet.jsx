@@ -93,7 +93,10 @@ export function Sheet({ id, label, open, onClose, underBar = false, rise = false
 
   useEffect(() => {
     if (!open) return undefined;
-    const opener = document.activeElement;
+    // Safari does not focus a button when it is clicked, so the focused element can be the page itself; the button that
+    // controls this sheet is then the opener.
+    const active = document.activeElement;
+    const opener = active && active !== document.body ? active : (id && document.querySelector(`[aria-controls="${id}"]`)) || active;
     const overflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     // The page behind cannot be reached at all while the sheet is open (not by touch, not by a screen reader). A sheet
@@ -119,7 +122,7 @@ export function Sheet({ id, label, open, onClose, underBar = false, rise = false
       quieted.forEach((el) => { el.inert = false; });
       opener?.focus?.({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, id]);
 
   if (!open && !leaving) return null;
   const state = open && shown ? 'open' : 'closed';
