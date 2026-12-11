@@ -11,8 +11,7 @@ handoff steps.
   emblems, and division slug, short name and colour editing (migration `20261229000000`, function replace only).
   Release notes: "Production release 2026-12-11" in `docs/release.md`. Owner: merge, backup, approve `Database Production`.
 - Google sign-in: the owner added the missing authorised JavaScript origins; One Tap now works. No code change.
-- Still open in phase 7 records: SL-103 and SL-075 wait on the owner's attestations (`pnpm work attest`; SL-075 after
-  Google approves brand verification), then `pnpm work done` with walkthroughs.
+- Phase 7 is complete in the records: SL-103 and SL-075 attested by the owner (2026-12-11) and done.
 - Next: phase 8 (SL-108 offline scoring, SL-099 quality sweep, SL-074 credential rotation, SL-102 legacy sweep).
 
 ## Update 2026-12-10 afternoon: media port (pushed to develop, staging verified)
