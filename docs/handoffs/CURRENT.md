@@ -4,6 +4,18 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Update 2026-12-12: SL-120 waits on attestation; registration link mode fixed (Claude)
+
+- **SL-119** done. **SL-120** (penalty/free-kick/header detail, missed penalties, subs, half time): migration
+  `20261231000000` + pgTAP `095`, live route, scorer sheet, timeline, events export columns (`Came on`, `How`); walkthrough
+  `scripts/ui-walkthrough/match-details.mjs` passes locally and on staging (served `734c10e`). Waiting on the owner:
+  `pnpm work attest SL-120 C1`, then `pnpm work done SL-120` and the R10 section of `docs/walkthroughs/SL-120.md`.
+- **Registration link mode** (owner report 2026-12-12): `eb7d7ae` migration `20261231000001` (setting a season or division to
+  link mode switches on the Registration section; `registration_scope` names the link-mode season when none is named) +
+  pgTAP `096`; `734c10e` a registration-only season shows only its registration page, every other address goes to `/`,
+  the header names the division, the visitor's division is never replaced, the home setting falls back to a public division.
+- Next: SL-121 (shoot-out), SL-074, SL-102, phase 8 gate, release PR.
+
 ## Update 2026-12-11 evening: phase 8 started (Claude)
 
 - Plan: `~/.claude/plans/do-a-mega-plan-greedy-crab-of-e14205cb-4abb-4abe-9313-cdcc3ed2ecf0.md`. #209 merged; `develop` equals
