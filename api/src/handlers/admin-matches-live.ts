@@ -48,7 +48,30 @@ async function currentMatch(supabase: any, matchId: string) {
   return data;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// JSON with its keys sorted at every level, so the same action hashes the same however its fields were ordered.
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().filter((k) => (value as Record<string, unknown>)[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson((value as Record<string, unknown>)[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value ?? null);
+}
+
+export async function requestHash(content: unknown): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalJson(content)));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+type Claim = { supabase: any; id: string };
+async function release(claim: Claim) {
+  try { await claim.supabase.rpc('release_match_action', { p_action_id: claim.id }); } catch { /* an unreleased claim lapses after two minutes */ }
+}
+
 export async function POST(request: Request) {
+  let claimed: Claim | null = null;
   try {
     const body = await request.json();
     const { match_id, action } = body;
@@ -75,6 +98,28 @@ export async function POST(request: Request) {
       if (match.status === 'scheduled') await supabase.from('matches').update({ status: 'live' }).eq('id', match_id);
     };
 
+    // An action sent with an action_id (the scorer's phone does, so a queued action can be delivered again after a lost
+    // connection) is claimed first: a replay returns the answer stored the first time and applies nothing; the same id
+    // with other content is refused. The claim checks the caller's scoring access again, on every delivery.
+    const actionId = body.action_id;
+    if (actionId !== undefined) {
+      if (typeof actionId !== 'string' || !UUID.test(actionId)) throw { status: 400, message: 'action_id must be a UUID.' };
+      const { action_id: _id, ...content } = body;
+      const { data: claim, error: claimErr } = await supabase.rpc('claim_match_action', {
+        p_action_id: actionId, p_match: match_id, p_action: action, p_hash: await requestHash(content),
+      });
+      if (claimErr) {
+        if (claimErr.code === '42501') throw { status: 403, message: 'Forbidden: you are not assigned to score this match.' };
+        if (claimErr.code === '22023') throw { status: 400, message: claimErr.message };
+        throw claimErr;
+      }
+      if (claim?.state === 'replay') return Response.json({ ...claim.response, replayed: true });
+      if (claim?.state === 'mismatch') return fail(409, 'That action id already holds a different action.', { mismatch: true });
+      if (claim?.state === 'busy') return fail(409, 'This action is being saved by another request. Try again in a moment.', { busy: true });
+      claimed = { supabase, id: actionId };
+    }
+
+    const apply = async (): Promise<Response> => {
     switch (action) {
       case 'add_event': {
         const parsed = parseEventInput(body.event, match);
@@ -209,7 +254,17 @@ export async function POST(request: Request) {
       default:
         throw { status: 400, message: `Unknown action type. Use one of add_event, edit_event, void_event, score_step, update_time, half_time, close_match, set_penalties, award_result (event kinds: ${EVENT_KINDS.join(', ')}).` };
     }
+    };
+
+    const response = await apply();
+    if (claimed) {
+      if (response.ok) await supabase.rpc('finish_match_action', { p_action_id: claimed.id, p_response: await response.clone().json() });
+      else await release(claimed);
+      claimed = null;
+    }
+    return response;
   } catch (error) {
+    if (claimed) await release(claimed);
     return handleError(error, 'Live Match Update');
   }
 }
