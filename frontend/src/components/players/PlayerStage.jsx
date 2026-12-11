@@ -21,7 +21,9 @@ export default function PlayerStage({ player, position, club, label, href, onClo
   return (
     <div className={cn('stage grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-card p-3 shadow-[inset_0_-1px_var(--color-accent)] sm:gap-5 sm:p-4',
       wide && 'mx-auto w-full max-w-[960px] gap-y-4 laptop:gap-x-8 laptop:p-6')}>
-      <Card {...act} aria-label={label} className={cn('group block w-fit text-left motion-safe:animate-unfold', wide && 'self-center laptop:row-span-2 laptop:self-start')}>
+      <Card {...act} className={cn('group block w-fit text-left motion-safe:animate-unfold', wide && 'self-center laptop:row-span-2 laptop:self-start')}>
+        {/* The name is text inside the control, not an aria-label: the card drawn beside it is for the eye only. */}
+        <span className="sr-only">{label}</span>
         <span data-card="" aria-hidden="true" className={cn('block transition-[translate,scale] duration-600 ease-out-expo motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.03]', size.box)}>
           <span className={cn('block origin-top-left', size.scale)}>
             {player === undefined ? <Skeleton shape="fut" delay={0} />

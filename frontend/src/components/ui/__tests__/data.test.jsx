@@ -81,7 +81,8 @@ describe('ResultCard', () => {
       <ResultCard match={{ ...match, status: 'scheduled' }} />
       <ResultCard match={{ ...match, status: 'completed' }} />
     </>);
-    const [live, scheduled, done] = screen.getAllByRole('link').map((a) => a.getAttribute('aria-label'));
+    // The one spoken sentence is text inside the link; the figures drawn in the grid are hidden from readers.
+    const [live, scheduled, done] = screen.getAllByRole('link').map((a) => a.querySelector(':scope > .sr-only').textContent);
     expect(live).toBe('Reds 2–1 Blues, live, 67′');
     expect(scheduled).toMatch(/^Reds v Blues, /);
     expect(done).toMatch(/^Reds 2–1 Blues, full time, .*Reds won$/);
@@ -92,9 +93,9 @@ describe('ResultCard', () => {
     const draw = { ...match, homeScore: 1, status: 'completed' };
     show(<><ResultCard match={{ ...draw, homePenalties: 3, awayPenalties: 4 }} /><ResultCard match={draw} /></>);
     const [shootout, level] = screen.getAllByRole('link');
-    expect(shootout.getAttribute('aria-label')).toMatch(/Blues won$/);
+    expect(shootout.querySelector(':scope > .sr-only').textContent).toMatch(/Blues won$/);
     expect(shootout.querySelector('.font-black').textContent).toContain('Blues');
-    expect(level.getAttribute('aria-label')).not.toMatch(/won/);
+    expect(level.querySelector(':scope > .sr-only').textContent).not.toMatch(/won/);
     expect(level.querySelector('.font-black')).toBeNull();
   });
 
@@ -177,11 +178,14 @@ describe('Leaderboard and Spotlight', () => {
 
   it('goes to the open player from the card, name or figure, with no second link beside them', () => {
     show(<Spotlight title="Goals" statLabel="goals" rows={[{ key: 'a', title: 'Ada', sub: 'Reds', stat: 6, player: { first_name: 'Ada', attributes: {} }, href: '/teams?team=r&player=a' }]} />);
-    const links = screen.getAllByRole('link');
+    // Readers meet one link; the name and figure beside the card lead to the same place for the mouse and are hidden.
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    const links = screen.getAllByRole('link', { hidden: true });
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['/teams?team=r&player=a', '/teams?team=r&player=a']);
-    expect(links[0].getAttribute('aria-label')).toBe('Open Ada');
+    expect(links[0].querySelector(':scope > .sr-only').textContent).toMatch(/^Rank 1, Ada/);
     expect(links[0].querySelector('figure')).toBeTruthy();
     expect(links[1].textContent).toContain('Ada');
+    expect(links[1].getAttribute('aria-hidden')).toBe('true');
     expect(links[1].getAttribute('tabindex')).toBe('-1'); // one stop for the keyboard
     expect(screen.queryByText('Club')).toBeNull();
   });

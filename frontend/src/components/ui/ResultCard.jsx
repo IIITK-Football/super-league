@@ -41,11 +41,13 @@ export function ResultCard({ match, href, onSelect, selected, announceGoals = tr
       </span>
     </>
   );
+  // The result is read as one sentence; the figures drawn in the grid are for the eye only.
+  const named = <><span className="sr-only">{label}</span><span aria-hidden="true" className="contents">{body}</span></>;
   const classes = cn('font-body row-hover relative grid w-full gap-2 rounded-card bg-surface-card-2 px-4 py-4 text-fg no-underline laptop:min-h-[72px] laptop:content-center',
     selected && 'bg-surface-row-hover shadow-[inset_0_-2px_var(--color-accent)]', className);
   return <>
-    {onSelect ? <button type="button" className={classes} aria-expanded={Boolean(selected)} aria-label={label} onClick={onSelect}>{body}</button>
-      : <Link to={href || '#'} className={classes} aria-label={label}>{body}</Link>}
+    {onSelect ? <button type="button" className={classes} aria-expanded={Boolean(selected)} onClick={onSelect}>{named}</button>
+      : <Link to={href || '#'} className={classes}>{named}</Link>}
     {live && announceGoals && <span role="status" aria-atomic="true" className="sr-only">{goal?.text}</span>}
   </>;
 }
