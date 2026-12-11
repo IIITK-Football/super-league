@@ -21,6 +21,13 @@ handoff steps.
   124/124 in both engines on stream a. Tablet navigation issue not reproduced (only Safari menu focus return fixed). `bc19b91`:
   the screenshot job no longer captures `/fantasy` (sign-in only); fantasy pages share the home picture. Waiting on the
   owner: `pnpm work attest SL-099 C1`, then `pnpm work done SL-099`. Pushed through `bc19b91`.
+- **Match timeline** (owner asked 2026-12-11; chose all three steps, no corners): SL-119, SL-120, SL-121 added to phase 8
+  (`a51641e`). **SL-119** built in `2e5ee3e`: `match/matchStory.js` (Opener, Equaliser, Winner, Brace, Hat-trick; scorers
+  and cards per side; `45+2′` minutes), chapter dividers (Kick-off, Live, Full time, Penalties), newest first while live,
+  scorers and cards under each side, and the header minute (`140''`) and 320 px team-name breaks fixed. Checked at 390
+  Chromium and 320 WebKit locally, no sideways scroll. Waiting on the owner: `pnpm work attest SL-119 C1`. SL-120 (penalty,
+  free kick and header on goals; missed penalties; substitutions; half time event) cannot start until SL-108 and SL-119 are
+  done; then SL-121 (shoot-out kick by kick).
 - `c9b0927`: schema inventory counts for `20261230000000`. Frontend 756 tests, API suite and tsc, pgTAP all pass.
 - Production media (checked read only): the `sl-prod-media-*` buckets and their `media-*.superleague.dpdns.org` domains exist,
   but production still serves the old `pub-*.r2.dev` addresses, so Plan, Copy and Change addresses have not been run. That
