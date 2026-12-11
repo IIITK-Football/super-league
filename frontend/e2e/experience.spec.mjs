@@ -9,12 +9,12 @@ test('a squad row expands into the player card in place, one at a time', async (
   // The first player is open to begin with; another row opens in its place.
   const open = page.getByRole('button', { name: /^Close / });
   await expect(open).toHaveCount(1);
-  const first = await open.getAttribute('aria-label');
+  const first = await open.locator('.sr-only').textContent();
   const row = page.locator('li button[aria-expanded="false"]').first();
   const next = (await row.getAttribute('aria-label')).split(',')[0];
   await row.click();
-  await expect(open).toHaveAttribute('aria-label', `Close ${next}`);
-  await expect(page.getByRole('button', { name: new RegExp(`^${first.slice(6)},`) })).toBeVisible();
+  await expect(open.locator('.sr-only')).toHaveText(`Close ${next}`);
+  await expect(page.getByRole('button', { name: new RegExp(`^${first.replace(/^Close /, '')},`) })).toBeVisible();
   await open.click();
   await expect(open).toHaveCount(0);
 });
