@@ -38,7 +38,9 @@ for (const [path, allowed] of OPENS) {
   test(`${path} is closed to a normal user and open to ${allowed.join(' and ')}`, async ({ as }) => {
     const normal = await as('normal');
     await normal.goto(path);
-    await expect(normal).not.toHaveURL(new RegExp(`${path}$`));
+    // Refused either way: sent home, or (with test mode on) told so at the address, with nothing of the workspace shown.
+    const refused = normal.getByText('This account does not have access to this workspace.');
+    await expect.poll(async () => !new RegExp(`${path}$`).test(normal.url()) || (await refused.count()) > 0, { timeout: 15000 }).toBe(true);
     for (const who of allowed) {
       const page = await as(who);
       await page.goto(path);
