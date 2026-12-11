@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { routes } from '../../src/routes';
 import { toCsv, EXPORT_KINDS, FINDINGS } from '../../src/seasonExports';
 
@@ -22,4 +22,20 @@ it('explains every finding the database can report', () => {
     'match_team_missing', 'match_team_not_entered', 'event_wrong_team', 'event_player_not_rostered', 'score_below_events', 'score_above_events']) {
     expect(FINDINGS[code]?.title, code).toBeTruthy();
   }
+});
+
+describe('the events export row', () => {
+  it('keeps a goal\u2019s assist, a substitution\u2019s player coming on and how a goal was scored in their own columns', async () => {
+    const { eventRow, EVENT_COLUMNS } = await import('../../src/seasonExports');
+    const team = (id: string) => ({ h: 'Reds', a: 'Blues' } as Record<string, string>)[id];
+    const player = (id: string) => ({ p1: 'Ada', p2: 'Bo' } as Record<string, string>)[id];
+    const m = { date: '2026-12-01', home_team_id: 'h', away_team_id: 'a' };
+    expect(EVENT_COLUMNS).toEqual(['Date', 'Match', 'Minute', 'Event', 'Team', 'Player', 'Assist', 'Came on', 'How']);
+    expect(eventRow({ kind: 'goal', team_id: 'h', player_id: 'p1', assist_player_id: 'p2', detail: 'penalty', minute: 45, added_minute: 2 }, m, team, player))
+      .toMatchObject({ Match: 'Reds v Blues', Minute: '45+2', Event: 'goal', Player: 'Ada', Assist: 'Bo', 'Came on': '', How: 'penalty' });
+    expect(eventRow({ kind: 'sub', team_id: 'h', player_id: 'p1', assist_player_id: 'p2', detail: null, minute: 60 }, m, team, player))
+      .toMatchObject({ Event: 'sub', Player: 'Ada', Assist: '', 'Came on': 'Bo', How: '' });
+    expect(eventRow({ kind: 'half_time', team_id: null, player_id: null, assist_player_id: null, minute: 45 }, m, team, player))
+      .toMatchObject({ Event: 'half_time', Team: '', Player: '' });
+  });
 });

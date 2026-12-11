@@ -70,6 +70,19 @@ async function teamOfEntries(supabase: Client, season: string) {
 
 const label = (key: string) => key.replace(/_/g, ' ');
 
+// One match event as an export row. The second player is a goal's assist or a substitution's player coming on, so each
+// has its own column; How is a goal's detail (penalty, free_kick, header). Half time belongs to no team.
+export const EVENT_COLUMNS = ['Date', 'Match', 'Minute', 'Event', 'Team', 'Player', 'Assist', 'Came on', 'How'];
+export function eventRow(e: any, m: any, team: (id: string) => string | undefined, player: (id: string) => string | undefined) {
+  return {
+    Date: m?.date ?? null, Match: `${team(m?.home_team_id) ?? '?'} v ${team(m?.away_team_id) ?? '?'}`, Minute: e.minute === null ? null : `${e.minute}${e.added_minute ? `+${e.added_minute}` : ''}`,
+    Event: e.kind, Team: e.team_id ? team(e.team_id) ?? '' : '', Player: player(e.player_id) ?? '',
+    Assist: e.kind === 'goal' ? player(e.assist_player_id) ?? '' : '',
+    'Came on': e.kind === 'sub' ? player(e.assist_player_id) ?? '' : '',
+    How: e.detail ?? '',
+  };
+}
+
 async function build(supabase: Client, season: string, kind: Kind, params: URLSearchParams): Promise<Table> {
   if (kind === 'registrations') {
     const fields = 'id, name, legal_name, roll_number, roll_year, phone, hostel_name, status, positions, foot, jersey, custom, played_before, refusal_reason, submitted_at, team_entry_id';
@@ -117,7 +130,7 @@ async function build(supabase: Client, season: string, kind: Kind, params: URLSe
     const events: any[] = [];
     const ids = [...byMatch.keys()];
     for (let i = 0; i < ids.length; i += 100) {
-      events.push(...await all((from, to) => supabase.from('match_events').select('match_id, team_id, kind, player_id, assist_player_id, minute, added_minute')
+      events.push(...await all((from, to) => supabase.from('match_events').select('match_id, team_id, kind, player_id, assist_player_id, detail, minute, added_minute')
         .in('match_id', ids.slice(i, i + 100)).is('voided_at', null).order('id').range(from, to)));
     }
     const [teams, players] = await Promise.all([
@@ -126,12 +139,9 @@ async function build(supabase: Client, season: string, kind: Kind, params: URLSe
     ]);
     const rows = events.map((e) => {
       const m: any = byMatch.get(e.match_id);
-      return {
-        Date: m?.date ?? null, Match: `${teams.get(m?.home_team_id) ?? '?'} v ${teams.get(m?.away_team_id) ?? '?'}`, Minute: e.minute === null ? null : `${e.minute}${e.added_minute ? `+${e.added_minute}` : ''}`,
-        Event: e.kind, Team: teams.get(e.team_id) ?? '', Player: players.get(e.player_id) ?? '', Assist: players.get(e.assist_player_id) ?? '',
-      };
+      return eventRow(e, m, (id) => teams.get(id), (id) => players.get(id));
     }).sort((a, b) => String(a.Date).localeCompare(String(b.Date)) || String(a.Match).localeCompare(String(b.Match)) || (parseInt(String(a.Minute)) || 0) - (parseInt(String(b.Minute)) || 0));
-    return { columns: ['Date', 'Match', 'Minute', 'Event', 'Team', 'Player', 'Assist'], rows };
+    return { columns: EVENT_COLUMNS, rows };
   }
   const stats = await all((from, to) => supabase.from('season_player_stats').select('name, club, goals, assists, own_goals, yellow_cards, red_cards').eq('season_id', season).order('name').order('player_id').range(from, to));
   return {
