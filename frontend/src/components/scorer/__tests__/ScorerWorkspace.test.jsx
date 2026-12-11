@@ -281,6 +281,19 @@ describe('a save that does not go through', () => {
     expect(screen.getByRole('button', { name: 'Copy the list' })).toBeTruthy();
   });
 
+  it('when the match is then refused on reading, the unsent list stays below the refusal', async () => {
+    await openMatch();
+    api.answers.push({ throws: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Goal for Reds' }));
+    await screen.findByText('One change waiting to send.');
+    api.answers.push({ status: 403, body: { success: false, message: 'Forbidden: you are not assigned to score this match.' } });
+    api.detailStatus = 403;
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+    expect(await screen.findByText(/You are not assigned to score this match. A dictator/)).toBeTruthy();
+    expect(screen.getByText(/One change was not sent/)).toBeTruthy();
+    expect(screen.getByText('Goal for Reds, 20′')).toBeTruthy();
+  });
+
   it('shows the saved event when it changed since it was opened (409)', async () => {
     api.detail.events = [goal()];
     await openMatch();

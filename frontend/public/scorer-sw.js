@@ -26,7 +26,9 @@ async function networkFirst(request, key) {
     if (response.ok && response.type === 'basic') await cache.put(key ?? request, response.clone());
     return response;
   } catch (error) {
-    const kept = await cache.match(key ?? request);
+    // Only same-origin files this worker stored itself are here, so a Vary header (the dev server sends Vary: Origin)
+    // must not hide them.
+    const kept = await cache.match(key ?? request, { ignoreVary: true });
     if (kept) return kept;
     throw error;
   }

@@ -91,7 +91,7 @@ export function ScorerMatch({ matchId, back }) {
     setState((s) => {
       if (r.ok) return { status: 'ready', data: r.data, syncedAt: Date.now(), failedAt: 0 };
       // No connection and nothing on screen yet (a reload offline): show the copy kept on this phone.
-      if (r.status === 0 && !s.data && storeRef.current.snapshot) return { status: 'ready', data: storeRef.current.snapshot, syncedAt: 0, failedAt: Date.now(), offline: true };
+      if (r.status === 0 && (!s.data || s.offline) && storeRef.current.snapshot) return { status: 'ready', data: storeRef.current.snapshot, syncedAt: 0, failedAt: Date.now(), offline: true };
       // A failed refresh keeps what is shown (marked stale below); a refusal replaces it.
       if (quiet && s.data && (r.status === 0 || r.status >= 500)) return { ...s, failedAt: Date.now() };
       const status = { 401: 'signed-out', 403: 'denied', 404: 'missing' }[r.status] ?? 'error';
@@ -139,7 +139,17 @@ export function ScorerMatch({ matchId, back }) {
   }, [state.status, sheetOpen]);
 
   if (state.status === 'loading') return <Skeleton shape="scoreline" label="Loading the match" />;
-  if (state.status === 'denied') return <><BackLink back={back} /><ErrorState problem="You are not assigned to score this match. A dictator can assign you to it or to its season." /></>;
+  if (state.status === 'denied') {
+    // Refused: what this phone could not send stays readable, so it can be passed on.
+    return (
+      <div className="grid gap-3">
+        <BackLink back={back} />
+        <ErrorState problem="You are not assigned to score this match. A dictator can assign you to it or to its season." />
+        {store.readOnly && <SyncPanel store={store} waiting={0} syncing={false} clashes={[]} refused={[]} readOnly={store.readOnly} match={store.snapshot?.match}
+          describe={() => ''} onSend={() => {}} onDiscard={() => {}} onResubmit={() => {}} onClear={() => setStore({ ...storeRef.current, readOnly: null })} />}
+      </div>
+    );
+  }
   if (state.status === 'missing') return <><BackLink back={back} /><ErrorState problem="This match does not exist any more." /></>;
   if (state.status === 'signed-out') return <ErrorState problem="Your session has ended. Sign in again to keep scoring." />;
   if (state.status === 'error') return <><BackLink back={back} /><ErrorState thing="the match" onRetry={() => { setState((s) => ({ ...s, status: 'loading' })); load(); }} /></>;
@@ -306,7 +316,7 @@ export function ScorerMatch({ matchId, back }) {
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
           {[teams[0], null, teams[1]].map((team) => (team === null ? (
             <div key="score" className="grid justify-items-center gap-1 pt-1">
-              <p aria-live="polite" aria-label={`Score ${match.home_score ?? 0} to ${match.away_score ?? 0}`} className="display-italic m-0 whitespace-nowrap text-stat leading-none tabular-nums text-accent">
+              <p aria-live="polite" aria-label={`Score ${match.home_score ?? 0} to ${match.away_score ?? 0}`} className="display-italic m-0 whitespace-nowrap text-stat leading-none tabular-nums text-accent max-[359px]:text-h1">
                 <MatchScore home={match.home_score ?? 0} away={match.away_score ?? 0} />
               </p>
               {shootout && <p className="m-0 whitespace-nowrap text-note text-fg-secondary">{match.home_penalties}–{match.away_penalties} pens</p>}
