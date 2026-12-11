@@ -8,8 +8,11 @@ handoff steps.
 
 - Plan: `~/.claude/plans/do-a-mega-plan-greedy-crab-of-e14205cb-4abb-4abe-9313-cdcc3ed2ecf0.md`. #209 merged; `develop` equals
   `origin/develop` before `4db6da1` (SL-108 and SL-099 started).
-- **SL-108** (offline scoring, scorer invitations): Claude, main checkout. Next: migration `20261230000000` (action receipts,
-  scorer invitations), Worker `action_id` replay and invitation routes, IndexedDB queue and conflict sheet, Copy invite.
+- **SL-108** (offline scoring, scorer invitations): Claude, main checkout. Built and committed: `2c03055` migration
+  `20261230000000` + pgTAP `094` (local suite 65 files pass), `acbc094` Worker `action_id` replay and invitation routes,
+  `41d7b61` offline queue (localStorage), sync panel, conflict settling, read-only unsent list, `public/scorer-sw.js`
+  (scope `/workspaces/scorer/`) and roles kept for offline reloads, `a0c289f` Copy invite link on Scorers and
+  `/invite/scorer/:token`. Next: walkthrough `scripts/ui-walkthrough/scorer-offline.mjs` (local, then staging), `pnpm work done`.
 - **SL-099** (e2e group, accessibility, tablet navigation): one Sonnet builder in `~/sl-stream-a`, branch `quality-sweep`, stack
   `SL_STREAM=a` (54422). Its commits are cherry-picked onto `develop` once they pass.
 - Production media (checked read only): the `sl-prod-media-*` buckets and their `media-*.superleague.dpdns.org` domains exist,
