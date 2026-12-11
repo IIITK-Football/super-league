@@ -23,7 +23,7 @@ import {
   withQueue,
 } from './offlineQueue';
 import {
-  KINDS, clockOf, countsFor, eventFields, formOf, halfTime, isGoal, minuteText, newestFirst, nudgeClock, pauseClock, startClock,
+  DETAILS, KIND_NAMES, clockOf, countsFor, eventFields, formOf, halfTime, isGoal, minuteText, newestFirst, nudgeClock, pauseClock, startClock,
 } from './scorerModel';
 
 const REFRESH_MS = 15000; // the match is read again this often while open, so another scorer's change shows
@@ -34,7 +34,7 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
 // What a queued change says in the list.
 function labelOf(body, teamName) {
   switch (body.action) {
-    case 'add_event': return `${KINDS[body.event.kind] ?? 'Event'} for ${teamName(body.event.team_id)}${body.event.minute !== undefined && body.event.minute !== null ? `, ${body.event.minute}′` : ''}`;
+    case 'add_event': return `${KIND_NAMES[body.event.kind] ?? 'Event'} for ${teamName(body.event.team_id)}${body.event.minute !== undefined && body.event.minute !== null ? `, ${body.event.minute}′` : ''}`;
     case 'edit_event': return 'Event corrected';
     case 'void_event': return 'Event removed';
     case 'update_time': return 'Clock set';
@@ -47,6 +47,13 @@ function labelOf(body, teamName) {
 }
 
 const CardGlyph = ({ kind }) => <span aria-hidden="true" className={`inline-block h-4 w-3 rounded-[2px] ${kind === 'red' ? 'bg-danger' : 'bg-card-yellow'}`} />;
+// A small mark beside an event that is not a goal: a card, a substitution (⇅) or a missed penalty (✕).
+const EventGlyph = ({ kind }) => {
+  if (kind === 'yellow' || kind === 'red') return <CardGlyph kind={kind} />;
+  if (kind === 'sub') return <span aria-hidden="true" className="text-cell text-accent">⇅</span>;
+  if (kind === 'penalty_miss') return <span aria-hidden="true" className="text-cell text-danger">✕</span>;
+  return null;
+};
 
 function Notice({ notice, area, children }) {
   if (!notice || notice.area !== area) return null;
@@ -307,7 +314,7 @@ export function ScorerMatch({ matchId, back }) {
       </header>
 
       <SyncPanel store={store} waiting={waiting} syncing={syncing} clashes={clashes} refused={refused} readOnly={readOnly} match={match}
-        describe={(e) => `${minuteText(e)} ${e.player_id ? name(e.player_id) : isGoal(e.kind) ? 'scorer not known' : ''} · ${KINDS[e.kind] ?? ''}`}
+        describe={(e) => `${minuteText(e)} ${e.player_id ? name(e.player_id) : isGoal(e.kind) ? 'scorer not known' : ''} · ${KIND_NAMES[e.kind] ?? ''}`}
         onSend={sync} onDiscard={(id) => setStore(discardAction(storeRef.current, id))}
         onResubmit={(id) => { setStore(resubmitAction(storeRef.current, id)); sync(); }}
         onClear={() => setStore({ ...storeRef.current, readOnly: null, actions: storeRef.current.actions.filter((a) => a.state !== 'rejected') })} />
@@ -328,9 +335,10 @@ export function ScorerMatch({ matchId, back }) {
               {!awarded && (
                 <>
                   <Button variant="primary" className="h-16 w-full px-2" aria-label={`Goal for ${team.name}`} {...blocked('score')} onClick={() => goal(team)}>Goal</Button>
-                  <div className="grid w-full grid-cols-2 gap-1">
+                  <div className="grid w-full grid-cols-3 gap-1">
                     <Button className="w-full px-1" aria-label={`Take a goal from ${team.name}`} {...blocked('score')} onClick={() => takeBack(team)}>−1</Button>
                     <Button className="w-full gap-0.5 px-1" aria-label={`Card for ${team.name}`} {...blocked('score')} onClick={() => openNew('yellow', team.id)}><CardGlyph kind="yellow" /><CardGlyph kind="red" /></Button>
+                    <Button className="w-full px-1" aria-label={`Substitution or missed penalty for ${team.name}`} {...blocked('score')} onClick={() => openNew('sub', team.id)}>⋯</Button>
                   </div>
                 </>
               )}
@@ -380,22 +388,24 @@ export function ScorerMatch({ matchId, back }) {
         </div>
         {blank > 0 && <p className="m-0 px-2 text-cell text-accent">{blank === 1 ? 'One goal needs its scorer.' : `${blank} goals need their scorer.`}</p>}
         <div className="px-2"><Notice notice={notice} area="events" /></div>
-        {events.length === 0 ? <p className="m-0 p-3 text-cell text-fg-muted">No goals or cards yet. They appear here as you record them, newest first.</p> : (
+        {events.length === 0 ? <p className="m-0 p-3 text-cell text-fg-muted">Nothing recorded yet. Goals, cards, substitutions and the rest appear here as you record them, newest first.</p> : (
           <ul className="m-0 list-none p-0">
             {newestFirst(events).map((e) => {
               const unknown = isGoal(e.kind) && !e.player_id;
-              const title = e.player_id ? name(e.player_id) : unknown ? 'Scorer not known yet' : 'Unknown player';
-              const detail = [
-                e.kind === 'own_goal' ? `Own goal, counts for ${teamName(countsFor(e, match))}` : `${KINDS[e.kind]} · ${teamName(e.team_id)}`,
-                e.assist_player_id ? `Assist: ${name(e.assist_player_id)}` : null,
+              const halfTime = e.kind === 'half_time';
+              const title = halfTime ? 'Half time' : e.player_id ? name(e.player_id) : unknown ? 'Scorer not known yet' : 'Unknown player';
+              const detail = halfTime ? 'The break' : [
+                e.kind === 'own_goal' ? `Own goal, counts for ${teamName(countsFor(e, match))}` : `${KIND_NAMES[e.kind]} · ${teamName(e.team_id)}`,
+                e.detail ? DETAILS[e.detail] : null,
+                e.kind === 'sub' && e.assist_player_id ? `On: ${name(e.assist_player_id)}` : e.assist_player_id ? `Assist: ${name(e.assist_player_id)}` : null,
               ].filter(Boolean).join(' · ');
               return (
                 <li key={e.id}>
-                  <button type="button" disabled={Boolean(readOnly) || Boolean(busy)} onClick={() => openEvent(e)} aria-label={`${minuteText(e)} ${title}, ${detail}. ${e.kind === 'goal' && !e.player_id ? 'Add the scorer' : 'Correct'}`}
+                  <button type="button" disabled={Boolean(readOnly) || Boolean(busy) || (halfTime && e.pending)} onClick={() => openEvent(e)} aria-label={`${minuteText(e)} ${title}, ${detail}. ${e.kind === 'goal' && !e.player_id ? 'Add the scorer' : 'Correct'}`}
                     className="row-hover grid min-h-[56px] w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 border-b border-row-line px-2 py-2 text-left text-fg disabled:opacity-55">
                     <span className="display-italic text-lg tabular-nums">{minuteText(e)}</span>
                     <span className="min-w-0">
-                      <b className="flex items-center gap-2 text-name">{!isGoal(e.kind) && <CardGlyph kind={e.kind} />}<span className="truncate">{title}</span></b>
+                      <b className="flex items-center gap-2 text-name"><EventGlyph kind={e.kind} /><span className="truncate">{title}</span></b>
                       <span className="block text-label text-fg-secondary">{detail}</span>
                     </span>
                     <span className={`text-label font-bold uppercase ${unknown ? 'text-accent' : 'text-fg-secondary'}`}>{unknown ? 'Add scorer' : 'Edit'}</span>

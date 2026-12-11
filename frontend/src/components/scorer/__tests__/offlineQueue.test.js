@@ -51,8 +51,15 @@ describe('the local view', () => {
   it('edits bump the version, and the clock and the final whistle apply', () => {
     let s = applyLocally(snapshot(), { action: 'edit_event', event_id: 'e1', version: 1, changes: { player_id: 'p1', minute: '14' } });
     expect(s.events[0]).toMatchObject({ player_id: 'p1', minute: 14, version: 2 });
-    s = applyLocally(s, { action: 'half_time' });
-    expect(s.match.minute).toBe('HT');
+    s = applyLocally(s, { action: 'half_time', minute: "45'", timer_calibration: 45 });
+    expect(s.match).toMatchObject({ minute: 'HT', timer_calibration: 45 });
+    expect(s.events.filter((e) => e.kind === 'half_time')).toMatchObject([{ minute: 45, team_id: null, pending: true }]);
+    const before = { home: s.match.home_score, away: s.match.away_score };
+    s = applyLocally(s, { action: 'half_time', minute: "46'" });
+    expect(s.events.filter((e) => e.kind === 'half_time')).toHaveLength(1);
+    s = applyLocally(s, { action: 'add_event', event: { id: 'e9', kind: 'sub', team_id: 't1', player_id: 'p1', assist_player_id: 'p2', minute: 50 } });
+    s = applyLocally(s, { action: 'add_event', event: { id: 'e10', kind: 'penalty_miss', team_id: 't1', player_id: 'p1', minute: 55 } });
+    expect({ home: s.match.home_score, away: s.match.away_score }).toEqual(before);
     s = applyLocally(s, { action: 'close_match', home_penalties: 4, away_penalties: 3 });
     expect(s.match).toMatchObject({ status: 'completed', minute: 'FT', home_penalties: 4 });
   });

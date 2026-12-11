@@ -21,7 +21,7 @@ describe('the clock', () => {
     const now = new Date(at);
     expect(startClock({ minute: 45 }, now)).toEqual({ action: 'update_time', minute: "45'", timer_start_time: at, timer_calibration: 45 });
     expect(pauseClock({ minute: 61 })).toEqual({ action: 'update_time', minute: "61'", timer_start_time: null, timer_calibration: 61 });
-    expect(halfTime({ minute: 46 })).toEqual({ action: 'update_time', minute: 'HT', timer_start_time: null, timer_calibration: 46 });
+    expect(halfTime({ minute: 46 })).toEqual({ action: 'half_time', minute: "46'", timer_calibration: 46 });
     expect(nudgeClock({ minute: 0, running: false }, -1)).toMatchObject({ minute: "0'", timer_calibration: 0 });
     expect(nudgeClock({ minute: 30, running: true }, 1, now)).toEqual({ action: 'update_time', minute: "31'", timer_start_time: at, timer_calibration: 31 });
   });
@@ -32,7 +32,23 @@ describe('events', () => {
     expect(countsFor({ kind: 'own_goal', team_id: 'h' }, match)).toBe('a');
     expect(countsFor({ kind: 'yellow', team_id: 'h' }, match)).toBeNull();
     expect(eventFields({ kind: 'own_goal', side: 'a', player_id: 'p', assist_id: 'q', minute: '12', added: '' }, match))
-      .toEqual({ kind: 'own_goal', team_id: 'h', player_id: 'p', assist_player_id: null, minute: 12, added_minute: null });
+      .toEqual({ kind: 'own_goal', team_id: 'h', player_id: 'p', assist_player_id: null, detail: null, minute: 12, added_minute: null });
+  });
+
+  it('sends how a goal was scored, a substitution\u2019s two players, and only the minute for half time', () => {
+    expect(eventFields({ kind: 'goal', side: 'h', player_id: 'p', assist_id: '', detail: 'penalty', minute: '30', added: '' }, match))
+      .toEqual({ kind: 'goal', team_id: 'h', player_id: 'p', assist_player_id: null, detail: 'penalty', minute: 30, added_minute: null });
+    expect(eventFields({ kind: 'sub', side: 'a', player_id: 'off', assist_id: 'on', detail: 'header', minute: '60', added: '' }, match))
+      .toEqual({ kind: 'sub', team_id: 'a', player_id: 'off', assist_player_id: 'on', detail: null, minute: 60, added_minute: null });
+    expect(eventFields({ kind: 'penalty_miss', side: 'h', player_id: 'p', assist_id: 'q', minute: '70', added: '' }, match))
+      .toMatchObject({ kind: 'penalty_miss', assist_player_id: null, detail: null });
+    expect(eventFields({ kind: 'half_time', side: null, minute: '47', added: '' }, match)).toEqual({ minute: 47, added_minute: null });
+  });
+
+  it('asks for the players a substitution and a missed penalty need', () => {
+    expect(formProblem({ kind: 'sub', player_id: 'off', assist_id: '', minute: '', added: '' })).toMatch(/coming on/);
+    expect(formProblem({ kind: 'penalty_miss', player_id: '', minute: '', added: '' })).toMatch(/took the penalty/);
+    expect(formProblem({ kind: 'sub', player_id: 'off', assist_id: 'on', minute: '60', added: '' })).toBeNull();
   });
 
   it('checks a card has its player and the minutes are in range', () => {

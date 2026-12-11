@@ -100,7 +100,7 @@ describe('one match', () => {
     expect(fetch.mock.calls[0][0]).toBe('http://api.test/scorer/matches/m1');
     expect(screen.getByText('Summit Trophy · 2026')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Clock' })).getByText('Paused')).toBeTruthy();
-    expect(screen.getByText(/No goals or cards yet/)).toBeTruthy();
+    expect(screen.getByText(/Nothing recorded yet/)).toBeTruthy();
   });
 
   it('refuses a match the scorer is not assigned to, with no retry', async () => {
@@ -135,7 +135,32 @@ describe('one match', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(posted()).toEqual([{ action: 'edit_event', event_id: 'e1', version: 1,
-      changes: { kind: 'goal', team_id: 't1', player_id: 'p1', assist_player_id: 'p2', minute: 12, added_minute: null } }]);
+      changes: { kind: 'goal', team_id: 't1', player_id: 'p1', assist_player_id: 'p2', detail: null, minute: 12, added_minute: null } }]);
+  });
+
+  it('records a substitution from the team\u2019s more button, with the player going off and the one coming on', async () => {
+    await openMatch();
+    fireEvent.click(screen.getByRole('button', { name: 'Substitution or missed penalty for Reds' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add an event' });
+    expect(within(sheet).getByRole('heading', { name: 'Substitution' })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Record' }).getAttribute('aria-disabled')).toBe('true');
+    pick('Going off', '9 · Ada Striker');
+    pick('Coming on', '7 · Bea Winger');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Record' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(posted()).toEqual([{ action: 'add_event', event: { id: expect.any(String), kind: 'sub', team_id: 't1', player_id: 'p1', assist_player_id: 'p2', detail: null, minute: 20, added_minute: null } }]);
+  });
+
+  it('marks a goal as a penalty when correcting it', async () => {
+    api.detail.events = [goal({ player_id: 'p1' })];
+    api.detail.match = baseMatch({ home_score: 1 });
+    await openMatch();
+    fireEvent.click(screen.getByRole('button', { name: /Ada Striker.*Correct/ }));
+    await screen.findByRole('dialog', { name: 'Correct the event' });
+    pick('How', 'Penalty');
+    fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(posted()[0].changes).toMatchObject({ kind: 'goal', detail: 'penalty' });
   });
 
   it('records an own goal for the other side with the conceding player', async () => {

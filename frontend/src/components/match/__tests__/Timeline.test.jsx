@@ -57,6 +57,25 @@ it('puts the newest event first while live, under the live minute', () => {
   expect(text).not.toContain('Full time');
 });
 
+it('shows a penalty goal, a substitution, a missed penalty and half time with the score at the break', () => {
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }}
+    match={{ status: 'completed', home_score: 1, away_score: 0 }} events={[
+      { id: '1', team_id: 'h', kind: 'goal', detail: 'penalty', playerName: 'Ada Lane', playerNumber: 9, minute: 10, runningHome: 1, runningAway: 0 },
+      { id: '2', team_id: null, kind: 'half_time', minute: 45, runningHome: 1, runningAway: 0 },
+      { id: '3', team_id: 'a', kind: 'sub', player_id: 'p2', playerName: 'Bo Dee', playerNumber: 7, assistName: 'Cy Moe', minute: 60, runningHome: 1, runningAway: 0 },
+      { id: '4', team_id: 'a', kind: 'penalty_miss', player_id: 'p3', playerName: 'Di Fox', playerNumber: 4, minute: 70, runningHome: 1, runningAway: 0 },
+    ]} />);
+  const text = screen.getByRole('list', { name: 'Match events' }).textContent;
+  expect(text).toContain('Goal · Penalty');
+  expect(text.indexOf('Ada Lane')).toBeLessThan(text.indexOf('Half time · 1 - 0'));
+  expect(text.indexOf('Half time · 1 - 0')).toBeLessThan(text.indexOf('Substitution'));
+  const [, sub, miss] = screen.getAllByRole('listitem');
+  expect(sub.textContent).toMatch(/On: .*Cy Moe.*Off: .*Bo Dee/);
+  expect(sub.textContent).not.toMatch(/\d - \d/);
+  expect(miss.textContent).toContain('Missed penalty');
+  expect(miss.textContent).not.toMatch(/\d - \d/);
+});
+
 it('names the winner of a tie from its score and penalties', () => {
   expect([winnerOf(2, 1), winnerOf('1 (3)', '1 (4)'), winnerOf(1, 1), winnerOf('', ''), winnerOf('3rd', '')]).toEqual([0, 1, null, null, null]);
 });

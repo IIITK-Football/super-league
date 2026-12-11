@@ -97,9 +97,15 @@ export function applyLocally(snapshot, body) {
         body.timer_start_time !== undefined ? { timer_start_time: body.timer_start_time } : {},
         body.timer_calibration !== undefined ? { timer_calibration: body.timer_calibration } : {});
       break;
-    case 'half_time':
-      Object.assign(match, { status: 'live', minute: 'HT', timer_start_time: null });
+    case 'half_time': {
+      // The break shows in the timeline at once; the server records it as its own event when this is sent.
+      const at = minuteOf(body.minute);
+      Object.assign(match, { status: 'live', minute: 'HT', timer_start_time: null }, Number.isInteger(body.timer_calibration) ? { timer_calibration: body.timer_calibration } : {});
+      if (!events.some((x) => x.kind === 'half_time')) {
+        events = [...events, { id: `half-time-${match.id}`, kind: 'half_time', team_id: null, player_id: null, assist_player_id: null, minute: at, added_minute: null, version: 1, created_at: new Date().toISOString(), pending: true }];
+      }
       break;
+    }
     case 'close_match':
       Object.assign(match, { status: 'completed', minute: 'FT', timer_start_time: null },
         body.home_penalties !== undefined ? { home_penalties: body.home_penalties, away_penalties: body.away_penalties } : {});

@@ -5,7 +5,15 @@ import { cn } from '../../utils/cn';
 import PlayerStage from '../players/PlayerStage';
 import { goalTags, minuteText } from './matchStory';
 
-const kindOf = (event) => (event.isCard ? (event.kind === 'red' ? 'Red card' : 'Yellow card') : event.is_own_goal ? 'Own goal' : 'Goal');
+const HOW = { penalty: 'Penalty', free_kick: 'Free kick', header: 'Header' };
+const kindOf = (event) => {
+  if (event.isCard) return event.kind === 'red' ? 'Red card' : 'Yellow card';
+  if (event.kind === 'sub') return 'Substitution';
+  if (event.kind === 'penalty_miss') return 'Missed penalty';
+  if (event.is_own_goal || event.kind === 'own_goal') return 'Own goal';
+  return event.detail && HOW[event.detail] ? `Goal · ${HOW[event.detail]}` : 'Goal';
+};
+const scores = (event) => event.kind === 'goal' || event.kind === 'own_goal';
 
 // A chapter line across the timeline: kick-off, full time with the score, the shoot-out, or live with the minute.
 function Chapter({ children, live = false }) {
@@ -44,9 +52,10 @@ export function Timeline({ events, home, away, seasonId, match = null }) {
   };
   return (
     <ol aria-label="Match events" className="m-0 list-none rounded-card bg-surface-card p-2">
-      {live && <Chapter live>{match.minute === 'HT' ? 'Half time' : `Live ${String(match.minute ?? '').replace(/['\u2032]$/, '')}\u2032`}</Chapter>}
+      {live && <Chapter live>{match.minute === 'HT' ? 'Live · half time' : `Live ${String(match.minute ?? '').replace(/['\u2032]$/, '')}\u2032`}</Chapter>}
       {!live && match && <Chapter>Kick-off</Chapter>}
       {shown.map((event, i) => {
+        if (event.kind === 'half_time') return <Chapter key={event.id ?? i}>Half time · {event.runningHome} - {event.runningAway}</Chapter>;
         const atHome = event.team_id === home.id;
         const team = atHome ? home : away;
         const what = kindOf(event);
@@ -55,30 +64,36 @@ export function Timeline({ events, home, away, seasonId, match = null }) {
           <span className={cn('grid min-w-0 content-center', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
             <span className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary', atHome && 'justify-end')}>
               {event.isCard && <span aria-hidden="true" className={cn('inline-block h-4 w-3 rounded-[2px]', event.kind === 'red' ? 'bg-danger' : 'bg-card-yellow')} />}
+              {event.kind === 'sub' && <span aria-hidden="true" className="text-accent">⇅</span>}
+              {event.kind === 'penalty_miss' && <span aria-hidden="true" className="text-danger">✕</span>}
               {what}<span className="sr-only"> · {team.name}</span>
               {(tags.get(event.id) ?? []).map((tag) => <span key={tag} className="rounded-pill bg-accent/15 px-2 py-0.5 text-note normal-case tracking-normal text-accent">{tag}</span>)}
             </span>
-            <b className="display max-w-full break-words text-cell sm:text-name">{event.playerName}{!event.isCard && event.playerNumber !== '-' ? ` #${event.playerNumber}` : ''}</b>
-            {event.assistName && <span className="max-w-full text-label text-fg-muted">Assist: {event.assistName}</span>}
+            {event.kind === 'sub' && event.assistName && <b className="display max-w-full break-words text-cell sm:text-name"><span className="sr-only">On: </span><span aria-hidden="true" className="text-accent">↑ </span>{event.assistName}</b>}
+            <b className={cn('display max-w-full break-words', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
+              {event.kind === 'sub' && <><span className="sr-only">Off: </span><span aria-hidden="true" className="text-danger">↓ </span></>}
+              {event.playerName}{scores(event) && event.playerNumber !== '-' ? ` #${event.playerNumber}` : ''}
+            </b>
+            {event.assistName && event.kind !== 'sub' && <span className="max-w-full text-label text-fg-muted">Assist: {event.assistName}</span>}
           </span>
         );
         const middle = (
           <span className="grid content-center justify-items-center">
             <span className="display-italic text-base text-fg-secondary">{minuteText(event)}</span>
-            {!event.isCard && <span className="display-italic whitespace-nowrap text-xl text-accent">{event.runningHome} - {event.runningAway}</span>}
+            {scores(event) && <span className="display-italic whitespace-nowrap text-xl text-accent">{event.runningHome} - {event.runningAway}</span>}
           </span>
         );
         const row = 'grid min-h-[64px] w-full grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] gap-2 px-2 py-2';
         const cells = <>{atHome ? body : <span />}{middle}{atHome ? <span /> : body}</>;
         return (
-          <li key={key} data-testid={event.isCard ? 'timeline-card' : 'timeline-goal'} data-expands={expandKey(id, key)} className={cn('border-b border-row-line last:border-0', fresh.has(event.id) && 'motion-safe:animate-fade-in')}>
+          <li key={key} data-testid={event.isCard ? 'timeline-card' : scores(event) ? 'timeline-goal' : 'timeline-event'} data-expands={expandKey(id, key)} className={cn('border-b border-row-line last:border-0', fresh.has(event.id) && 'motion-safe:animate-fade-in')}>
             {open === key ? (
               <PlayerStage player={players[event.player_id]} position={players[event.player_id]?.position} club={{ name: team.name, logoUrl: team.logo }}
                 label={`Close ${event.playerName}`} onClose={() => choose(event, null)}>
                 <p className="m-0 text-label font-bold uppercase text-fg-secondary">{minuteText(event)} · {what} · {team.name}{(tags.get(event.id) ?? []).map((tag) => ` · ${tag}`).join('')}</p>
                 <p className="display-italic m-0 break-words text-xl sm:text-h1">{event.playerName}</p>
-                {event.assistName && <p className="m-0 text-cell text-fg-muted">Assist: {event.assistName}</p>}
-                {!event.isCard && <p className="display-italic m-0 text-stat text-accent">{event.runningHome} - {event.runningAway}</p>}
+                {event.assistName && <p className="m-0 text-cell text-fg-muted">{event.kind === 'sub' ? 'On' : 'Assist'}: {event.assistName}</p>}
+                {scores(event) && <p className="display-italic m-0 text-stat text-accent">{event.runningHome} - {event.runningAway}</p>}
               </PlayerStage>
             ) : event.player_id ? (
               <button type="button" aria-expanded="false" onClick={() => choose(event, key)} className={cn(row, 'row-hover text-fg')}>{cells}</button>

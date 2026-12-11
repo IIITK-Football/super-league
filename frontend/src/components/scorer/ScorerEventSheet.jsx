@@ -1,9 +1,10 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-// One event, added or corrected: type, team, player, assist and minute. Removing it (voiding) needs a reason. A failed
+// One event, added or corrected: type, team, the players involved, how a goal was scored, and the minute. Half time is
+// corrected by its minute only. Removing it (voiding) needs a reason. A failed
 // or refused save is said here, beside Save, and the sheet stays open; a stale version shows the saved event instead.
 import { useState } from 'react';
 import { Button, Field, Sheet } from '../ui';
-import { KINDS, formProblem, otherTeam } from './scorerModel';
+import { DETAILS, KINDS, KIND_NAMES, formProblem, isCard, otherTeam } from './scorerModel';
 
 export function ScorerEventSheet({ form, match, teams, squad, busy, error, onChange, onSave, onRemove, onClose }) {
   const [reason, setReason] = useState(null);
@@ -14,26 +15,38 @@ export function ScorerEventSheet({ form, match, teams, squad, busy, error, onCha
   if (!open) return <Sheet label={label} open={false} onClose={close} rise />;
 
   const ownGoal = form.kind === 'own_goal';
-  const card = form.kind === 'yellow' || form.kind === 'red';
+  const card = isCard(form.kind);
+  const sub = form.kind === 'sub';
+  const miss = form.kind === 'penalty_miss';
+  const halfTime = form.kind === 'half_time';
   // An own goal is scored by a player of the other team; everything else by the side the sheet is about.
   const players = squad(ownGoal ? otherTeam(match, form.side) : form.side);
   const options = (list, none) => [{ value: '', label: none }, ...list.map((p) => ({ value: p.id, label: p.jersey_number === null || p.jersey_number === undefined ? p.name : `${p.jersey_number} · ${p.name}` }))];
   const problem = formProblem(form);
   // Changing the type or the team changes whose names can be chosen.
-  const set = (patch) => onChange({ ...form, ...patch, ...('kind' in patch || 'side' in patch ? { player_id: '', assist_id: '' } : {}) });
+  const set = (patch) => onChange({ ...form, ...patch, ...('kind' in patch || 'side' in patch ? { player_id: '', assist_id: '', detail: '' } : {}) });
+  const playerLabel = ownGoal ? 'Own goal by' : card ? 'Player' : sub ? 'Going off' : miss ? 'Taken by' : 'Scorer';
 
   return (
     <Sheet label={label} open onClose={close} rise>
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (!problem && !busy) onSave(); }}>
-        <h2 data-sheet-grab className="display-italic m-0 text-h1">{editing ? `Correct: ${KINDS[form.kind]}` : KINDS[form.kind]}</h2>
-        <Field label="Type" value={form.kind} onChange={(e) => set({ kind: e.target.value })} options={Object.entries(KINDS).map(([value, text]) => ({ value, label: text }))} />
-        <Field label={card ? 'Team' : 'Goal for'} value={form.side} onChange={(e) => set({ side: e.target.value })} options={teams.map((t) => ({ value: t.id, label: t.name }))} />
-        <Field label={ownGoal ? 'Own goal by' : card ? 'Player' : 'Scorer'} value={form.player_id}
-          onChange={(e) => onChange({ ...form, player_id: e.target.value, assist_id: e.target.value === form.assist_id ? '' : form.assist_id })}
-          options={options(players, card ? 'Choose a player' : 'Not known yet')} />
-        {form.kind === 'goal' && (
-          <Field label="Assist" value={form.assist_id} onChange={(e) => onChange({ ...form, assist_id: e.target.value })}
-            options={options(players.filter((p) => p.id !== form.player_id), 'No assist')} />
+        <h2 data-sheet-grab className="display-italic m-0 text-h1">{editing ? `Correct: ${KIND_NAMES[form.kind]}` : KIND_NAMES[form.kind]}</h2>
+        {!halfTime && (
+          <>
+            <Field label="Type" value={form.kind} onChange={(e) => set({ kind: e.target.value })} options={Object.entries(KINDS).map(([value, text]) => ({ value, label: text }))} />
+            <Field label={form.kind === 'goal' || ownGoal ? 'Goal for' : 'Team'} value={form.side} onChange={(e) => set({ side: e.target.value })} options={teams.map((t) => ({ value: t.id, label: t.name }))} />
+            <Field label={playerLabel} value={form.player_id}
+              onChange={(e) => onChange({ ...form, player_id: e.target.value, assist_id: e.target.value === form.assist_id ? '' : form.assist_id })}
+              options={options(players, card || sub || miss ? 'Choose a player' : 'Not known yet')} />
+            {(form.kind === 'goal' || sub) && (
+              <Field label={sub ? 'Coming on' : 'Assist'} value={form.assist_id} onChange={(e) => onChange({ ...form, assist_id: e.target.value })}
+                options={options(players.filter((p) => p.id !== form.player_id), sub ? 'Choose a player' : 'No assist')} />
+            )}
+            {form.kind === 'goal' && (
+              <Field label="How" value={form.detail ?? ''} onChange={(e) => onChange({ ...form, detail: e.target.value })}
+                options={[{ value: '', label: 'Not said' }, ...Object.entries(DETAILS).map(([value, text]) => ({ value, label: text }))]} />
+            )}
+          </>
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Minute" inputMode="numeric" value={form.minute} onChange={(e) => onChange({ ...form, minute: e.target.value.replace(/\D/g, '') })} />

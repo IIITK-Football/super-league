@@ -1,7 +1,12 @@
 // The scorer workspace's pure helpers. The requests they build are exactly the bodies POST /admin/matches/live accepts
 // (without match_id). An event's team_id is the team of the player involved: for an own goal that is the conceding
 // player's own team, and the goal counts for the other side.
-export const KINDS = { goal: 'Goal', own_goal: 'Own goal', yellow: 'Yellow card', red: 'Red card' };
+// The kinds a scorer records. Half time is written by the Half time button, never chosen here.
+export const KINDS = { goal: 'Goal', own_goal: 'Own goal', yellow: 'Yellow card', red: 'Red card', penalty_miss: 'Missed penalty', sub: 'Substitution' };
+export const KIND_NAMES = { ...KINDS, half_time: 'Half time' };
+// How a goal was scored (optional).
+export const DETAILS = { penalty: 'Penalty', free_kick: 'Free kick', header: 'Header' };
+export const isCard = (kind) => kind === 'yellow' || kind === 'red';
 export const isGoal = (kind) => kind === 'goal' || kind === 'own_goal';
 export const otherTeam = (match, teamId) => (teamId === match.home_team_id ? match.away_team_id : match.home_team_id);
 
@@ -48,7 +53,8 @@ export function clockOf(match, now = Date.now()) {
 // The clock requests. Starting keeps the minute shown; pausing and half time stop at the minute reached.
 export const startClock = (clock, now = new Date()) => ({ action: 'update_time', minute: `${clock.minute}'`, timer_start_time: now.toISOString(), timer_calibration: clock.minute });
 export const pauseClock = (clock) => ({ action: 'update_time', minute: `${clock.minute}'`, timer_start_time: null, timer_calibration: clock.minute });
-export const halfTime = (clock) => ({ action: 'update_time', minute: 'HT', timer_start_time: null, timer_calibration: clock.minute });
+// Half time stops the clock at the minute reached and records the break as an event at that minute.
+export const halfTime = (clock) => ({ action: 'half_time', minute: `${clock.minute}'`, timer_calibration: clock.minute });
 export function nudgeClock(clock, delta, now = new Date()) {
   const minute = Math.max(0, Math.min(150, clock.minute + delta));
   return clock.running
@@ -57,29 +63,37 @@ export function nudgeClock(clock, delta, now = new Date()) {
 }
 
 // The event sheet's form as request fields. `side` is the team the sheet is about: the scoring side for a goal or an
-// own goal, the carded team for a card.
+// own goal, the team of the player involved otherwise. The second player is a goal's assist or the substitute coming
+// on. Half time keeps its kind and has no team: only its minute is sent.
 export function eventFields(form, match) {
+  const minutes = {
+    minute: form.minute === '' ? null : Number(form.minute),
+    added_minute: form.added === '' ? null : Number(form.added),
+  };
+  if (form.kind === 'half_time') return minutes;
   const goal = form.kind === 'goal';
   return {
     kind: form.kind,
     team_id: form.kind === 'own_goal' ? otherTeam(match, form.side) : form.side,
     player_id: form.player_id || null,
-    assist_player_id: goal ? form.assist_id || null : null,
-    minute: form.minute === '' ? null : Number(form.minute),
-    added_minute: form.added === '' ? null : Number(form.added),
+    assist_player_id: goal || form.kind === 'sub' ? form.assist_id || null : null,
+    detail: goal ? form.detail || null : null,
+    ...minutes,
   };
 }
 
 /** The form for an event already recorded. */
 export const formOf = (event, match) => ({
   event_id: event.id, version: event.version, kind: event.kind, side: countsFor(event, match) ?? event.team_id,
-  player_id: event.player_id ?? '', assist_id: event.assist_player_id ?? '',
+  player_id: event.player_id ?? '', assist_id: event.assist_player_id ?? '', detail: event.detail ?? '',
   minute: event.minute === null || event.minute === undefined ? '' : String(event.minute),
   added: event.added_minute === null || event.added_minute === undefined ? '' : String(event.added_minute),
 });
 
 export function formProblem(form) {
-  if ((form.kind === 'yellow' || form.kind === 'red') && !form.player_id) return 'Choose the player who was carded.';
+  if (isCard(form.kind) && !form.player_id) return 'Choose the player who was carded.';
+  if (form.kind === 'penalty_miss' && !form.player_id) return 'Choose who took the penalty.';
+  if (form.kind === 'sub' && (!form.player_id || !form.assist_id)) return 'Choose the player going off and the player coming on.';
   const outside = (value, max) => value !== '' && !(/^\d+$/.test(String(value)) && Number(value) <= max);
   if (outside(form.minute, 150)) return 'Enter a minute from 0 to 150.';
   if (outside(form.added, 30)) return 'Enter added time from 0 to 30.';

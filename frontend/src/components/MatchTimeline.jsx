@@ -27,10 +27,11 @@ async function readTimeline(id, signal) {
     return { unavailable: true };
   }
 
-  // Goals, own goals and cards of the match; a voided event is a correction and is never shown.
+  // What happened in the match (goals, cards, substitutions, missed penalties, half time); a voided event is a
+  // correction and is never shown.
   const { data: rawGoals, error: eventsError } = await supabase
     .from('match_events')
-    .select('id, team_id, kind, player_id, assist_player_id, minute, added_minute')
+    .select('id, team_id, kind, player_id, assist_player_id, detail, minute, added_minute, created_at')
     .eq('match_id', id)
     .is('voided_at', null).abortSignal(signal);
   if (eventsError) throw eventsError;
@@ -62,14 +63,16 @@ async function readTimeline(id, signal) {
     };
   });
 
-  mappedGoals.sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
+  // In the order it happened: by minute and added time, then as recorded; half time after anything in its own minute.
+  const at = (e) => (e.minute ?? 0) * 100 + (e.added_minute ?? 0) + (e.kind === 'half_time' ? 99 : 0);
+  mappedGoals.sort((a, b) => at(a) - at(b) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
 
   let currentHome = 0;
   let currentAway = 0;
 
   const goalsWithScore = mappedGoals.map(g => {
     const isHomeTeam = g.team_id === match.home_team_id;
-    if (g.isCard) return { ...g, runningHome: currentHome, runningAway: currentAway };
+    if (g.kind !== 'goal' && g.kind !== 'own_goal') return { ...g, runningHome: currentHome, runningAway: currentAway };
 
     if (g.is_own_goal) {
       if (isHomeTeam) currentAway += 1;
