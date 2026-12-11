@@ -1,0 +1,60 @@
+{
+  "head": "ef45055a8fa228828084b773c60cd172646fc420",
+  "tree": "1420fb04df47339baf55ff14d9f3f98558dbcef2",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-11T12:53:03.306Z",
+  "groups": [
+    {
+      "name": "auth-identity",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/auth",
+          "exit": 0,
+          "ms": 11399
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/lib/__tests__/authRules.test.js src/lib/__tests__/authApi.test.js src/lib/__tests__/authApi.captcha.test.js src/lib/__tests__/authApi.reauth.test.js src/pages/__tests__ src/components/__tests__",
+          "exit": 0,
+          "ms": 7430
+        }
+      ]
+    },
+    {
+      "name": "config",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/config",
+          "exit": 0,
+          "ms": 1385
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/lib",
+          "exit": 0,
+          "ms": 1101
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 871
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "auth-identity",
+    "config"
+  ],
+  "commandChecks": {},
+  "id": "SL-075",
+  "base": "e150eb730eb04862f7e264e13e63a43010ffc867"
+}
