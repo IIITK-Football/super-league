@@ -69,6 +69,24 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
     least(26, 92.0 / greatest(char_length(label), 1))::numeric(6,1)))
 $f$;
 
+-- Division emblems (synthetic): white line art on a dark disc, a ring, one of three marks (a star, a ball, a cup)
+-- chosen by the division's place, and its short name. They read on the black loading screen and on the light header.
+CREATE FUNCTION pg_temp.league_art(label text, n integer)
+RETURNS text LANGUAGE sql IMMUTABLE AS $f$
+  SELECT pg_temp.svg_uri(format(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#111"/>'
+    || '<circle cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="2.5"/>'
+    || '<circle cx="50" cy="50" r="38.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>%1$s'
+    || '<path d="M27 66h46" stroke="#fff" stroke-width="1.5"/>'
+    || '<text x="50" y="80" font-family="sans-serif" font-size="11" font-weight="800" letter-spacing="1.5" fill="#fff" text-anchor="middle">%2$s</text></svg>',
+    (ARRAY[
+      '<path d="M50 20l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L50 53.2l-13 6.8 2.5-14.5L29 35.3l14.5-2.1z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>',
+      '<circle cx="50" cy="40" r="18" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M50 31l8.6 6.2-3.3 10.1H44.7l-3.3-10.1z" fill="#fff"/><path d="M50 22v9M58.6 37.2l8.4-3M55.3 47.3l5.3 7.5M44.7 47.3l-5.3 7.5M41.4 37.2l-8.4-3" stroke="#fff" stroke-width="1.8"/>',
+      '<path d="M37 22h26v10c0 9-6 15-13 15s-13-6-13-15zM37 26h-7c0 7 3 11 8 11M63 26h7c0 7-3 11-8 11M50 47v8M41 59h18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
+    ])[((n - 1) % 3) + 1],
+    label))
+$f$;
+
 -- Eight news cover designs (jersey, floodlights, ball, stripes, arcs, scoreboard, trophy, net) over eight colour pairs; no text.
 CREATE FUNCTION pg_temp.cover_art(n integer)
 RETURNS text LANGUAGE sql IMMUTABLE AS $f$
@@ -337,6 +355,10 @@ INSERT INTO _mega_division_defs VALUES
 INSERT INTO public.divisions (slug, name, short_name, sort_order, visibility, created_by)
 SELECT slug, name, short_name, sort_order, 'public', NULL FROM _mega_division_defs
 ON CONFLICT (slug) DO NOTHING;
+
+-- A synthetic emblem for each seeded division without a logo (one a dictator uploaded is kept).
+UPDATE public.divisions d SET logo_url = pg_temp.league_art(def.short_name, def.sort_order)
+FROM _mega_division_defs def WHERE d.slug = def.slug AND d.logo_url IS NULL;
 
 INSERT INTO public.seasons (division_id, slug, name, status, is_current, format, visibility, created_by)
 SELECT d.id, '2026', '2026', 'active', NOT EXISTS (SELECT 1 FROM public.seasons c WHERE c.division_id = d.id AND c.is_current), def.format, 'public', NULL
