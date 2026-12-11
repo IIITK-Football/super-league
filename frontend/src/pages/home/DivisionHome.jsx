@@ -51,7 +51,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
 
   return (
     <div className="bg-surface-page">
-      <Showcase footage={footage} header={header} band={band} startDocked={startDocked}>
+      <Showcase footage={footage} logo={divisionRecord ? divisionRecord.logo_url || null : undefined} header={header} band={band} startDocked={startDocked}>
         {!seasonScope.ready && <Block><Skeleton shape="table" label="Loading the division" /></Block>}
         {missing && <Block><ErrorState thing="the division" /></Block>}
         {season && on('registration') && <RegistrationSection key={`${division}/${season.slug}`} href={sectionPath(division, season.slug, 'registration')} />}

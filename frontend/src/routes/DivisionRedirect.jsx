@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { holdBoot, releaseBoot } from '../lib/boot';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
 import { SLUG, clubPath, sectionPath, seasonPath } from '../lib/routes';
@@ -18,6 +19,9 @@ export function DivisionRedirect() {
   const { seasonScope, setDivision } = useLeague();
   const valid = SLUG.test(division ?? '');
   useEffect(() => { if (valid) setDivision(division); }, [valid, division, setDivision]);
+  // On its way to the division's home, the boot screen stays for the opening; a missing division lets it go.
+  const lost = !valid || (seasonScope.ready && seasonScope.division === division && (!seasonScope.divisionRecord || !landing(seasonScope)));
+  useLayoutEffect(() => { if (lost) releaseBoot(); else holdBoot(); }, [lost]);
   if (!valid) return <NotFound what="That division" />;
   if (!seasonScope.ready || seasonScope.division !== division) return <PageSkeleton label="Loading the division" />;
   const season = landing(seasonScope);

@@ -4,6 +4,9 @@ import { flushSync } from 'react-dom';
 import { cn } from '../../utils/cn';
 import { canLock, clamp, coverScale, easeInOut, easeOut, settled, springStep } from './showcaseMotion';
 import { ShowcaseVideo } from './ShowcaseVideo';
+import { LoadingCrest } from './LoadingCrest';
+import { STAGE } from './hlsProgress';
+import { SHOW_AFTER, claimBoot, peekBoot, releaseBoot, rememberLoadingLogo, stayFor } from '../../lib/boot';
 import { ScrollCue } from './ScrollCue';
 import { useHideOnScroll } from './useHideOnScroll';
 
@@ -35,11 +38,29 @@ function place(media, width, height, shift, theta) {
 // docks, one way: the same elements change layout and the scroll moves by the removed runway, so nothing moves.
 // Without footage, or with reduced motion, it starts docked. footage: { src (HLS), alt, timestamps (seconds) },
 // always horizontal footage.
-export function Showcase({ footage, header, band, children, className, startDocked = false }) {
+// logo: the division's logo for the loading screen (null: none; undefined: not known yet).
+export function Showcase({ footage, logo, header, band, children, className, startDocked = false }) {
   // `startDocked`: a visitor coming from another page gets the footage already turned and docked.
   const [locked, setLocked] = useState(() => startDocked || prefersReducedMotion());
   const [ready, setReady] = useState(false);
   const docked = locked || !footage;
+  // The loading screen: an opening takes over the boot screen's logo and line (same picture, same place) and keeps
+  // them until the first frame; a docked start lets the boot screen go and shows its boxes.
+  const [loading] = useState(() => {
+    if (docked) return null;
+    const now = performance.now();
+    const boot = peekBoot();
+    return { since: now < SHOW_AFTER || boot.showing ? SHOW_AFTER : now + SHOW_AFTER, progress: Math.max(STAGE.code, boot.progress), logo: boot.logo };
+  });
+  const [progress, setProgress] = useState(loading?.progress ?? 0);
+  useLayoutEffect(() => { if (loading) claimBoot(); else releaseBoot(); }, [loading]);
+  // The next visit to this address shows this logo from its first paint.
+  useEffect(() => { if (logo !== undefined) rememberLoadingLogo(window.location.pathname, logo); }, [logo]);
+  // Once shown, the loading screen stays at least its 400 ms before the footage is uncovered.
+  const reveal = useCallback(() => {
+    const wait = loading ? stayFor(loading.since) : 0;
+    if (wait) setTimeout(() => setReady(true), wait); else setReady(true);
+  }, [loading]);
   const section = useRef(null);
   const frame = useRef(null);
   const media = useRef(null);
@@ -191,10 +212,12 @@ export function Showcase({ footage, header, band, children, className, startDock
       {footage && (
         <div ref={section} className={docked ? undefined : 'h-[200svh]'}>
           <div ref={frame} className={cn('overflow-hidden bg-black', docked ? 'relative' : 'sticky top-0 h-lvh')}>
-            <ShowcaseVideo ref={media} footage={footage} onReady={() => setReady(true)} controls={docked}
+            <ShowcaseVideo ref={media} footage={footage} onReady={reveal} onProgress={setProgress} controls={docked}
               className="absolute left-1/2 top-1/2 max-w-none origin-center object-cover" />
             {/* The footage fades in by lifting a black cover, never from an invisible image. */}
-            <span aria-hidden="true" className={cn('absolute inset-0 bg-black transition-opacity duration-700', ready && 'pointer-events-none opacity-0')} />
+            <span aria-hidden="true" className={cn('absolute inset-0 bg-black transition-opacity duration-700', ready && 'pointer-events-none opacity-0')}>
+              {loading && !docked && <LoadingCrest logo={logo === undefined ? loading.logo : logo} shownLogo={loading.logo} progress={progress} done={ready} since={loading.since} />}
+            </span>
           </div>
         </div>
       )}

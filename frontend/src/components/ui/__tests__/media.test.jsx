@@ -232,6 +232,25 @@ describe('Showcase', () => {
     }
   });
 
+  it('holds the opening on the division\'s logo and a loading line, taking over the boot screen', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div id="boot"><div><img hidden><i><i data-boot-fill></i></i></div></div>');
+    motion(false);
+    const view = render(<Showcase footage={footage} logo="/logo/harbor.png" />);
+    expect(document.getElementById('boot')).toBeNull();
+    const loading = view.container.querySelector('[data-loading-crest]');
+    expect(loading.querySelector('img').getAttribute('src')).toBe('/logo/harbor.png');
+    expect(JSON.parse(window.localStorage.getItem('sl.loading-logo'))['/']).toBe('/logo/harbor.png');
+  });
+
+  it('shows no loading screen when it starts docked, and lets the boot screen go', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div id="boot"><div><img hidden><i><i data-boot-fill></i></i></div></div>');
+    vi.spyOn(performance, 'now').mockReturnValue(100);
+    motion(true);
+    const view = render(<Showcase footage={footage} logo="/logo/harbor.png" />);
+    expect(view.container.querySelector('[data-loading-crest]')).toBeNull();
+    expect(document.getElementById('boot')).toBeNull();
+  });
+
   it('opens on the footage alone, with the header and live bar wholly out of view and no rounding to pixels', () => {
     motion(false);
     render(<Showcase footage={footage} header={<p>bar</p>} band={<p>Live now</p>} />);

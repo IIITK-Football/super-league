@@ -3,6 +3,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import Hls from 'hls.js';
 import { Pause, Play } from 'lucide-react';
 import { rememberVisit, visitStart } from './showcaseStart';
+import { STAGE, chunkProgress, firstChunkLoader } from './hlsProgress';
 
 // What Safari accepts as permission to play: a tap, a click or a key. Scrolling and hovering do not count, and no
 // page can change that.
@@ -14,8 +15,9 @@ const quiet = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce
 // The showcase footage: an HLS video, muted and looping, started at this visit's timestamp. It pauses while out of
 // view or in a hidden tab. When the browser refuses to autoplay (an iPhone in Low Power Mode), it starts at the
 // reader's first tap, click or key. `onReady` fires once there is a first frame, or when none can come. There is never a poster
-// image (owner, 2026-11-30).
-export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, controls, className }, ref) {
+// image (owner, 2026-11-30). `onProgress` reports how far the opening's first moments have loaded (0 to 1), for the
+// loading line.
+export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onReady, onProgress, controls, className }, ref) {
   const video = useRef(null);
   useImperativeHandle(ref, () => video.current);
   const [wanted, setWanted] = useState(() => !quiet());
@@ -26,6 +28,8 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
   useEffect(() => rememberVisit(next), [next]);
   const ready = useRef(onReady);
   useEffect(() => { ready.current = onReady; }, [onReady]);
+  const progress = useRef(onProgress);
+  useEffect(() => { progress.current = onProgress; }, [onProgress]);
 
   useEffect(() => {
     const el = video.current;
@@ -36,7 +40,11 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
     if (Hls.isSupported()) {
       // Open on the sharpest quality: assume the fast campus Wi-Fi at first, and step down only if the measured speed
       // says so.
-      hls = new Hls({ startPosition: start, abrEwmaDefaultEstimate: 60_000_000 });
+      const report = (value) => progress.current?.(value);
+      const Base = Hls.DefaultConfig?.loader;
+      hls = new Hls({ startPosition: start, abrEwmaDefaultEstimate: 60_000_000,
+        ...(Base ? { fLoader: firstChunkLoader(Base, (share) => report(chunkProgress(share))) } : {}) });
+      hls.on(Hls.Events.LEVEL_LOADED, () => report(STAGE.playlists)); // the line only moves forward, so repeats are harmless
       hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) { hls.destroy(); hls = null; fail(); } });
       hls.loadSource(footage.src);
       hls.attachMedia(el);
