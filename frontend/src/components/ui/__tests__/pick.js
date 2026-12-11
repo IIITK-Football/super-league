@@ -2,7 +2,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect } from 'vitest';
 
-const exact = (text) => new RegExp(`^${String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+// A string matches from the start of the name; a RegExp is used as given.
+const exact = (text) => (text instanceof RegExp ? text : new RegExp(`^${String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
 
 export function pick(label, option) {
   fireEvent.click(screen.getByRole('button', { name: exact(label) }));
