@@ -11,6 +11,22 @@ import { holdInitial } from './requestTiming';
  * @param {string} endpoint The API route (e.g., "/matches")
  * @returns {object} { data, failure, loading, refetch }
  */
+// A request carrying the session's token. A 401 means the API no longer accepts the session: its token expired, or the
+// session was ended (by a sign-out on another device before sign-out became per-device, or by Auth). Refresh once and
+// retry; if the session is gone, sign this browser out, so the page asks to sign in instead of failing quietly.
+async function sendSigned(url, init = {}) {
+  const send = (token) => fetch(url, { ...init, headers: { ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  const { data: { session } } = await supabase.auth.getSession();
+  const response = await send(session?.access_token);
+  if (response.status !== 401 || !session?.access_token) return response;
+  const { data, error } = await supabase.auth.refreshSession();
+  if (error || !data?.session?.access_token) {
+    await supabase.auth.signOut({ scope: 'local' });
+    return response;
+  }
+  return send(data.session.access_token);
+}
+
 function useScopedEndpoint(endpoint) {
   const { seasonScope } = useLeague();
   // An endpoint that names its own division (admin tools) is sent as written. Otherwise the request is scoped to
@@ -36,11 +52,7 @@ export function useApi(endpoint) {
     try {
       setLoading(true);
       setFailure(null);
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      const headers = session?.access_token ? { 'Authorization': `Bearer ${session.access_token}` } : {};
-      
-      const response = await fetch(`${API_BASE_URL}${scoped}`, { headers });
+      const response = await sendSigned(`${API_BASE_URL}${scoped}`);
       result = await response.json();
       if (!response.ok || result?.success === false) problem = new Error(result?.message || `API Request Failed: ${response.status}`);
     } catch (err) {
@@ -80,8 +92,6 @@ export function useLiveApi(endpoint, shouldPoll) {
  * @param {object} options Fetch options object (method, body, etc.)
  */
 export const fetchApi = async (endpoint, options = {}) => {
-  const { data: { session } } = await supabase.auth.getSession();
-  
   // A file upload (FormData) leaves the content type to the browser so the multipart boundary is kept.
   const isUpload = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
@@ -89,14 +99,7 @@ export const fetchApi = async (endpoint, options = {}) => {
     ...options.headers,
   };
   
-  if (session?.access_token) {
-    headers['Authorization'] = `Bearer ${session.access_token}`;
-  }
-  
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  const response = await sendSigned(`${API_BASE_URL}${endpoint}`, { ...options, headers });
   
   if (!response.ok) {
     const failure = await response.json().catch(() => null);

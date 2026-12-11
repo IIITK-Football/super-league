@@ -4,11 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchApi, useApi } from '../useApi';
 import { holdFor } from '../requestTiming';
 
-vi.mock('../../lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
+const auth = vi.hoisted(() => ({ session: null, refreshed: null, signOut: null }));
+vi.mock('../../lib/supabase', () => ({ supabase: { auth: {
+  getSession: async () => ({ data: { session: auth.session } }),
+  refreshSession: async () => (auth.refreshed ? { data: { session: auth.refreshed }, error: null } : { data: { session: null }, error: new Error('Invalid Refresh Token') }),
+  signOut: (...args) => auth.signOut(...args),
+} } }));
 vi.mock('../../context/LeagueContext', () => ({ useLeague: () => ({ seasonScope: { ready: true } }), scopeQuery: () => '' }));
 vi.mock('../../lib/api', () => ({ API_BASE_URL: '/api' }));
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); Object.assign(auth, { session: null, refreshed: null, signOut: null }); });
 
 const answer = (ok, body, status = ok ? 200 : 500) => vi.fn(async () => ({ ok, status, json: async () => body }));
 const load = async (fetch) => {
@@ -73,5 +78,49 @@ describe('fetchApi', () => {
     await expect(fetchApi('/thing')).rejects.toThrow('A division logo must be a PNG image.');
     vi.stubGlobal('fetch', answer(false, { message: 'Not allowed' }, 403));
     await expect(fetchApi('/thing')).rejects.toThrow('Not allowed');
+  });
+});
+
+describe('an API that no longer accepts the session', () => {
+  const statusAnswer = (status) => ({ ok: status < 300, status, json: async () => (status < 300 ? { success: true } : { message: 'Unauthorized.' }) });
+
+  it('refreshes the session once and retries with the new token', async () => {
+    auth.session = { access_token: 'old' };
+    auth.refreshed = { access_token: 'new' };
+    auth.signOut = vi.fn();
+    const fetch = vi.fn().mockResolvedValueOnce(statusAnswer(401)).mockResolvedValueOnce(statusAnswer(200));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchApi('/admin/home', { method: 'PUT', body: '{}' })).resolves.toEqual({ success: true });
+    expect(fetch.mock.calls.map(([, init]) => init.headers.Authorization)).toEqual(['Bearer old', 'Bearer new']);
+    expect(fetch.mock.calls[1][1]).toMatchObject({ method: 'PUT', body: '{}' });
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('signs this browser out when the session has ended, and reports the refusal', async () => {
+    auth.session = { access_token: 'revoked' };
+    auth.signOut = vi.fn(async () => ({}));
+    const fetch = vi.fn(async () => statusAnswer(401));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchApi('/admin/home')).rejects.toMatchObject({ status: 401 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('does the same for reads through useApi', async () => {
+    auth.session = { access_token: 'old' };
+    auth.refreshed = { access_token: 'new' };
+    const fetch = vi.fn().mockResolvedValueOnce(statusAnswer(401)).mockResolvedValueOnce(statusAnswer(200));
+    const { result } = await load(fetch);
+    expect(result.current.failure).toBeNull();
+    expect(fetch.mock.calls[1][1].headers.Authorization).toBe('Bearer new');
+  });
+
+  it('never refreshes for a visitor without a session', async () => {
+    auth.signOut = vi.fn();
+    const fetch = vi.fn(async () => statusAnswer(401));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchApi('/admin/home')).rejects.toMatchObject({ status: 401 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(auth.signOut).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,7 @@ import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const selects = [];
+const signOuts = [];
 vi.mock('../../lib/supabase', () => {
   const user = { id: 'u1', email: 'me@iiitkottayam.ac.in' };
   return {
@@ -12,7 +13,7 @@ vi.mock('../../lib/supabase', () => {
       auth: {
         getSession: async () => ({ data: { session: { user } } }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
-        signOut: async () => ({}),
+        signOut: async (...args) => { signOuts.push(args); return {}; },
       },
       from: () => {
         const b = {
@@ -26,7 +27,7 @@ vi.mock('../../lib/supabase', () => {
     },
   };
 });
-const { AuthProvider } = await import('../AuthContext.jsx');
+const { AuthProvider, useAuth } = await import('../AuthContext.jsx');
 
 afterEach(cleanup);
 
@@ -39,5 +40,16 @@ describe('profile read', () => {
       expect(cols).not.toMatch(/email/);
     }
     expect(selects).toContain('id, real_name, nickname, team_flair_id, wc_team_flair, created_at');
+  });
+});
+
+describe('sign-out', () => {
+  it('ends this device\'s session only, never every browser\'s', async () => {
+    let auth;
+    const Probe = () => { auth = useAuth(); return null; };
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(auth.loading).toBe(false));
+    await auth.signOut();
+    expect(signOuts.at(-1)).toEqual([{ scope: 'local' }]);
   });
 });

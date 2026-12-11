@@ -101,8 +101,10 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Signing out ends this device's session only. The default ('global') also ended every other browser's session,
+  // whose still-valid token then kept reading the database while the API refused it (a 401 on every save).
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
   };
 
   return (
