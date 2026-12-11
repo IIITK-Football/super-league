@@ -1,0 +1,751 @@
+{
+  "item": "SL-029",
+  "site": "https://develop.super-league.pages.dev",
+  "label": "initial-baseline",
+  "startedAt": "2026-12-08T11:28:17.637Z",
+  "recordedAt": "2026-12-08T11:36:31.747Z",
+  "release": {
+    "pages": "47e66699308a9a562a7a96d34f3af218da35cf5d",
+    "worker": "47e66699308a9a562a7a96d34f3af218da35cf5d",
+    "workerVersion": "828e78cb-1fab-43e8-9b0b-9b70dd03c043"
+  },
+  "finalRelease": {
+    "pages": "47e66699308a9a562a7a96d34f3af218da35cf5d",
+    "worker": "47e66699308a9a562a7a96d34f3af218da35cf5d",
+    "workerVersion": "828e78cb-1fab-43e8-9b0b-9b70dd03c043"
+  },
+  "stableRelease": true,
+  "idleSeconds": 60,
+  "firstRequestDefinition": "First dashboard request from this probe after its idle interval",
+  "validBaseline": true,
+  "divisions": [
+    {
+      "division": "harbor-league",
+      "season": "2026",
+      "first": [
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 2276.787750000003,
+          "totalMs": 2278.103959,
+          "ok": true,
+          "total": 2051,
+          "db": 2051,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1844.6474999999919,
+          "totalMs": 1847.4024159999972,
+          "ok": true,
+          "total": 1276,
+          "db": 1276,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 2194.28916700001,
+          "totalMs": 2196.42074999999,
+          "ok": true,
+          "total": 1645,
+          "db": 1645,
+          "rounds": 3
+        }
+      ],
+      "warm": [
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1457.5507499999949,
+          "totalMs": 1457.9596249999886,
+          "ok": true,
+          "total": 1370,
+          "db": 1370,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 2701.8667499999865,
+          "totalMs": 2702.5610419999866,
+          "ok": true,
+          "total": 2626,
+          "db": 2626,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 2484.806707999989,
+          "totalMs": 2485.1610829999845,
+          "ok": true,
+          "total": 1649,
+          "db": 1649,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1969.5970000000088,
+          "totalMs": 1970.5212499999907,
+          "ok": true,
+          "total": 1274,
+          "db": 1274,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1287.1255830000155,
+          "totalMs": 1287.524000000005,
+          "ok": true,
+          "total": 1219,
+          "db": 1219,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1267.7857080000103,
+          "totalMs": 1268.083083000005,
+          "ok": true,
+          "total": 1205,
+          "db": 1205,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 885.9105419999978,
+          "totalMs": 886.306208999973,
+          "ok": true,
+          "total": 783,
+          "db": 783,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 817.13612499999,
+          "totalMs": 820.1834589999926,
+          "ok": true,
+          "total": 733,
+          "db": 733,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 833.2749999999942,
+          "totalMs": 833.9817500000063,
+          "ok": true,
+          "total": 751,
+          "db": 751,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 852.4608749999898,
+          "totalMs": 853.890665999992,
+          "ok": true,
+          "total": 766,
+          "db": 766,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 793.435541999992,
+          "totalMs": 793.7138750000158,
+          "ok": true,
+          "total": 735,
+          "db": 735,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 781.7132090000086,
+          "totalMs": 782.8018750000047,
+          "ok": true,
+          "total": 717,
+          "db": 717,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 811.378875000024,
+          "totalMs": 811.8693340000173,
+          "ok": true,
+          "total": 750,
+          "db": 750,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 815.4292909999785,
+          "totalMs": 816.1707909999823,
+          "ok": true,
+          "total": 741,
+          "db": 741,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 798.416292000009,
+          "totalMs": 799.8955840000126,
+          "ok": true,
+          "total": 739,
+          "db": 739,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 837.9639580000076,
+          "totalMs": 838.2005000000063,
+          "ok": true,
+          "total": 749,
+          "db": 749,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1224.797499999986,
+          "totalMs": 1225.8888329999754,
+          "ok": true,
+          "total": 1154,
+          "db": 1154,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 813.4698330000101,
+          "totalMs": 813.7633330000099,
+          "ok": true,
+          "total": 746,
+          "db": 746,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 829.2560419999936,
+          "totalMs": 830.2291250000126,
+          "ok": true,
+          "total": 756,
+          "db": 756,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 965.8603330000187,
+          "totalMs": 966.4662919999973,
+          "ok": true,
+          "total": 754,
+          "db": 754,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 849.2508339999767,
+          "totalMs": 849.7214999999851,
+          "ok": true,
+          "total": 746,
+          "db": 746,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 811.6028330000117,
+          "totalMs": 812.6088750000054,
+          "ok": true,
+          "total": 742,
+          "db": 742,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 815.6766250000219,
+          "totalMs": 816.6984590000066,
+          "ok": true,
+          "total": 738,
+          "db": 738,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 848.1217499999912,
+          "totalMs": 848.9983749999956,
+          "ok": true,
+          "total": 727,
+          "db": 727,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 798.010042000009,
+          "totalMs": 798.6964999999909,
+          "ok": true,
+          "total": 736,
+          "db": 736,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1924.7712499999907,
+          "totalMs": 1925.070584000001,
+          "ok": true,
+          "total": 743,
+          "db": 743,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 789.914208000002,
+          "totalMs": 790.9447079999954,
+          "ok": true,
+          "total": 717,
+          "db": 717,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 837.2484579999873,
+          "totalMs": 838.2200420000008,
+          "ok": true,
+          "total": 770,
+          "db": 770,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 832.5038749999949,
+          "totalMs": 833.9915000000037,
+          "ok": true,
+          "total": 757,
+          "db": 757,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 811.7479999999923,
+          "totalMs": 814.0384170000034,
+          "ok": true,
+          "total": 744,
+          "db": 744,
+          "rounds": 3
+        }
+      ],
+      "summary": {
+        "ok": 30,
+        "samples": 30,
+        "ttfbMs": {
+          "p50": 833.3,
+          "p90": 1924.8,
+          "max": 2701.9
+        },
+        "totalMs": {
+          "p50": 834,
+          "p90": 1925.1,
+          "max": 2702.6
+        },
+        "workerMs": {
+          "p50": 749,
+          "p90": 1274,
+          "max": 2626
+        },
+        "dbMs": {
+          "p50": 749,
+          "p90": 1274,
+          "max": 2626
+        },
+        "maxRounds": 3,
+        "meetsTarget": true
+      }
+    },
+    {
+      "division": "ridge-cup",
+      "season": "2026",
+      "first": [
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 3631.7122910000035,
+          "totalMs": 3632.8084999999846,
+          "ok": true,
+          "total": 2505,
+          "db": 2505,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1905.4091250000056,
+          "totalMs": 1907.3114160000114,
+          "ok": true,
+          "total": 1717,
+          "db": 1717,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1232.1005829999922,
+          "totalMs": 1232.6982499999576,
+          "ok": true,
+          "total": 1071,
+          "db": 1071,
+          "rounds": 3
+        }
+      ],
+      "warm": [
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 831.9449170000153,
+          "totalMs": 833.577042000019,
+          "ok": true,
+          "total": 760,
+          "db": 760,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 810.2367919999524,
+          "totalMs": 810.5882499999716,
+          "ok": true,
+          "total": 737,
+          "db": 737,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 815.0327919999836,
+          "totalMs": 816.9195419999887,
+          "ok": true,
+          "total": 759,
+          "db": 759,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 802.0144999999902,
+          "totalMs": 802.599749999994,
+          "ok": true,
+          "total": 742,
+          "db": 742,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 818.7698749999981,
+          "totalMs": 819.9523330000229,
+          "ok": true,
+          "total": 740,
+          "db": 740,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 810.3264579999959,
+          "totalMs": 811.1110000000335,
+          "ok": true,
+          "total": 752,
+          "db": 752,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 812.1575829999638,
+          "totalMs": 813.8501249999972,
+          "ok": true,
+          "total": 735,
+          "db": 735,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 815.495540999982,
+          "totalMs": 815.9826659999671,
+          "ok": true,
+          "total": 739,
+          "db": 739,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1285.9277500000317,
+          "totalMs": 1286.176792000013,
+          "ok": true,
+          "total": 1197,
+          "db": 1197,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 815.1582920000073,
+          "totalMs": 815.3932500000228,
+          "ok": true,
+          "total": 734,
+          "db": 734,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 956.6506250000093,
+          "totalMs": 957.3342089999933,
+          "ok": true,
+          "total": 716,
+          "db": 716,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 1279.9291250000242,
+          "totalMs": 1280.9135409999872,
+          "ok": true,
+          "total": 1223,
+          "db": 1223,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 806.5666249999776,
+          "totalMs": 807.1675420000101,
+          "ok": true,
+          "total": 740,
+          "db": 740,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 826.9224169999943,
+          "totalMs": 827.5032500000088,
+          "ok": true,
+          "total": 723,
+          "db": 723,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 861.897416999971,
+          "totalMs": 862.4571669999859,
+          "ok": true,
+          "total": 745,
+          "db": 745,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 849.4409589999705,
+          "totalMs": 850.4243339999812,
+          "ok": true,
+          "total": 787,
+          "db": 787,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 791.1351670000004,
+          "totalMs": 791.469167000032,
+          "ok": true,
+          "total": 732,
+          "db": 732,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 802.760540999996,
+          "totalMs": 803.275250000006,
+          "ok": true,
+          "total": 712,
+          "db": 712,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 806.2373750000261,
+          "totalMs": 806.4935410000035,
+          "ok": true,
+          "total": 736,
+          "db": 736,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 816.1567500000237,
+          "totalMs": 816.6842920000199,
+          "ok": true,
+          "total": 749,
+          "db": 749,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 799.974749999994,
+          "totalMs": 800.5603750000009,
+          "ok": true,
+          "total": 738,
+          "db": 738,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 798.2369170000311,
+          "totalMs": 798.7184589999961,
+          "ok": true,
+          "total": 734,
+          "db": 734,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 781.5316669999738,
+          "totalMs": 782.0267919999897,
+          "ok": true,
+          "total": 719,
+          "db": 719,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 831.5671250000014,
+          "totalMs": 831.7728340000031,
+          "ok": true,
+          "total": 768,
+          "db": 768,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 835.3839160000207,
+          "totalMs": 835.8658330000471,
+          "ok": true,
+          "total": 732,
+          "db": 732,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 801.9810000000289,
+          "totalMs": 802.3451670000213,
+          "ok": true,
+          "total": 744,
+          "db": 744,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 899.2454589999979,
+          "totalMs": 899.4555420000106,
+          "ok": true,
+          "total": 759,
+          "db": 759,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 778.4930419999873,
+          "totalMs": 778.8044590000063,
+          "ok": true,
+          "total": 711,
+          "db": 711,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 802.2143749999814,
+          "totalMs": 803.454625000013,
+          "ok": true,
+          "total": 719,
+          "db": 719,
+          "rounds": 3
+        },
+        {
+          "status": 200,
+          "season": "2026",
+          "ttfbMs": 905.8774170000106,
+          "totalMs": 906.2333750000107,
+          "ok": true,
+          "total": 737,
+          "db": 737,
+          "rounds": 3
+        }
+      ],
+      "summary": {
+        "ok": 30,
+        "samples": 30,
+        "ttfbMs": {
+          "p50": 815,
+          "p90": 905.9,
+          "max": 1285.9
+        },
+        "totalMs": {
+          "p50": 815.4,
+          "p90": 906.2,
+          "max": 1286.2
+        },
+        "workerMs": {
+          "p50": 738,
+          "p90": 768,
+          "max": 1223
+        },
+        "dbMs": {
+          "p50": 738,
+          "p90": 768,
+          "max": 1223
+        },
+        "maxRounds": 3,
+        "meetsTarget": true
+      }
+    }
+  ]
+}

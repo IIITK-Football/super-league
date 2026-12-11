@@ -13,7 +13,7 @@ export function parseStarts(text) {
 
 export const formatStart = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}${seconds % 1 ? String(seconds % 1).slice(1, 4) : ''}`;
 
-// Three qualities from one sideways source file, laid out as the app expects. Picture comes first (owner, 2026-11-30:
+// Three qualities from one horizontal source file, laid out as the app expects. Picture comes first (owner, 2026-11-30:
 // the college Wi-Fi is fast): each quality is encoded to a visual target (CRF) with a generous ceiling, scaled sharply
 // and never above the source's own size. There is no sound: `-an` drops the audio, and the upload check refuses it.
 const LADDER = [

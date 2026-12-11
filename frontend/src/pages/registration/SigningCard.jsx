@@ -1,9 +1,9 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import FutCard from '../../components/players/FutCard';
+import CardShowcase from '../../components/players/CardShowcase';
 import { hasCelebrated, markCelebrated } from '../../components/celebrate/once';
-import { EASE_OUT, SOFT_SPRING, Tilt, useLessMotion } from '../../components/ui/motion';
+import { EASE_OUT, SOFT_SPRING, useLessMotion } from '../../components/ui/motion';
 
 export const SIGN_MS = 3200;
 
@@ -34,9 +34,7 @@ export function SigningMoment({ id, player, position, line, onDone, title = 'See
       <button type="button" onClick={close} className="relative grid justify-items-center gap-4 px-6 text-center">
         <motion.span {...(still ? {} : { initial: { rotateY: 540, scale: 0.6, opacity: 0 }, animate: { rotateY: 0, scale: 1, opacity: 1 }, transition: { ...SOFT_SPRING, stiffness: 90, damping: 16 } })}
           style={{ transformPerspective: 1200, display: 'block' }}>
-          <Tilt pulse={still ? undefined : 'signed'} max={8}>
-            <FutCard player={player} position={position} size={220} foil />
-          </Tilt>
+          <CardShowcase pulse={still ? undefined : 'signed'} max={8} light={false} size={220} player={player} position={position} />
         </motion.span>
         <motion.span className="display-italic max-w-[14ch] text-prompt leading-[0.95] text-fg [text-wrap:balance] laptop:text-h1" {...later(1.05, { opacity: 0, scale: 1.6, filter: 'blur(10px)' })}>{title}</motion.span>
         {(team || line) && <motion.span className="text-base font-bold uppercase text-fg-secondary" {...later(1.3, { opacity: 0, y: 12 })}>{team ?? line}</motion.span>}

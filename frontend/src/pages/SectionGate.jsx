@@ -8,6 +8,10 @@ import { PageSkeleton } from '../components/ui/states';
 
 // A page of a division's season (/<division>/<season>/<page>). The address is the selection: it chooses the division and
 // season for everything below, then the page shows once those are loaded and the season has the section enabled.
+// Sections that stay readable after a dictator switches them off, so people can still open what they saved there. The
+// page and the API decide whether anything is left to show.
+const KEEPS_READING = ['fantasy'];
+
 export function SectionGate({ section, children }) {
   const { seasonScope, setDivision, setSeasonSlug } = useLeague();
   const { division, season } = useParams();
@@ -35,6 +39,6 @@ export function SectionGate({ section, children }) {
     );
   }
   const available = seasonScope.sections.find((item) => item.key === section)?.enabled;
-  if (!available) return <p role="status" className="p-6">This section is not available for this season.</p>;
+  if (!available && !KEEPS_READING.includes(section)) return <p role="status" className="p-6">This section is not available for this season.</p>;
   return children;
 }

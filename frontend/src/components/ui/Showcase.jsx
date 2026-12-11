@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { cn } from '../../utils/cn';
-import { canLock, clamp, coverScale, easeInOut, easeOut, settled, springStep } from './showcaseMotion';
+import { canLock, clamp, coverScale, easeOut } from './showcaseMotion';
 import { ShowcaseVideo } from './ShowcaseVideo';
 import { ScrollCue } from './ScrollCue';
 import { useHideOnScroll } from './useHideOnScroll';
 
 const UNDERLAP = 120; // the frame runs this far under the content, so a fast fling never opens a gap
-const WIDE = 960; // from laptop width the footage starts upright and only zooms out
+const WIDE = 960; // from laptop width the docked panel is capped to most of the screen
 
 const prefersReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
@@ -16,23 +16,23 @@ const prefersReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced
 const panelHeight = (width, screen, stack) => Math.round(width >= WIDE ? Math.min((width * 9) / 16, (screen - stack) * 0.82) : (width * 9) / 16);
 
 // The one way the footage is drawn, moving or docked, so docking cannot change a pixel: centred on the frame (moved
-// by `shift`), turned by `theta`, at the exact cover scale of a width by height box.
-function place(media, width, height, shift, theta, sideways) {
-  // Until the video reports its size, the usual size of footage stored this way stands in for it.
-  const naturalW = media.videoWidth || (sideways ? 720 : 1280);
-  const naturalH = media.videoHeight || (sideways ? 1280 : 720);
-  const scale = coverScale(width, height, naturalW, naturalH, theta) * 1.01;
+// by `shift`), at the exact cover scale of a width by height box. The footage is horizontal and never turned.
+function place(media, width, height, shift) {
+  // Until the video reports its size, the usual size of footage stands in for it.
+  const naturalW = media.videoWidth || 1280;
+  const naturalH = media.videoHeight || 720;
+  const scale = coverScale(width, height, naturalW, naturalH) * 1.01;
   media.style.width = `${naturalW}px`;
   media.style.height = `${naturalH}px`;
-  media.style.transform = `translate(-50%, -50%) translateY(${shift}px) rotate(${theta}rad) scale(${scale})`;
+  media.style.transform = `translate(-50%, -50%) translateY(${shift}px) scale(${scale})`;
 }
 
 // The cinematic open. At rest the footage fills the screen; scrolling brings the `header` and the `band` under it
-// down from above while the content rises under the footage, and on phones the sideways footage turns upright. Past
+// down from above while the content rises under the footage. Past
 // that point the band and footage scroll away with the page; the header hides on the way down and returns on the way
 // up. Once the scroll rests there it
 // docks, one way: the same elements change layout and the scroll moves by the removed runway, so nothing moves.
-// Without footage, or with reduced motion, it starts docked. footage: { src (HLS), alt, sideways, timestamps (seconds) }.
+// Without footage, or with reduced motion, it starts docked. footage: { src (HLS), alt, timestamps (seconds) }.
 export function Showcase({ footage, header, band, children, className, startDocked = false }) {
   // `startDocked`: a visitor coming from another page gets the footage already turned and docked.
   const [locked, setLocked] = useState(() => startDocked || prefersReducedMotion());
@@ -75,7 +75,7 @@ export function Showcase({ footage, header, band, children, className, startDock
       const height = panelHeight(width, tall.current || window.innerHeight, headerBox.current.offsetHeight + bandBox.current.offsetHeight);
       frame.current.style.height = `${height}px`;
       frame.current.style.clipPath = '';
-      place(media.current, width, height, 0, footage.sideways ? -Math.PI / 2 : 0, footage.sideways);
+      place(media.current, width, height, 0);
     };
     lay();
     window.addEventListener('resize', lay);
@@ -85,13 +85,10 @@ export function Showcase({ footage, header, band, children, className, startDock
   // The opening.
   useEffect(() => {
     if (docked) return undefined;
-    const turn = { x: footage.sideways && window.innerWidth >= WIDE ? 1 : 0, v: 0 };
     let raf = 0;
-    let last = 0;
     let idle = 0;
     let touching = false;
-    let turning = true;
-    const draw = (now) => {
+    const draw = () => {
       // A frame can run between docking and this effect's cleanup.
       if (!content.current || !frame.current) return;
       const width = frame.current.offsetWidth;
@@ -109,22 +106,17 @@ export function Showcase({ footage, header, band, children, className, startDock
       content.current.style.marginTop = `${-runway}px`;
       const y = window.scrollY - section.current.offsetTop;
       const p = clamp(y / runway);
-      const target = !footage.sideways ? 0 : width >= WIDE ? 1 : easeInOut(clamp(p / 0.86));
-      Object.assign(turn, springStep(turn, target, (now - (last || now)) / 1000));
-      last = now;
       const q = easeOut(p);
       const top = stack * q;
       const edge = clamp(screen - y, dockedBottom, screen);
       const bottom = Math.min(screen, edge + UNDERLAP);
-      place(media.current, width, Math.max(1, edge - top), (top + edge) / 2 - screen / 2, (-Math.PI / 2) * turn.x, footage.sideways);
+      place(media.current, width, Math.max(1, edge - top), (top + edge) / 2 - screen / 2);
       frame.current.style.clipPath = `inset(${top}px 0 ${screen - bottom}px 0)`;
       // A share of its own height, so it stays fully out of view however tall it becomes.
       chrome.current.style.transform = `translateY(${-100 * (1 - q)}%)`;
       // Past the opening the band belongs to the page and scrolls away with it, under the header.
       bandBox.current.style.transform = `translateY(${-Math.max(0, y - runway)}px)`;
-      turning = !settled(turn, target);
-      raf = turning ? requestAnimationFrame(draw) : 0;
-      if (!raf) last = 0;
+      raf = 0;
     };
     const render = () => { if (!raf) raf = requestAnimationFrame(draw); };
     // Scrolling moves the band at once; the next animation frame would trail the page by one frame.
@@ -137,9 +129,8 @@ export function Showcase({ footage, header, band, children, className, startDock
       clearTimeout(idle);
       idle = setTimeout(() => {
         const y = window.scrollY - section.current.offsetTop;
-        if (!canLock({ scrollY: y, travel: travel.current, touching, turning })) {
+        if (!canLock({ scrollY: y, travel: travel.current, touching })) {
           if (touching) return;
-          if (turning) { rest(); return; }
           // At rest part-way through: finish in the nearer direction.
           const p = y / travel.current;
           if (p > 0.02 && p < 0.98) window.scrollTo({ top: section.current.offsetTop + (p < 0.5 ? 0 : travel.current), behavior: 'smooth' });
@@ -158,7 +149,7 @@ export function Showcase({ footage, header, band, children, className, startDock
     // The live bar grows when its matches arrive; the layout follows without waiting for a scroll.
     const sizes = window.ResizeObserver ? new window.ResizeObserver(render) : null;
     sizes?.observe(chrome.current);
-    draw(performance.now());
+    draw();
     render();
     return () => {
       cancelAnimationFrame(raf);

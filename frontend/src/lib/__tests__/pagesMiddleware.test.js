@@ -108,3 +108,43 @@ describe('Pages Function division pages', () => {
     expect(rewritten.image).toBe('https://example.test/api/media/screenshot/home.png');
   });
 });
+
+describe('Pages Function share link previews', () => {
+  const env = { SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' };
+  const found = {
+    division: 'harbor', division_name: 'Harbor League', season: '2026', season_name: '2026',
+    match: { id: 'm1', status: 'live', date: '2026-12-20T10:00:00Z', home: 'Ash', away: 'Birch' },
+    destination: '/matches/m1', title: null, description: null, message: null, image_url: null,
+  };
+
+  it('previews the live or upcoming match the link opens, from the database answer', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => found });
+    const response = await call(env, '/go/harbor/2026');
+    expect(fetchMock).toHaveBeenCalledWith('https://project.example.test/rest/v1/rpc/share_target',
+      expect.objectContaining({ body: JSON.stringify({ p_division: 'harbor', p_season: '2026' }) }));
+    expect(rewritten).toMatchObject({ title: 'Ash vs Birch', description: 'Harbor League · 2026 · Live now' });
+    expect(response.headers.get('Cache-Control')).toContain('s-maxage=30');
+  });
+
+  it('uses the dictator\'s title, description and picture, with the picture on this site\'s address when it is relative', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ ...found, title: 'Derby day', description: 'Ash v Birch', image_url: '/api/media/logos/share/a.png' }) });
+    await call(env, '/go/harbor');
+    expect(rewritten).toMatchObject({ title: 'Derby day', description: 'Ash v Birch', image: 'https://example.test/api/media/logos/share/a.png' });
+  });
+
+  it('keeps the default tags when the division is unknown or hidden, and for the old hard-coded match addresses', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => null });
+    await call(env, '/go/nowhere');
+    expect(rewritten.title).toBe('Super League - IIIT Kottayam');
+    fetchMock.mockClear();
+    await call(env, '/qf1');
+    expect(rewritten.title).toBe('Super League - IIIT Kottayam');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('holds no media host or match text in the Pages Function source', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../../../functions/_middleware.js', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/r2\.dev|Quarter Final|Semifinal|MATCH_METADATA/);
+  });
+});

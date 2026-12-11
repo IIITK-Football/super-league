@@ -19,13 +19,21 @@ async function bound() {
   const playstyles = memoryBucket();
   const screenshot = memoryBucket();
   const fresher = memoryBucket();
-  await playstyles.bucket.put('aerial fortress.png', new Uint8Array([1, 2, 3]), { httpMetadata: { contentType: 'image/png' } });
-  await screenshot.bucket.put('home.png', new Uint8Array([4]), { httpMetadata: { contentType: 'image/png' } });
+  await playstyles.bucket.put('playstyles/aerial fortress.png', new Uint8Array([1, 2, 3]), { httpMetadata: { contentType: 'image/png' } });
+  await screenshot.bucket.put('screenshots/home.png', new Uint8Array([4]), { httpMetadata: { contentType: 'image/png' } });
   await fresher.bucket.put('old.png', new Uint8Array([5]));
-  bindBuckets({ R2_PLAYSTYLES: playstyles.bucket, R2_SCREENSHOT: screenshot.bucket, R2_FRESHER: fresher.bucket });
+  bindBuckets({ R2_PLAYSTYLES: playstyles.bucket, R2_SCREENSHOT: screenshot.bucket, R2_OLD_FRESHER: fresher.bucket });
 }
 
 describe('public assets from bucket bindings', () => {
+  it('reads a file the new bucket does not hold yet from the bucket it came from', async () => {
+    const older = memoryBucket();
+    await older.bucket.put('legacy.png', new Uint8Array([9]), { httpMetadata: { contentType: 'image/png' } });
+    bindBuckets({ R2_PLAYSTYLES: memoryBucket().bucket, R2_OLD_PLAYSTYLES: older.bucket });
+    const res = await get('playstyles/legacy.png');
+    expect([res.status, [...new Uint8Array(await res.arrayBuffer())]]).toEqual([200, [9]]);
+  });
+
   it.each([
     ['playstyles/aerial%20fortress.png', 'image/png', [1, 2, 3]],
     ['screenshot/home.png', 'image/png', [4]],

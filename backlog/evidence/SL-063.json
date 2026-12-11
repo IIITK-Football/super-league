@@ -1,0 +1,94 @@
+{
+  "head": "2bd0733c80af4ad290fd8638df60d821259e6646",
+  "tree": "b0e1628c83d6980463fad875a15c8c9c01b7bc35",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-10T12:21:17.601Z",
+  "groups": [
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 844
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 40606
+        }
+      ]
+    },
+    {
+      "name": "divisions",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
+          "exit": 0,
+          "ms": 25172
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
+          "exit": 0,
+          "ms": 3223
+        }
+      ]
+    },
+    {
+      "name": "match-operations",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
+          "exit": 0,
+          "ms": 15808
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
+          "exit": 0,
+          "ms": 1663
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/scorer",
+          "exit": 0,
+          "ms": 1323
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 22086
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "api-services",
+    "divisions",
+    "match-operations",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-063",
+  "base": "e150eb730eb04862f7e264e13e63a43010ffc867"
+}

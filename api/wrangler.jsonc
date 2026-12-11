@@ -22,13 +22,19 @@
   // The sl-local-* buckets are emulated on disk by wrangler dev and served by the local-only /api/local-media route.
   "workers_dev": false,
   "r2_buckets": [
-    { "binding": "R2_NEWS", "bucket_name": "sl-local-news-images" },
-    { "binding": "R2_PLAYERS", "bucket_name": "sl-local-player-images" },
-    { "binding": "R2_LOGOS", "bucket_name": "sl-local-team-logos" },
-    { "binding": "R2_VIDEO", "bucket_name": "sl-local-intro" },
-    { "binding": "R2_PLAYSTYLES", "bucket_name": "sl-local-playstyles" },
-    { "binding": "R2_SCREENSHOT", "bucket_name": "sl-local-screenshot" },
-    { "binding": "R2_FRESHER", "bucket_name": "sl-local-fresher-images" }
+      { "binding": "R2_NEWS", "bucket_name": "sl-local-media-news" },
+      { "binding": "R2_PLAYERS", "bucket_name": "sl-local-media-players" },
+      { "binding": "R2_LOGOS", "bucket_name": "sl-local-media-logos" },
+      { "binding": "R2_VIDEO", "bucket_name": "sl-local-media-video" },
+      { "binding": "R2_PLAYSTYLES", "bucket_name": "sl-local-media-playstyles" },
+      { "binding": "R2_SCREENSHOT", "bucket_name": "sl-local-media-screenshots" },
+      { "binding": "R2_OLD_NEWS", "bucket_name": "sl-local-news-images" },
+      { "binding": "R2_OLD_PLAYERS", "bucket_name": "sl-local-player-images" },
+      { "binding": "R2_OLD_LOGOS", "bucket_name": "sl-local-team-logos" },
+      { "binding": "R2_OLD_VIDEO", "bucket_name": "sl-local-intro" },
+      { "binding": "R2_OLD_PLAYSTYLES", "bucket_name": "sl-local-playstyles" },
+      { "binding": "R2_OLD_SCREENSHOT", "bucket_name": "sl-local-screenshot" },
+      { "binding": "R2_OLD_FRESHER", "bucket_name": "sl-local-fresher-images" }
   ],
   "vars": {
     "SL_ENVIRONMENT": "local",
@@ -49,21 +55,29 @@
       "workers_dev": false,
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "r2_buckets": [
-        { "binding": "R2_NEWS", "bucket_name": "sl-staging-news-images" },
-        { "binding": "R2_PLAYERS", "bucket_name": "sl-staging-player-images" },
-        { "binding": "R2_LOGOS", "bucket_name": "sl-staging-team-logos" },
-        { "binding": "R2_VIDEO", "bucket_name": "sl-staging-intro" },
-        { "binding": "R2_PLAYSTYLES", "bucket_name": "sl-staging-playstyles" },
-        { "binding": "R2_SCREENSHOT", "bucket_name": "sl-staging-screenshot" },
-        { "binding": "R2_FRESHER", "bucket_name": "sl-staging-fresher-images" }
+          { "binding": "R2_NEWS", "bucket_name": "sl-staging-media-news" },
+          { "binding": "R2_PLAYERS", "bucket_name": "sl-staging-media-players" },
+          { "binding": "R2_LOGOS", "bucket_name": "sl-staging-media-logos" },
+          { "binding": "R2_VIDEO", "bucket_name": "sl-staging-media-video" },
+          { "binding": "R2_PLAYSTYLES", "bucket_name": "sl-staging-media-playstyles" },
+          { "binding": "R2_SCREENSHOT", "bucket_name": "sl-staging-media-screenshots" },
+          { "binding": "R2_OLD_NEWS", "bucket_name": "sl-staging-news-images" },
+          { "binding": "R2_OLD_PLAYERS", "bucket_name": "sl-staging-player-images" },
+          { "binding": "R2_OLD_LOGOS", "bucket_name": "sl-staging-team-logos" },
+          { "binding": "R2_OLD_VIDEO", "bucket_name": "sl-staging-intro" },
+          { "binding": "R2_OLD_PLAYSTYLES", "bucket_name": "sl-staging-playstyles" },
+          { "binding": "R2_OLD_SCREENSHOT", "bucket_name": "sl-staging-screenshot" },
+          { "binding": "R2_OLD_FRESHER", "bucket_name": "sl-staging-fresher-images" }
       ],
       "vars": {
         "SL_ENVIRONMENT": "staging",
         "SL_DEV_LOGIN": "1",
         "SL_PRODUCTION_SUPABASE_REF": "obkxfepdpdufxawhzaen",
-        "MEDIA_BASE_NEWS": "https://pub-c999a250934d4712a25333ceff10c73b.r2.dev",
-        "MEDIA_BASE_PLAYERS": "https://pub-b62195e579bd4e96b5b0c15cb5e55bb7.r2.dev",
-        "MEDIA_BASE_LOGOS": "https://pub-489c77c12df044fc9c0f0ce27758deca.r2.dev"
+        "MEDIA_BASE_NEWS": "https://stg-media-news.superleague.dpdns.org",
+        "MEDIA_BASE_PLAYERS": "https://stg-media-players.superleague.dpdns.org",
+        "MEDIA_BASE_LOGOS": "https://stg-media-logos.superleague.dpdns.org",
+        "MEDIA_BASE_PLAYSTYLES": "https://stg-media-playstyles.superleague.dpdns.org",
+        "MEDIA_BASE_SCREENSHOTS": "https://stg-media-screenshots.superleague.dpdns.org"
       }
     },
     // Production: deployed only by Cloudflare Workers Builds from main (api/scripts/deploy-production.mjs), reached only
@@ -75,19 +89,27 @@
       "workers_dev": false,
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "r2_buckets": [
-        { "binding": "R2_NEWS", "bucket_name": "news-images" },
-        { "binding": "R2_PLAYERS", "bucket_name": "player-images" },
-        { "binding": "R2_LOGOS", "bucket_name": "team-logos" },
-        { "binding": "R2_VIDEO", "bucket_name": "intro" },
-        { "binding": "R2_PLAYSTYLES", "bucket_name": "playstyles" },
-        { "binding": "R2_SCREENSHOT", "bucket_name": "screenshot" },
-        { "binding": "R2_FRESHER", "bucket_name": "fresher-images" }
+          { "binding": "R2_NEWS", "bucket_name": "sl-prod-media-news" },
+          { "binding": "R2_PLAYERS", "bucket_name": "sl-prod-media-players" },
+          { "binding": "R2_LOGOS", "bucket_name": "sl-prod-media-logos" },
+          { "binding": "R2_VIDEO", "bucket_name": "sl-prod-media-video" },
+          { "binding": "R2_PLAYSTYLES", "bucket_name": "sl-prod-media-playstyles" },
+          { "binding": "R2_SCREENSHOT", "bucket_name": "sl-prod-media-screenshots" },
+          { "binding": "R2_OLD_NEWS", "bucket_name": "news-images" },
+          { "binding": "R2_OLD_PLAYERS", "bucket_name": "player-images" },
+          { "binding": "R2_OLD_LOGOS", "bucket_name": "team-logos" },
+          { "binding": "R2_OLD_VIDEO", "bucket_name": "intro" },
+          { "binding": "R2_OLD_PLAYSTYLES", "bucket_name": "playstyles" },
+          { "binding": "R2_OLD_SCREENSHOT", "bucket_name": "screenshot" },
+          { "binding": "R2_OLD_FRESHER", "bucket_name": "fresher-images" }
       ],
       "vars": {
         "SL_ENVIRONMENT": "production",
-        "MEDIA_BASE_NEWS": "https://pub-07c808f42c4640ceb3db8a0ef856e898.r2.dev",
-        "MEDIA_BASE_PLAYERS": "https://pub-2120148333e34c86923298628f99f20f.r2.dev",
-        "MEDIA_BASE_LOGOS": "https://pub-faaac762b0254fb88c3967f021ced499.r2.dev"
+        "MEDIA_BASE_NEWS": "https://media-news.superleague.dpdns.org",
+        "MEDIA_BASE_PLAYERS": "https://media-players.superleague.dpdns.org",
+        "MEDIA_BASE_LOGOS": "https://media-logos.superleague.dpdns.org",
+        "MEDIA_BASE_PLAYSTYLES": "https://media-playstyles.superleague.dpdns.org",
+        "MEDIA_BASE_SCREENSHOTS": "https://media-screenshots.superleague.dpdns.org"
       }
     }
   }

@@ -6,6 +6,7 @@ import { Crest, ErrorState, Leaderboard, Skeleton } from '../../components/ui';
 import { PageHead } from '../../components/site/PageHead';
 import { teamIndex } from '../home/divisionData';
 import { History } from './History';
+import { DEFAULT_SETTINGS } from './settings';
 import { Persona } from './Persona';
 import { Predictor } from './Predictor';
 
@@ -28,16 +29,23 @@ function useHistory(seasonScope) {
 export function Fantasy() {
   const { seasonScope } = useLeague();
   const { user } = useAuth();
-  const schedule = useApi('/schedule?limit=100');
-  const players = useApi('/players');
-  const teams = useApi('/teams');
+  return <SeasonFantasy key={`${user?.id}:${seasonScope.division}:${seasonScope.season?.id}`} seasonScope={seasonScope} user={user} />;
+}
+
+function SeasonFantasy({ seasonScope, user }) {
   const board = useApi('/predictions/leaderboard');
+  // Earlier seasons, and a season where fantasy was switched off, open read-only: the standings and your own picks.
+  const off = board.data?.data?.fantasy?.enabled === false;
+  const archive = seasonScope.season?.is_current === false || off;
+  const settings = { ...DEFAULT_SETTINGS, ...(board.data?.data?.fantasy?.settings ?? {}) };
+  const schedule = useApi(archive ? null : '/schedule?limit=100');
+  const players = useApi(archive ? null : '/players');
+  const teams = useApi('/teams');
   const history = useHistory(seasonScope);
 
   const clubs = teamIndex(teams.data?.data, []);
   const overall = board.data?.data?.overall ?? [];
   const at = overall.findIndex((entry) => entry.user_id === user?.id);
-  const archive = seasonScope.season?.is_current === false;
   const label = seasonScope.sections?.find((s) => s.key === 'fantasy')?.label ?? 'Fantasy';
   const rows = overall.slice(0, 20).map((entry) => {
     const club = clubs.byName.get(entry.flair);
@@ -51,10 +59,11 @@ export function Fantasy() {
   return (
     <>
       <PageHead season title={label} />
+      {off && <p role="status" className="m-0 mb-4 rounded-card bg-surface-card p-4 text-base text-fg-muted">Predictions are switched off for this season. Your saved picks and the standings stay open.</p>}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:grid-cols-2 laptop:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="min-w-0 laptop:col-start-1">
+        {!archive && <div className="min-w-0 laptop:col-start-1">
           <Persona division={seasonScope.divisionRecord} clubs={clubs} rank={at >= 0 ? at + 1 : null} points={at >= 0 ? overall[at].total_points : 0} onSaved={board.refetch} />
-        </div>
+        </div>}
         <div className="order-last min-w-0 sm:order-none laptop:sticky laptop:top-[68px] laptop:col-start-2 laptop:row-span-3 laptop:row-start-1">
           {board.loading ? <Skeleton shape="row" count={5} label="Loading the leaderboard" />
             : board.failure ? <ErrorState thing="the leaderboard" onRetry={board.refetch} />
@@ -62,11 +71,11 @@ export function Fantasy() {
         </div>
         {!archive && (
           <div className="min-w-0 sm:col-span-2 laptop:col-span-1 laptop:col-start-1">
-            <Predictor key={seasonScope.division} request={schedule} clubs={clubs} players={players.data?.data ?? []} onSaved={history.reload} />
+            <Predictor key={seasonScope.division} request={schedule} clubs={clubs} players={players.data?.data ?? []} onSaved={history.reload} settings={settings} />
           </div>
         )}
         <div className="min-w-0 sm:col-span-2 laptop:col-span-1 laptop:col-start-1">
-          <History history={history} />
+          <History history={history} archive={archive} />
         </div>
       </div>
     </>

@@ -60,7 +60,7 @@ describe('the free-agent pool', () => {
     expect(r.status).toBe(200);
     expect(r.data.map((c: { player_id: string }) => c.player_id).sort()).toEqual(PLAYERS.slice(0, 8).map((p) => players[p]).sort());
     for (const card of r.data) {
-      expect(Object.keys(card).sort()).toEqual(['assists', 'career', 'goals', 'image_url', 'name', 'overall_rating', 'play_style', 'player_id', 'position', 'preferred_foot']);
+      expect(Object.keys(card).sort()).toEqual(['assists', 'career', 'goals', 'image_url', 'looking_for', 'name', 'overall_rating', 'play_style', 'player_id', 'position', 'positions', 'preferred_foot']);
     }
     expect(r.text).not.toContain('9876543210');
     expect(r.text).not.toMatch(/phone|hostel|legal_name|roll/);

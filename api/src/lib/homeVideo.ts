@@ -4,7 +4,8 @@
 import { readVideo } from './storage';
 
 // Staging has its own copy of the bucket, so a staging upload never touches production's.
-export const videoBucket = () => (process.env.SL_ENVIRONMENT === 'staging' ? 'sl-staging-intro' : 'intro');
+// The new video bucket; a stream is a folder under video/ in it.
+export const videoBucket = () => `sl-${({ production: 'prod', staging: 'staging' } as Record<string, string>)[process.env.SL_ENVIRONMENT ?? ''] ?? 'local'}-media-video`;
 export const videoBucketUrl = () => `https://dash.cloudflare.com/?to=/:account/r2/default/buckets/${videoBucket()}`;
 export const VIDEO_FOLDER = /^home-v[1-9]\d{0,3}$/;
 export const videoFolder = (version: number) => `home-v${version}`;
@@ -21,7 +22,7 @@ export async function checkVideo(version: number, starts: number[]): Promise<{ d
   const folder = videoFolder(version);
   // Playlists are resolved against a fixed internal origin, so only a path inside the folder passes.
   const root = `https://video.internal/${folder}/`;
-  const missing = (file: string) => invalid(`${folder}/${file} was not found in the "${videoBucket()}" bucket. Upload the whole folder, then save again.`);
+  const missing = (file: string) => invalid(`${folder}/${file} was not found in the "${videoBucket()}" bucket (inside its video folder). Upload the whole folder, then save again.`);
   // Playlists name their files relative to themselves; every name must stay inside the folder.
   const inside = (name: string, from: string) => {
     const url = new URL(name, from).toString();

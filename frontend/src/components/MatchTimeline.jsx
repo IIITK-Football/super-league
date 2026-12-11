@@ -1,10 +1,13 @@
 import { useCallback } from 'react';
+import { MatchScore } from './ui/MatchScore';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clubPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote } from './ui';
 import { Timeline } from './match/Timeline';
+import PublicLineups from './lineup/PublicLineups';
+import ShareMatch from './match/ShareMatch';
 import { GoalBurst } from './celebrate/GoalBurst';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { staleClass } from './ui/useStaleWhileLoading';
@@ -112,8 +115,8 @@ export default function MatchTimeline() {
   const onPenalties = over && matchData.home_penalties != null && matchData.away_penalties != null;
   const side = (team) => (
     <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline">
-      <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={72} /></span>
-      <h2 className={`display m-0 break-words text-base leading-tight sm:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
+      <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={56} className="sm:size-[72px]!" /></span>
+      <h2 className={`display m-0 min-w-0 max-w-full [overflow-wrap:anywhere] text-pill leading-tight sm:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
     </Link>
   );
   const home = { id: matchData.home_team_id, name: matchData.home?.name, logo: matchData.home?.logo_url };
@@ -121,7 +124,10 @@ export default function MatchTimeline() {
 
   return (
     <div className="grid gap-4">
-      <Button onClick={handleBack} className="justify-self-start"><ArrowLeft aria-hidden="true" className="size-4" />Back</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button onClick={handleBack}><ArrowLeft aria-hidden="true" className="size-4" />Back</Button>
+        <ShareMatch division={divisionSlug} season={seasonSlug} />
+      </div>
       <h1 className="sr-only">{home.name} against {away.name}</h1>
 
       {staleSince && <StaleNote since={staleSince} />}
@@ -136,7 +142,7 @@ export default function MatchTimeline() {
             {side(home)}
             {matchData.status === 'scheduled'
               ? <span className="display text-xl text-fg-secondary">vs</span>
-              : <span className="display-italic text-stat text-accent laptop:text-h1-lg">{matchData.home_score} - {matchData.away_score}</span>}
+              : <span className="grid justify-items-center"><span className="sr-only">{matchData.home_score ?? 0} to {matchData.away_score ?? 0}</span><MatchScore home={matchData.home_score ?? 0} away={matchData.away_score ?? 0} className="text-stat laptop:text-h1-lg" /></span>}
             {side(away)}
           </div>
           {over && (
@@ -153,6 +159,7 @@ export default function MatchTimeline() {
         ) : (
           <Timeline events={goals} home={home} away={away} seasonId={matchData.season_id} />
         )}
+        <PublicLineups matchId={matchData.id} teams={{ home, away }} active={matchData.status} />
       </div>
     </div>
   );

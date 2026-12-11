@@ -57,7 +57,7 @@ function place(rect, rows, chosen, measuredWidth) {
   };
 }
 
-function List({ id, label, options, chosen, anchor, chrome, animate, leaving, onChoose, onClose }) {
+function List({ id, label, options, chosen, anchor, chrome, animate, leaving, onChoose, onClose, optionClassName }) {
   const less = useLessMotion();
   const still = less || !animate;
   const items = useRef([]);
@@ -138,7 +138,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
           transition: motionOn ? `clip-path ${ms}ms ${EASE}, transform ${ms}ms ${EASE}, box-shadow ${ms}ms linear` : 'none',
         }}
         className={cn('absolute overflow-y-auto overscroll-contain border',
-          chrome ? 'rounded-card border-fg-on-chrome bg-surface-chrome text-fg-on-chrome' : 'rounded-[16px] border-rule bg-surface-card text-fg',
+          chrome ? 'rounded-card border-chrome-rule bg-surface-chrome text-fg-on-chrome' : 'rounded-[16px] border-rule bg-surface-card text-fg',
           grown ? 'shadow-(--elevation-3)' : 'shadow-none')}>
         <ul id={leaving ? undefined : id} role={leaving ? undefined : 'menu'} aria-label={leaving ? undefined : label} onKeyDown={onKeyDown}
           className="relative m-0 grid list-none" style={{ gap: GAP, padding: PAD }}>
@@ -167,7 +167,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
                     chrome ? 'px-3' : 'pl-[calc(1rem-1px)] pr-3',
                     on ? (chrome ? 'font-bold' : 'text-accent') : '')}>
                   {option.icon}
-                  <span className="min-w-0 flex-1 truncate font-semibold">{option.label}</span>
+                  <span className={cn('min-w-0 flex-1 truncate font-semibold', optionClassName)}>{option.label}</span>
                   {/* The note and the tick arrive once the list is open, so the control's shape holds only its label. */}
                   {option.note && <span style={{ opacity: grown ? 1 : 0, transition: motionOn ? `opacity 160ms ${EASE} ${grown ? 80 : 0}ms` : 'none' }}
                     className={cn('shrink-0 pl-3 text-note', chrome ? 'text-fg-on-chrome/70' : 'text-fg-secondary')}>{option.note}</span>}
@@ -186,7 +186,7 @@ function List({ id, label, options, chosen, anchor, chrome, animate, leaving, on
   );
 }
 
-export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder }) {
+export function Menu({ label, options, value, onChange, tone = 'page', className, iconOnButton = true, placeholder, disabled = false, invalid = false, describedBy, onBlur, required = false, arrowBeside = false, optionClassName }) {
   const id = useId().replace(/:/g, '');
   const button = useRef(null);
   const [open, setOpen] = useState(false);
@@ -210,7 +210,7 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
       <span className={cn('min-w-0 truncate font-semibold', !current && 'text-fg-secondary')}>{current?.label ?? placeholder}</span>
     </>
   );
-  if (options.length === 1 && current) {
+  if (options.length === 1 && current && !disabled) {
     return (
       <span aria-label={`${label}: ${current.label}`}
         className={cn('flex min-h-target min-w-0 items-center gap-2 px-3 text-base', onChrome ? 'text-fg-on-chrome' : 'text-fg', className)}>
@@ -223,6 +223,7 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
   const close = (byKey = false) => {
     restoreFocus.current = true;
     setOpen(false);
+    onBlur?.();
     if (byKey || !animate || reducedMotionNow()) return;
     setLeaving(true);
     clearTimeout(timer.current);
@@ -233,18 +234,21 @@ export function Menu({ label, options, value, onChange, tone = 'page', className
   return (
     <>
       <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
-        aria-label={current ? `${label}: ${current.label}` : label} onClick={(event) => (open ? close() : openWith(event.detail === 0))}
+        aria-label={current ? `${label}: ${current.label}` : label} disabled={disabled} aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={describedBy}
+        onClick={(event) => (open ? close() : openWith(event.detail === 0))}
         onKeyDown={(event) => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); openWith(true); } }}
         className={cn('flex min-h-target min-w-0 items-center gap-2 text-left text-base transition-colors duration-(--duration-hover)',
           onChrome ? 'bg-surface-chrome px-3 text-fg-on-chrome hover:bg-surface-chrome-hover'
             : 'rounded-pill border border-rule bg-surface-card px-4 text-fg hover:border-fg-secondary hover:bg-surface-row-hover',
+          disabled && 'cursor-not-allowed opacity-55',
+          invalid && 'border-danger',
           (open || leaving) && 'invisible', // the list is the control while it is open
           className)}>
         {face}
-        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0', onChrome ? 'text-fg-on-chrome' : 'text-fg-secondary')} />
+        <ChevronDown aria-hidden="true" className={cn(!arrowBeside && 'ml-auto', 'size-4 shrink-0', onChrome ? 'text-fg-on-chrome/70' : 'text-fg-secondary')} />
       </button>
       {(open || leaving) && (
-        <List id={id} label={label} options={options} chosen={at} anchor={button.current} chrome={onChrome}
+        <List id={id} label={label} options={options} chosen={at} anchor={button.current} chrome={onChrome} optionClassName={optionClassName}
           animate={animate} leaving={!open} onChoose={choose} onClose={close} />
       )}
     </>

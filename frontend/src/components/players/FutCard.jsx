@@ -3,7 +3,6 @@ import { CARD_STATS, canonicalAttributes, catalogStyle, shortPosition, statValue
 import { Crest } from '../ui/Crest';
 import { Odometer } from '../ui/motion/Odometer';
 import { TypeOn } from '../ui/motion/TypeOn';
-import styles from '../PlayerProfile.module.css';
 
 // The player's FUT card, shared by the Clubs player page and the dictator's Teams & Rosters forms. It shows the
 // reusable player identity (portrait, name, overall rating, card stats, the play style's icon). `position` is
@@ -78,7 +77,7 @@ export default function FutCard({ player, position, portrait, details = false, s
             <div className="truncate text-[15px] font-black uppercase leading-[18px] tracking-wide">{live && name ? <TypeOn text={name} stagger={0.02} /> : name || '—'}</div>
           </div>
           <div className={`absolute left-0 w-full px-8 ${text}`} style={{ top: DIVIDER + 25 }}>
-            <dl className={`m-0 text-center ${styles.cardStatsGrid}`}>
+            <dl className="m-0 grid grid-cols-6 text-center">
               {CARD_STATS.map(({ key, short }) => (
                 <div key={key} className="grid grid-rows-2 justify-items-center">
                   <dt className="text-[9px] font-bold opacity-80">{short}</dt>

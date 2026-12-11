@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { Skeleton } from '../ui/states';
-import FutCard from './FutCard';
+import CardShowcase from './CardShowcase';
 
 // One card, shown at the size the place calls for: the box takes the shown size and the card is scaled into it.
 const SIZES = {
@@ -26,7 +26,7 @@ export default function PlayerStage({ player, position, club, label, href, onClo
           <span className={cn('block origin-top-left', size.scale)}>
             {player === undefined ? <Skeleton shape="fut" delay={0} />
               : player === null ? <span className="grid h-[220px] w-[150px] place-items-center">{fallback}</span>
-                : <FutCard player={player} position={position} club={club} size={size.card} />}
+                : <CardShowcase light={false} player={player} position={position} club={club} size={size.card} />}
           </span>
         </span>
       </Card>

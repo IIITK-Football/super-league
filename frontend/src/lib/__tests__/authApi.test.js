@@ -2,6 +2,7 @@
 // must reuse the signed-in account (updateUser / linkIdentity) instead of creating another user.
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthApi } from '../authApi';
+import { SIGNIN_REFUSED_MESSAGE } from '../authRules';
 
 function fakeSupabase(overrides = {}) {
   const auth = {
@@ -112,6 +113,24 @@ describe('Google identity', () => {
       signInWithOAuth: vi.fn().mockResolvedValue({ data: {}, error: { message: 'Unsupported provider: provider is not enabled' } }),
     });
     expect((await createAuthApi(sb, { origin }).signInWithGoogle()).error).toMatch(/not (set up|configured)/i);
+  });
+
+  it('signs in with a Google ID token and its nonce, as the same account (no sign-up)', async () => {
+    const sb = fakeSupabase({ signInWithIdToken: vi.fn().mockResolvedValue({ data: { session: {} }, error: null }) });
+    expect(await createAuthApi(sb, { origin }).signInWithGoogleToken('id-token', 'nonce1')).toEqual({ error: null });
+    expect(sb.auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'google', token: 'id-token', nonce: 'nonce1' });
+    expect(sb.auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('says the same thing as the redirect flow when the sign-in allowlist refuses the account', async () => {
+    const sb = fakeSupabase({ signInWithIdToken: vi.fn().mockResolvedValue({ data: {}, error: { message: 'Database error saving new user' } }) });
+    expect((await createAuthApi(sb, { origin }).signInWithGoogleToken('t', 'n')).error).toBe(SIGNIN_REFUSED_MESSAGE);
+  });
+
+  it('asks to try again when Google sent no token', async () => {
+    const sb = fakeSupabase({ signInWithIdToken: vi.fn() });
+    expect((await createAuthApi(sb, { origin }).signInWithGoogleToken('', 'n')).error).toMatch(/college email and password/);
+    expect(sb.auth.signInWithIdToken).not.toHaveBeenCalled();
   });
 
   it('links Google to the signed-in account (no second user)', async () => {

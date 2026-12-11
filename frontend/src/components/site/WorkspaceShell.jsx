@@ -1,14 +1,12 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, LogOut, Menu } from 'lucide-react';
+import { Home, LogOut } from 'lucide-react';
 import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
 import { cn } from '../../utils/cn';
 import { Sheet } from '../ui/Sheet';
+import { SheetCell, SiteBar, barCell } from '../ui/SiteBar';
 import { HidingBar } from './HidingBar';
-import { X } from 'lucide-react';
-
-const cell = 'grid min-h-[52px] min-w-[52px] shrink-0 place-items-center border-l-2 border-fg-on-chrome bg-surface-chrome px-3 text-fg-on-chrome no-underline hover:bg-surface-chrome-hover';
 
 // The sections under their group names: the same list in the laptop rail and the phone's sheet. An item with `to` is a
 // link (the dashboard's pages have addresses); otherwise it calls `onPick`. `badge` is a small count beside it.
@@ -46,24 +44,17 @@ export function WorkspaceShell({ title, nav, value, onChange, onSignOut, homeLin
   return (
     <div className="sl-root min-h-svh bg-surface-page">
       <HidingBar hold={open} stayFrom="(min-width: 60rem)">
-      <header className="flex border-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] border-fg-on-chrome bg-surface-chrome [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-fg-on-chrome">
-        {/* With a bar (the dictator's division), the bar leads and the workspace's name is only read aloud. */}
-        <p className={cn('display m-0 min-h-[52px] min-w-0 items-center truncate bg-surface-chrome px-3 text-base text-fg-on-chrome',
-          bar ? 'sr-only' : 'flex flex-1')}>{title}</p>
-        {bar && <div className="flex min-w-0 flex-1">{bar}</div>}
-        {homeLink && <Link to="/" aria-label="Home" className={cell}><Home aria-hidden="true" className="size-6" /></Link>}
+      <SiteBar lead={bar ?? <p className="display m-0 flex min-h-[52px] min-w-0 flex-1 items-center truncate bg-surface-chrome px-3 text-base text-fg-on-chrome">{title}</p>}>
+        {/* With a bar (the dictator's division), the workspace's name is only read aloud. */}
+        {bar && <p className="sr-only">{title}</p>}
+        {homeLink && <Link to="/" aria-label="Home" className={barCell}><Home aria-hidden="true" className="size-6" /></Link>}
         {/* With sections, signing out sits at the foot of their list on phones (an action, not a place), so the bar
             keeps only Home and the menu; on laptops it stays in the bar. */}
         {onSignOut && (
-          <button type="button" onClick={onSignOut} aria-label="Sign out" className={cn(cell, several && 'max-laptop:hidden')}><LogOut aria-hidden="true" className="size-6" /></button>
+          <button type="button" onClick={onSignOut} aria-label="Sign out" className={cn(barCell, several && 'max-laptop:hidden')}><LogOut aria-hidden="true" className="size-6" /></button>
         )}
-        {several && (
-          <button type="button" aria-label={open ? 'Close sections' : 'Sections menu'} aria-haspopup="dialog" aria-expanded={open} aria-controls="workspace-sections"
-            onClick={() => setOpen((was) => !was)} className={cn(cell, 'w-[52px] px-0 laptop:hidden')}>
-            {open ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
-          </button>
-        )}
-      </header>
+        {several && <SheetCell open={open} onToggle={() => setOpen((was) => !was)} label="Sections menu" closeLabel="Close sections" controls="workspace-sections" dialog className="laptop:hidden" />}
+      </SiteBar>
       </HidingBar>
       <div className={cn('mx-auto grid w-full max-w-content grid-cols-[minmax(0,1fr)] items-start gap-4 px-gutter py-5 sm:px-gutter-md laptop:px-gutter-lg',
         several && 'laptop:grid-cols-[210px_minmax(0,1fr)] laptop:gap-8')}>

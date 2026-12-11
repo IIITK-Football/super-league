@@ -14,6 +14,15 @@
           "cmd": [
             "bash",
             "scripts/local-db.sh",
+            "reset",
+            "--yes"
+          ]
+        },
+        {
+          "cwd": ".",
+          "cmd": [
+            "bash",
+            "scripts/local-db.sh",
             "test"
           ]
         }
@@ -332,9 +341,10 @@
         "api/src/handlers/admin-player-image.ts",
         "frontend/src/components/admin/teams/**",
         "frontend/src/components/admin/__tests__/Teams.local.test.jsx",
-        "frontend/src/pages/TeamBuilder.jsx",
+        "frontend/src/components/captain/**",
+        "frontend/src/lib/captainRoster.js",
         "frontend/src/lib/rosterPlayerUpdate.js",
-        "frontend/src/pages/__tests__/TeamBuilder.local.test.jsx"
+        "frontend/src/components/captain/__tests__/CaptainWorkspace.local.test.jsx"
       ],
       "run": [
         {
@@ -358,7 +368,7 @@
             "vitest",
             "run",
             "src/components/admin/__tests__/Teams.local.test.jsx",
-            "src/pages/__tests__/TeamBuilder.local.test.jsx"
+            "src/components/captain/__tests__/CaptainWorkspace.local.test.jsx"
           ]
         }
       ],
@@ -373,13 +383,14 @@
         "api/src/lib/roster/**",
         "api/src/handlers/admin-player-image.ts",
         "frontend/src/components/admin/teams/**",
-        "frontend/src/pages/TeamBuilder.jsx",
+        "frontend/src/components/captain/**",
+        "frontend/src/lib/captainRoster.js",
         "frontend/src/lib/rosterPlayerUpdate.js"
       ],
       "testPaths": [
         "api/test/rosters/**",
         "frontend/src/components/admin/__tests__/Teams.local.test.jsx",
-        "frontend/src/pages/__tests__/TeamBuilder.local.test.jsx"
+        "frontend/src/components/captain/__tests__/CaptainWorkspace.local.test.jsx"
       ]
     },
     "audit": {
@@ -447,7 +458,8 @@
         "frontend/src/pages/AdminDashboard.jsx",
         "frontend/src/pages/RoleWorkspace.jsx",
         "frontend/src/pages/Login.jsx",
-        "frontend/src/pages/TeamBuilder.jsx",
+        "frontend/src/components/captain/**",
+        "frontend/src/lib/captainRoster.js",
         "frontend/src/components/admin/ManageRoles.jsx",
         "frontend/src/components/admin/teams/CaptainPanel.jsx",
         "frontend/src/components/admin/ManageScorers.jsx",
@@ -537,6 +549,7 @@
         "api/src/lib/http.ts",
         "api/src/lib/rate-limit.ts",
         "api/src/lib/storage.ts",
+        "api/src/lib/mediaPort.ts",
         "api/src/handlers/media.ts",
         "api/src/handlers/dev-session.ts",
         "api/src/handlers/admin-newsletter-image.ts",
@@ -568,6 +581,10 @@
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
+        "api/src/seasonShare.ts",
+        "frontend/src/components/admin/ShareWorkspace.jsx",
+        "frontend/src/components/match/ShareMatch.jsx",
+        "frontend/src/pages/ShareRedirect.jsx",
         "api/src/handlers/admin-matches-live.ts",
         "api/src/handlers/admin-matches.ts",
         "api/src/handlers/standings.ts",
@@ -586,6 +603,8 @@
         "frontend/src/pages/ScorerWorkspace.jsx",
         "api/src/competition.ts",
         "api/src/lib/competition.ts",
+        "api/src/lib/pools.ts",
+        "api/src/lib/bracketTemplates.ts",
         "api/src/lib/competitionData.ts",
         "supabase/migrations/*competition*"
       ],
@@ -608,7 +627,7 @@
             "exec",
             "vitest",
             "run",
-            "src/components/admin/__tests__/LiveController.test.jsx"
+            "src/components/admin/matches/__tests__/Matches.test.jsx"
           ]
         },
         {
@@ -623,6 +642,10 @@
         }
       ],
       "covers": [
+        "api/src/seasonShare.ts",
+        "frontend/src/components/admin/ShareWorkspace.jsx",
+        "frontend/src/components/match/ShareMatch.jsx",
+        "frontend/src/pages/ShareRedirect.jsx",
         "api/src/handlers/admin-matches-live.ts",
         "api/src/handlers/admin-matches.ts",
         "api/src/handlers/standings.ts",
@@ -639,10 +662,15 @@
         "frontend/src/pages/ScorerWorkspace.jsx",
         "api/src/competition.ts",
         "api/src/lib/competition.ts",
+        "api/src/lib/pools.ts",
+        "api/src/lib/bracketTemplates.ts",
         "api/src/lib/competitionData.ts",
         "supabase/migrations/*competition*"
       ],
       "testPaths": [
+        "frontend/src/components/admin/__tests__/ShareWorkspace.test.jsx",
+        "frontend/src/components/match/__tests__/ShareMatch.test.jsx",
+        "frontend/src/pages/__tests__/ShareRedirect.test.jsx",
         "api/test/match-operations/**",
         "frontend/src/components/admin/__tests__/LiveController*.test.jsx",
         "frontend/src/components/scorer/__tests__/**"
@@ -670,8 +698,12 @@
         "api/src/handlers/wc-teams.ts",
         "api/src/lib/wc/**",
         "api/src/lib/grading.ts",
+        "api/src/seasonFantasy.ts",
         "api/test/fantasy/**",
         "frontend/src/components/admin/GradePredictions.jsx",
+        "frontend/src/components/admin/FantasyWorkspace.jsx",
+        "frontend/src/components/admin/__tests__/FantasyWorkspace.test.jsx",
+        "frontend/src/pages/fantasy/**",
         "worldcup2026_current_group_standings.json"
       ],
       "run": [
@@ -694,10 +726,15 @@
         "api/src/handlers/predictions-history.ts",
         "api/src/handlers/predictions-leaderboard.ts",
         "api/src/lib/grading.ts",
-        "frontend/src/components/admin/GradePredictions.jsx"
+        "api/src/seasonFantasy.ts",
+        "frontend/src/components/admin/GradePredictions.jsx",
+        "frontend/src/components/admin/FantasyWorkspace.jsx",
+        "frontend/src/pages/fantasy/**"
       ],
       "testPaths": [
-        "api/test/fantasy/**"
+        "api/test/fantasy/**",
+        "frontend/src/components/admin/__tests__/FantasyWorkspace.test.jsx",
+        "frontend/src/pages/fantasy/__tests__/**"
       ]
     },
     "frontend-components": {
@@ -706,6 +743,7 @@
       "paths": [
         "frontend/src/**",
         "frontend/index.html",
+        "frontend/public/google-logo-120.png",
         "frontend/vite.config.js"
       ],
       "run": [
@@ -723,6 +761,7 @@
       "covers": [
         "frontend/src/**",
         "frontend/index.html",
+        "frontend/public/google-logo-120.png",
         "frontend/vite.config.js"
       ],
       "testPaths": [

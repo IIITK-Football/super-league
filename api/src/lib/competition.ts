@@ -8,14 +8,22 @@
 //   without penalties, an unplayed match or a missing one is pending.
 // * Slots are read by their round and place, never by dates or insertion order, so reordering fixtures changes nothing.
 import { leagueTable, type TableMatch, type TableRow, type TableTeam } from './standings';
+import { bestPlaced, normalizeRules, poolTable, type BestConfig, type BestRow, type PoolRow, type PoolRules } from './pools';
 
 export type Source =
   | null
   | { kind: 'seed'; stage: string; rank: number }
+  | { kind: 'group'; stage: string; group: string; rank: number }
+  | { kind: 'best'; stage: string; rank: number; place: number }
   | { kind: 'winner' | 'loser'; slot: string }
   | { kind: 'team'; team_id: string };
 
-export type StageRow = { id: string; kind: 'league' | 'knockout'; name: string; sort_order: number; advance_top_n: number | null };
+export type GroupRow = { id: string; code: string; name: string; sort_order: number; team_ids: string[] };
+// A pools stage carries its pools, its rules, the best-placed setting and the dictator's hand orders (by pool code, and 'best').
+export type StageRow = {
+  id: string; kind: 'league' | 'knockout' | 'groups'; name: string; sort_order: number; advance_top_n: number | null;
+  rules?: unknown; groups?: GroupRow[]; best_placed?: BestConfig | null; overrides?: Record<string, string[]>;
+};
 export type SlotRow = {
   id: string; stage_id: string; code: string; round_label: string; round_order: number; position: number;
   match_id: string | null; home_source: Source; away_source: Source; manual: boolean; decision: string | null; decided_at: string | null;
@@ -37,9 +45,12 @@ export type SlotMatch = {
   id: string; status: string; date: string | null; minute: string | null; home_score: number | null; away_score: number | null;
   home_penalties: number | null; away_penalties: number | null; result_kind: string;
 };
+export type ResolvedGroup = { id: string; code: string; name: string; complete: boolean; table: PoolRow[] };
+export type ResolvedBest = { rank: number; count: number; complete: boolean; needsLots: boolean; rows: BestRow[] };
 export type ResolvedStage = {
-  id: string | null; kind: 'league' | 'knockout'; name: string; sortOrder: number; advanceTopN: number | null;
+  id: string | null; kind: 'league' | 'knockout' | 'groups'; name: string; sortOrder: number; advanceTopN: number | null;
   complete: boolean; table?: TableRow[]; slots?: ResolvedSlot[];
+  groups?: ResolvedGroup[]; best?: ResolvedBest | null; rules?: PoolRules;
 };
 export type Conflict = { slotId: string; code: string; matchId: string; expected: { home: string | null; away: string | null }; actual: { home: string | null; away: string | null } };
 export type Proposal = { slotId: string; code: string; matchId: string | null; home: string | null; away: string | null };
@@ -84,6 +95,7 @@ export function resolveCompetition(input: {
   const byDate = [...input.matches].sort((a, b) => String(a.date ?? '~').localeCompare(String(b.date ?? '~')) || a.id.localeCompare(b.id));
   const firstId = stages[0]?.id ?? '';
   const tables = new Map<string, { rows: TableRow[]; complete: boolean; name: string }>();
+  const pools = new Map<string, { groups: Map<string, ResolvedGroup>; complete: boolean; best: (rank: number) => ResolvedBest | null }>();
   const conflicts: Conflict[] = [];
   const proposals: Proposal[] = [];
   const out: ResolvedStage[] = [];
@@ -97,6 +109,40 @@ export function resolveCompetition(input: {
       const complete = own.length > 0 && own.every(finished);
       tables.set(stage.id, { rows, complete, name: stage.name });
       out.push({ ...base, complete, table: rows });
+      continue;
+    }
+
+    if (stage.kind === 'groups') {
+      const rules = normalizeRules(stage.rules);
+      const own = byDate.filter((m) => m.stage_id === stage.id || (!m.stage_id && stage.id === firstId));
+      const inputs = [...(stage.groups ?? [])].sort((a, b) => a.sort_order - b.sort_order).map((g) => {
+        const members = new Set(g.team_ids);
+        return { group: g, teams: input.teams.filter((t) => members.has(t.id)),
+          matches: own.filter((m) => members.has(m.home_team_id ?? '') && members.has(m.away_team_id ?? '')) };
+      });
+      const resolvedGroups = inputs.map(({ group, teams, matches }): ResolvedGroup => ({
+        id: group.id, code: group.code, name: group.name, table: poolTable(teams, matches, rules, stage.overrides?.[group.code]),
+        complete: matches.length > 0 && matches.every(finished),
+      }));
+      const allComplete = resolvedGroups.length > 0 && resolvedGroups.every((g) => g.complete);
+      const asked = new Map<number, number>(); // best-placed rank -> the most places asked of it by any slot
+      for (const s of input.slots) for (const src of [s.home_source, s.away_source]) {
+        if (src?.kind === 'best' && src.stage === stage.id) asked.set(src.rank, Math.max(asked.get(src.rank) ?? 0, src.place));
+      }
+      if (stage.best_placed) asked.set(stage.best_placed.rank, Math.max(asked.get(stage.best_placed.rank) ?? 0, stage.best_placed.count));
+      const bestCache = new Map<number, ResolvedBest | null>();
+      const bestFor = (rank: number): ResolvedBest | null => {
+        if (!bestCache.has(rank)) {
+          const count = stage.best_placed?.rank === rank ? stage.best_placed.count : asked.get(rank) ?? 0;
+          const result = count > 0 ? bestPlaced(inputs.map(({ group, teams, matches }) => ({ code: group.code, teams, matches, override: stage.overrides?.[group.code] })),
+            rules, { rank, count }, stage.overrides?.best) : null;
+          bestCache.set(rank, result ? { rank, count, complete: allComplete, needsLots: result.needsLots, rows: result.rows } : null);
+        }
+        return bestCache.get(rank) ?? null;
+      };
+      pools.set(stage.id, { groups: new Map(resolvedGroups.map((g) => [g.code, g])), complete: allComplete, best: bestFor });
+      const shown = stage.best_placed?.rank ?? [...asked.keys()].sort((a, b) => a - b)[0];
+      out.push({ ...base, complete: allComplete, groups: resolvedGroups, best: shown ? bestFor(shown) : null, rules });
       continue;
     }
 
@@ -115,6 +161,16 @@ export function resolveCompetition(input: {
         const table = tables.get(source.stage);
         label = `${ordinal(source.rank)} in ${table?.name ?? 'the league'}`;
         if (table?.complete) expected = table.rows[source.rank - 1]?.teamId ?? null;
+      } else if (source?.kind === 'group') {
+        const group = pools.get(source.stage)?.groups.get(source.group);
+        label = `${ordinal(source.rank)} in ${group?.name ?? `Pool ${source.group}`}`;
+        const row = group?.complete ? group.table[source.rank - 1] : null;
+        if (row && !row.needsLots) expected = row.teamId;
+      } else if (source?.kind === 'best') {
+        const info = pools.get(source.stage);
+        label = `${source.place === 1 ? 'Best' : `${ordinal(source.place)} best`} ${ordinal(source.rank)}-placed team`;
+        const best = info?.complete ? info.best(source.rank) : null;
+        if (best && !best.needsLots) expected = best.rows[source.place - 1]?.teamId ?? null;
       } else if (source?.kind === 'winner' || source?.kind === 'loser') {
         const from = done.get(source.slot);
         label = `${source.kind === 'winner' ? 'Winner' : 'Loser'} of ${source.slot}`;

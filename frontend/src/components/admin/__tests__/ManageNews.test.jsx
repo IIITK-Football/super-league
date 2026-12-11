@@ -20,7 +20,6 @@ beforeEach(() => {
     if (url === '/api/admin/newsletter/image') return new Response(JSON.stringify(uploadResponse.body), { status: uploadResponse.status });
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   }));
-  vi.stubGlobal('alert', vi.fn());
 });
 afterEach(() => {
   cleanup();
@@ -54,7 +53,7 @@ describe('news image upload', () => {
   it('shows the refusal and publishes nothing when the upload is refused', async () => {
     uploadResponse = { status: 403, body: { success: false, error: 'Only an editor or a dictator can upload news images.' } };
     fillAndSubmit();
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Failed to publish: Only an editor or a dictator can upload news images.'));
+    expect((await screen.findByRole('alert')).textContent).toBe('The article was not published: Only an editor or a dictator can upload news images.');
     expect(calls.some((c) => c.url === '/api/admin/newsletter')).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { History, Loader2, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Skeleton } from '../ui/states';
+import { Field } from '../ui/Field';
 
 // Dictator view of the append-only audit history: who changed what, when, in which table, with a safe summary of
 // the change. Reads go straight to the Data API; row level security returns rows to dictators only, so anyone else
@@ -20,6 +21,7 @@ export const AUDITED_TABLES = [
   { value: 'team_registrations', label: 'Captains (earlier registrations)' },
   { value: 'matches', label: 'Matches' },
   { value: 'goals', label: 'Goals' },
+  { value: 'season_exports', label: 'Exports' },
   { value: 'players', label: 'Players' },
   { value: 'roster_memberships', label: 'Rosters' },
   { value: 'player_link_keys', label: 'Player account matching (no addresses shown)' },
@@ -56,8 +58,6 @@ export function describeActor(entry, labels) {
   return `System (${entry.actor_role})`;
 }
 
-const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-3 py-2 text-sm text-fg outline-none focus:border-accent';
-const labelClass = 'text-note display tracking-normal text-fg-secondary';
 const ghostButton = 'flex items-center gap-1 rounded-input border border-rule px-3 py-2 text-note display tracking-wider text-fg-muted hover:bg-surface-row-hover disabled:opacity-40';
 
 // `only` shows one table's history without the filters, for a page that keeps its own record.
@@ -133,19 +133,12 @@ export default function AuditHistory({ only }) {
     </div>}
 
     {!only && <div className="grid gap-3 rounded-card border border-rule bg-surface-card p-5 md:grid-cols-2">
-      <label className={labelClass}>Table
-        <select aria-label="Table" value={table} onChange={(e) => setTable(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">All tables</option>
-          {AUDITED_TABLES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-      </label>
-      <label className={labelClass}>Changed by
-        <select aria-busy={actorsState === 'loading'} aria-label="Changed by" value={actor} onChange={(e) => setActor(e.target.value)} disabled={actorsState !== 'ready'} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-          <option value="">{actorsState === 'loading' ? '' : 'Anyone'}</option>
-          {actors.map((a) => <option key={a.actor_id} value={a.actor_id}>{a.label}</option>)}
-        </select>
-        {actorsState === 'error' && <span role="status" className="mt-1 block normal-case tracking-normal text-accent">The people list could not be loaded, so the history cannot be filtered by person. <button type="button" onClick={loadActors} className="underline">Try again</button></span>}
-      </label>
+      <Field label="Table" value={table} onChange={(e) => setTable(e.target.value)} options={[{ value: '', label: 'All tables' }, ...AUDITED_TABLES]} />
+      <div className="grid gap-2">
+        <Field label="Changed by" aria-busy={actorsState === 'loading'} value={actor} onChange={(e) => setActor(e.target.value)} disabled={actorsState !== 'ready'}
+          options={[{ value: '', label: actorsState === 'loading' ? 'Loading…' : 'Anyone' }, ...actors.map((a) => ({ value: a.actor_id, label: a.label }))]} />
+        {actorsState === 'error' && <span role="status" className="block text-cell text-accent">The people list could not be loaded, so the history cannot be filtered by person. <button type="button" onClick={loadActors} className="underline">Try again</button></span>}
+      </div>
     </div>}
 
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}

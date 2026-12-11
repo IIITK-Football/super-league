@@ -23,6 +23,9 @@ export function Footer({ teams = [], divisionName, links = [], homeHref, classNa
       <nav aria-label="Sections" className="grid w-full max-w-[420px] grid-cols-2 gap-x-4 text-left sm:flex sm:max-w-none sm:flex-wrap sm:justify-center">
         {all.map((link) => <Link key={link.key} to={link.href} className="inline-flex min-h-target min-w-target items-center text-cell text-fg-secondary no-underline hover:text-fg sm:justify-center">{link.label}</Link>)}
       </nav>
+      <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-4">
+        {[['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([href, label]) => <Link key={href} to={href} className="inline-flex min-h-target min-w-target items-center justify-center text-note text-fg-secondary no-underline hover:text-fg">{label}</Link>)}
+      </nav>
     </footer>
   );
 }

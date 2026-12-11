@@ -10,6 +10,7 @@ const DATABASE_STATUS: Record<string, [number, string | null]> = {
   '22008': [400, 'Enter a valid date.'],
   '22P02': [400, 'Bad Request: Invalid value.'], // invalid text representation, e.g. a malformed id
   '23514': [400, null], // check violation (our functions' rules)
+  '55000': [409, null], // object not in the required state (a step that must come first has not happened)
   P0002: [404, null], // no data found (our functions)
   PGRST116: [404, 'Not found.'], // .single() found no row
 };

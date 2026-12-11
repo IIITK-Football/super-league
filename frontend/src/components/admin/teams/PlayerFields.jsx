@@ -4,6 +4,7 @@
 import { CARD_STATS, FEET, blankCardDraft } from '../../../lib/playerCard';
 import { PLAY_STYLES } from '../../../data/playStyles';
 import { fieldClass, fieldLabelClass } from '../../ui/controls';
+import { Field } from '../../ui/Field';
 import { StatField } from '../../ui/StatField';
 import { POSITIONS } from './players';
 
@@ -18,34 +19,24 @@ export function PlayerFields({ value, onChange, idPrefix }) {
       <fieldset className="m-0 grid grid-cols-2 gap-4 border-0 p-0">
         <legend className={`${fieldLabelClass} mb-3`}>This season</legend>
         <StatField label="Jersey" aria-label={`${idPrefix} jersey`} min={0} value={value.jersey_number ?? ''} onChange={(v) => onChange({ ...value, jersey_number: v })} />
-        <label className={label}>Position
-          <select aria-label={`${idPrefix} position`} value={value.position || ''} onChange={set('position')} className={fieldClass}>
-            <option value="">Not set</option>
-            {[...new Set([...POSITIONS, value.position].filter(Boolean))].map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-        </label>
+        <Field label="Position" value={value.position || ''} onChange={set('position')}
+          options={[{ value: '', label: 'Not set' }, ...[...new Set([...POSITIONS, value.position].filter(Boolean))].map((p) => ({ value: p, label: p }))]} />
       </fieldset>
       <fieldset className="m-0 grid grid-cols-2 gap-4 border-0 p-0">
         <legend className={`${fieldLabelClass} mb-3`}>Card, every season</legend>
         <label className={label}>First name<input aria-label={`${idPrefix} first name`} value={value.first_name} onChange={set('first_name')} className={fieldClass} /></label>
         <label className={label}>Last name<input aria-label={`${idPrefix} last name`} value={value.last_name} onChange={set('last_name')} className={fieldClass} /></label>
         <StatField label="Overall" aria-label={`${idPrefix} rating`} placeholder="—" value={value.overall_rating} onChange={(v) => onChange({ ...value, overall_rating: v })} />
-        <label className={label}>Foot
-          <select aria-label={`${idPrefix} preferred foot`} value={card.preferredFoot} onChange={(e) => setCard({ preferredFoot: e.target.value })} className={fieldClass}>
-            <option value="">Not set</option>{FEET.map((f) => <option key={f} value={f}>{f}</option>)}
-          </select>
-        </label>
+        <Field label="Foot" value={card.preferredFoot} onChange={(e) => setCard({ preferredFoot: e.target.value })}
+          options={[{ value: '', label: 'Not set' }, ...FEET.map((f) => ({ value: f, label: f }))]} />
         <div className="col-span-2 grid grid-cols-2 gap-3 min-[360px]:grid-cols-3">
           {CARD_STATS.map(({ key, short }) => (
             <StatField key={key} label={short} aria-label={`${idPrefix} ${key}`} placeholder="—" value={card.stats[key]}
               onChange={(v) => setCard({ stats: { ...card.stats, [key]: v } })} />
           ))}
         </div>
-        <label className={`${label} col-span-2`}>Play style
-          <select aria-label={`${idPrefix} play style`} value={card.playStyle} onChange={(e) => setCard({ playStyle: e.target.value })} className={fieldClass}>
-            <option value="">Not set</option>{PLAY_STYLES.map((style) => <option key={style.id} value={style.name}>{style.name}</option>)}
-          </select>
-        </label>
+        <Field className="col-span-2" label="Play style" value={card.playStyle} onChange={(e) => setCard({ playStyle: e.target.value })}
+          options={[{ value: '', label: 'Not set' }, ...PLAY_STYLES.map((style) => ({ value: style.name, label: style.name }))]} />
       </fieldset>
     </div>
   );

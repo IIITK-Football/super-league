@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // Group: divisions. The actual dashboard component sends requests through the Worker router to local Supabase.
 import { spawnSync } from 'node:child_process';
+import { answerConfirm } from '../../ui/__tests__/pick';
+import { ConfirmProvider } from '../kit';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
@@ -117,7 +119,7 @@ describe.skipIf(!TARGET)('ManageDivisions through the local Worker and Data API'
 
   it('a dictator creates a division, a current season and configures a section, all persisted', async () => {
     useAccount(dictator);
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await waitFor(() => expect(screen.queryByText(/loading divisions/i)).toBeNull(), { timeout: 15000 });
 
     const divisionForm = screen.getByRole('form', { name: 'New division' });
@@ -167,18 +169,20 @@ describe.skipIf(!TARGET)('ManageDivisions through the local Worker and Data API'
     expect((await admin.from('divisions').select('archived_at').eq('id', division.data.id).single()).data.archived_at).toBeTruthy();
 
     // The division has a season, so deleting it is refused and explained; the data stays.
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    // An archived division is folded away until asked for.
+    fireEvent.click(await screen.findByRole('button', { name: /show \d+ archived division/i }));
     // The screen reports success before it has reloaded; the buttons stay disabled until then.
     const remove = () => within(screen.getByDisplayValue('SL Check Inter').closest('li')).getByRole('button', { name: /delete sl check inter/i });
     await waitFor(() => expect(remove().disabled).toBe(false), { timeout: 15000 });
     fireEvent.click(remove());
+    await answerConfirm(/^delete/i);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/archive it instead/i), { timeout: 15000 });
     expect((await admin.from('seasons').select('id').eq('division_id', division.data.id)).data).toHaveLength(1);
   }, 90000);
 
   it('a normal user using the same screen is refused and nothing is written', async () => {
     useAccount(normal);
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await waitFor(() => expect(screen.queryByText(/loading divisions/i)).toBeNull(), { timeout: 15000 });
     const form = screen.getByRole('form', { name: 'New division' });
     type(within(form), /division name/i, 'SL Check Refused');

@@ -1,6 +1,7 @@
 import { requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
 import { resolveScope } from '../lib/scope';
+import { effectiveSettings } from '../lib/grading';
 
 export async function GET(request: Request) {
   try {
@@ -8,11 +9,17 @@ export async function GET(request: Request) {
 
     // The division whose flair is shown (?division=<slug>; default Super League).
     const { searchParams } = new URL(request.url);
-    const scope = await resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, { section: 'fantasy' });
+    const scope = await resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, { section: 'fantasy', allowOff: true });
 
-    // 1. The season's top 100 users by fantasy points (graded predictions on this season's matches)
-    const { data: ranked, error } = await supabase.rpc('season_fantasy_leaderboard', { p_season: scope.season.id, p_limit: 100 });
+    // 1. The season's top 100 users by fantasy points (graded predictions on this season's matches), read together with the
+    // season's fantasy settings (D-04: at most three rounds). Switched off, the standings stay readable (the page learns the
+    // game is off from `fantasy.enabled`).
+    const [{ data: ranked, error }, { data: stored, error: settingsError }] = await Promise.all([
+      supabase.rpc('season_fantasy_leaderboard', { p_season: scope.season.id, p_limit: 100 }),
+      supabase.rpc('fantasy_settings', { p_season: scope.season.id }),
+    ]);
     if (error) throw error;
+    if (settingsError) throw settingsError;
     const pointsByUser = new Map((ranked ?? []).map((r: any) => [r.user_id, r.points]));
     const rankedIds = (ranked ?? []).map((r: any) => r.user_id);
     // The leaders' profiles and their flair for this division, read together (D-04: at most three rounds).
@@ -39,6 +46,7 @@ export async function GET(request: Request) {
       success: true,
       data: {
         scope: { division: scope.division, season: scope.season },
+        fantasy: { enabled: scope.section_on !== false, settings: effectiveSettings(stored) },
         overall: overall,
         top_scorers_predictor: [],
         top_assists_predictor: []

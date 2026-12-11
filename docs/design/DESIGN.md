@@ -21,18 +21,18 @@ Super League's own, not measurements of another organisation's site.
 | Colour | Use |
 | --- | --- |
 | Near-black `#0b0b0b`, black sheets, darker footer | grounds |
-| Neutral greys with no tint | cards, rules, secondary text, the light header |
+| Neutral greys with no tint | cards, rules, secondary text |
 | White | text and table figures |
 | Ice blue `#99d9d9` (hover `#bdeaea`) | selected tab, primary button, key numbers, qualifying line, focus |
-| Soft violet `#b7a1ff` | the selected division on the header (near-black text), and nothing else |
+| Light grey `#ececec` (hover `#dbdbdb`) | the header and its menus, with near-black lettering and `#b9b9b9` hairlines (the Kraken blue header was dropped, owner 2026-12-10) |
 | Faint grey `#222222` | hovered, selected and own rows, cards and controls. A hovered row also takes a 1px accent line below; its ground never takes a colour (mint was rejected) |
 | Red `#ff4f45` | live dot, errors, removing |
 | Card yellow | the yellow card glyph only |
 
 No other colour. **No design colour comes from a crest or a photo:** layout and hierarchy must read with plain
-initials circles, and a leader card looks the same whatever the club. Crests only identify a club. A division's
-`primary_color` still colours its own header tab, as stored. The header follows the mockup closely (owner,
-2026-11-30): a full-width light grey bar, black rules and a solid selected tab, violet since 2026-12-01.
+initials circles, and a leader card looks the same whatever the club. Crests only identify a club. The header is one bar on every page, public and workspace (`SiteBar`): a division drop-down on the left (crest, name in the
+display face, arrow beside it), then the account and menu cells, on the light grey bar with one hairline below and
+between the cells (owner, 2026-12-10; the row of division cells and the violet tab are gone).
 The accents were chosen after the Seattle Kraken's ice blue, on the same black ground (owner, 2026-12-01).
 Colour never carries meaning alone: form shows W, D or L (a win is bold), goal difference is signed, live says
 "Live".
@@ -131,13 +131,13 @@ at every width.
 
 ## Header and links
 
-The selected division shows its full name, on phones stacked over two lines so the bar needs no scrolling; the
-others show their short names. A link that leads on to a fuller page carries an arrow. A section head's action drops
+The division picker shows the current division's crest and full name with the arrow beside it, and opens in place into the
+list of divisions, each by its crest. A link that leads on to a fuller page carries an arrow. A section head's action drops
 under its title when the screen is too narrow for both.
 
 ## Components
 
-`frontend/src/components/ui/` (import from its `index.js`): RegionBar, Sheet, NowBar, SectionHead, Footer,
+`frontend/src/components/ui/` (import from its `index.js`): SiteBar (with DivisionPicker, AccountCell, SheetCell), Sheet, NowBar, SectionHead, Footer,
 LeagueTable, ResultCard, Leaderboard, LeaderRow, Spotlight, NewsSlider, Showcase, PillTabs, DayStepper, Button,
 Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote. The player card is the existing
 `FutCard`, with a `size`.

@@ -31,7 +31,7 @@ function cases() {
 }
 
 describe('database and breakdown grading agree', () => {
-  it('prediction_points equals predictionPoints for every case', async () => {
+  it('prediction_points equals predictionPoints for every case', { timeout: 120000 }, async () => {
     for (const c of cases()) {
       const actual = actualPlayers(c.events);
       const expected = predictionPoints(

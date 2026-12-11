@@ -100,6 +100,8 @@ const worker = vi.fn(async (path, { method, body }) => {
 vi.mock('../../../lib/supabase', () => ({ supabase: { from: (t) => from(t) } }));
 vi.mock('../../../hooks/useApi', () => ({ fetchApi: (...args) => worker(...args) }));
 
+import { ConfirmProvider } from '../kit';
+import { answerConfirm } from '../../ui/__tests__/pick';
 import ManageDivisions, { describeError, parseSettings, validateDivision, validateSeason } from '../ManageDivisions';
 
 const type = (label, value, scope = screen) => fireEvent.change(scope.getByLabelText(label), { target: { value } });
@@ -116,7 +118,6 @@ async function addDivision(name = 'Inter', slug = 'inter') {
 beforeEach(() => {
   seed();
   worker.mockClear();
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 afterEach(() => {
   cleanup();
@@ -127,7 +128,7 @@ describe('ManageDivisions states', () => {
   it('shows a loading state, then the empty state', async () => {
     let release;
     db.delay = new Promise((r) => { release = r; });
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     expect(screen.getByRole('status', { name: 'Loading divisions' })).toBeTruthy();
     release();
     expect(await screen.findByText(/no divisions yet/i)).toBeTruthy();
@@ -135,14 +136,14 @@ describe('ManageDivisions states', () => {
 
   it('shows a load error', async () => {
     db.fail['divisions.select'] = { code: 'XX000', message: 'database unavailable' };
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     expect((await screen.findByRole('alert')).textContent).toMatch(/database unavailable/);
   });
 });
 
 describe('divisions', () => {
   it('validates before writing anything', async () => {
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await screen.findByText(/no divisions yet/i);
     await waitFor(() => expect(db.calls.length).toBe(1));
     const form = screen.getByRole('form', { name: 'New division' });
@@ -154,7 +155,7 @@ describe('divisions', () => {
   });
 
   it('creates a division and lists it', async () => {
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await screen.findByText(/no divisions yet/i);
     await addDivision();
     expect(screen.getByRole('status').textContent).toMatch(/Division "Inter" created/);
@@ -169,7 +170,7 @@ describe('divisions', () => {
 
   it('reports a refused write in words a dictator understands', async () => {
     worker.mockRejectedValueOnce({ status: 403 });
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await screen.findByText(/no divisions yet/i);
     const form = screen.getByRole('form', { name: 'New division' });
     type(/division name/i, 'Inter', within(form));
@@ -180,7 +181,7 @@ describe('divisions', () => {
 
   it('opens a Logo section for the chosen division, and saving the details never sends the logo', async () => {
     db.tables.divisions = [{ id: 'd-logo', slug: 'harbor', name: 'Harbor League', short_name: 'HL', visibility: 'public', archived_at: null, logo_url: 'https://logos.example.test/h.png', primary_color: null, secondary_color: null, sort_order: 1 }];
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await screen.findByText('/harbor');
     expect(screen.queryByRole('region', { name: /logo of harbor league/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^seasons$/i }));
@@ -193,12 +194,15 @@ describe('divisions', () => {
   });
 
   it('archives and restores a division instead of deleting it', async () => {
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await screen.findByText(/no divisions yet/i);
     await addDivision();
     fireEvent.click(await screen.findByRole('button', { name: /archive/i }));
     await screen.findByText(/archived\./i);
     expect(db.tables.divisions[0].archived_at).toBeTruthy();
+    // Archived divisions are tucked behind a toggle, so a long history does not bury the live ones.
+    expect(screen.queryByRole('button', { name: /restore/i })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /show 1 archived/i }));
     expect(await screen.findByText('Archived')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: /restore/i }));
     await screen.findByText(/restored/i);
@@ -206,18 +210,19 @@ describe('divisions', () => {
   });
 
   it('explains why a division with data cannot be deleted', async () => {
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await screen.findByText(/no divisions yet/i);
     await addDivision();
     db.fail.delete = { status: 409, message: 'This division has seasons. Archive it instead.' };
     fireEvent.click(screen.getByRole('button', { name: /delete inter/i }));
+    await answerConfirm('Delete');
     expect((await screen.findByRole('alert')).textContent).toMatch(/archive it instead/i);
   });
 });
 
 describe('seasons and sections', () => {
   async function openInter() {
-    render(<ManageDivisions />);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
     await screen.findByText(/no divisions yet/i);
     await addDivision();
     fireEvent.click(await screen.findByRole('button', { name: /^seasons$/i }));

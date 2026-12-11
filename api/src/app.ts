@@ -7,7 +7,7 @@
 import { Hono } from 'hono';
 import { devRoutes, routes, type RouteModule } from './routes';
 import { checkRateLimit } from './lib/rate-limit';
-import { boundBucket, isMediaPurpose } from './lib/storage';
+import { boundBucket, isMediaPurpose , portBucket } from './lib/storage';
 import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
 
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
@@ -94,6 +94,13 @@ export function createApp() {
 
   app.use('*', async (c, next) => {
     const method = c.req.method;
+    if (c.req.path === '/api/partner/v1/feed') {
+      if (method !== 'GET' && method !== 'HEAD') {
+        c.header('Allow', 'GET, HEAD');
+        return fail(405, 'Method Not Allowed');
+      }
+      return next();
+    }
     if (!MUTATIONS.has(method)) {
       const device = `public_${c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? '127.0.0.1'}_${c.req.header('user-agent') ?? 'unknown-device'}`;
       // Video arrives as many small files (one every few seconds, per quality), so it has its own, larger allowance
@@ -126,6 +133,19 @@ export function createApp() {
     const object = key ? await boundBucket(purpose)?.get?.(key) : null;
     if (!object) return fail(404, 'Not Found');
     return new Response(object.body, { headers: { 'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream' } });
+  });
+
+  // Local development only: the buckets the media port copies from, so a local database can hold old-style addresses.
+  const OLD_LOCAL: Record<string, string> = { players: 'R2_OLD_PLAYERS', fresher: 'R2_OLD_FRESHER', logos: 'R2_OLD_LOGOS', news: 'R2_OLD_NEWS' };
+  app.get('/local-media-old/:name/*', async (c) => {
+    if (process.env.SL_ENVIRONMENT !== 'local') return fail(404, 'Not Found');
+    const name = c.req.param('name');
+    const binding = OLD_LOCAL[name];
+    if (!binding) return fail(404, 'Not Found');
+    const key = new URL(c.req.url).pathname.slice(`/api/local-media-old/${name}/`.length).split('/').map(decodeURIComponent).join('/');
+    const object = key ? await portBucket(binding)?.get(key) : null;
+    if (!object) return fail(404, 'Not Found');
+    return new Response(await object.arrayBuffer(), { headers: { 'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream' } });
   });
 
   for (const [path, load] of routes) {

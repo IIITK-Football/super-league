@@ -6,7 +6,7 @@ import { fieldLabelClass } from '../../ui/controls';
 import { useStaleWhileLoading } from '../../ui/useStaleWhileLoading';
 import { Menu } from '../../ui/Menu';
 import { fetchApi } from '../../../hooks/useApi';
-import FutCard from '../../players/FutCard';
+import CardShowcase from '../../players/CardShowcase';
 import { TeamName } from '../../teaming/teamRows';
 import { EditPanel, Notice, PageHeader, Row, RowList, Section, useConfirm } from '../kit';
 import { PlayerFields } from './PlayerFields';
@@ -69,7 +69,7 @@ function UnplacedPlayer({ player, teams, team, onClose, reload, place }) {
       <Button type="submit" form="unplaced-card" disabled={!dirty || busy === 'place'} loading={busy === 'save'}>Save card</Button>
       <Button variant="primary" disabled={!target || dirty || busy === 'save'} loading={busy === 'place'} onClick={placePlayer}>Place on team</Button>
     </>}>
-    <FutCard player={previewPlayer(draft, player.card.image_url)} position={draft.position} size={180} />
+    <CardShowcase light={false} player={previewPlayer(draft, player.card.image_url)} position={draft.position} size={180} />
     <TeamSelect teams={teams} value={target} onChange={setTarget} disabled={Boolean(busy)} label="Team" />
     {player.suggested && <p className="m-0 text-cell text-fg-secondary">Suggested team · {player.suggested.name}</p>}
     <form id="unplaced-card" onSubmit={save}><PlayerFields value={draft} onChange={setDraft} idPrefix="Unplaced player" /></form>

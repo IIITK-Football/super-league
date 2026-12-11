@@ -1,5 +1,5 @@
 import { handleError } from './lib/errorHandler';
-import { scopeFromUrl } from './lib/scope';
+import { registrationScopeFromUrl } from './lib/scope';
 import { publicClient, requestClient } from './lib/supabase/clients';
 
 export type Client = ReturnType<typeof requestClient>;
@@ -51,7 +51,7 @@ export function seasonRoute(name: string, run: (ctx: { supabase: Client; season:
   return async (request: Request, context: Context) => {
     try {
       const { supabase } = await signedIn(request);
-      const scope = await scopeFromUrl(publicClient(), request, { section: 'registration' });
+      const scope = await registrationScopeFromUrl(publicClient(), request, 'registration');
       return Response.json({ success: true, data: await run({ supabase, season: scope.season.id }, request, context) });
     } catch (error) {
       return teamingError(error, name);

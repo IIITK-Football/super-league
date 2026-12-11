@@ -2,7 +2,7 @@
 // publishing are the dictator's, with the caller's own client, so RLS applies and the audit actor is the person.
 // Block validation lives in the database (rules_blocks_valid), the one place that decides what a block may be.
 import { handleError } from './lib/errorHandler';
-import { scopeFromUrl } from './lib/scope';
+import { registrationScopeFromUrl } from './lib/scope';
 import { publicClient, requestClient } from './lib/supabase/clients';
 
 type RouteContext = { params: Promise<{ id: string; version?: string }> };
@@ -14,7 +14,7 @@ const VERSION_FIELDS = 'id, version, published_at';
 async function publicRules(request: Request) {
   const supabase = publicClient();
   try {
-    const scope = await scopeFromUrl(supabase, request, { section: 'rules' });
+    const scope = await registrationScopeFromUrl(supabase, request, 'rules');
     const { data, error } = await supabase.rpc('season_rules', { p_season: scope.season.id });
     if (error) throw error;
     return Response.json({ success: true, data: { season: scope.season.name, rules: data ?? null } });

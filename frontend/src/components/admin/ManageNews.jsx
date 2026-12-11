@@ -4,10 +4,14 @@ import { Newspaper, Trash2, Plus, Image as ImageIcon, Type, Quote, UploadCloud }
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
 import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
+import { Menu } from '../ui/Menu';
+import { Notice, useConfirm } from './kit';
 const API_URL = API_BASE_URL;
 
 
 export default function ManageNews() {
+  const confirm = useConfirm();
+  const [outcome, setOutcome] = useState(null); // { tone, text }: what happened to the last publish or delete
   const { data: newsResp, refetch: refetchNews } = useApi('/news'); 
   const newsList = newsResp?.data || [];
 
@@ -82,17 +86,17 @@ export default function ManageNews() {
       });
 
       if (res.ok) {
-        alert("Article Published!");
+        setOutcome({ tone: 'good', text: 'Article published.' });
         refetchNews();
         setForm({ title: '', summary: '', category: 'Official Editorial' });
         setHeroImageFile(null);
         setContentBlocks([{ id: Date.now(), type: 'paragraph', value: '' }]);
       } else {
         const errData = await res.json();
-        alert(`Error: ${errData.message}`);
+        setOutcome({ tone: 'bad', text: `The article was not published: ${errData.message}` });
       }
     } catch (err) {
-      alert(err?.message ? `Failed to publish: ${err.message}` : "Failed to publish. Check console.");
+      setOutcome({ tone: 'bad', text: err?.message ? `The article was not published: ${err.message}` : 'The article was not published. Try again.' });
       console.error(err);
     } finally {
       setLoading(false);
@@ -100,7 +104,7 @@ export default function ManageNews() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Delete this article forever?")) return;
+    if (!(await confirm({ title: 'Delete this article?', body: 'It is removed for good.', confirmLabel: 'Delete', danger: true }))) return;
     try {
       const { data: { session } } = await supabase.auth.getSession();
       await fetch(`${API_URL}/admin/newsletter?id=${id}`, { 
@@ -110,7 +114,7 @@ export default function ManageNews() {
       });
       refetchNews();
     } catch (err) {
-      alert("Failed to delete.");
+      setOutcome({ tone: 'bad', text: 'The article was not deleted. Try again.' });
     }
   };
 
@@ -129,14 +133,8 @@ export default function ManageNews() {
             <textarea placeholder="Short Summary (Subtitle)" required value={form.summary} onChange={e => setForm({...form, summary: e.target.value})} className={`${fieldClass} w-full h-20 resize-none`} />
             <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex flex-wrap items-center gap-3">
               <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Category</span>
-              <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={`${fieldClass} min-w-[220px] flex-1`}>
-                <option value="Official Editorial">Official Editorial</option>
-                <option value="Match Report">Match Report</option>
-                <option value="Transfer News">Transfer News</option>
-                <option value="Satire">Satire</option>
-                <option value="News">News</option>
-                <option value="Announcement">Announcement</option>
-              </select>
+              <Menu label="Category" value={form.category} onChange={(category) => setForm({ ...form, category })} className="min-w-[220px] flex-1"
+                options={['Official Editorial', 'Match Report', 'Transfer News', 'Satire', 'News', 'Announcement'].map((c) => ({ value: c, label: c }))} />
             </div>
             
             <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex items-center gap-3">
@@ -188,6 +186,7 @@ export default function ManageNews() {
             {loading ? "Uploading Article & Images..." : "Publish Article"}
           </button>
         </form>
+        {outcome && <div className="mt-4"><Notice tone={outcome.tone}>{outcome.text}</Notice></div>}
       </div>
 
       {/* PUBLISHED ARTICLES TABLE */}

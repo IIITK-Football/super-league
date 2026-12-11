@@ -143,12 +143,11 @@ try {
   // Grading: a dictator grades from the dashboard; a later correction shows "needs regrade".
   must(await admin.from('predictions').insert({ user_id: fan.id, match_id: match, predicted_home_score: 1, predicted_away_score: 0, predicted_scorers: [players[1].id], predicted_assists: [] }));
   const pd = await page(browser, dictator);
-  const fixtureDivision = pd.getByRole('group', { name: 'Division' }).getByRole('button', { name: `MEV ${tag}` });
-  await pd.goto(`http://localhost:5173/dictator/${tag}/2026/matches#grading`);
-  await fixtureDivision.click();
+  await pd.goto(`http://localhost:5173/dictator/${tag}/2026/matches/grading`);
   await pd.getByText(`${tag} Reds`).first().waitFor({ timeout: 20000 });
-  await pd.getByRole('button', { name: /Grade Match/ }).first().click();
-  await pd.getByText(/Already Graded/).waitFor({ timeout: 20000 });
+  await pd.getByRole('button', { name: 'Grade', exact: true }).first().click();
+  await pd.getByRole('alertdialog').getByRole('button', { name: 'Grade', exact: true }).click();
+  await pd.getByText(/^Graded \(/).waitFor({ timeout: 20000 });
   const graded = must(await admin.from('predictions').select('points_awarded, status').eq('match_id', match).single());
   ok('Dictator grades the match from the dashboard: the prediction is graded with points from the scoreline and scorer', graded.status === 'graded' && graded.points_awarded >= 300, JSON.stringify(graded));
   await shot(pd, 'mev-4-graded');
@@ -157,11 +156,11 @@ try {
   await p.getByRole('button', { name: new RegExp(`${tag}B Winger, Goal`) }).click();
   await saveAttribution(players[0], 20);
   await pd.reload();
-  await fixtureDivision.click();
   await pd.getByText('Needs regrade').waitFor({ timeout: 20000 });
   ok('After a correction the graded match shows "Needs regrade" and the points are not silently changed', must(await admin.from('predictions').select('points_awarded').eq('match_id', match).single()).points_awarded === graded.points_awarded);
   await shot(pd, 'mev-5-needs-regrade');
-  await pd.getByRole('button', { name: /Re-Grade/ }).first().click();
+  await pd.getByRole('button', { name: 'Grade again' }).first().click();
+  await pd.getByRole('alertdialog').getByRole('button', { name: 'Grade again' }).click();
   await pd.waitForTimeout(3000);
   const regraded = must(await admin.from('predictions').select('points_awarded').eq('match_id', match).single());
   ok('Re-grading applies the corrected scorer (the predicted scorer no longer scored, so the scorer points go)', regraded.points_awarded < graded.points_awarded, `${graded.points_awarded} -> ${regraded.points_awarded}`);

@@ -37,7 +37,7 @@ describe('no real division names in the synthetic data or the code', () => {
 
   it('has no bracket exception left: the slug-keyed bracket templates are gone', () => {
     expect(BRACKET_PRESENTATION).toEqual([]);
-    expect(read('frontend/src/components/admin/ScheduleMatches.jsx')).not.toMatch(REAL);
+    expect(() => read('frontend/src/components/admin/ScheduleMatches.jsx')).toThrow(); // replaced by the Matches page
     expect(() => read('frontend/src/data/standingsConfig.js')).toThrow();
   });
 });

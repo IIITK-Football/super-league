@@ -4,6 +4,82 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Update 2026-12-10 afternoon: media port (pushed to develop, staging verified)
+
+- #206 merged; the production database job was approved and finished (production at the phase 6 schema). `develop` is pushed
+  through `8798bea`; the staging database has `20261228000000`.
+- The host-swap migration `20261225000000` was dropped before it reached any hosted database. Replaced by the **media port**
+  (`20261228000000`, `api/src/lib/mediaPort.ts`, `api/src/mediaPort.ts`, dictator page `/dictator/club/media`): copy every file into
+  `sl-<env>-media-<purpose>` buckets under organised keys, verify each copy by SHA-256, then rewrite the stored addresses, with an exact
+  undo. Old buckets are bound `R2_OLD_*`, read only. See `docs/storage.md`.
+- Evidence: pgTAP `093`, unit and integration tests, `scripts/ui-walkthrough/media-port.mjs` on local and on staging (served commit
+  `dcc3dff`: plan, verified copy, change, undo, change again, new addresses served; Chromium 390 and WebKit 320).
+- **Production steps (owner approves each):** create `sl-prod-media-{news,players,logos,video,playstyles,screenshots}` and connect
+  `media-{news,players,logos}.superleague.dpdns.org` (`media-video`, `media-playstyles`, `media-screenshots` are listed as production
+  hosts but not served publicly yet); deploy; run Plan, Copy and verify, Change addresses on the Media page; set the screenshot job's
+  `R2_BUCKET_NAME` secret to `sl-prod-media-screenshots` and make it sync under `screenshots/` (not done yet).
+- Open: `og-screenshots.yml` still syncs to the old screenshot bucket (the Worker falls back to it). SL-117 and SL-118 were added as
+  in-progress, which the release PR's records check will reject (new items must start not-started): reset before the release PR.
+
+## Earlier status (2026-12-10 morning: Claude, pools and registration-link-only)
+
+PR #206 is still open and green; local `develop` stays unpushed until the owner merges it (a push would enter the PR).
+Landed locally this session (all tests below pass on the local stack, 54322):
+- `fcc9843` Rules on the kit (cherry-picked) and its restored assertion.
+- **SL-118 registration link only** (`20261226000000`): `visibility = 'registration'` on divisions and seasons. Nothing lists
+  it; `registration_scope(division, season)` names it for the registration, rules, teams and teaming routes only (sections
+  registration, rules, teams are on in what it returns); team entries, rosters and sections read through `season_reachable`.
+  Worker: `registrationScope` in `api/src/lib/scope.ts`; frontend fallback in `LeagueContext`; Visibility menu on the season
+  Overview and a "Registration link only" button on the divisions page. pgTAP `091`, API tests in `registration-config`.
+- **SL-117 pools** (`20261227000000`): stage kind `groups` with `rules` and `best_placed`, pools, entries and hand orders;
+  sources `group` and `best`; `save_stage_groups`, `save_stage_overrides`, `generate_group_fixtures`. Worker: `lib/pools.ts`
+  (tie-breaks with head-to-head, lots, best Nth-placed, uneven pools), `lib/bracketTemplates.ts` (fixed, seeded, drawn,
+  third place), routes under `/admin/seasons/:id/competition/stages/:stage/{groups,overrides,fixtures,bracket}`. Screens:
+  `components/admin/competition/PoolEditors.jsx` and `PoolStage` on the Standings page. pgTAP `092`, unit and integration tests.
+- Phase 7 `fantasy` reads now run together (route-round budget), schema inventory counts and the export-reader scan updated.
+- Verified: frontend 673 tests and build, API tsc and the full suite (the only open failures were fixed), strict check.
+**Not done:** staging run and R10 walkthroughs for SL-117 and SL-118 and every phase 7 item, `pnpm work done`, the phase 7
+gate, clone rehearsal of `20261226000000` and `20261227000000`, the release PR. Owner: merge #206, connect the staging media
+domains, then push `develop` (standing authorization).
+
+## Earlier status (2026-12-09 late afternoon: Codex owns the rest)
+
+Claude is out of capacity; Codex continues from the handover folder `~/sl-codex-handover/` (start at its README).
+Local develop's newest commit is the sitewide Matches change (`4ed0f5d`), all unpushed until PR #206 merges.
+
+## Earlier status (2026-12-09 afternoon: Claude at its limit, handing to Codex)
+
+Start at `~/sl-codex-handoff-2026-12-09.md` (exact state and next steps). Summary: PR #206 (phase 6) is green and
+waits for the owner; local develop holds all phase 7 work plus sitewide commits 1-2 and SL-073 media on
+`superleague.dpdns.org` (`6c0e452`), unpushed until #206 merges; the sitewide pass continues on `~/sl-stream-a`
+branch `sitewide` (commits 3-6 and the sweep remain).
+
+## Earlier status (2026-12-09 midday: Claude, all phase 7 builds landed locally)
+
+- PR #206 (phase 6): the full CI run failed on three frontend tests that need Supabase env values (CI has none); fixed
+  (`e4e5ef4`, tests mock the client) and pushed to the PR. Owner merges once its `gate` is green.
+- Landed on LOCAL develop (not pushed): SL-046, SL-103, SL-029, SL-043, SL-053, SL-061, SL-116, and Codex's SL-075 and
+  SL-063. Migrations in order: 20261222000000, 20261223000000/001/100/200/300/400. Frontend 656 tests (also without env
+  values), build, API tsc, strict check (499 files), tooling 703 tests; new pgTAP files pass.
+- Next after the merge: push develop, one staging pass (walkthroughs: exports, fantasy, lineups, share, squadrules,
+  legal, partner feed), `done` each item; SL-099 quality sweep; phase 7 gate; clone rehearsal; release PR.
+
+## Earlier status (2026-12-09 late morning: Claude, lean plan)
+
+- **Phase 6 complete; release PR #206** (develop `7f4906f` pushed). Owner merges, approves `Database Production`,
+  opens registration (`~/sl-owner-asks-2026-12-10.md`). Clone rehearsal recorded in `docs/release.md`.
+- **Phase 7 landed on LOCAL develop only (not pushed, so it stays out of PR #206):** SL-046, SL-103, SL-029 (stream C),
+  SL-043 (stream B), SL-053 (stream A); migrations re-dated `20261222000000`, `20261223000000`–`001`,
+  `20261223000100`. All started; `pnpm work done` for each waits for the staging run after the push.
+- **Lean rules (owner, compute limits):** one Sonnet builder at a time; Codex takes SL-075 and SL-063 in
+  `~/sl-stream-c` (brief `~/sl-codex-brief-2026-12-09-phase7.md`); at most one extra stack; tests once per landing;
+  staging in batches. Plan: `~/.claude/plans/codex-has-tried-to-cheerful-flurry-of-8acc1c8e-ba1f-4d86-8991-4ce7a36d5b8f.md`.
+- **Next:** stream B SL-061 (its migration and pgTAP 071 are in `~/sl-stream-b`), then stream A SL-116 (migration in
+  `~/sl-stream-a`), Codex's SL-075 and SL-063, then SL-099 last. After PR #206 merges: push develop, one staging pass,
+  `done` each item.
+- Local 54322 holds the landed migrations applied by psql (ledger rows inserted); pgTAP 001/004/008 fail only on
+  leftover test data; a clean rebuild before the phase 7 gate.
+
 ## Current status (2026-12-09 morning: Claude, overnight run)
 
 Running the overnight plan (`~/.claude/plans/consider-that-current-staging-playful-dongarra-of-0064136c-0dad-4a61-b531-57a405f8ef79.md`);

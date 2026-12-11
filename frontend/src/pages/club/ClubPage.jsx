@@ -53,7 +53,7 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
       </header>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PillTabs tabs={[{ key: 'squad', label: 'Squad' }, { key: 'matches', label: 'Matches' }]} value={tab} onChange={setTab} label="Club" idPrefix="club" />
-        <SeasonSelect seasons={seasonScope.seasons} value={seasonScope.season?.slug} onChange={(slug) => { setSeasonSlug(slug, seasonScope.division); navigate(inSeason(pathname, seasonScope.division, slug)); }} />
+        <SeasonSelect divisionName={seasonScope.divisionRecord?.name} seasons={seasonScope.seasons} value={seasonScope.season?.slug} onChange={(slug) => { setSeasonSlug(slug, seasonScope.division); navigate(inSeason(pathname, seasonScope.division, slug)); }} />
       </div>
 
       <div role="tabpanel" id={`club-panel-${tab}`} aria-labelledby={`club-tab-${tab}`} className="grid gap-4">

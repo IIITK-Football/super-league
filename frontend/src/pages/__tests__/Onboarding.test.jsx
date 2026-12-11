@@ -4,6 +4,7 @@
 // the Auth account's and is not writable through the Data API); a missing row is created without an email.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pick } from '../../components/ui/__tests__/pick';
 
 const calls = { updates: [], inserts: [], fetches: [] };
 let updatedRows;
@@ -37,9 +38,9 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 async function submit() {
   render(<Onboarding worldCup />);
-  await screen.findByRole('option', { name: 'Brazil' });
+  await screen.findByRole('button', { name: /^Predict your 2026 World Champion/ });
   fireEvent.change(screen.getByPlaceholderText('e.g. MasterPredictor99'), { target: { value: 'Ace' } });
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Brazil' } });
+  pick('Predict your 2026 World Champion', 'Brazil');
   fireEvent.click(screen.getByText('Enter The League'));
   await waitFor(() => expect(setProfile).toHaveBeenCalled());
 }

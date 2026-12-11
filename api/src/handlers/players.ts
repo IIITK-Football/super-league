@@ -1,5 +1,5 @@
 import { publicClient } from '../lib/supabase/clients';
-import { resolveScope } from '../lib/scope';
+import { registrationScope } from '../lib/scope';
 import { handleError } from '../lib/errorHandler';
 
 type Membership = {
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const teamId = searchParams.get('team_id');
-    const scope = await resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, { section: 'teams' });
+    const scope = await registrationScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, 'teams');
 
     let query = supabase
       .from('roster_memberships')

@@ -2,15 +2,15 @@
 // Synthetic media fixtures for LOCAL and STAGING: nothing here is copied from, or points at, production.
 //
 //   node scripts/media-fixtures.mjs local            print the plan (nothing is written)
-//   node scripts/media-fixtures.mjs local --apply    generate, upload to the sl-local-* buckets, point the home page at it
-//   node scripts/media-fixtures.mjs staging --apply  the same for sl-staging-intro and sl-staging-screenshot
+//   node scripts/media-fixtures.mjs local --apply    generate, upload to the sl-local-media-* buckets, point the home page at it
+//   node scripts/media-fixtures.mjs staging --apply  the same for sl-staging-media-video and sl-staging-media-screenshots
 //   node scripts/media-fixtures.mjs staging --apply --remove-folder=home-v2
-//                                                    also delete that older folder's objects from sl-staging-intro
+//                                                    also delete that older folder's objects from sl-staging-media-video
 //
 // What it makes (ffmpeg and wrangler must be installed):
-// - the home video: a generated test pattern stored sideways, encoded with the ladder the dictator screen documents
+// - the home video: a generated horizontal test pattern, 45 seconds, with a new look every 10 seconds (pitch colour, kits, and one to five dots at the top left) so each start time shows, encoded with the ladder the dictator screen documents
 //   (frontend/src/components/admin/homeSettings.js): silent, three qualities, master.m3u8, v0..v2/index.m3u8 and chunks.
-//   The folder is home-v3 in both (a folder is never overwritten: browsers cache video files for a year, so a new clip takes a new folder name);
+//   The folder is home-v4 in both (a folder is never overwritten: browsers cache video files for a year, so a new clip takes a new folder name);
 // - images drawn here (gradients, stripes, rings, dots, plain shapes; no text, no real names): a share image per page,
 //   and, locally, a portrait, a team logo, news images and generic play-style icons.
 // Uploads go through `wrangler r2 object put` into the environment's own sl-* buckets only: a guard refuses any other
@@ -32,8 +32,8 @@ export const PAGE_IMAGES = ['home', 'matches', 'standings', 'clubs', 'statistics
 // The files the app requires in a home video folder (api/src/lib/homeVideo.ts VIDEO_FILES; a test keeps them equal).
 export const VIDEO_LAYOUT = ['master.m3u8', 'v0/index.m3u8', 'v0/chunk_000.ts', 'v1/index.m3u8', 'v1/chunk_000.ts', 'v2/index.m3u8', 'v2/chunk_000.ts'];
 const TARGETS = {
-  local: { folder: 'home-v3', starts: [0, 4, 8] },
-  staging: { folder: 'home-v3', starts: [0, 4, 8] },
+  local: { folder: 'home-v4', starts: [0, 10, 20, 30, 40] },
+  staging: { folder: 'home-v4', starts: [0, 10, 20, 30, 40] },
 };
 const LADDER = [{ width: 1440, crf: 16, max: 30 }, { width: 1080, crf: 18, max: 16 }, { width: 720, crf: 20, max: 8 }];
 
@@ -58,14 +58,14 @@ export function fixturePlan(target, videoFiles = VIDEO_LAYOUT) {
   const { folder } = TARGETS[target];
   const plan = [];
   const add = (bucket, key, make) => { assertBucket(target, bucket); plan.push({ bucket, key, type: typeOf(key), ...(make ? { make } : {}) }); };
-  for (const file of videoFiles) add(`sl-${target}-intro`, `${folder}/${file}`);
-  PAGE_IMAGES.forEach((page, i) => add(`sl-${target}-screenshot`, `${page}.png`, { w: 1200, h: 630, style: ['stripes', 'rings', 'dots', 'grid'][i % 4], index: i + 1 }));
+  for (const file of videoFiles) add(`sl-${target}-media-video`, `video/${folder}/${file}`);
+  PAGE_IMAGES.forEach((page, i) => add(`sl-${target}-media-screenshots`, `screenshots/${page}.png`, { w: 1200, h: 630, style: ['stripes', 'rings', 'dots', 'grid'][i % 4], index: i + 1 }));
   if (target === 'local') {
-    playStyleFiles().forEach((file, i) => add('sl-local-playstyles', file, { w: 256, h: 256, style: 'badge', index: i + 1 }));
+    playStyleFiles().forEach((file, i) => add('sl-local-media-playstyles', `playstyles/${file}`, { w: 256, h: 256, style: 'badge', index: i + 1 }));
     for (const n of [1, 2, 3]) {
-      add('sl-local-news-images', `news/fixture-${n}.png`, { w: 1200, h: 675, style: ['stripes', 'rings', 'grid'][n - 1], index: n + 2 });
-      add('sl-local-player-images', `players/fixture-${n}.png`, { w: 500, h: 500, style: 'bust', index: n });
-      add('sl-local-team-logos', `teams/fixture-${n}/logo.png`, { w: 256, h: 256, style: 'badge', index: n + 4 });
+      add('sl-local-media-news', `news/fixture-${n}.png`, { w: 1200, h: 675, style: ['stripes', 'rings', 'grid'][n - 1], index: n + 2 });
+      add('sl-local-media-players', `players/fixture-${n}.png`, { w: 500, h: 500, style: 'bust', index: n });
+      add('sl-local-media-logos', `teams/fixture-${n}/logo.png`, { w: 256, h: 256, style: 'badge', index: n + 4 });
     }
   }
   return plan;
@@ -145,21 +145,29 @@ export function makePng(w, h, style, index) {
 
 // ---- Video ----
 // The scene is a landscape football match drawn frame by frame (pitch with mowing stripes and markings, a crowd, moving
-// players and a ball), then turned 90 degrees clockwise into a portrait file: that is how the home page expects
-// "sideways" footage (it turns it back, -90 degrees, when the footage docks).
-const SCENE = { w: 960, h: 540, fps: 24, seconds: 14 };
+// players and a ball) and stored as it is: horizontal, never turned. Every 10 seconds the look changes (pitch colour, kits and
+// the number of dots at the top left), so each of the home page's start times (0, 10, 20, 30, 40) can be told apart.
+const SCENE = { w: 960, h: 540, fps: 24, seconds: 45 };
+const SEGMENT_SECONDS = 10;
+const SEGMENTS = [
+  { grass: [[36, 142, 66], [27, 120, 53]], a: [220, 38, 38], b: [37, 99, 235] },
+  { grass: [[52, 150, 110], [40, 128, 94]], a: [250, 204, 21], b: [124, 58, 237] },
+  { grass: [[120, 140, 56], [100, 120, 44]], a: [244, 244, 245], b: [220, 38, 38] },
+  { grass: [[30, 120, 120], [22, 100, 104]], a: [249, 115, 22], b: [30, 41, 59] },
+  { grass: [[88, 130, 52], [70, 110, 40]], a: [236, 72, 153], b: [34, 197, 94] },
+];
 const hash = (a, b) => {
   let n = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0;
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 };
 const CROWD = [[220, 38, 38], [37, 99, 235], [250, 204, 21], [244, 244, 245], [34, 197, 94], [168, 85, 247]];
-const TEAM_A = [220, 38, 38];
-const TEAM_B = [37, 99, 235];
-const PLAYERS = [[0.2, 0.35, TEAM_A], [0.3, 0.6, TEAM_A], [0.42, 0.45, TEAM_A], [0.38, 0.75, TEAM_A], [0.62, 0.38, TEAM_B], [0.7, 0.62, TEAM_B], [0.58, 0.7, TEAM_B], [0.8, 0.5, TEAM_B]];
+const PLAYERS = [[0.2, 0.35, 'a'], [0.3, 0.6, 'a'], [0.42, 0.45, 'a'], [0.38, 0.75, 'a'], [0.62, 0.38, 'b'], [0.7, 0.62, 'b'], [0.58, 0.7, 'b'], [0.8, 0.5, 'b']];
 
 function sceneFrame(t) {
   const { w, h } = SCENE;
+  const segment = Math.min(SEGMENTS.length - 1, Math.floor(t / SEGMENT_SECONDS));
+  const look = SEGMENTS[segment];
   const buf = Buffer.alloc(w * h * 3);
   const crowd = Math.round(h * 0.16);
   const fieldTop = crowd + h * 0.06;
@@ -187,7 +195,7 @@ function sceneFrame(t) {
         put(i, c[0] * lit + 10, c[1] * lit + 12, c[2] * lit + 24);
       } else {
         const band = Math.floor((y - crowd) / (h * 0.075)) % 2;
-        const base = band ? [36, 142, 66] : [27, 120, 53];
+        const base = band ? look.grass[0] : look.grass[1];
         const vignette = 1 - 0.4 * (Math.hypot(x / w - 0.5, y / h - 0.58) * 1.25) ** 2;
         const noise = (hash(x, y) - 0.5) * 16;
         if (line(x, y)) put(i, 235 * vignette, 245 * vignette, 235 * vignette);
@@ -207,12 +215,15 @@ function sceneFrame(t) {
     }
   };
   const field = (u, v) => [w * (0.06 + 0.88 * u), fieldTop + (fieldBottom - fieldTop) * v];
-  PLAYERS.forEach(([u, v, color], n) => {
+  PLAYERS.forEach(([u, v, side], n) => {
+    const color = look[side];
     const [x, y] = field(u + 0.05 * Math.sin(t * 1.3 + n), v + 0.07 * Math.cos(t * 1.1 + n * 2));
     disc(x + 4, y + 6, 12, [12, 60, 28], false);
     disc(x, y, 12, color);
     disc(x, y - 9, 5, [236, 190, 140]);
   });
+  // One dot more in each ten-second segment, so a start time can be read at a glance.
+  for (let n = 0; n <= segment; n += 1) disc(30 + n * 26, 24, 9, [250, 250, 250], false);
   const [bx, by] = field(0.5 + 0.38 * Math.sin(t * 0.9), 0.5 + 0.34 * Math.sin(t * 1.7));
   disc(bx + 3, by + 4, 7, [12, 60, 28], false);
   disc(bx, by, 7, [250, 250, 250]);
@@ -225,7 +236,7 @@ async function buildVideo(outDir, folder) {
   const quiet = ['-y', '-hide_banner', '-loglevel', 'error'];
   const { w, h, fps, seconds } = SCENE;
   const encoder = spawn('ffmpeg', [...quiet, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${w}x${h}`, '-r', String(fps), '-i', '-',
-    '-vf', 'transpose=1,scale=1080:1920:flags=lanczos', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-an', source],
+    '-vf', 'scale=1920:1080:flags=lanczos', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-an', source],
   { stdio: ['pipe', 'inherit', 'inherit'] });
   const finished = new Promise((resolve, reject) => { encoder.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`)))); });
   for (let frame = 0; frame < fps * seconds; frame += 1) {
@@ -348,7 +359,7 @@ async function main() {
       writeFileSync(file, makePng(item.make.w, item.make.h, item.make.style, item.make.index));
       item.file = file;
     } else {
-      item.file = join(video.dir, item.key.slice(TARGETS[target].folder.length + 1));
+      item.file = join(video.dir, item.key.slice('video/'.length + TARGETS[target].folder.length + 1));
     }
   }
 
@@ -369,11 +380,11 @@ async function main() {
   if (removal) {
     if (!/^home-v[1-9]\d{0,3}$/.test(removal) || removal === TARGETS[target].folder) throw new Error(`Refusing to remove "${removal}".`);
     const keys = await oldVideoKeys(target, removal);
-    console.log(`Removing ${keys.length} objects of ${removal} from sl-${target}-intro...`);
-    assertBucket(target, `sl-${target}-intro`);
+    console.log(`Removing ${keys.length} objects of ${removal} from sl-${target}-media-video...`);
+    assertBucket(target, `sl-${target}-media-video`);
     await pool(keys, target === 'local' ? 1 : 4, async (key) => {
       if (!key.startsWith(`${removal}/`)) throw new Error(`Refusing to delete ${key}`);
-      await wrangler(['r2', 'object', 'delete', `sl-${target}-intro/${key}`, mode]);
+      await wrangler(['r2', 'object', 'delete', `sl-${target}-media-video/video/${key}`, mode]);
     });
   }
 }

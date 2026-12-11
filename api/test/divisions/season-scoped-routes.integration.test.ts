@@ -82,8 +82,18 @@ afterAll(async () => {
 }, 60000);
 
 describe('home dashboard', () => {
-  it('defaults to the first division and its current 2026 season', async () => {
-    const { status, body } = await call('home/dashboard', '');
+  it('defaults to the first public division and its current season', async () => {
+    const { data: division } = must(await admin.from('divisions').select('slug')
+      .eq('visibility', 'public').is('archived_at', null).order('sort_order').limit(1).single());
+    const explicit = await call('home/dashboard', `division=${division!.slug}`);
+    const implicit = await call('home/dashboard', '');
+    expect(implicit.status).toBe(200);
+    expect(implicit.body.data.scope.season.is_current).toBe(true);
+    expect(implicit).toEqual(explicit);
+  });
+
+  it('serves the Harbor League seed standings and top scorer', async () => {
+    const { status, body } = await call('home/dashboard', 'division=harbor-league&season=2026');
     expect(status).toBe(200);
     expect(body.data.scope.division.slug).toBe('harbor-league');
     expect(body.data.scope.season).toMatchObject({ slug: '2026', is_current: true });
@@ -139,6 +149,20 @@ describe('scope resolution', () => {
     const hidden = await call('standings', `division=ridge-cup&season=${tag}-hidden`);
     expect(hidden.status).toBe(404);
     expect(hidden.body.message).toMatch(/^Season ".*-hidden" not found in /);
+  });
+});
+
+describe('scope resolution of a switched-off section', () => {
+  it('refuses it unless the caller asks to keep reading, and then says it is off', async () => {
+    const { resolveScope } = await import('../../src/lib/scope');
+    const { publicClient } = await import('../../src/lib/supabase/clients');
+    const query = { division: 'ridge-cup', season: `${tag}-2027` };
+    const { data: season } = await admin.from('seasons').select('id').eq('slug', `${tag}-2027`).single();
+    await admin.from('season_sections').upsert({ season_id: season!.id, section_key: 'fantasy', enabled: false });
+    await expect(resolveScope(publicClient(), query, { section: 'fantasy' })).rejects.toMatchObject({ status: 404 });
+    expect(await resolveScope(publicClient(), query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: false });
+    await admin.from('season_sections').upsert({ season_id: season!.id, section_key: 'fantasy', enabled: true });
+    expect(await resolveScope(publicClient(), query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: true });
   });
 });
 

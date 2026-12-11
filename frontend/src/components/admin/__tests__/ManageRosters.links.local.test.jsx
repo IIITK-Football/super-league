@@ -32,6 +32,9 @@ vi.mock('../../../lib/supabase', () => ({ supabase: { from: (...a) => holder.cli
 import PlayerAccountLink from '../PlayerAccountLink';
 import AccountMatches from '../AccountMatches';
 import ManualLink from '../ManualLink';
+import { ConfirmProvider } from '../kit';
+import { seasonLabel } from '../../../lib/seasonLabel';
+import { answerConfirm, pickLater } from '../../ui/__tests__/pick';
 
 function connection() {
   if (TARGET === 'local') {
@@ -106,12 +109,13 @@ describe.skipIf(!TARGET)(`account links through the real Data API (${TARGET ?? '
     const { data: keys } = await admin.from('player_link_keys').select('player_id');
     const waiting = new Set((keys ?? []).map((k) => k.player_id));
     const { data: places, error } = await admin.from('roster_memberships')
-      .select('player_id, team_entry_id, season_id, season:seasons ( division_id ), player:players!inner ( first_name, last_name, user_id )')
+      .select('player_id, team_entry_id, season_id, season:seasons ( name, division:divisions ( id, name ) ), entry:team_entries ( team:teams ( name ) ), player:players!inner ( first_name, last_name, user_id )')
       .is('player.user_id', null).limit(50);
     if (error) throw error;
     const place = places.find((p) => !waiting.has(p.player_id));
     if (!place) throw new Error('no unlinked seed player on a roster to link');
-    target = { player: place.player_id, entry: place.team_entry_id, season: place.season_id, division: place.season.division_id, name: `${place.player.first_name} ${place.player.last_name}` };
+    target = { player: place.player_id, entry: place.team_entry_id, season: place.season_id, division: place.season.division.id, name: `${place.player.first_name} ${place.player.last_name}`,
+      labels: { division: place.season.division.name, season: seasonLabel(place.season.name, place.season.division.name), team: place.entry.team?.name || 'Unnamed team' } };
   }, 90000);
 
   afterEach(cleanup);
@@ -130,14 +134,11 @@ describe.skipIf(!TARGET)(`account links through the real Data API (${TARGET ?? '
     await typeSearch('Manual email search', account.email);
     const list = await screen.findByRole('list', { name: 'Manual matches' }, { timeout: 10000 });
     fireEvent.click(within(list).getByRole('button', { name: `Choose ${account.email}` }));
-    const choose = async (label, value, optionCheck) => {
-      await waitFor(() => expect(within(screen.getByLabelText(label)).getAllByRole('option').some(optionCheck)).toBe(true), { timeout: 10000 });
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    };
-    await choose('Link division', target.division, (o) => o.value === target.division);
-    await choose('Link season', target.season, (o) => o.value === target.season);
-    await choose('Link team', target.entry, (o) => o.value === target.entry);
-    await choose('Link player', target.player, (o) => o.value === target.player);
+    await pickLater('Division', target.labels.division);
+    await pickLater('Season', target.labels.season);
+    await pickLater('Team', target.labels.team);
+    const escaped = target.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await pickLater('Player', new RegExp(`· ${escaped}$`));
     fireEvent.click(screen.getByRole('button', { name: `Link ${target.name}` }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/is linked to .* in every season/), { timeout: 10000 });
     expect(await linkOf(target.player)).toBe(account.id);
@@ -145,9 +146,9 @@ describe.skipIf(!TARGET)(`account links through the real Data API (${TARGET ?? '
 
     const status = (await dictator.client.rpc('player_link_status', { p_player_ids: [target.player] })).data[0];
     expect(status).toMatchObject({ linked: true, email: account.email });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    render(<PlayerAccountLink player={{ id: target.player, first_name: target.name, last_name: '' }} status={status} />);
+    render(<ConfirmProvider><PlayerAccountLink player={{ id: target.player, first_name: target.name, last_name: '' }} status={status} /></ConfirmProvider>);
     fireEvent.click(screen.getByRole('button', { name: /unlink/i }));
+    await answerConfirm('Unlink');
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/no longer linked/), { timeout: 10000 });
     expect(await linkOf(target.player)).toBeNull();
   }, 60000);
@@ -161,11 +162,11 @@ describe.skipIf(!TARGET)(`account links through the real Data API (${TARGET ?? '
     const before = (await dictator.client.rpc('account_link_matches')).data.filter((m) => m.status === 'ready');
     const seedKeys = before.filter((m) => m.player_id !== legacy).map((m) => ({ player: m.player_id, email: m.email }));
     try {
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
-      render(<AccountMatches />);
+      render(<ConfirmProvider><AccountMatches /></ConfirmProvider>);
       const button = await screen.findByRole('button', { name: new RegExp(`Link all ${before.length} ready match`) }, { timeout: 10000 });
       expect(within(screen.getByRole('table', { name: 'Account matches' })).getByText(ready.email.toLowerCase())).toBeTruthy();
       fireEvent.click(button);
+      await answerConfirm('Link');
       await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(new RegExp(`${before.length} players? linked`)), { timeout: 10000 });
       expect(await linkOf(legacy)).toBe(ready.id);
     } finally {

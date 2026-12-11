@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { AccountScreen } from '../components/site/AccountScreen';
 import { errorClass, fieldClass, fieldLabelClass, primaryClass, quietClass } from '../components/ui/controls';
+import { Field } from '../components/ui/Field';
 import { Send } from 'lucide-react';
 import { API_BASE_URL } from '../lib/api';
 
@@ -122,20 +123,8 @@ export function Onboarding({ worldCup = false }) {
 
           {worldCup && (
           <div className="grid grid-cols-1 gap-4">
-            <div>
-              <label className={fieldLabelClass}>
-                Predict Your 2026 World Champion
-              </label>
-              <select
-                value={wcFlair}
-                onChange={(e) => setWcFlair(e.target.value)}
-                className={`${fieldClass} mt-2`}
-                required
-              >
-                <option value="" disabled>Select Country...</option>
-                {wcTeams.map((t) => <option key={t.id} value={t.name} className="bg-surface-card">{t.name}</option>)}
-              </select>
-            </div>
+            <Field label="Predict your 2026 World Champion" required value={wcFlair} onChange={(e) => setWcFlair(e.target.value)} placeholder="Select a country"
+              options={wcTeams.map((t) => ({ value: t.name, label: t.name }))} />
           </div>
           )}
 

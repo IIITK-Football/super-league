@@ -185,9 +185,11 @@ vi.mock('../kit/scope', async () => {
 });
 
 import TeamsWorkspace from '../teams/TeamsWorkspace';
+import { ConfirmProvider } from '../kit';
+import { answerConfirm, pick as choose } from '../../ui/__tests__/pick';
 import { blankPlayer, describeError, validatePlayer } from '../teams/players';
 
-beforeEach(() => { seed(); rpc.mockClear(); vi.spyOn(window, 'confirm').mockReturnValue(true); });
+beforeEach(() => { seed(); rpc.mockClear() });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const READS = new Set(['search_players', 'player_link_status', 'verified_accounts_for_linking', 'account_link_matches', 'account_directory']);
@@ -199,7 +201,7 @@ const alert = (re) => waitFor(() => expect(screen.getByRole('alert').textContent
 function Where() { return <output aria-label="address">{useLocation().pathname}</output>; }
 
 function openPage(path = '/dictator/wsl/2026/teams') {
-  render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/dictator/*" element={<><TeamsWorkspace /><Where /></>} /></Routes></MemoryRouter>);
+  render(<ConfirmProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/dictator/*" element={<><TeamsWorkspace /><Where /></>} /></Routes></MemoryRouter></ConfirmProvider>);
 }
 async function openTeam(entry = 'e1') {
   openPage(`/dictator/wsl/2026/teams/${entry}`);
@@ -320,8 +322,8 @@ describe('a team\'s roster', () => {
     const panel = await openPlayer();
     expect(screen.getByLabelText('Edit Shooting').value).toBe('66');
     pick('Edit Shooting', '75');
-    pick('Edit preferred foot', 'Right');
-    pick('Edit play style', 'Finesse Shot');
+    choose('Foot', 'Right');
+    choose('Play style', 'Finesse Shot');
     expect(within(panel).getByRole('figure').textContent).toMatch(/SHO75/);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await status(/Ada saved/);
@@ -333,10 +335,11 @@ describe('a team\'s roster', () => {
   it('moves a player to another team of the season after asking', async () => {
     await openTeam();
     await openPlayer();
-    pick('Move to team', 'e2');
+    choose('Move to', 'Beta');
     fireEvent.click(screen.getByRole('button', { name: /^move$/i }));
+    expect((await screen.findByRole('alertdialog')).textContent).toMatch(/Move Ada Striker to Beta/);
+    await answerConfirm('Move');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/Move Ada Striker to Beta/));
     expect(writes()).toEqual([expect.objectContaining({ table: 'roster_memberships', op: 'update', payload: { team_entry_id: 'e2' } })]);
     expect(await screen.findByText(/No players yet/)).toBeTruthy();
   });
@@ -344,12 +347,13 @@ describe('a team\'s roster', () => {
   it('keeps a roster place with goals and says why; asking first, saying no changes nothing', async () => {
     await openTeam();
     await openPlayer();
-    window.confirm.mockReturnValueOnce(false);
     fireEvent.click(screen.getByRole('button', { name: /take off the roster/i }));
-    await waitFor(() => expect(window.confirm).toHaveBeenCalled());
+    await answerConfirm('Cancel');
     expect(writes()).toEqual([]);
     db.fail['roster_memberships.delete'] = { code: '23503', message: 'This player has goals or assists this season, so their place on the roster is kept' };
+    await waitFor(() => expect(screen.getByRole('button', { name: /take off the roster/i }).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: /take off the roster/i }));
+    await answerConfirm('Take off');
     await alert(/goals or assists this season/);
     expect(db.tables.roster_memberships).toHaveLength(1);
   });
@@ -359,10 +363,12 @@ describe('a team\'s roster', () => {
     await openTeam();
     await openPlayer();
     fireEvent.click(screen.getByRole('button', { name: /delete player/i }));
+    await answerConfirm('Delete');
     await alert(/match history, so the player is kept/);
     expect(screen.getByLabelText('Edit first name').value).toBe('Ada');
     delete db.fail['rpc.delete_unplayed_player'];
     fireEvent.click(screen.getByRole('button', { name: /delete player/i }));
+    await answerConfirm('Delete');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(writes().filter((w) => w.rpc)).toEqual([
       { rpc: 'delete_unplayed_player', args: { p_player_id: 'p1' } }, { rpc: 'delete_unplayed_player', args: { p_player_id: 'p1' } },
@@ -419,9 +425,9 @@ describe('adding a player', () => {
     pick('New rating', '');
     pick('New last name', 'Keeper');
     pick('New jersey', '1');
-    pick('New position', 'GK');
+    choose('Position', 'GK');
     pick('New Pace', '71');
-    pick('New preferred foot', 'Left');
+    choose('Foot', 'Left');
     fireEvent.click(createButton());
     await status(/Bea Keeper added to Alpha, linked to bea@iiitkottayam.ac.in/);
     expect(rpc).toHaveBeenCalledWith('create_player_for_account', {
@@ -527,11 +533,12 @@ describe('the captain', () => {
     fireEvent.click(within(accounts).getByRole('button', { name: /Make Dan Deputy/ }));
     await status(/Dan Deputy .* is now the captain of Beta/);
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+    expect((await screen.findByRole('alertdialog')).textContent).toMatch(/Revoke Dan Deputy/);
+    await answerConfirm('Revoke');
     await status(/Dan Deputy .* is no longer the captain of Beta/);
     expect(writes()).toEqual([
       { rpc: 'assign_captain', args: { p_entry: 'e2', p_user: 'u-dan', p_replace: true } },
       { rpc: 'revoke_captain', args: { p_entry: 'e2' } },
     ]);
-    expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/Revoke Dan Deputy/));
   });
 });

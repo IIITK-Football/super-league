@@ -39,8 +39,11 @@ import { PageSkeleton } from './components/ui/states';
 const named = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const Fantasy = named(() => import('./pages/fantasy/Fantasy'), 'Fantasy');
 const WorldCup = named(() => import('./pages/WorldCup'), 'WorldCup');
+const ShareRedirect = named(() => import('./pages/ShareRedirect'), 'ShareRedirect');
 const RoleWorkspace = named(() => import('./pages/RoleWorkspace'), 'RoleWorkspace');
 const DesignFoundations = named(() => import('./pages/design/DesignFoundations'), 'DesignFoundations');
+const Privacy = named(() => import('./pages/Legal'), 'Privacy');
+const Terms = named(() => import('./pages/Legal'), 'Terms');
 const RegistrationPage = named(() => import('./pages/registration/RegistrationPage'), 'RegistrationPage');
 const JoinTeam = named(() => import('./pages/registration/JoinTeam'), 'JoinTeam');
 
@@ -104,7 +107,12 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             {/* Unlinked review page for the design system; the explicit route wins over "/:division". */}
             <Route path="/design" element={<DesignFoundations />} />
+            {/* Public legal pages: stable addresses Google's sign-in review and the footer link to. */}
+            <Route path="/privacy" element={<PublicRoute width="narrow"><Privacy /></PublicRoute>} />
+            <Route path="/terms" element={<PublicRoute width="narrow"><Terms /></PublicRoute>} />
             <Route path="/hq-login" element={<AdminLogin />} />
+            <Route path="/go/:division" element={<ShareRedirect />} />
+            <Route path="/go/:division/:season" element={<ShareRedirect />} />
             {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
 
             {/* Public App Routes */}
@@ -122,8 +130,7 @@ function App() {
             <Route path="/:division/:season/rules" element={<PublicRoute width="narrow"><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/registration" element={<PublicRoute><SectionGate section="registration"><RegistrationPage /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
-            <Route path="/team-builder" element={<RoleWorkspace requiredRole="captain" />} />
-            <Route path="/team-builder/squad/:entry" element={<RoleWorkspace requiredRole="captain" squad />} />
+            <Route path="/captain/*" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/join/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />

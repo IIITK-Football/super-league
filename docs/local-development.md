@@ -43,13 +43,13 @@ If a server is already listening on 8787 or 5173, stop it first (`lsof -nP -iTCP
 - `wrangler dev` emulates the local `sl-local-*` R2 buckets on disk under `api/.wrangler/`, including the read-only
   media bindings and the upload buckets (`R2_NEWS`, `R2_PLAYERS`, `R2_LOGOS`). No Cloudflare account or credentials are involved. Uploaded
   files are served back from `/api/local-media/<purpose>/<key>`, a route that exists only when `SL_ENVIRONMENT=local`.
-- Local media: `node scripts/media-fixtures.mjs local --apply` generates a synthetic football-scene home video (stored sideways,
-  `home-v3`) plus share images, portraits, logos, news images and generic play-style icons, loads them into the `sl-local-*`
+- Local media: `node scripts/media-fixtures.mjs local --apply` generates a synthetic football-scene home video (horizontal, 45 seconds, a new look every 10 seconds for the start times 0, 10, 20, 30 and 40,
+  `home-v4`) plus share images, portraits, logos, news images and generic play-style icons, loads them into the `sl-local-*`
   buckets and points the home page at the video. It needs `ffmpeg`; the clip is encoded once and cached. Without `--apply` it
   only prints the plan. The same script fills staging (`staging --apply`, the same folder name); both refuse any bucket that is
   not the environment's own `sl-*` bucket. Nothing is copied from production.
 - The home video is read only through the `R2_VIDEO` binding (`/api/media`); nothing is fetched from a public host. Play-style
-  icons, share images and the older portraits are read through `R2_PLAYSTYLES`, `R2_SCREENSHOT` and `R2_FRESHER` at
+  icons, share images and the older portraits are read through `R2_PLAYSTYLES`, `R2_SCREENSHOT` and `R2_OLD_FRESHER` at
   `/api/media/<bucket>/<file>`; the local buckets are empty until the media fixtures arrive, so icons are missing locally until then.
 
 ## Explicit local commands

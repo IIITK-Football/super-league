@@ -4,10 +4,7 @@ import { DayStepper, EmptyState, ErrorState, ResultCard, Skeleton, matchDays, op
 import { Panel } from './Panel';
 import { PredictionForm } from './PredictionForm';
 
-const SCORING = [
-  ['Exact final score', '300'], ['Correct result (win, draw or loss)', '100'], ['Each goal your score is out by', '−10'],
-  ['Each correct goalscorer', '100'], ['Each correct assist', '50'],
-];
+import { DEFAULT_SETTINGS, scoringRows } from './settings';
 
 export function toFixtures(schedule, clubs) {
   const team = (id, name) => clubs.byId.get(id) ?? { id, name: name || 'TBD' };
@@ -18,7 +15,7 @@ export function toFixtures(schedule, clubs) {
 }
 
 // Every open match, a match day at a time. Choosing a fixture opens its prediction under it, one at a time.
-export function Predictor({ request, clubs, players, onSaved }) {
+export function Predictor({ request, clubs, players, onSaved, settings = DEFAULT_SETTINGS }) {
   const [day, setDay] = useState(null);
   const [open, setOpen] = useState(null);
   const days = matchDays(toFixtures(request.data?.data, clubs));
@@ -35,7 +32,7 @@ export function Predictor({ request, clubs, players, onSaved }) {
         {days[at].matches.map((match) => (
           <div key={match.id} className={open === match.id ? 'rounded-card bg-surface-page' : undefined}>
             <ResultCard match={match} selected={open === match.id} onSelect={() => setOpen(open === match.id ? null : match.id)} />
-            {open === match.id && <PredictionForm match={match} players={players} onSaved={onSaved} />}
+            {open === match.id && <PredictionForm match={match} players={players} onSaved={onSaved} settings={settings} />}
           </div>
         ))}
       </div>
@@ -47,14 +44,15 @@ export function Predictor({ request, clubs, players, onSaved }) {
       <details className="group px-2 pt-3">
         <summary className="flex min-h-target cursor-pointer items-center text-label font-bold uppercase text-fg-secondary hover:text-fg">How scoring works</summary>
         <dl className="m-0 grid max-w-[420px] grid-cols-[1fr_auto] gap-x-6">
-          {SCORING.map(([what, points]) => (
+          {scoringRows(settings).map(([what, points]) => (
             <div key={what} className="contents">
               <dt className="border-t border-row-line py-2 text-cell text-fg-muted">{what}</dt>
               <dd className="display-italic m-0 border-t border-row-line py-2 text-right text-xl text-accent">{points}</dd>
             </div>
           ))}
         </dl>
-        <p className="mb-2 mt-2 text-cell text-fg-secondary">You can pick the same player more than once: totals count, not order.</p>
+        {settings.scoreline_enabled && <p className="mb-2 mt-2 text-cell text-fg-secondary">You can pick the same player more than once: totals count, not order.</p>}
+        <p className="mb-2 mt-2 text-cell text-fg-secondary">Change a prediction any time before kick-off. Once the match starts it is locked.</p>
       </details>
     </Panel>
   );

@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 // @ts-ignore plain ESM
 import { loadEnvText, verifyTarget } from '../../../../../scripts/staging-checks.mjs';
@@ -27,6 +27,7 @@ const holder = vi.hoisted(() => ({ client: null }));
 vi.mock('../../../lib/supabase', () => ({ supabase: { from: (...a) => holder.client.from(...a), rpc: (...a) => holder.client.rpc(...a) } }));
 
 import AuditHistory from '../AuditHistory';
+import { pickLater } from '../../ui/__tests__/pick';
 
 function connection() {
   if (TARGET === 'local') {
@@ -95,12 +96,12 @@ describe.skipIf(!TARGET)(`AuditHistory through the real Data API (${TARGET ?? 's
   it('a dictator finds their own change, filtered by table and by person', async () => {
     holder.client = dictator.client;
     render(<AuditHistory />);
-    fireEvent.change(await screen.findByLabelText('Table'), { target: { value: 'divisions' } });
+    await pickLater('Table', 'Divisions');
     await waitFor(() => expect(screen.getByText(`name: ${tag} Audit → ${tag} Renamed`)).toBeTruthy(), { timeout: 15000 });
     const entry = screen.getByText(`name: ${tag} Audit → ${tag} Renamed`).closest('li').parentElement.closest('li');
     await waitFor(() => expect(within(entry).getByText(dictator.email)).toBeTruthy(), { timeout: 15000 }); // the label comes from audit_actors (no name set, so the email)
     expect(within(entry).getByText('update')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Changed by'), { target: { value: dictator.id } });
+    await pickLater('Changed by', dictator.email);
     await waitFor(() => {
       const items = within(screen.getByRole('list', { name: 'Audit entries' })).getAllByText(dictator.email);
       expect(items.length).toBe(2); // the creation and the rename, nobody else's changes

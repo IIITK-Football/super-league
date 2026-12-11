@@ -18,81 +18,6 @@ class MetaTagRewriter {
     }
 }
 
-const MATCH_METADATA = {
-    "/qf1": () => ({
-        title: "Quarter Final 1",
-        description: "Anna Ball vs PFC",
-        image: "qf1.png"
-    }),
-    "/qf2": () => ({
-        title: "Quarter Final 2",
-        description: "KTM BLASTERS vs 23 Balls",
-        image: "qf2.png"
-    }),
-    "/sf1": (opt) => {
-        const option = opt || "A";
-        const options = {
-            A: "Anna Ball vs Mourinho's Pawn",
-            B: "PFC vs Mourinho's Pawn"
-        };
-        return {
-            title: "Semifinal 1",
-            description: options[option] || options.A,
-            image: `sf1_${option}.png`
-        };
-    },
-    "/sf2": (opt) => {
-        const option = opt || "A";
-        const options = {
-            A: "KTM BLASTERS vs Arakkal Strikers",
-            B: "23 Balls vs Arakkal Strikers"
-        };
-        return {
-            title: "Semifinal 2",
-            description: options[option] || options.A,
-            image: `sf2_${option}.png`
-        };
-    },
-    "/lf1": (opt) => {
-        const option = opt || "1";
-        const options = {
-            "1": "Anna Ball vs KTM BLASTERS",
-            "2": "Anna Ball vs 23 Balls",
-            "3": "Anna Ball vs Arakkal Strikers",
-            "4": "PFC vs KTM BLASTERS",
-            "5": "PFC vs 23 Balls",
-            "6": "PFC vs Arakkal Strikers",
-            "7": "Mourinho's Pawn vs KTM BLASTERS",
-            "8": "Mourinho's Pawn vs 23 Balls",
-            "9": "Mourinho's Pawn vs Arakkal Strikers"
-        };
-        return {
-            title: "3rd Place Playoff",
-            description: options[option] || options["1"],
-            image: `lf1_${option}.png`
-        };
-    },
-    "/f1": (opt) => {
-        const option = opt || "1";
-        const options = {
-            "1": "Anna Ball vs KTM BLASTERS",
-            "2": "Anna Ball vs 23 Balls",
-            "3": "Anna Ball vs Arakkal Strikers",
-            "4": "PFC vs KTM BLASTERS",
-            "5": "PFC vs 23 Balls",
-            "6": "PFC vs Arakkal Strikers",
-            "7": "Mourinho's Pawn vs KTM BLASTERS",
-            "8": "Mourinho's Pawn vs 23 Balls",
-            "9": "Mourinho's Pawn vs Arakkal Strikers"
-        };
-        return {
-            title: "Final",
-            description: options[option] || options["1"],
-            image: `f1_${option}.png`
-        };
-    }
-};
-
 // The division pages share the screenshots taken of the matching page (home, matches, standings, fantasy, rules).
 const SECTION_PAGE = /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z]+)?)?$/;
 const SECTION_SHARE = {
@@ -124,7 +49,6 @@ export async function onRequest(context) {
     const { request, next, env } = context;
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, "") || "/";
-    const optionParam = url.searchParams.get("option")?.toUpperCase() || url.searchParams.get("option");
 
     // Only a real article id is looked up; anything else gets the default tags (and nothing reaches the filter).
     let articleId = null;
@@ -134,11 +58,17 @@ export async function onRequest(context) {
     }
 
     const join = path.startsWith("/join/");
+    const share = /^\/go\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?$/.exec(path);
     let response = await next();
     if (join) {
         response = new Response(response.body, response);
         response.headers.set("Referrer-Policy", "no-referrer");
         response.headers.set("Cache-Control", "private, no-store");
+    }
+    if (share) {
+        // The preview follows the live match, so it may be cached only briefly.
+        response = new Response(response.body, response);
+        response.headers.set("Cache-Control", "public, max-age=0, s-maxage=30");
     }
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return response;
@@ -194,12 +124,18 @@ export async function onRequest(context) {
         } catch (err) {
             console.error(err);
         }
-    } else if (MATCH_METADATA[path]) {
-        const details = MATCH_METADATA[path](optionParam);
-
-        currentTags.title = `${details.title}`;
-        currentTags.description = details.description;
-        currentTags.image = `${IMAGE_BASE}/${details.image}`;
+    } else if (share) {
+        // A division's share link: the content and the destination come from one answer, so the preview matches
+        // where the link opens. Without it (or for a hidden season) the default tags stay.
+        const found = await preview(env, "share_target", { p_division: share[1], p_season: share[2] ?? null });
+        if (found) {
+            const match = found.match;
+            const when = match?.date ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(match.date)) : null;
+            currentTags.title = found.title || (match ? `${match.home} vs ${match.away}` : `${found.division_name} | Super League`);
+            currentTags.description = found.description
+                || (match ? `${found.division_name} · ${found.season_name}${match.status === "live" ? " · Live now" : when ? ` · ${when}` : ""}` : `${found.division_name} · ${found.season_name}`);
+            if (found.image_url) currentTags.image = new URL(found.image_url, url.origin).href;
+        }
     } else if (["/", "/fantasy", "/wc", "/matches", "/standings", "/clubs", "/statistics", "/legends", "/rules"].includes(path)) {
         const customNames = {
             "/": "Home",

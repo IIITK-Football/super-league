@@ -1,0 +1,68 @@
+{
+  "head": "ac11ac2f3d1fbbec1ac80d63cc93b00d84a06b31",
+  "tree": "e02ec84873e11616686546caad91b45342dfe43e",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-10T12:24:01.308Z",
+  "groups": [
+    {
+      "name": "rosters",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/rosters",
+          "exit": 0,
+          "ms": 21310
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/Teams.local.test.jsx src/components/captain/__tests__/CaptainWorkspace.local.test.jsx",
+          "exit": 0,
+          "ms": 5510
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 1049
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 42482
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 26237
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "rosters",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-116",
+  "base": "ea91079b29a229d27e33c9ccfed0953a627ed91e"
+}

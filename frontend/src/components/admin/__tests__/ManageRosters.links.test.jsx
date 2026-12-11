@@ -6,6 +6,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PlayerAccountLink from '../PlayerAccountLink';
+import { ConfirmProvider } from '../kit';
+import { answerConfirm } from '../../ui/__tests__/pick';
 
 const rpc = vi.fn();
 vi.mock('../../../lib/supabase', () => ({ supabase: { rpc: (...a) => rpc(...a) } }));
@@ -22,22 +24,23 @@ const typeSearch = async (text) => {
   vi.useRealTimers();
 };
 
-beforeEach(() => { rpc.mockReset(); vi.spyOn(window, 'confirm').mockReturnValue(true); });
+beforeEach(() => { rpc.mockReset() });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('the player account panel', () => {
   it('shows loading, then the linked email (read-only) with an Unlink that asks first and sends only the player', async () => {
     const onChanged = vi.fn();
-    const { rerender } = render(<PlayerAccountLink player={player} status={null} onChanged={onChanged} />);
+    const { rerender } = render(<ConfirmProvider><PlayerAccountLink player={player} status={null} onChanged={onChanged} /></ConfirmProvider>);
     expect(screen.getByRole('status', { name: 'Loading the account link' })).toBeTruthy();
-    rerender(<PlayerAccountLink player={player} status={{ linked: true, email: 'ada@iiitkottayam.ac.in' }} onChanged={onChanged} />);
+    rerender(<ConfirmProvider><PlayerAccountLink player={player} status={{ linked: true, email: 'ada@iiitkottayam.ac.in' }} onChanged={onChanged} /></ConfirmProvider>);
     expect(screen.getByText(/Linked to/).textContent).toMatch(/ada@iiitkottayam.ac.in.*read-only/);
     expect(screen.queryByRole('textbox')).toBeNull();
-    window.confirm.mockReturnValueOnce(false);
     fireEvent.click(screen.getByRole('button', { name: /unlink/i }));
+    await answerConfirm('Cancel');
     expect(rpc).not.toHaveBeenCalled();
     rpc.mockResolvedValue({ data: null, error: null });
     fireEvent.click(screen.getByRole('button', { name: /unlink/i }));
+    await answerConfirm('Unlink');
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/no longer linked/));
     expect(rpc).toHaveBeenCalledWith('unlink_player_account', { p_player: 'p1' });
     expect(onChanged).toHaveBeenCalled();

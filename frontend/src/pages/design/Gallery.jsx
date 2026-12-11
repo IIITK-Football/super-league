@@ -3,9 +3,10 @@
 // shape; the examples tab uses real data.
 import { useState } from 'react';
 import {
-  Button, DayStepper, EmptyState, ErrorState, Field, Footer, LeagueTable, Leaderboard, NewsSlider, NowBar, PillTabs, RegionBar,
-  ResultCard, SeasonSelect, SectionHead, Sheet, Skeleton, Spotlight, StaleNote, sheetLink,
+  Button, DayStepper, EmptyState, ErrorState, Field, Footer, LeagueTable, Leaderboard, NewsSlider, NowBar, PillTabs,
+  ResultCard, SeasonSelect, SectionHead, Sheet, SheetCell, AccountCell, DivisionPicker, SiteBar, Skeleton, Spotlight, StaleNote, sheetLink,
 } from '../../components/ui';
+import CardShowcase from '../../components/players/CardShowcase';
 
 const COLOURS = ['surface-page', 'surface-card', 'surface-hover', 'surface-chrome', 'fg', 'fg-secondary', 'accent', 'danger'];
 const TYPE = [['display-italic text-h1 laptop:text-h1-lg', 'Page title'], ['display-italic text-stat', '2 - 1'], ['display text-card-title', 'Card title'], ['text-base', 'Body text for rules, news and forms.'], ['text-label font-bold uppercase text-fg-secondary', 'Label'], ['text-note text-fg-secondary', 'Note']];
@@ -30,6 +31,11 @@ export function Gallery() {
   const close = () => setBar(null);
   return (
     <div className="mx-auto grid w-full max-w-content gap-12 px-gutter py-8 sm:px-gutter-md laptop:px-gutter-lg">
+      <Group title="Card tilt">
+        <p className="m-0 max-w-[65ch] text-fg-secondary">On a phone the card leans as you tilt the phone (tap it once if asked to allow motion); a finger or mouse leans it too.</p>
+        <CardShowcase player={{ first_name: 'Sample', last_name: 'Player', overall_rating: 88, position: 'ST', attributes: {} }} size={260} />
+      </Group>
+
       <Group title="Colour and type">
         <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0 laptop:grid-cols-8">
           {COLOURS.map((name) => <li key={name} className="grid gap-1 text-note"><span className="h-14 rounded-card border border-rule" style={{ background: `var(--color-${name})` }} />{name}</li>)}
@@ -53,8 +59,10 @@ export function Gallery() {
         </div>
       </Group>
       <Group title="Header and live bar">
-        <RegionBar className="relative" account={null} open={bar} onOpen={setBar} currentSlug="one" divisionHref={() => '#'}
-          divisions={[{ slug: 'one', name: 'Division one', short_name: 'ONE' }, { slug: 'two', name: 'Division two', short_name: 'TWO', sort_order: 1 }]} />
+        <SiteBar className="relative" lead={<DivisionPicker currentSlug="one" onChoose={() => {}} divisions={[{ slug: 'one', name: 'Division one' }, { slug: 'two', name: 'Division two', primary_color: '#8fd3c8' }]} />}>
+          <AccountCell account={null} />
+          <SheetCell open={bar === 'menu'} onToggle={() => setBar(bar === 'menu' ? null : 'menu')} controls="gallery-menu" />
+        </SiteBar>
         <NowBar kind="live" matches={[{ ...sample, status: 'live' }]} allHref="#" />
         <NowBar kind="next" matches={[{ ...sample, status: 'scheduled' }]} allHref="#" />
         <NowBar kind="live" matches={[{ ...sample, status: 'live' }]} allHref="#" staleSince="20s ago" />

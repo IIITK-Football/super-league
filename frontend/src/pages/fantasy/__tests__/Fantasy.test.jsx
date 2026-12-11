@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pick } from '../../../components/ui/__tests__/pick';
 import { Fantasy } from '../Fantasy';
 import { hasStarted } from '../PredictionForm';
 
@@ -14,7 +15,7 @@ vi.mock('../../../context/LeagueContext', () => ({
   useLeague: () => ({ seasonScope: { ready: true, division: 'one', divisionRecord: { id: 'd', name: 'Division one' }, season: state.season, sections: [{ key: 'fantasy', label: 'Predictions' }] } }),
 }));
 vi.mock('../../../hooks/useApi', () => ({
-  useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: state.api[path.split('?')[0]] } }),
+  useApi: (path) => ({ loading: false, failure: null, refetch: () => {}, data: { data: state.api[path?.split('?')[0]] } }),
   fetchApi: async (path, options) => {
     state.calls.push([path, options?.method ?? 'GET', options?.body && JSON.parse(options.body)]);
     if (path.startsWith('/predictions/history')) return { data: state.history };
@@ -54,20 +55,30 @@ const posts = () => state.calls.filter(([, method]) => method === 'POST');
 describe('fantasy', () => {
   it('opens an earlier season as an archive: leaderboard and your predictions, nothing to predict', async () => {
     state.season = { id: 's0', slug: '2025', is_current: false };
-    open();
+    state.history = [{
+      id: 'archived-pick', status: 'graded', predicted_home_score: 2, predicted_away_score: 0, points_awarded: 300,
+      matches: { date: later, home_team_name: 'Reds', away_team_name: 'Blues', home_score: 2, away_score: 0 },
+    }];
+    const page = open();
     expect(screen.queryByRole('region', { name: 'Predict' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Your persona' })).toBeNull();
     expect(screen.getByText(/Ace \(you\)/, { selector: 'b' })).toBeTruthy();
-    cleanup();
+    expect(await screen.findByText(/Your call 2 - 0/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Pending' }));
+    expect(screen.getByText('No pending predictions for this season.')).toBeTruthy();
     state.season = { id: 's1', slug: '2026', is_current: true };
-    open();
+    state.history = [];
+    page.rerender(<MemoryRouter><Fantasy /></MemoryRouter>);
     expect(screen.getByRole('region', { name: 'Predict' })).toBeTruthy();
+    expect(screen.queryByText(/Your call 2 - 0/)).toBeNull();
+    await screen.findByText(/No prediction is waiting/);
   });
 
   it('shows who you are, your rank, and marks your row on the leaderboard', async () => {
     open();
     expect(screen.getByRole('heading', { level: 1, name: 'Predictions' })).toBeTruthy();
     const persona = within(screen.getByRole('region', { name: 'Your persona' }));
-    expect(await persona.findByDisplayValue('Reds')).toBeTruthy();
+    expect(await persona.findByRole('button', { name: 'Your club in Division one: Reds' })).toBeTruthy();
     expect(persona.getByText('Rank').nextSibling.textContent).toBe('2');
     expect(persona.getByText('Points').nextSibling.textContent).toBe('400');
     expect(screen.getByText(/Ace \(you\)/, { selector: 'b' }).closest('[aria-current="true"]')).toBeTruthy();
@@ -76,13 +87,13 @@ describe('fantasy', () => {
   it('saves the nickname and this division\'s club, and refuses a short nickname', async () => {
     open();
     const persona = within(screen.getByRole('region', { name: 'Your persona' }));
-    await persona.findByDisplayValue('Reds');
+    await persona.findByRole('button', { name: 'Your club in Division one: Reds' });
     fireEvent.change(persona.getByLabelText('Nickname'), { target: { value: 'Al' } });
     fireEvent.click(persona.getByRole('button', { name: 'Save' }));
     expect(persona.getByRole('alert').textContent).toContain('three characters');
     expect(state.writes).toEqual([]);
     fireEvent.change(persona.getByLabelText('Nickname'), { target: { value: 'Alpha' } });
-    fireEvent.change(persona.getByLabelText('Your club in Division one'), { target: { value: 'Blues' } });
+    pick('Your club in Division one', 'Blues');
     fireEvent.click(persona.getByRole('button', { name: 'Save' }));
     expect((await persona.findByRole('status')).textContent).toBe('Saved.');
     expect(state.writes).toEqual([['user_profiles', 'update', { nickname: 'Alpha' }], ['division_flairs', 'upsert', [{ user_id: 'me', division_id: 'd', team_name: 'Blues' }]]]);
@@ -99,9 +110,11 @@ describe('fantasy', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lock in prediction' }));
     expect(screen.getByRole('alert').textContent).toContain('scorer and an assist');
     expect(posts()).toEqual([]);
-    fireEvent.change(screen.getByLabelText('Scorer'), { target: { value: 'p1' } });
-    expect([...screen.getByLabelText('Assist').options].map((o) => o.value)).toEqual(['', 'Unassisted', 'p2']);
-    fireEvent.change(screen.getByLabelText('Assist'), { target: { value: 'Unassisted' } });
+    const scorer = within(screen.getByRole('radiogroup', { name: 'Scorer' }));
+    fireEvent.click(scorer.getByRole('radio', { name: 'Ada' }));
+    const assist = within(screen.getByRole('radiogroup', { name: 'Assist' }));
+    expect(assist.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Unassisted', 'Bo']);
+    fireEvent.click(assist.getByRole('radio', { name: 'Unassisted' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lock in prediction' }));
     await screen.findByText(/Prediction locked in/);
     expect(posts()).toEqual([['/predictions/m', 'POST', { predicted_home_score: 1, predicted_away_score: 0, predicted_scorers: ['p1'], predicted_assists: [] }]]);
@@ -112,6 +125,8 @@ describe('fantasy', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: /Reds.*Blues/ }));
     expect(await screen.findByText(/You have predicted this match: 2 - 0/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Change prediction' }));
+    expect((await screen.findByLabelText('Reds goals')).value).toBe('2');
     cleanup();
     state.predicted = false;
     state.fail = new Error('Nice try! You have already predicted this match.');
@@ -143,5 +158,28 @@ describe('fantasy', () => {
     await waitFor(() => expect(panel.getByText(/Result 2 - 1/)).toBeTruthy());
     expect(panel.getByText('Spot on')).toBeTruthy();
     expect(panel.getByText('300 points')).toBeTruthy();
+  });
+
+  it('asks for a home win, a draw or an away win when the season predicts results only', async () => {
+    state.api['/predictions/leaderboard'] = { ...state.api['/predictions/leaderboard'], fantasy: { enabled: true, settings: { scoreline_enabled: false, outcome_enabled: true, outcome_points: 150 } } };
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /Reds.*Blues/ }));
+    const lock = await screen.findByRole('button', { name: 'Lock in prediction' });
+    expect(screen.queryByLabelText('Reds goals')).toBeNull();
+    fireEvent.click(lock);
+    expect(screen.getByRole('alert').textContent).toContain('home win, a draw or an away win');
+    fireEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lock in prediction' }));
+    await screen.findByText(/Prediction locked in/);
+    expect(posts()).toEqual([['/predictions/m', 'POST', { predicted_outcome: 'draw' }]]);
+    expect(screen.getByText('150')).toBeTruthy();
+  });
+
+  it('opens read-only, with its standings and your picks, when predictions are switched off', async () => {
+    state.api['/predictions/leaderboard'] = { ...state.api['/predictions/leaderboard'], fantasy: { enabled: false, settings: {} } };
+    open();
+    expect(screen.getByText(/switched off for this season/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Predict' })).toBeNull();
+    expect(screen.getByText(/Ace \(you\)/, { selector: 'b' })).toBeTruthy();
   });
 });

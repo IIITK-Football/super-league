@@ -111,6 +111,30 @@ export function StageBracket({ slots, teams = new Map(), refreshing }) {
     );
 }
 
+// A pools stage: every pool's table with the line below the teams that go on, then the best teams placed across the pools.
+export function PoolStage({ stage, division, season, refreshing }) {
+    const per = Number(stage.rules?.advance_per_group ?? 1);
+    const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] ?? 'th'}`;
+    const groups = stage.groups ?? [];
+    if (!groups.length) return <EmptyState body="The pools have not been drawn yet." />;
+    return (
+        <div className={cn('grid gap-8', staleClass(refreshing))}>
+            {groups.map((group) => (
+                <section key={group.id} aria-labelledby={`pool-${group.code}`} className="min-w-0">
+                    <h2 id={`pool-${group.code}`} className="display m-0 pb-3 text-card-title text-fg">{group.name}</h2>
+                    <LeagueTable goals sticky rows={group.table} cut={per} href={(row) => clubPath(division, season, row.teamId)} />
+                </section>
+            ))}
+            {stage.best && (
+                <section aria-labelledby="pool-best" className="min-w-0">
+                    <h2 id="pool-best" className="display m-0 pb-3 text-card-title text-fg">Best {ordinal(stage.best.rank)}-placed teams</h2>
+                    <LeagueTable goals sticky rows={stage.best.rows} cut={stage.best.count} href={(row) => clubPath(division, season, row.teamId)} />
+                </section>
+            )}
+        </div>
+    );
+}
+
 // The stage a visitor sees first: the one being played (the first that is not complete), else the last.
 export const openingStage = (stages) => {
     const open = stages.findIndex((stage) => !stage.complete);
@@ -160,7 +184,9 @@ export function Standings() {
                     onChange={(key) => setPicked(stages.findIndex((s, i) => stageKey(s, i) === key))} className="mb-6" />
             )}
             <div {...(stages.length > 1 ? { role: 'tabpanel', id: `stage-panel-${stageKey(stage, at)}`, 'aria-labelledby': `stage-tab-${stageKey(stage, at)}` } : {})}>
-                {stage?.kind === 'knockout'
+                {stage?.kind === 'groups'
+                    ? <PoolStage stage={stage} division={division} season={seasonScope.season?.slug} refreshing={read.refreshing} />
+                    : stage?.kind === 'knockout'
                     ? <StageBracket key={`${seasonScope.season?.id}:${stageKey(stage, at)}`} slots={stage.slots ?? []} teams={teams} refreshing={read.refreshing} />
                     : <LeagueTable goals sticky rows={stage?.table ?? []} cut={stage?.advanceTopN ?? null} className={staleClass(read.refreshing)}
                         href={(row) => clubPath(division, seasonScope.season?.slug, row.teamId)} />}

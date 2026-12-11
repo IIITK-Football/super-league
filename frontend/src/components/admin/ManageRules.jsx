@@ -1,54 +1,53 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+// The season's rules, as blocks in a draft. The draft is private until it is published; each publish is a numbered
+// version that visitors read. A block is a row that opens its editor in a sheet; the page's one action is Save draft,
+// then Publish once the draft is saved.
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, Loader2, Plus, Save, Send, Trash2 } from 'lucide-react';
 import { fetchApi } from '../../hooks/useApi';
 import { RulesBlocks } from '../rules/RulesBlocks';
-import { ghostButton, inputClass, labelClass, primaryButton } from './adminStyles';
+import { fieldClass, fieldLabelClass } from '../ui/controls';
+import { Button, Choices, Field } from '../ui';
+import { ErrorState, Skeleton } from '../ui/states';
+import { Badge, EditPanel, Notice, PageHeader, Row, RowList, Section, useConfirm } from './kit';
 import { BLOCK_TYPES, blockLabel, blockProblem, cleanBlock, newBlock, sameBlocks, visibleBlocks } from './rulesDraft';
-import { Skeleton } from '../ui/states';
 
 const typeName = (type) => BLOCK_TYPES.find((t) => t.value === type)?.label || type;
 const when = (value) => new Date(value).toLocaleString();
 
-function Field({ label, value, onChange, rows }) {
-  const Input = rows ? 'textarea' : 'input';
-  return <label className={`block ${labelClass}`}>{label}
-    <Input value={value || ''} rows={rows} onChange={(e) => onChange(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`} />
+function Text({ label, value, onChange, rows }) {
+  return <label className={`grid gap-2 ${fieldLabelClass}`}>{label}
+    <textarea value={value || ''} rows={rows} onChange={(e) => onChange(e.target.value)} className={`${fieldClass} min-h-24 py-3 normal-case`} />
   </label>;
 }
-
-function Lines({ label, value, onChange }) {
-  return <Field label={`${label} (one per line)`} rows={6} value={(value || []).join('\n')} onChange={(text) => onChange(text.split('\n'))} />;
-}
+const Lines = ({ label, value, onChange }) => <Text label={`${label} (one per line)`} rows={6} value={(value || []).join('\n')} onChange={(text) => onChange(text.split('\n'))} />;
 
 function TableEditor({ block, set }) {
   const { columns, rows } = block;
   const cell = (r, c, value) => set('rows', rows.map((row, i) => (i === r ? row.map((v, j) => (j === c ? value : v)) : row)));
-  return <div className="space-y-3">
-    <div className="overflow-x-auto">
-      <table><thead><tr>{columns.map((column, c) => <th key={c} className="p-1">
-        <input aria-label={`Column ${c + 1} heading`} value={column} onChange={(e) => set('columns', columns.map((v, i) => (i === c ? e.target.value : v)))} className={`${inputClass} font-bold`} />
-        {columns.length > 1 && <button type="button" className={`${ghostButton} mt-1`} onClick={() => set(null, { columns: columns.filter((_, i) => i !== c), rows: rows.map((row) => row.filter((_, i) => i !== c)) })}>Remove column {c + 1}</button>}
-      </th>)}</tr></thead>
-      <tbody>{rows.map((row, r) => <tr key={r}>{row.map((value, c) => <td key={c} className="p-1">
-        <input aria-label={`Row ${r + 1}, column ${c + 1}`} value={value} onChange={(e) => cell(r, c, e.target.value)} className={inputClass} />
-      </td>)}<td>{rows.length > 1 && <button type="button" aria-label={`Remove row ${r + 1}`} className={ghostButton} onClick={() => set('rows', rows.filter((_, i) => i !== r))}><Trash2 size={13} /></button>}</td></tr>)}</tbody></table>
-    </div>
-    <div className="flex gap-2">
-      <button type="button" className={ghostButton} disabled={rows.length >= 100} onClick={() => set('rows', [...rows, columns.map(() => '')])}><Plus size={13} /> Row</button>
-      <button type="button" className={ghostButton} disabled={columns.length >= 8} onClick={() => set(null, { columns: [...columns, `Column ${columns.length + 1}`], rows: rows.map((row) => [...row, '']) })}><Plus size={13} /> Column</button>
+  return <div className="grid gap-3">
+    {columns.map((column, c) => <div key={c} className="flex items-end gap-2">
+      <Field className="flex-1" label={`Column ${c + 1} heading`} value={column} onChange={(e) => set('columns', columns.map((v, i) => (i === c ? e.target.value : v)))} />
+      {columns.length > 1 && <Button onClick={() => set(null, { columns: columns.filter((_, i) => i !== c), rows: rows.map((row) => row.filter((_, i) => i !== c)) })}>{`Remove column ${c + 1}`}</Button>}
+    </div>)}
+    {rows.map((row, r) => <div key={r} className="grid gap-2 border-t border-rule pt-3" style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}>
+      {row.map((value, c) => <Field key={c} label={`Row ${r + 1}, column ${c + 1}`} value={value} onChange={(e) => cell(r, c, e.target.value)} />)}
+      {rows.length > 1 && <Button className="justify-self-start" style={{ gridColumn: '1 / -1' }} onClick={() => set('rows', rows.filter((_, i) => i !== r))}>{`Remove row ${r + 1}`}</Button>}
+    </div>)}
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={rows.length >= 100} onClick={() => set('rows', [...rows, columns.map(() => '')])}>Add a row</Button>
+      <Button disabled={columns.length >= 8} onClick={() => set(null, { columns: [...columns, `Column ${columns.length + 1}`], rows: rows.map((row) => [...row, '']) })}>Add a column</Button>
     </div>
   </div>;
 }
 
-function BlockEditor({ block, onChange }) {
+function BlockFields({ block, onChange }) {
   // set(field, value), or set(null, patch) to change several fields at once.
   const set = (field, value) => onChange({ ...block, ...(field ? { [field]: value } : value) });
   const tones = block.type === 'callout' ? ['eligibility', 'info'] : block.type === 'notice' ? ['info', 'warning'] : null;
-  return <div aria-label="Block editor" role="group" className="space-y-3 rounded-card border border-rule bg-surface-card p-4">
-    <h4 className="text-xs display tracking-wider text-fg-muted">{typeName(block.type)}</h4>
-    {block.type !== 'notice' && <Field label="Title" value={block.title} onChange={(v) => set('title', v)} />}
-    {tones && <label className={`block ${labelClass}`}>Tone<select value={block.tone} onChange={(e) => set('tone', e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>{tones.map((tone) => <option key={tone} value={tone}>{tone}</option>)}</select></label>}
-    {['section', 'callout', 'notice'].includes(block.type) && <Field label="Text" rows={4} value={block.body} onChange={(v) => set('body', v)} />}
+  return <div className="grid gap-4">
+    {block.type !== 'notice' && <Field label="Title" value={block.title || ''} onChange={(e) => set('title', e.target.value)} />}
+    {tones && <Choices label="Tone" choices={tones.map((tone) => ({ value: tone, label: tone[0].toUpperCase() + tone.slice(1) }))} value={block.tone} onChange={(tone) => set('tone', tone)} />}
+    {['section', 'callout', 'notice'].includes(block.type) && <Text label="Text" rows={4} value={block.body} onChange={(v) => set('body', v)} />}
     {block.type === 'section' && <Lines label="Points" value={block.items} onChange={(v) => set('items', v)} />}
     {block.type === 'steps' && <Lines label="Steps" value={block.items} onChange={(v) => set('items', v)} />}
     {block.type === 'table' && <TableEditor block={block} set={set} />}
@@ -56,17 +55,17 @@ function BlockEditor({ block, onChange }) {
 }
 
 export default function ManageRules({ season }) {
+  const confirm = useConfirm();
   const [blocks, setBlocks] = useState([]);
   const [saved, setSaved] = useState([]);
   const [versions, setVersions] = useState([]);
   const [published, setPublished] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const [preview, setPreview] = useState(false);
+  const [open, setOpen] = useState(null); // { kind: 'block', id } | { kind: 'add' } | { kind: 'preview' } | { kind: 'version', version }
+  const [addType, setAddType] = useState('section');
   const [viewing, setViewing] = useState(null);
-  const [type, setType] = useState('section');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const base = `/admin/seasons/${season.id}/rules`;
@@ -80,7 +79,6 @@ export default function ManageRules({ season }) {
     setSaved(draft);
     setVersions(data.versions);
     setPublished(latestBlocks);
-    setSelected((id) => (draft.some((b) => b.id === id) ? id : draft[0]?.id ?? null));
   }, [base]);
 
   const start = useCallback(() => {
@@ -91,8 +89,8 @@ export default function ManageRules({ season }) {
   }, [load]);
   useEffect(() => { start(); }, [start]);
 
-  const run = async (action, success) => {
-    setBusy(true);
+  const run = async (key, action, success) => {
+    setBusy(key);
     setError('');
     setMessage('');
     try {
@@ -101,7 +99,7 @@ export default function ManageRules({ season }) {
     } catch (failure) {
       setError(failure.message);
     } finally {
-      setBusy(false);
+      setBusy('');
     }
   };
 
@@ -110,13 +108,13 @@ export default function ManageRules({ season }) {
   const unpublished = !published || !sameBlocks(visibleBlocks(saved), published);
   const status = dirty ? 'Unsaved changes' : !latest ? (saved.length ? 'Draft saved, not published' : 'No rules yet')
     : unpublished ? 'Unpublished changes' : `Matches version ${latest.version}`;
-  const index = blocks.findIndex((b) => b.id === selected);
+  const index = blocks.findIndex((b) => open?.kind === 'block' && b.id === open.id);
   const current = blocks[index];
 
   const add = () => {
-    const block = newBlock(type);
+    const block = newBlock(addType);
     setBlocks([...blocks, block]);
-    setSelected(block.id);
+    setOpen({ kind: 'block', id: block.id });
   };
   const move = (from, offset) => {
     const next = [...blocks];
@@ -124,92 +122,83 @@ export default function ManageRules({ season }) {
     setBlocks(next);
   };
   const update = (block) => setBlocks(blocks.map((b) => (b.id === block.id ? block : b)));
+  const remove = async (block) => {
+    if (!(await confirm({ title: 'Delete this block from the draft?', body: 'Hide it instead to keep it.', confirmLabel: 'Delete', danger: true }))) return;
+    setBlocks((all) => all.filter((x) => x.id !== block.id));
+    setOpen(null);
+  };
 
   const save = () => {
     const bad = blocks.findIndex((b) => blockProblem(b));
     if (bad >= 0) {
-      setSelected(blocks[bad].id);
+      setOpen({ kind: 'block', id: blocks[bad].id });
       setMessage('');
       setError(`Block ${bad + 1} (${typeName(blocks[bad].type)}) ${blockProblem(blocks[bad])}.`);
       return;
     }
-    run(async () => {
+    run('save', async () => {
       await fetchApi(`${base}/draft`, { method: 'PUT', body: JSON.stringify({ blocks: blocks.map(cleanBlock) }) });
       await load();
     }, 'Draft saved. Visitors do not see it until you publish.');
   };
 
-  const publish = () => {
-    if (!window.confirm(`Publish these rules for ${season.name}? Visitors see them immediately.`)) return;
-    run(async () => {
+  const publish = async () => {
+    if (!(await confirm({ title: `Publish these rules for ${season.name}?`, body: 'Visitors see them immediately.', confirmLabel: 'Publish' }))) return;
+    run('publish', async () => {
       await fetchApi(`${base}/publish`, { method: 'POST' });
       await load();
     }, 'Rules published.');
   };
 
-  const view = (version) => run(async () => setViewing((await fetchApi(`${base}/versions/${version}`)).data), '');
+  const view = (version) => run('view', async () => { setViewing((await fetchApi(`${base}/versions/${version}`)).data); setOpen({ kind: 'version', version }); }, '');
 
   if (loading) return <Skeleton shape="card" count={2} label="Loading rules" />;
-  if (loadFailed) return <div role="alert" className="space-y-2 text-sm text-danger"><p>{error}</p><button type="button" onClick={start} className={ghostButton}>Try again</button></div>;
+  if (loadFailed) return <ErrorState thing="the rules" problem={error} onRetry={start} />;
 
-  return <section aria-label={`Rules of ${season.name}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="display m-0 text-card-title">Rules of {season.name}</h3>
-      <span className="rounded-full border border-rule px-3 py-1 text-note display tracking-normal text-fg-muted">{status}</span>
-    </div>
-    {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
-    {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
+  const canPublish = !dirty && unpublished && visibleBlocks(saved).length > 0;
+  return <div className="grid min-w-0 gap-6">
+    <PageHeader title="Rules" meta={`${season.name} · ${status}`}
+      action={<>
+        <Button onClick={() => setOpen({ kind: 'preview' })}>Preview</Button>
+        <Button variant={dirty ? 'primary' : undefined} loading={busy === 'save'} disabled={busy !== '' || !dirty} onClick={save}>Save draft</Button>
+        <Button variant={dirty ? undefined : 'primary'} loading={busy === 'publish'} disabled={busy !== '' || !canPublish} onClick={publish}>Publish</Button>
+      </>} />
+    <Notice tone="bad">{!open && error}</Notice>
+    <Notice>{message}</Notice>
 
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr_240px]">
-      <div className="space-y-3">
-        {!blocks.length ? <p className="text-sm text-fg-secondary">No blocks yet. Add the first one below.</p>
-          : <ol aria-label="Blocks" className="space-y-2">{blocks.map((b, i) => <li key={b.id} className={`space-y-2 rounded-card border p-3 ${b.id === selected ? 'border-accent' : 'border-rule'} ${b.hidden ? 'opacity-60' : ''}`}>
-            <button type="button" aria-current={b.id === selected} onClick={() => setSelected(b.id)} className="block w-full text-left">
-              <span className={labelClass}>{i + 1}. {typeName(b.type)}{b.hidden && ' · hidden'}</span>
-              <span className="block truncate text-sm font-bold text-fg">{blockLabel(b)}</span>
-            </button>
-            <div className="flex flex-wrap gap-1">
-              <button type="button" aria-label={`Move block ${i + 1} up`} className={ghostButton} disabled={busy || i === 0} onClick={() => move(i, -1)}>↑</button>
-              <button type="button" aria-label={`Move block ${i + 1} down`} className={ghostButton} disabled={busy || i === blocks.length - 1} onClick={() => move(i, 1)}>↓</button>
-              <button type="button" aria-label={`${b.hidden ? 'Show' : 'Hide'} block ${i + 1}`} className={ghostButton} disabled={busy} onClick={() => update({ ...b, hidden: !b.hidden })}>{b.hidden ? 'Show' : 'Hide'}</button>
-              <button type="button" aria-label={`Delete block ${i + 1}`} className={ghostButton} disabled={busy} onClick={() => window.confirm('Delete this block from the draft? Hide it instead to keep it.') && setBlocks(blocks.filter((x) => x.id !== b.id))}><Trash2 size={13} /></button>
-            </div>
-          </li>)}</ol>}
-        <div className="flex gap-2">
-          <select aria-label="New block type" value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>{BLOCK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
-          <button type="button" onClick={add} disabled={busy || blocks.length >= 100} className={ghostButton}><Plus size={13} /> Add block</button>
-        </div>
-      </div>
+    <Section title="Blocks" action={<Button disabled={blocks.length >= 100} onClick={() => setOpen({ kind: 'add' })}>Add a block</Button>}>
+      {!blocks.length ? <p className="m-0 text-cell text-fg-secondary">No blocks yet. Add the first one.</p>
+        : <RowList label="Blocks">{blocks.map((b, i) => <Row key={b.id} title={`${i + 1}. ${blockLabel(b)}`} label={`Edit block ${i + 1}, ${typeName(b.type)}`}
+          meta={typeName(b.type)} aside={b.hidden ? <Badge tone="quiet">Hidden</Badge> : undefined} onOpen={() => setOpen({ kind: 'block', id: b.id })} />)}</RowList>}
+    </Section>
 
-      {current ? <BlockEditor block={current} onChange={update} /> : <p className="text-sm text-fg-secondary">Select a block to edit it.</p>}
+    <Section title="Versions">
+      {!versions.length ? <p className="m-0 text-cell text-fg-secondary">Nothing published yet.</p>
+        : <RowList label="Versions">{versions.map((v) => <Row key={v.id} title={`Version ${v.version}`} label={`View version ${v.version}`} meta={when(v.published_at)} onOpen={() => view(v.version)} />)}</RowList>}
+    </Section>
 
-      <div className="space-y-2">
-        <h4 className={labelClass}>Version history</h4>
-        {!versions.length ? <p className="text-sm text-fg-secondary">Nothing published yet.</p>
-          : <ul aria-label="Versions" className="space-y-2">{versions.map((v) => <li key={v.id} className="flex items-center justify-between gap-2 rounded-input border border-rule p-2 text-xs text-fg-muted">
-            <span><b className="text-fg">Version {v.version}</b><br />{when(v.published_at)}</span>
-            <button type="button" aria-label={`View version ${v.version}`} disabled={busy} onClick={() => view(v.version)} className={ghostButton}>View</button>
-          </li>)}</ul>}
-      </div>
-    </div>
+    <EditPanel open={open?.kind === 'add'} id="rules-add" title="Add a block" onClose={() => setOpen(null)}
+      footer={<Button variant="primary" onClick={add}>Add block</Button>}>
+      <Field label="Block type" value={addType} onChange={(e) => setAddType(e.target.value)} options={BLOCK_TYPES} />
+    </EditPanel>
 
-    <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={save} disabled={busy || !dirty} className={primaryButton}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save draft</button>
-      <button type="button" onClick={() => setPreview(!preview)} className={ghostButton}><Eye size={13} /> {preview ? 'Close preview' : 'Preview'}</button>
-      <button type="button" onClick={publish} disabled={busy || dirty || !unpublished || !visibleBlocks(saved).length} className={ghostButton}><Send size={13} /> Publish</button>
-    </div>
+    {current && <EditPanel open id="rules-block" title={`${index + 1}. ${typeName(current.type)}`} onClose={() => { setOpen(null); setError(''); }} error={error}
+      footer={<>
+        <Button variant="primary" onClick={() => { setOpen(null); setError(''); }}>Done</Button>
+        <Button aria-label={`Move block ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)}>Move up</Button>
+        <Button aria-label={`Move block ${index + 1} down`} disabled={index === blocks.length - 1} onClick={() => move(index, 1)}>Move down</Button>
+        <Button aria-label={`${current.hidden ? 'Show' : 'Hide'} block ${index + 1}`} onClick={() => update({ ...current, hidden: !current.hidden })}>{current.hidden ? 'Show' : 'Hide'}</Button>
+        <Button variant="danger" className="ml-auto" aria-label={`Delete block ${index + 1}`} onClick={() => remove(current)}>Delete</Button>
+      </>}>
+      <BlockFields block={current} onChange={update} />
+    </EditPanel>}
 
-    {preview && <section aria-label="Preview" className="space-y-4 rounded-card border border-dashed border-accent bg-surface-page p-4">
-      <p className="text-center text-xs display tracking-normal text-accent">Preview — not published</p>
+    <EditPanel open={open?.kind === 'preview'} id="rules-preview" title="Preview — not published" onClose={() => setOpen(null)}>
       <RulesBlocks blocks={visibleBlocks(blocks)} />
-    </section>}
+    </EditPanel>
 
-    {viewing && <section aria-label={`Version ${viewing.version}`} className="space-y-4 rounded-card border border-rule bg-surface-page p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs display tracking-normal text-fg-secondary">Version {viewing.version} · {when(viewing.published_at)} · read only</p>
-        <button type="button" onClick={() => setViewing(null)} className={ghostButton}>Close</button>
-      </div>
+    {viewing && <EditPanel open={open?.kind === 'version'} id="rules-version" title={`Version ${viewing.version}`} notice={`${when(viewing.published_at)} · read only`} onClose={() => { setOpen(null); setViewing(null); }}>
       <RulesBlocks blocks={viewing.blocks} />
-    </section>}
-  </section>;
+    </EditPanel>}
+  </div>;
 }

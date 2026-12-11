@@ -10,7 +10,7 @@ import MyPlayerCard from '../components/players/MyPlayerCard';
 import { MyRegistrations } from './registration/MyRegistrations';
 import { Link } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
-import { Crest, PillTabs, sectionLinks } from '../components/ui';
+import { Crest, Field, PillTabs, sectionLinks } from '../components/ui';
 import { workspaceLinks } from '../components/site/siteLinks';
 import { errorClass, fieldClass, fieldLabelClass, noticeClass, primaryClass } from '../components/ui/controls';
 
@@ -132,12 +132,8 @@ export function UserProfile() {
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             {divisions.map((d) => (
-              <label key={d.id} className={`grid gap-2 ${fieldLabelClass}`}>{d.name} club
-                <select id={`flair-${d.slug}`} value={flairs[d.id] || ''} onChange={(e) => edit(() => setFlairs((all) => ({ ...all, [d.id]: e.target.value })))} className={`${fieldClass} normal-case`}>
-                  <option value="">No club</option>
-                  {(teamsByDivision[d.id] || []).map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
-                </select>
-              </label>
+              <Field key={d.id} label={`${d.name} club`} value={flairs[d.id] || ''} onChange={(e) => edit(() => setFlairs((all) => ({ ...all, [d.id]: e.target.value })))}
+                options={[{ value: '', label: 'No club' }, ...(teamsByDivision[d.id] || []).map((t) => ({ value: t.name, label: t.name }))]} />
             ))}
           </div>
           {status.error && <p role="alert" className={errorClass}>{status.error}</p>}

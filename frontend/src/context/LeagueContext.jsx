@@ -81,6 +81,7 @@ export function LeagueProvider({ children, transient = false, initialDivision })
 
   // Seasons of the selected division that the viewer may see (row level security hides hidden/archived ones).
   const [seasonState, setSeasonState] = useState({ division: null, divisionRecord: null, seasons: [], sectionTypes: [], loading: true, error: '' });
+  const [reachable, setReachable] = useState(''); // the season key already asked for by name (see below)
   const storedSeason = useCallback((slug) => (transient ? null : readStorage(`${SEASON_STORAGE_PREFIX}${slug}`)), [transient]);
   const [seasonChoice, setSeasonChoice] = useState(() => ({ [division]: storedSeason(division) }));
 
@@ -88,6 +89,7 @@ export function LeagueProvider({ children, transient = false, initialDivision })
     if (!division) return undefined;
     let cancelled = false;
     setSeasonState((s) => ({ ...s, loading: true, error: '' }));
+    setReachable('');
     (async () => {
       const [{ data: record, error: divisionError }, types] = await Promise.all([
         supabase.from('divisions').select('id, slug, name, short_name, logo_url, primary_color')
@@ -124,9 +126,33 @@ export function LeagueProvider({ children, transient = false, initialDivision })
     setSeasonChoice((c) => ({ ...c, [target]: value }));
   }, [transient]);
 
-  const ready = seasonState.division === division && !seasonState.loading;
-  const seasons = ready ? seasonState.seasons : [];
+  const loaded = seasonState.division === division && !seasonState.loading;
   const requestedSeasonSlug = seasonChoice[division] ?? storedSeason(division) ?? null;
+
+  // A season (or its whole division) set to "registration only" is invisible to the public reads above. A page that names
+  // such a season asks the database for it by name; the answer enables only its registration and rules sections.
+  const reachableKey = `${division}/${requestedSeasonSlug}`;
+  const publicMiss = loaded && Boolean(requestedSeasonSlug)
+    && (!seasonState.divisionRecord || !seasonState.seasons.some((s) => s.slug === requestedSeasonSlug));
+  useEffect(() => {
+    if (!publicMiss || reachable === reachableKey) return undefined;
+    let cancelled = false;
+    supabase.rpc('registration_scope', { p_division: division, p_season: requestedSeasonSlug }).then(({ data }) => {
+      if (cancelled) return;
+      if (data?.season) {
+        setSeasonState((s) => (s.division !== division ? s : {
+          ...s,
+          divisionRecord: s.divisionRecord || data.division,
+          seasons: orderSeasons([...s.seasons.filter((x) => x.slug !== data.season.slug), data.season]),
+        }));
+      }
+      setReachable(reachableKey);
+    });
+    return () => { cancelled = true; };
+  }, [publicMiss, reachable, reachableKey, division, requestedSeasonSlug]);
+
+  const ready = loaded && !(publicMiss && reachable !== reachableKey);
+  const seasons = ready ? seasonState.seasons : [];
   const currentSeason = seasons.find((s) => s.is_current) || null;
   const chosen = requestedSeasonSlug ? seasons.find((s) => s.slug === requestedSeasonSlug) : null;
   const season = requestedSeasonSlug ? chosen || null : currentSeason;

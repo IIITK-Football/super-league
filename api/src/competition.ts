@@ -4,6 +4,8 @@
 import { handleError } from './lib/errorHandler';
 import { requestClient } from './lib/supabase/clients';
 import { loadCompetition, type SeasonCompetition } from './lib/competitionData';
+import { buildBracket, poolQualifiers, type BracketStyle } from './lib/bracketTemplates';
+import type { Source } from './lib/competition';
 
 type Params = { id: string; stage?: string; slot?: string; match?: string };
 type RouteContext = { params: Promise<Params> };
@@ -127,6 +129,85 @@ const decide = dictatorRoute('decide_bracket_conflict', async ({ supabase, seaso
   return { match_id: data, ...view(await load(supabase, season)) };
 });
 
+// A pools stage of this season.
+async function poolsStage(supabase: Client, season: { id: string; format: string }, stage: string) {
+  const data = await load(supabase, season);
+  const found = data.stages.find((s) => s.id === stage && s.kind === 'groups');
+  if (!found) throw { status: 404, message: 'Pools stage not found in this season.' };
+  return { data, stage: found };
+}
+
+// The pools of a stage: [{code, name, team_ids}].
+const saveGroups = dictatorRoute('save_stage_groups', async ({ supabase, season, body, params }) => {
+  if (!Array.isArray(body.groups)) throw invalid('Send the pools as a list.');
+  await poolsStage(supabase, season, params.stage!);
+  const { error } = await supabase.rpc('save_stage_groups', { p_stage: params.stage, p_groups: body.groups });
+  if (error) throw error;
+  return view(await load(supabase, season));
+});
+
+// A hand order for one pool (scope = its code) or the best-placed table (scope = best); an empty list clears it.
+const saveOverrides = dictatorRoute('save_stage_overrides', async ({ supabase, season, body, params }) => {
+  const scope = body.scope;
+  if (typeof scope !== 'string') throw invalid('Name a pool, or best.');
+  const teams = body.team_ids ?? [];
+  if (!Array.isArray(teams) || teams.some((id) => typeof id !== 'string' || !UUID.test(id))) throw invalid('Send the teams in order.');
+  if (body.reason !== undefined && body.reason !== null && typeof body.reason !== 'string') throw invalid('The reason is text.');
+  await poolsStage(supabase, season, params.stage!);
+  const { error } = await supabase.rpc('save_stage_overrides', { p_stage: params.stage, p_scope: scope, p_team_ids: teams, p_reason: body.reason ?? null });
+  if (error) throw error;
+  return view(await load(supabase, season));
+});
+
+const makeFixtures = dictatorRoute('generate_group_fixtures', async ({ supabase, season, body, params }) => {
+  const legs = body.legs === undefined ? 1 : body.legs;
+  if (legs !== 1 && legs !== 2) throw invalid('Play each pairing once or twice.');
+  await poolsStage(supabase, season, params.stage!);
+  const { data, error } = await supabase.rpc('generate_group_fixtures', { p_stage: params.stage, p_legs: legs });
+  if (error) throw error;
+  return { created: data as number, ...view(await load(supabase, season)) };
+});
+
+// Builds a knockout stage's slots from a style: fixed pairings, seeded entrants, or a draw. The entrants default to what the
+// season's pools stage sends on. Existing slots are replaced only when asked.
+const buildSlots = dictatorRoute('build_bracket', async ({ supabase, season, body, params }) => {
+  const style = body.style;
+  if (style !== 'fixed' && style !== 'seeded' && style !== 'draw') throw invalid('Choose fixed, seeded or draw.');
+  const data = await load(supabase, season);
+  const stage = data.stages.find((s) => s.id === params.stage && s.kind === 'knockout');
+  if (!stage) throw { status: 404, message: 'Knockout stage not found in this season.' };
+  if (data.slots.some((s) => s.stage_id === stage.id) && body.replace !== true) {
+    throw { code: '23514', message: 'This stage already has slots. Replace them to build again.' };
+  }
+  const source = (value: unknown): Source => (typeof value === 'object' && value !== null ? value as Source : null);
+  let entrants: Source[] | undefined;
+  if (style !== 'fixed') {
+    if (Array.isArray(body.entrants)) entrants = body.entrants.map(source);
+    else {
+      const pools = data.stages.filter((s) => s.kind === 'groups' && s.sort_order < stage.sort_order).at(-1);
+      if (!pools) throw invalid('Give the entrants, or add a pools stage before this one.');
+      entrants = poolQualifiers({ id: pools.id, groups: pools.groups, rules: pools.rules as { advance_per_group?: number } | null, best_placed: pools.best_placed });
+    }
+  }
+  const pairs = style === 'fixed' && Array.isArray(body.pairs)
+    ? body.pairs.map((pair) => (Array.isArray(pair) && pair.length === 2 ? [source(pair[0]), source(pair[1])] as [Source, Source] : null))
+    : undefined;
+  if (style === 'fixed' && (!pairs || pairs.some((p) => p === null))) throw invalid('Send the first-round pairings as pairs of sides.');
+  let slots;
+  try {
+    slots = buildBracket({ style: style as BracketStyle, entrants, pairs: pairs as [Source, Source][] | undefined, thirdPlace: body.third_place === true });
+  } catch (error) {
+    throw invalid(error instanceof Error ? error.message : 'The bracket could not be built.');
+  }
+  const { error } = await supabase.rpc('save_bracket_slots', { p_stage: stage.id, p_slots: slots });
+  if (error) throw error;
+  return view(await load(supabase, season));
+});
+
+export const competitionGroups = { PUT: saveGroups };
+export const competitionOverrides = { PUT: saveOverrides };
+export const competitionFixtures = { POST: makeFixtures };
+export const competitionBuild = { POST: buildSlots };
 export const competitionWorkspace = { GET: workspace };
 export const competitionStages = { PUT: saveStages };
 export const competitionSlots = { PUT: saveSlots };

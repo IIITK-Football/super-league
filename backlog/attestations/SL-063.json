@@ -1,0 +1,11 @@
+{
+  "id": "SL-063",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-10T08:48:28.585Z",
+      "note": "partner feed: staging walkthrough 2026-12-10, site f4906c8, Worker 98e1635, Chromium 390 and WebKit 320"
+    }
+  ]
+}

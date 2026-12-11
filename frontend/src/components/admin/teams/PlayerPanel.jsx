@@ -7,8 +7,9 @@ import { useToast } from '../../ui/Toast';
 import { useEffect, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
-import FutCard from '../../players/FutCard';
-import { fieldClass, fieldLabelClass, secondaryClass } from '../../ui/controls';
+import { Field } from '../../ui/Field';
+import CardShowcase from '../../players/CardShowcase';
+import { secondaryClass } from '../../ui/controls';
 import { EditPanel, useConfirm } from '../kit';
 import { cn } from '../../../utils/cn';
 import PlayerAccountLink from '../PlayerAccountLink';
@@ -105,7 +106,7 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
     <EditPanel id="player" open title={name} onClose={onClose} dirty={dirty} error={state.error} notice={state.notice}
       footer={<Button variant="primary" type="submit" form="player-form" loading={state.busy === 'save'} disabled={!dirty || (busy && state.busy !== 'save')}>Save</Button>}>
       <div className="grid justify-items-start gap-3">
-        <FutCard player={previewPlayer(draft, place.player?.image_url)} portrait={portrait ?? undefined} />
+        <CardShowcase light={false} player={previewPlayer(draft, place.player?.image_url)} portrait={portrait ?? undefined} />
         <div className="flex flex-wrap items-center gap-3">
           <label className={secondaryClass}>
             <ImagePlus aria-hidden="true" className="size-4" /> {state.busy === 'portrait' ? 'Uploading…' : 'Portrait'}
@@ -132,12 +133,8 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
       <div className="grid gap-4 border-t border-rule pt-5">
         {otherTeams.length > 0 && (
           <div className="flex flex-wrap items-end gap-3">
-            <label className={`grid min-w-0 flex-1 gap-2 ${fieldLabelClass}`}>Move to
-              <select aria-label="Move to team" value={moveTo} onChange={(e) => setMoveTo(e.target.value)} className={fieldClass}>
-                <option value="">Another team</option>
-                {otherTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </label>
+            <Field className="min-w-0 flex-1" label="Move to" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}
+              options={[{ value: '', label: 'Another team' }, ...otherTeams.map((t) => ({ value: t.id, label: t.name }))]} />
             <button type="button" onClick={move} disabled={busy || !moveTo} className={secondaryClass}>Move</button>
           </div>
         )}

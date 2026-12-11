@@ -4,6 +4,7 @@
 // event is corrected or removed, and the result at the foot. Every change is one request to the live route; after it,
 // accepted or not, the match is read again so the screen shows what the server holds. A refused or failed save says
 // so beside the control that sent it; a stale version shows the saved event.
+import { MatchScore } from '../ui/MatchScore';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -36,7 +37,9 @@ function useNow(ms) {
   return now;
 }
 
-export function ScorerMatch({ matchId }) {
+// `back` ({ label, onClick }) replaces the way back to the scorer's list where the match is shown inside another page
+// (the dictator's Matches).
+export function ScorerMatch({ matchId, back }) {
   const [state, setState] = useState({ status: 'loading', data: null, syncedAt: 0, failedAt: 0 });
   const [busy, setBusy] = useState(null); // the area whose request is in flight
   const [notice, setNotice] = useState(null); // { area, ok, text }
@@ -72,10 +75,10 @@ export function ScorerMatch({ matchId }) {
   }, [state.status, sheetOpen]);
 
   if (state.status === 'loading') return <Skeleton shape="scoreline" label="Loading the match" />;
-  if (state.status === 'denied') return <><BackLink /><ErrorState problem="You are not assigned to score this match. A dictator can assign you to it or to its season." /></>;
-  if (state.status === 'missing') return <><BackLink /><ErrorState problem="This match does not exist any more." /></>;
+  if (state.status === 'denied') return <><BackLink back={back} /><ErrorState problem="You are not assigned to score this match. A dictator can assign you to it or to its season." /></>;
+  if (state.status === 'missing') return <><BackLink back={back} /><ErrorState problem="This match does not exist any more." /></>;
   if (state.status === 'signed-out') return <ErrorState problem="Your session has ended. Sign in again to keep scoring." />;
-  if (state.status === 'error') return <><BackLink /><ErrorState thing="the match" onRetry={() => { setState((s) => ({ ...s, status: 'loading' })); load(); }} /></>;
+  if (state.status === 'error') return <><BackLink back={back} /><ErrorState thing="the match" onRetry={() => { setState((s) => ({ ...s, status: 'loading' })); load(); }} /></>;
 
   const { match, events, players } = state.data;
   const teams = [
@@ -175,7 +178,7 @@ export function ScorerMatch({ matchId }) {
 
   return (
     <div className="grid gap-3">
-      <BackLink />
+      <BackLink back={back} />
       <header className="grid gap-1">
         <h1 className="display m-0 break-words text-card-title laptop:text-h2">{teams[0].name} v {teams[1].name}</h1>
         {where && <p className="m-0 text-label text-fg-secondary">{where}</p>}
@@ -187,7 +190,7 @@ export function ScorerMatch({ matchId }) {
           {[teams[0], null, teams[1]].map((team) => (team === null ? (
             <div key="score" className="grid justify-items-center gap-1 pt-1">
               <p aria-live="polite" aria-label={`Score ${match.home_score ?? 0} to ${match.away_score ?? 0}`} className="display-italic m-0 whitespace-nowrap text-stat leading-none tabular-nums text-accent">
-                {match.home_score ?? 0}–{match.away_score ?? 0}
+                <MatchScore home={match.home_score ?? 0} away={match.away_score ?? 0} />
               </p>
               {shootout && <p className="m-0 whitespace-nowrap text-note text-fg-secondary">{match.home_penalties}–{match.away_penalties} pens</p>}
             </div>
@@ -308,7 +311,14 @@ export function ScorerMatch({ matchId }) {
   );
 }
 
-function BackLink() {
+function BackLink({ back }) {
+  if (back) {
+    return (
+      <button type="button" onClick={back.onClick} className="inline-flex min-h-target items-center gap-2 justify-self-start bg-transparent text-label font-bold uppercase text-fg-secondary hover:text-fg">
+        <ArrowLeft aria-hidden="true" className="size-4" />{back.label}
+      </button>
+    );
+  }
   return (
     <Link to="/workspaces/scorer/live" className="inline-flex min-h-target items-center gap-2 justify-self-start text-label font-bold uppercase text-fg-secondary no-underline hover:text-fg">
       <ArrowLeft aria-hidden="true" className="size-4" />All matches

@@ -6,9 +6,11 @@ import { JumpRail, RailSection } from '../../ui/JumpRail';
 import { EmptyState, ErrorState, Skeleton } from '../../ui/states';
 import { Badge, EditPanel, Facts, Notice, PageHeader, Row, RowList, Section, ShortList, useConfirm } from '../kit';
 import { AssignmentEditor, SlotEditor, StagesEditor } from './CompetitionEditors';
+import { BracketBuilder, OrderEditor, PoolRulesEditor, PoolsEditor } from './PoolEditors';
 
 const sections = [
   { id: 'stages', label: 'Stages' },
+  { id: 'pools', label: 'Pools' },
   { id: 'brackets', label: 'Brackets' },
   { id: 'stage-fixtures', label: 'Fixtures' },
 ];
@@ -47,6 +49,7 @@ function ConflictEditor({ conflict, teamName, commit, onClose, saving, error }) 
 }
 
 export default function CompetitionWorkspace({ season }) {
+  const confirm = useConfirm();
   const endpoint = '/admin/seasons/' + season.id + '/competition';
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -100,6 +103,19 @@ export default function CompetitionWorkspace({ season }) {
   const conflicts = new Set(competition.conflicts.map((conflict) => conflict.slotId));
   const pending = new Map(competition.proposals.map((proposal) => [proposal.slotId, proposal]));
   const knockout = stages.filter((stage) => stage.kind === 'knockout');
+  const poolStages = stages.filter((stage) => stage.kind === 'groups');
+  const resolvedPools = new Map(competition.stages.filter((stage) => stage.kind === 'groups').map((stage) => [stage.id, stage]));
+  // What a seeded or drawn bracket after this stage would be given: the pools' winners and the best-placed teams.
+  const entrantsAfter = (stage) => {
+    const pools = poolStages.filter((row) => row.sort_order < stage.sort_order).at(-1);
+    if (!pools) return 0;
+    return (pools.groups ?? []).length * Number(pools.rules?.advance_per_group ?? 1) + Number(pools.best_placed?.count ?? 0);
+  };
+  const makeFixtures = async (stage) => {
+    if (await confirm({ title: 'Create the pool fixtures?', body: 'Every team plays every other team in its pool once. Fixtures are created once per stage.', confirmLabel: 'Create fixtures' })) {
+      commit('/stages/' + stage.id + '/fixtures', 'POST', { legs: 1 }, 'Pool fixtures created.');
+    }
+  };
   const slotsIn = (stage) => slots.filter((slot) => slot.stage_id === stage.id)
     .sort((a, b) => a.round_order - b.round_order || a.position - b.position);
   const panel = { commit, onClose, saving, error };
@@ -115,9 +131,37 @@ export default function CompetitionWorkspace({ season }) {
             {competition.implicit && <p className="m-0 text-cell text-fg-secondary">This season uses the default stages.</p>}
             <RowList label="Stage order">
               {competition.stages.map((stage) => <Row key={stage.id ?? stage.sortOrder} title={stage.name}
-                meta={stage.advanceTopN ? 'Top ' + stage.advanceTopN + ' advance' : undefined} aside={stage.kind === 'league' ? 'League' : 'Knockout'} />)}
+                meta={stage.advanceTopN ? 'Top ' + stage.advanceTopN + ' advance' : undefined} aside={stage.kind === 'league' ? 'League' : stage.kind === 'groups' ? 'Pools' : 'Knockout'} />)}
             </RowList>
           </Section>
+        </RailSection>
+        <RailSection id="pools" label="Pools">
+          {poolStages.length === 0 && <EmptyState body="Add a Pools stage to split the teams into pools that each play a round robin." />}
+          {poolStages.map((stage) => {
+            const live = resolvedPools.get(stage.id);
+            const matchCount = matches.filter((match) => match.stage_id === stage.id).length;
+            return (
+              <Section key={stage.id} title={stage.name} action={<>
+                <Button disabled={saving} onClick={() => open({ type: 'pools', stage })}>Pools and teams</Button>
+                <Button disabled={saving} onClick={() => open({ type: 'pool-rules', stage })}>Rules</Button>
+                <Button variant="primary" disabled={saving || (stage.groups ?? []).length === 0 || matchCount > 0} onClick={() => makeFixtures(stage)}>Create fixtures</Button>
+              </>}>
+                {(live?.groups ?? []).length ? <RowList label={stage.name + ' pools'}>
+                  {live.groups.map((group) => (
+                    <Row key={group.id} title={group.name} label={'Order ' + group.name}
+                      meta={group.table.map((row) => row.teamName).join(', ') || 'No teams yet'}
+                      aside={group.table.some((row) => row.needsLots) ? <Badge tone="bad">Needs lots</Badge> : group.complete ? <Badge tone="good">Complete</Badge> : stage.overrides?.[group.code] ? <Badge>Ordered by hand</Badge> : undefined}
+                      disabled={saving || group.table.length < 2}
+                      onOpen={() => open({ type: 'order', stage, scope: group.code, title: 'Order of ' + group.name, rows: group.table })} />
+                  ))}
+                  {live.best && <Row title={'Best ' + live.best.rank + (live.best.rank === 2 ? 'nd' : live.best.rank === 1 ? 'st' : live.best.rank === 3 ? 'rd' : 'th') + '-placed teams'}
+                    label="Order the best-placed teams" meta={live.best.rows.map((row) => row.teamName + (row.qualifies ? '' : ' (out)')).join(', ')}
+                    aside={live.best.needsLots ? <Badge tone="bad">Needs lots</Badge> : stage.overrides?.best ? <Badge>Ordered by hand</Badge> : undefined} disabled={saving}
+                    onOpen={() => open({ type: 'order', stage, scope: 'best', title: 'Order of the best-placed teams', rows: live.best.rows })} />}
+                </RowList> : <EmptyState body="This stage has no pools yet. Choose Pools and teams." />}
+              </Section>
+            );
+          })}
         </RailSection>
         <RailSection id="brackets" label="Brackets">
           {knockout.length === 0 && <EmptyState body="Add a knockout stage to draw a bracket." />}
@@ -137,8 +181,10 @@ export default function CompetitionWorkspace({ season }) {
             </RowList>
           </Section>}
           {knockout.map((stage) => (
-            <Section key={stage.id} title={stage.name} action={<Button disabled={saving || slotsIn(stage).length >= 64}
-              onClick={() => open({ type: 'slot', stage })}>Add slot</Button>}>
+            <Section key={stage.id} title={stage.name} action={<>
+              <Button disabled={saving} onClick={() => open({ type: 'bracket', stage })}>Build bracket</Button>
+              <Button disabled={saving || slotsIn(stage).length >= 64} onClick={() => open({ type: 'slot', stage })}>Add slot</Button>
+            </>}>
               {slotsIn(stage).length ? <RowList label={stage.name + ' slots'}>
                 {slotsIn(stage).map((slot) => {
                   const active = resolved.get(slot.id);
@@ -166,6 +212,10 @@ export default function CompetitionWorkspace({ season }) {
         </RailSection>
       </JumpRail>
       {editor?.type === 'stages' && <StagesEditor data={data} {...panel} />}
+      {editor?.type === 'pools' && <PoolsEditor stage={editor.stage} teams={teams} {...panel} />}
+      {editor?.type === 'pool-rules' && <PoolRulesEditor stage={editor.stage} stages={stages} {...panel} />}
+      {editor?.type === 'order' && <OrderEditor stage={editor.stage} scope={editor.scope} title={editor.title} rows={editor.rows} teamName={teamName} {...panel} />}
+      {editor?.type === 'bracket' && <BracketBuilder stage={editor.stage} stages={stages} teams={teams} hasSlots={slotsIn(editor.stage).length > 0} entrantsCount={entrantsAfter(editor.stage)} {...panel} />}
       {editor?.type === 'slot' && <SlotEditor stage={editor.stage} slot={editor.slot} slots={slotsIn(editor.stage)} stages={stages} teams={teams} {...panel} />}
       {editor?.type === 'slot-actions' && <EditPanel open title={editor.slot.code + ' · ' + editor.slot.round_label} onClose={onClose}>
         <Button variant="primary" onClick={() => open({ ...editor, type: 'slot-match' })}>Assign fixture</Button>

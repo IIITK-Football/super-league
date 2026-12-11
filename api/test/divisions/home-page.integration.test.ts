@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(process.env, {
     SUPABASE_URL: keys.url, SUPABASE_PUBLISHABLE_KEY: keys.publishable, SUPABASE_SECRET_KEY: keys.secret,
   });
-  bindBuckets({ R2_VIDEO: videoBucket });
+  bindBuckets({ R2_OLD_VIDEO: videoBucket });
   ({ admin, anon } = clients(keys));
   const before = (await admin.from('home_settings').select('current_division_id, video_version, video_starts').eq('id', true).single()).data;
   settingsBefore = { current_division_id: before?.current_division_id ?? null, video_version: before?.video_version ?? null, video_starts: before?.video_starts ?? [] };
@@ -112,7 +112,7 @@ describe('home settings', () => {
   it('tells the dictator the names the next upload must use', async () => {
     const { GET } = await import('../../src/handlers/admin-home');
     const res = await GET(new Request('http://localhost/api/admin/home', { headers: { Authorization: `Bearer ${tokens.dictator}` } }));
-    expect((await res.json()).data.upload).toMatchObject({ bucket: 'intro', nextFolder: 'home-v1', nextVersion: 1 });
+    expect((await res.json()).data.upload).toMatchObject({ bucket: 'sl-local-media-video', nextFolder: 'home-v1', nextVersion: 1 });
   });
 });
 

@@ -13,7 +13,7 @@ const auth = { user: { id: 'u1' }, roles: [], loading: false };
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../AdminDashboard', () => ({ AdminDashboard: () => <p>dashboard</p> }));
 vi.mock('../ScorerWorkspace', () => ({ ScorerWorkspace: () => <p>scorer workspace</p> }));
-vi.mock('../TeamBuilder', () => ({ TeamBuilder: () => <p>team builder</p> }));
+vi.mock('../CaptainWorkspace', () => ({ CaptainWorkspace: () => <p>captain workspace</p> }));
 vi.mock('../../components/admin/ManageNews', () => ({ default: () => <p>newsletter</p> }));
 
 import { RoleWorkspace } from '../RoleWorkspace';
@@ -31,16 +31,16 @@ function open(requiredRole, roles, over = {}) {
 
 describe('RoleWorkspace', () => {
   it('opens the three management workspaces for a dictator', () => {
-    for (const [role, text] of [['dictator', 'dashboard'], ['captain', 'team builder'], ['editor', 'newsletter']]) {
+    for (const [role, text] of [['dictator', 'dashboard'], ['captain', 'captain workspace'], ['editor', 'newsletter']]) {
       open(role, ['dictator']);
       expect(screen.getByText(text)).toBeTruthy();
       cleanup();
     }
   });
 
-  it('opens the scorer workspace for a scorer, the team builder for a captain and the newsletter for an editor', () => {
+  it('opens the scorer workspace for a scorer, the captain workspace for a captain and the newsletter for an editor', () => {
     open('scorer', ['scorer']); expect(screen.getByText('scorer workspace')).toBeTruthy(); cleanup();
-    open('captain', ['captain']); expect(screen.getByText('team builder')).toBeTruthy(); cleanup();
+    open('captain', ['captain']); expect(screen.getByText('captain workspace')).toBeTruthy(); cleanup();
     open('editor', ['editor']); expect(screen.getByText('newsletter')).toBeTruthy();
   });
 

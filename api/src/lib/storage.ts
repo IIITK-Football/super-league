@@ -30,6 +30,21 @@ export const PRODUCTION_MEDIA_HOSTS = [
   'pub-5fcbf3326b604a8284068a24252f1585.r2.dev', // screenshot
   'pub-07c808f42c4640ceb3db8a0ef856e898.r2.dev', // news-images
   'pub-2120148333e34c86923298628f99f20f.r2.dev', // player-images
+  // The same production buckets on their custom domains (SL-073); the site stays on pages.dev.
+  'news.superleague.dpdns.org',
+  'players.superleague.dpdns.org',
+  'logos.superleague.dpdns.org',
+  'intro.superleague.dpdns.org',
+  'playstyles.superleague.dpdns.org',
+  'screenshots.superleague.dpdns.org',
+  'freshers.superleague.dpdns.org',
+  // The organised buckets the stored media is ported into (D-06): one custom domain each.
+  'media-news.superleague.dpdns.org',
+  'media-players.superleague.dpdns.org',
+  'media-logos.superleague.dpdns.org',
+  'media-video.superleague.dpdns.org',
+  'media-playstyles.superleague.dpdns.org',
+  'media-screenshots.superleague.dpdns.org',
 ];
 
 export class StorageError extends Error {
@@ -40,6 +55,8 @@ type Env = Record<string, string | undefined>;
 
 // The Worker entry hands its bindings over on every request (bindings are objects, not process.env strings).
 let bound: Partial<Record<MediaPurpose, Bucket>> = {};
+// Every binding of the environment, for the media port (which reads the old buckets and writes the new ones).
+let allBindings: Record<string, unknown> = {};
 export function bindBuckets(env: Record<string, unknown>): void {
   const next: Partial<Record<MediaPurpose, Bucket>> = {};
   for (const purpose of Object.keys(BINDING) as MediaPurpose[]) {
@@ -47,15 +64,33 @@ export function bindBuckets(env: Record<string, unknown>): void {
     if (binding && typeof binding.put === 'function' && typeof binding.delete === 'function') next[purpose] = binding;
   }
   bound = next;
+  allBindings = env;
   const clips = env.R2_VIDEO as VideoBucket | undefined;
   video = clips && typeof clips.get === 'function' && typeof clips.head === 'function' ? clips : undefined;
+  const oldClips = env.R2_OLD_VIDEO as VideoBucket | undefined;
+  oldVideo = oldClips && typeof oldClips.get === 'function' && typeof oldClips.head === 'function' ? oldClips : undefined;
   const readOnly: Partial<Record<AssetBucket, Bucket>> = {};
   for (const name of Object.keys(ASSET_BINDING) as AssetBucket[]) {
     const binding = env[ASSET_BINDING[name]] as Bucket | undefined;
     if (binding && typeof binding.get === 'function') readOnly[name] = binding;
   }
   assets = readOnly;
+  const olderAssets: Partial<Record<AssetBucket, Bucket>> = {};
+  for (const name of Object.keys(OLD_ASSET_BINDING) as AssetBucket[]) {
+    const binding = env[OLD_ASSET_BINDING[name] ?? ''] as Bucket | undefined;
+    if (binding && typeof binding.get === 'function') olderAssets[name] = binding;
+  }
+  oldAssets = olderAssets;
 }
+
+// The subset of a bucket the media port uses. Wrangler's R2 binding provides all of it.
+export interface PortBucket {
+  list(options?: { cursor?: string; limit?: number; include?: ('httpMetadata')[] }): Promise<{ objects: { key: string; size: number; httpMetadata?: { contentType?: string } }[]; truncated: boolean; cursor?: string }>;
+  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer>; size: number; httpMetadata?: { contentType?: string; cacheControl?: string } } | null>;
+  put(key: string, value: ArrayBuffer, options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }): Promise<unknown>;
+}
+const isPortBucket = (value: unknown): value is PortBucket => !!value && typeof (value as PortBucket).list === 'function' && typeof (value as PortBucket).get === 'function' && typeof (value as PortBucket).put === 'function';
+export const portBucket = (binding: string): PortBucket | null => (isPortBucket(allBindings[binding]) ? (allBindings[binding] as PortBucket) : null);
 
 function publicBase(name: string, env: Env): string {
   const raw = env[name]?.trim();
@@ -108,9 +143,15 @@ export const isMediaPurpose = (value: string): value is MediaPurpose => value in
 // Read-only public assets: play-style icons, share images and the older portraits. The Worker serves them from their
 // bindings at /api/media/<bucket>/<file>, so no bucket host is configured or written in any code. Nothing here writes.
 export type AssetBucket = 'playstyles' | 'screenshot' | 'fresher-images';
-const ASSET_BINDING: Record<AssetBucket, string> = { playstyles: 'R2_PLAYSTYLES', screenshot: 'R2_SCREENSHOT', 'fresher-images': 'R2_FRESHER' };
+const ASSET_BINDING: Record<AssetBucket, string> = { playstyles: 'R2_PLAYSTYLES', screenshot: 'R2_SCREENSHOT', 'fresher-images': 'R2_OLD_FRESHER' };
+// The same files in the buckets they were ported from: read when the new bucket does not hold a file yet.
+const OLD_ASSET_BINDING: Partial<Record<AssetBucket, string>> = { playstyles: 'R2_OLD_PLAYSTYLES', screenshot: 'R2_OLD_SCREENSHOT' };
+// The folder each asset bucket's files are kept under in its new bucket.
+const ASSET_FOLDER: Partial<Record<AssetBucket, string>> = { playstyles: 'playstyles', screenshot: 'screenshots' };
 export const isAssetBucket = (value: string): value is AssetBucket => value in ASSET_BINDING;
 let assets: Partial<Record<AssetBucket, Bucket>> = {};
+let oldAssets: Partial<Record<AssetBucket, Bucket>> = {};
+let oldVideo: VideoBucket | undefined;
 
 const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
 
@@ -119,7 +160,9 @@ export async function readAsset(name: AssetBucket, file: string, method: 'GET' |
   const bucket = assets[name];
   if (!bucket?.get) throw new StorageError(`Media storage is not configured: the ${ASSET_BINDING[name]} binding is missing.`);
   if (!/^[A-Za-z0-9._ -]+$/.test(file) || /^\.+$/.test(file)) return new Response(null, { status: 404 });
-  const object = await bucket.get(file);
+  const folder = ASSET_FOLDER[name];
+  let object = await bucket.get(folder ? `${folder}/${file}` : file);
+  if (!object && folder) object = (await oldAssets[name]?.get?.(file)) ?? null;
   if (!object) return new Response(null, { status: 404 });
   const type = object.httpMetadata?.contentType || IMAGE_TYPES[file.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
   const headers = { 'content-type': type, 'cache-control': 'public, max-age=86400' };
@@ -151,9 +194,13 @@ const videoType = (key: string) => (key.endsWith('.m3u8') ? 'application/vnd.app
 
 // 404 when the bucket does not hold the file; a missing binding is a StorageError (503), never a fallback.
 export async function readVideo(key: string, { method = 'GET', range }: { method?: 'GET' | 'HEAD'; range?: string | null } = {}): Promise<Response> {
-  if (!video) throw new StorageError('Media storage is not configured: the R2_VIDEO binding is missing.');
-  const held = await video.head(key);
-  if (!held) return new Response(null, { status: 404 });
+  if (!video && !oldVideo) throw new StorageError('Media storage is not configured: the R2_VIDEO binding is missing.');
+  // The new bucket keeps streams under video/; a stream not copied yet is read from the bucket it came from.
+  let source = video;
+  let path = `video/${key}`;
+  let held = source ? await source.head(path) : null;
+  if (!held && oldVideo) { source = oldVideo; path = key; held = await oldVideo.head(path); }
+  if (!held || !source) return new Response(null, { status: 404 });
   const wanted = range ? byteRange(range, held.size) : null;
   if (wanted === 'unsatisfiable') return new Response(null, { status: 416, headers: { 'content-range': `bytes */${held.size}` } });
   const headers = new Headers({
@@ -163,7 +210,7 @@ export async function readVideo(key: string, { method = 'GET', range }: { method
   if (wanted) headers.set('content-range', `bytes ${wanted.from}-${wanted.to}/${held.size}`);
   const status = wanted ? 206 : 200;
   if (method === 'HEAD') return new Response(null, { status, headers });
-  const object = await video.get(key, wanted ? { range: wanted.range } : undefined);
+  const object = await source.get(path, wanted ? { range: wanted.range } : undefined);
   if (!object) return new Response(null, { status: 404 });
   return new Response(object.body, { status, headers });
 }
@@ -171,10 +218,20 @@ export async function readVideo(key: string, { method = 'GET', range }: { method
 // Server-generated keys. Image types are fixed per purpose; a client filename never becomes part of a key.
 export const IMAGE_EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 export const keys = {
-  player: (playerId: string) => `players/${playerId}.png`,
-  teamLogo: (teamId: string) => `teams/${teamId}/logo.png`,
+  player: (playerId: string, ext = 'png') => `players/${playerId}.${ext}`,
+  teamLogo: (teamId: string, ext = 'png') => `teams/${teamId}/logo.${ext}`,
   // A division's logo: one new key per upload, so a replaced logo can be removed only after the new one is saved.
   divisionLogo: (divisionId: string, id: string) => `divisions/${divisionId}/${id}.png`,
+  // A share picture: one new key per upload, under the season it belongs to.
+  shareImage: (seasonId: string, id: string, contentType: string) => {
+    const ext = IMAGE_EXTENSIONS[contentType];
+    if (!ext || ext === 'gif') throw Object.assign(new Error('A share picture must be PNG, JPEG or WebP.'), { status: 400 });
+    return `share/${seasonId}/${id}.${ext}`;
+  },
+  playstyle: (file: string) => `playstyles/${file}`,
+  video: (stream: string, path: string) => `video/${stream}/${path}`,
+  screenshot: (page: string) => `screenshots/${page}.png`,
+  archive: (bucket: string, key: string) => `archive/${bucket}/${key}`,
   newsImage: (id: string, contentType: string) => {
     const ext = IMAGE_EXTENSIONS[contentType];
     if (!ext) throw Object.assign(new Error('News images must be PNG, JPEG, WebP or GIF.'), { status: 400 });

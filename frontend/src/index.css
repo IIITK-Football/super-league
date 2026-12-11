@@ -76,20 +76,6 @@
   }
 }
 
-/* Safari draws a bare select as a small system control whatever padding it is given. Every select on the site is the
-   same full-height field with its own arrow; the pill pickers that already draw one opt out with `appearance-none`.
-   Unlayered so the arrow's space wins over padding utilities. */
-.sl-root select:not(.appearance-none),
-.sl-root .team-builder select {
-  appearance: none;
-  min-height: 48px;
-  padding-right: 40px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 16px;
-  text-overflow: ellipsis;
-}
 .sl-root input[type='date'],
 .sl-root input[type='datetime-local'] {
   appearance: none;

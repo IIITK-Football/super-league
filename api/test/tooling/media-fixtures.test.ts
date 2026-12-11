@@ -10,19 +10,19 @@ import { assertBucket, fixturePlan, makePng, PAGE_IMAGES, playStyleFiles } from 
 describe('fixture plan', () => {
   it('local: the app\'s whole video layout in the local intro bucket, plus images in sl-local buckets only', () => {
     const plan = fixturePlan('local') as { bucket: string; key: string; type: string }[];
-    for (const file of VIDEO_FILES) expect(plan, file).toContainEqual(expect.objectContaining({ bucket: 'sl-local-intro', key: `home-v3/${file}` }));
-    for (const page of PAGE_IMAGES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-local-screenshot', key: `${page}.png` }));
+    for (const file of VIDEO_FILES) expect(plan, file).toContainEqual(expect.objectContaining({ bucket: 'sl-local-media-video', key: `video/home-v4/${file}` }));
+    for (const page of PAGE_IMAGES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-local-media-screenshots', key: `screenshots/${page}.png` }));
     expect(plan.every((item) => item.bucket.startsWith('sl-local-'))).toBe(true);
-    expect(plan.some((item) => item.bucket === 'sl-local-playstyles')).toBe(true);
+    expect(plan.some((item) => item.bucket === 'sl-local-media-playstyles')).toBe(true);
     expect(plan.find((item) => item.key.endsWith('.m3u8'))?.type).toBe('application/vnd.apple.mpegurl');
     expect(plan.find((item) => item.key.endsWith('.ts'))?.type).toBe('video/mp2t');
   });
 
   it('staging: a new video folder and share images in the staging intro and screenshot buckets only', () => {
     const plan = fixturePlan('staging') as { bucket: string; key: string }[];
-    expect(new Set(plan.map((item) => item.bucket))).toEqual(new Set(['sl-staging-intro', 'sl-staging-screenshot']));
-    for (const file of VIDEO_FILES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-staging-intro', key: `home-v3/${file}` }));
-    expect(plan.some((item) => item.key.startsWith('home-v1/'))).toBe(false);
+    expect(new Set(plan.map((item) => item.bucket))).toEqual(new Set(['sl-staging-media-video', 'sl-staging-media-screenshots']));
+    for (const file of VIDEO_FILES) expect(plan).toContainEqual(expect.objectContaining({ bucket: 'sl-staging-media-video', key: `video/home-v4/${file}` }));
+    expect(plan.some((item) => item.key.startsWith('video/home-v1/'))).toBe(false);
   });
 
   it('refuses a plan for any other target', () => {
@@ -39,8 +39,8 @@ describe('bucket guard', () => {
   });
 
   it('allows an environment\'s own buckets', () => {
-    expect(() => assertBucket('local', 'sl-local-intro')).not.toThrow();
-    expect(() => assertBucket('staging', 'sl-staging-screenshot')).not.toThrow();
+    expect(() => assertBucket('local', 'sl-local-media-video')).not.toThrow();
+    expect(() => assertBucket('staging', 'sl-staging-media-screenshots')).not.toThrow();
   });
 });
 

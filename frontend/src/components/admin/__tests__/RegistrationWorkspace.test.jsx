@@ -5,6 +5,7 @@
 // and published.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { pick } from '../../ui/__tests__/pick';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const api = vi.hoisted(() => ({ state: null, calls: [] }));
@@ -24,6 +25,7 @@ vi.mock('../../../hooks/useApi', () => ({
     api.calls.push([options.method || 'GET', path, body]);
     const { state } = api;
     if (state.fail) throw new Error(state.fail);
+    if (path.endsWith('/squad-rules')) return { data: options.method === 'PUT' ? body.rules.map((r, i) => ({ id: `r${i}`, kind: r.kind, params: { prefix: r.prefix, min: r.min }, label: `At least ${r.min} players with a roll number starting ${r.prefix}` })) : [] };
     if (path.endsWith('/funnel')) return { data: state.funnel };
     if (path.includes('/applications')) {
       const filter = new URLSearchParams(path.split('?')[1] || '');
@@ -98,11 +100,11 @@ const panel = () => screen.getByRole('dialog');
 const confirmYes = async (name) => fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }));
 const applicants = () => within(screen.getByRole('list', { name: 'Applicants' })).getAllByRole('listitem');
 
-it('shows the four parts on one page, with a rail and a menu to jump between them, and counts what waits for review', async () => {
+it('shows the five parts on one page, with a rail and a menu to jump between them, and counts what waits for review', async () => {
   show();
-  for (const name of ['Applicants', 'Review', 'Window & hostels', 'Form']) expect(screen.getByRole('region', { name })).toBeTruthy();
+  for (const name of ['Applicants', 'Review', 'Window & hostels', 'Squad rules', 'Form', 'Exports']) expect(screen.getByRole('region', { name })).toBeTruthy();
   const rail = screen.getByRole('navigation', { name: 'On this page' });
-  expect(within(rail).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#applicants', '#review', '#window', '#form']);
+  expect(within(rail).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#applicants', '#review', '#window', '#squad', '#form', '#exports']);
   await waitFor(() => expect(within(rail).getByRole('link', { name: /Review/ }).textContent).toBe('Review1'));
   expect(screen.getByRole('button', { name: 'Part of the page: Applicants' })).toBeTruthy();
   fireEvent.click(within(rail).getByRole('link', { name: 'Form' }));
@@ -214,7 +216,7 @@ it('changes question order in the panel and saves it with the draft', async () =
   ] };
   show();
   fireEvent.click(await screen.findByRole('button', { name: /Second question/ }));
-  fireEvent.change(within(panel()).getByLabelText('Position in form'), { target: { value: '0' } });
+  pick('Position in form', '1');
   fireEvent.click(within(panel()).getByRole('button', { name: 'Done' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
   await screen.findByText(/Draft saved\. Applicants/);
@@ -263,4 +265,20 @@ it('shows a load failure with a way to try again', async () => {
   api.state.fail = null;
   fireEvent.click(within(window).getByRole('button', { name: 'Try again' }));
   await screen.findByRole('region', { name: 'Window and limits' });
+});
+
+it('adds a squad rule in the panel, refusing a bad one before the server, and lists it', async () => {
+  show();
+  const part = within(await screen.findByRole('region', { name: 'Squad rules' }));
+  expect(await part.findByText(/No rules/)).toBeTruthy();
+  fireEvent.click(part.getByRole('button', { name: 'Add a rule' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Add a rule' }));
+  fireEvent.change(panel.getByLabelText('Roll number starts with'), { target: { value: '20 26' } });
+  fireEvent.click(panel.getByRole('button', { name: 'Add rule' }));
+  expect(await screen.findByText(/start of the roll number/)).toBeTruthy();
+  fireEvent.change(panel.getByLabelText('Roll number starts with'), { target: { value: '2026' } });
+  fireEvent.change(panel.getByLabelText('At least this many players'), { target: { value: '3' } });
+  fireEvent.click(panel.getByRole('button', { name: 'Add rule' }));
+  expect(await part.findByRole('button', { name: 'At least 3 players with a roll number starting 2026' })).toBeTruthy();
+  expect(api.calls.filter(([m, p]) => m === 'PUT' && p.endsWith('/squad-rules'))[0][2]).toEqual({ rules: [{ kind: 'roll_prefix_min', prefix: '2026', min: 3 }] });
 });

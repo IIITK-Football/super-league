@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../lib/api';
 import { CARD_STATS, FEET, applyCardDraft, cardDraft } from '../../lib/playerCard';
 import { PLAY_STYLES } from '../../data/playStyles';
 import { Button, Choices, Field } from '../ui';
-import FutCard from './FutCard';
+import CardShowcase from './CardShowcase';
 import { useFieldErrors } from '../ui/useFieldErrors';
 import { StatField } from '../ui/StatField';
 
@@ -42,9 +42,6 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // A saved change or another device's change comes back as a new player; the form follows it.
-  useEffect(() => { setDraft(start(player)); setPortrait(null); }, [player]);
-
   const problems = useMemo(() => {
     const found = {};
     const name = draft.displayName.trim();
@@ -62,7 +59,15 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   const errors = useFieldErrors(problems);
   const form = useRef(null);
   const { reset } = errors;
-  useEffect(() => { reset(); }, [player, reset]);
+  // A saved change or another device's change comes back as a new player; the form and its shown errors follow it.
+  // Only a different player resets them: the first run may come after the person has already chosen something
+  // (React can run it late), and must not undo that.
+  const formPlayer = useRef(player);
+  useEffect(() => {
+    if (formPlayer.current === player) return;
+    formPlayer.current = player;
+    setDraft(start(player)); setPortrait(null); reset();
+  }, [player, reset]);
   const previewAttributes = applyCardDraft(player.attributes || {}, { ...draft.card, stats: Object.fromEntries(Object.entries(draft.card.stats).map(([k, v]) => [k, whole(v.trim()) ? v.trim() : ''])) });
   const preview = {
     ...player,
@@ -117,7 +122,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   return (
     <div className="grid gap-8 laptop:grid-cols-[260px_minmax(0,1fr)] laptop:gap-12">
       <div className="grid content-start justify-items-start gap-4 laptop:sticky laptop:top-24 laptop:justify-items-center">
-        <FutCard details player={preview} position={position} portrait={portrait || undefined} />
+        <CardShowcase details player={preview} position={position} portrait={portrait || undefined} />
         <div className="flex flex-wrap gap-2">
           <label className="display inline-flex min-h-target cursor-pointer items-center gap-2 rounded-pill border border-rule px-5 text-pill text-fg hover:bg-surface-row-hover">
             <ImagePlus size={14} aria-hidden="true" /> {portrait ? 'Choose another' : 'Add portrait'}

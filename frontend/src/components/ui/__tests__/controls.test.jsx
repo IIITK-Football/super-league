@@ -88,6 +88,29 @@ describe('Field and SeasonSelect', () => {
     expect(document.getElementById(input.getAttribute('aria-describedby')).textContent).toBe('Enter a minute from 1 to 120.');
   });
 
+  it('draws its options as the drop-down, keeps the change event, and shows a disabled control as a control', () => {
+    const onChange = vi.fn();
+    const options = [{ value: '1', label: 'One' }, { value: '2', label: 'Two' }];
+    const view = render(<Field label="Pick" value="1" onChange={onChange} options={options} error="Choose again." />);
+    expect(screen.queryByRole('combobox')).toBeNull(); // never a native select
+    expect(screen.getByText('Choose again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick: One' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Two/ }));
+    expect(onChange).toHaveBeenCalledWith({ target: { value: '2', name: undefined } });
+    view.rerender(<Field label="Pick" value="" disabled options={[{ value: '', label: 'Nothing yet' }]} />);
+    expect(screen.getByRole('button', { name: 'Pick: Nothing yet' }).disabled).toBe(true);
+  });
+
+  it('stops a form while a required menu has no answer, and calls onBlur when the list closes', () => {
+    const onBlur = vi.fn();
+    const options = [{ value: '', label: 'Choose' }, { value: '1', label: 'One' }];
+    const { container } = render(<form><Field label="Pick" required value="" onChange={() => {}} onBlur={onBlur} options={options} /></form>);
+    expect(container.querySelector('form').checkValidity()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /^Pick/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^One/ }));
+    expect(onBlur).toHaveBeenCalled();
+  });
+
   it('is hidden with one season and reports the chosen slug', () => {
     const seasons = [{ id: '1', slug: '2025', name: '2025' }, { id: '2', slug: '2026', name: '2026', is_current: true }];
     const onChange = vi.fn();

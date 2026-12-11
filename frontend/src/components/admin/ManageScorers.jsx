@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { seasonLabel } from '../../lib/seasonLabel';
 import { Activity, Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
 import { primaryClass } from '../ui/controls';
 import { Skeleton } from '../ui/states';
+import { Field } from '../ui/Field';
+import { useConfirm } from './kit';
 
 // Scorers. A scorer holds the scorer grant and an assignment scoped to one season (every match of it) or one match, with
 // an optional expiry. The dictator assigns and revokes here through the dictator-only database functions
@@ -17,6 +20,7 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'No expiry');
 const named = (m) => `${m.home?.name ?? 'Home'} vs ${m.away?.name ?? 'Away'}`;
 
 export default function ManageScorers() {
+  const confirm = useConfirm();
   const [state, setState] = useState({ status: 'loading', rows: [], labels: {}, error: '' });
   const [divisions, setDivisions] = useState([]);
   const [divisionId, setDivisionId] = useState('');
@@ -111,7 +115,7 @@ export default function ManageScorers() {
 
   const revoke = async (row) => {
     const who = state.labels[row.user_id] || 'this scorer';
-    if (!window.confirm(`Revoke ${who}? Matches already scored keep their data.`)) return;
+    if (!(await confirm({ title: `Revoke ${who}?`, body: 'Matches already scored keep their data.', confirmLabel: 'Revoke', danger: true }))) return;
     setBusy(row.id); setError(''); setMessage('');
     const { error: err } = await supabase.rpc('revoke_scorer', { p_assignment: row.id });
     setBusy('');
@@ -150,12 +154,8 @@ export default function ManageScorers() {
         <label className={labelClass}>Find an account
           <input type="search" aria-label="Find scorer" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email" className={`${inputClass} mt-1 normal-case tracking-normal`} />
         </label>
-        <label className={labelClass}>Scorer
-          <select aria-label="Scorer" value={picked.id} onChange={(e) => setPicked({ id: e.target.value, label: options.find((a) => a.user_id === e.target.value)?.label || '' })} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-            <option value="">{options.length ? 'Choose from the search results' : 'Search to choose an account'}</option>
-            {options.map((a) => <option key={a.user_id} value={a.user_id}>{a.label}</option>)}
-          </select>
-        </label>
+        <Field label="Scorer" value={picked.id} onChange={(e) => setPicked({ id: e.target.value, label: options.find((a) => a.user_id === e.target.value)?.label || '' })}
+          options={[{ value: '', label: options.length ? 'Choose from the search results' : 'Search to choose an account' }, ...options.map((a) => ({ value: a.user_id, label: a.label }))]} />
         <p aria-live="polite" className="text-xs text-fg-secondary md:col-span-2">
           {search.status === 'idle' && query.trim() && 'Type at least two letters.'}
           {search.status === 'loading' && <Skeleton shape="field" count={1} label="Searching accounts" />}
@@ -164,24 +164,12 @@ export default function ManageScorers() {
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-4">
-        <label className={labelClass}>Division
-          <select aria-label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-            <option value="">{divisions.length ? 'Choose a division' : 'No divisions yet'}</option>
-            {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </label>
-        <label className={labelClass}>Season
-          <select aria-label="Season" value={seasonId} disabled={!divisionId} onChange={(e) => chooseSeason(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-            <option value="">{divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season'}</option>
-            {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}{s.is_current ? ' (current)' : ''}</option>)}
-          </select>
-        </label>
-        <label className={labelClass}>One match (optional)
-          <select aria-label="Match" value={matchId} disabled={!seasonId} onChange={(e) => setMatchId(e.target.value)} className={`${inputClass} mt-1 normal-case tracking-normal`}>
-            <option value="">Every match of the season</option>
-            {matches.map((m) => <option key={m.id} value={m.id}>{named(m)} · {m.date ? new Date(m.date).toLocaleDateString() : 'no date'}</option>)}
-          </select>
-        </label>
+        <Field label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)}
+          options={[{ value: '', label: divisions.length ? 'Choose a division' : 'No divisions yet' }, ...divisions.map((d) => ({ value: d.id, label: d.name }))]} />
+        <Field label="Season" value={seasonId} disabled={!divisionId} onChange={(e) => chooseSeason(e.target.value)}
+          options={[{ value: '', label: divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season' }, ...seasons.map((x) => ({ value: x.id, label: seasonLabel(x.name, divisions.find((d) => d.id === divisionId)?.name), note: x.is_current ? 'Current' : null }))]} />
+        <Field label="One match (optional)" value={matchId} disabled={!seasonId} onChange={(e) => setMatchId(e.target.value)}
+          options={[{ value: '', label: 'Every match of the season' }, ...matches.map((m) => ({ value: m.id, label: `${named(m)} · ${m.date ? new Date(m.date).toLocaleDateString() : 'no date'}` }))]} />
         <label className={labelClass}>Expires (optional)
           <input type="datetime-local" aria-label="Expires" value={expires} onChange={(e) => setExpires(e.target.value)} className={`${inputClass} mt-1`} />
         </label>

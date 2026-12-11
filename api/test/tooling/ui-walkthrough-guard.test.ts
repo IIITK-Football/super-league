@@ -100,3 +100,74 @@ describe('sign-in access walkthrough', () => {
     expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
   });
 });
+
+describe('season exports walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/exports.mjs');
+  const text = readFileSync(runner, 'utf8');
+
+  it('rejects an unknown target before connecting to any service', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('usage: node scripts/ui-walkthrough/exports.mjs local|staging');
+  });
+
+  it('runs both engines, checks the file against the database, the refusal and the history, and removes its accounts', () => {
+    expect(text).toMatch(/\[\['chromium', 390\], \['webkit', 320\]\]/);
+    for (const check of ['the file has one row per confirmed registration', 'is refused to a normal account', "table_name=eq.season_exports"]) expect(text).toContain(check);
+    expect(text).toMatch(/finally \{[\s\S]*archived: true/);
+    expect(text).toMatch(/await target\.cleanup\(\)/);
+    expect(text).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
+  });
+});
+
+describe('lineups walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/lineups.mjs');
+
+  it('refuses an unknown target before connecting to any service', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('local|staging');
+  });
+
+  it('uses the shared target, both engines and the narrow widths, and removes the accounts it made', () => {
+    const script = readFileSync(runner, 'utf8');
+    expect(script).toContain("from './target.mjs'");
+    expect(script).toMatch(/\['chromium', 390\], \['webkit', 320\]/);
+    expect(script).toMatch(/finally \{[\s\S]*deleteUser/);
+    expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
+  });
+});
+
+describe('squad rules walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/squadrules.mjs');
+
+  it('refuses an unknown target before connecting to any service', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('local|staging');
+  });
+
+  it('uses the shared target, both engines and the narrow widths, and removes the accounts it made', () => {
+    const script = readFileSync(runner, 'utf8');
+    expect(script).toContain("from './target.mjs'");
+    expect(script).toMatch(/\['chromium', 390\], \['webkit', 320\]/);
+    expect(script).toMatch(/finally \{[\s\S]*deleteUser/);
+    expect(script).not.toMatch(/console\.log\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
+  });
+});
+
+it('keeps the public legal walkthrough on guarded targets and tests both engines at both widths', () => {
+  const source = readFileSync(join(__dirname, '../../../scripts/ui-walkthrough/legal.mjs'), 'utf8');
+  for (const required of ['walkTarget(root, name)', "['chromium', 'webkit']", '[320, 390]',
+    'document.documentElement.scrollWidth <= innerWidth', 'await target.cleanup()']) {
+    expect(source).toContain(required);
+  }
+});
+
+it('runs the partner walkthrough through the guarded target and never captures an issued key', () => {
+  const source = readFileSync(join(__dirname, '../../../scripts/ui-walkthrough/partner-feed.mjs'), 'utf8');
+  const refused = spawnSync(process.execPath, [join(__dirname, '../../../scripts/ui-walkthrough/partner-feed.mjs'), 'production'], { encoding: 'utf8' });
+  expect(refused.status).not.toBe(0);
+  expect(refused.stderr).toContain('local|staging');
+  expect(source).toMatch(/walkTarget\(root, name\)[\s\S]*await shown.waitFor[\s\S]*page.screenshot[\s\S]*await target.cleanup\(\)/);
+});

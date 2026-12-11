@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pick } from '../../../components/ui/__tests__/pick';
 import { DesignFoundations } from '../DesignFoundations';
 import { fairPlay, shapeMatches, teamIndex } from '../../home/divisionData';
 import { HomePage } from '../../home/HomePage';
@@ -155,7 +156,7 @@ describe('review page', () => {
     vi.stubGlobal('fetch', fetch);
     open('?view=scorer');
     fireEvent.click(screen.getByRole('button', { name: 'Goal for Reds' }));
-    fireEvent.change(screen.getByLabelText('Player'), { target: { value: 'p' } });
+    pick('Player', 'Ada')
     fireEvent.click(screen.getByRole('button', { name: 'Record' }));
     fireEvent.click(screen.getByRole('button', { name: /Ada/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));

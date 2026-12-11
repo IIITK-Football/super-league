@@ -47,36 +47,35 @@ const rpc = async (name, args) => {
 };
 vi.mock('../../../lib/supabase', () => ({ supabase: { from, rpc } }));
 const { default: ManageScorers } = await import('../ManageScorers');
+const { ConfirmProvider } = await import('../kit');
+const { answerConfirm, pickLater } = await import('../../ui/__tests__/pick');
 
-beforeEach(() => { seed(); vi.spyOn(window, 'confirm').mockReturnValue(true); });
+beforeEach(() => { seed() });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-const pick = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 async function fill(query, accountId) {
   fireEvent.change(screen.getByLabelText('Find scorer'), { target: { value: query } });
-  await waitFor(() => expect(within(screen.getByLabelText('Scorer')).getAllByRole('option').length).toBeGreaterThan(1));
-  pick('Scorer', accountId);
-  pick('Division', 'd1');
-  await waitFor(() => expect(screen.getByRole('option', { name: '2026 (current)' })).toBeTruthy());
-  pick('Season', 's1');
+  await pickLater('Scorer', accountId);
+  await pickLater('Division', 'Freshers');
+  await pickLater('Season', '2026');
 }
 
 describe('ManageScorers', () => {
   it('lists assignments by directory label with their scope, and shows the empty state', async () => {
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     const list = await screen.findByRole('list', { name: 'Scorer assignments' });
     expect(within(list).getByText('Sam Scorer (sam@iiitkottayam.ac.in)')).toBeTruthy();
     expect(list.textContent).toMatch(/Every match of Freshers 2026/);
     expect(list.textContent).toMatch(/No expiry/);
     expect(document.body.textContent).not.toMatch(/\bu1\b/);
     cleanup(); db.scorer_assignments = [];
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     expect(await screen.findByText('No scorers are assigned yet.')).toBeTruthy();
   });
 
   it('reports a failed load and can retry', async () => {
     db.listError = { message: 'permission denied' };
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     expect(await screen.findByText(/Assignments could not be loaded \(permission denied\)/)).toBeTruthy();
     db.listError = null;
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
@@ -84,20 +83,19 @@ describe('ManageScorers', () => {
   });
 
   it('assigns a scorer to a whole season, then reloads the list', async () => {
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     await screen.findByRole('list', { name: 'Scorer assignments' });
-    await fill('sam', 'u1');
+    await fill('sam', 'Sam Scorer');
     fireEvent.click(screen.getByRole('button', { name: /assign scorer/i }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/can now score every match of the season/));
     expect(db.calls).toEqual([{ name: 'assign_scorer', p_user: 'u1', p_season: 's1', p_match: null, p_expires_at: null }]);
   });
 
   it('assigns a scorer to one match with an expiry', async () => {
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     await screen.findByRole('list', { name: 'Scorer assignments' });
-    await fill('sam', 'u1');
-    await waitFor(() => expect(screen.getByRole('option', { name: /Alpha vs Beta/ })).toBeTruthy());
-    pick('Match', 'm1');
+    await fill('sam', 'Sam Scorer');
+    await pickLater('One match', 'Alpha vs Beta');
     fireEvent.change(screen.getByLabelText('Expires'), { target: { value: '2030-01-01T10:00' } });
     fireEvent.click(screen.getByRole('button', { name: /assign scorer/i }));
     await waitFor(() => expect(db.calls).toHaveLength(1));
@@ -106,28 +104,28 @@ describe('ManageScorers', () => {
   });
 
   it('warns, without blocking, when the scorer captains a team in that match', async () => {
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     await screen.findByRole('list', { name: 'Scorer assignments' });
-    await fill('cara', 'u2');
-    await waitFor(() => expect(screen.getByRole('option', { name: /Alpha vs Beta/ })).toBeTruthy());
-    pick('Match', 'm1');
+    await fill('cara', 'Cara Cap');
+    await pickLater('One match', 'Alpha vs Beta');
     expect((await screen.findByRole('note')).textContent).toMatch(/Cara Cap.* captains Alpha in this match.*explicit assignment/);
     expect(screen.getByRole('button', { name: /assign scorer/i }).disabled).toBe(false);
   });
 
   it('shows the database refusal and keeps the list', async () => {
     db.rpcError = { code: '42501', message: 'Only a dictator can assign scorers' };
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     await screen.findByRole('list', { name: 'Scorer assignments' });
-    await fill('sam', 'u1');
+    await fill('sam', 'Sam Scorer');
     fireEvent.click(screen.getByRole('button', { name: /assign scorer/i }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Only a dictator can assign scorers/);
   });
 
   it('revokes an assignment after confirming, and shows the empty state', async () => {
-    render(<ManageScorers />);
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     await screen.findByRole('list', { name: 'Scorer assignments' });
     fireEvent.click(screen.getByRole('button', { name: /revoke/i }));
+    await answerConfirm('Revoke');
     await screen.findByText('No scorers are assigned yet.');
     expect(db.calls).toEqual([{ name: 'revoke_scorer', p_assignment: 'a1' }]);
   });
