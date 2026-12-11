@@ -1,7 +1,9 @@
 // Pure helpers for the live scoring route: validating an event from a request, parsing minutes, and planning the
 // "+1" / "-1" score steps as event changes (D-08). Nothing here touches the network or the database.
-export const EVENT_KINDS = ['goal', 'own_goal', 'yellow', 'red'] as const;
-export type EventKind = (typeof EVENT_KINDS)[number];
+// half_time is written by the half_time action only, never sent as an event.
+export const EVENT_KINDS = ['goal', 'own_goal', 'yellow', 'red', 'penalty_miss', 'sub'] as const;
+export type EventKind = (typeof EVENT_KINDS)[number] | 'half_time';
+export const GOAL_DETAILS = ['penalty', 'free_kick', 'header'] as const;
 
 export type EventRow = {
   id?: string;
@@ -10,6 +12,7 @@ export type EventRow = {
   team_id?: string;
   player_id?: string | null;
   assist_player_id?: string | null;
+  detail?: string | null;
   minute?: number | null;
   added_minute?: number | null;
   voided_at?: string | null;
@@ -41,7 +44,7 @@ export function parseEventInput(input: any, match: MatchTeams, opts: { partial?:
   const has = (k: string) => Object.prototype.hasOwnProperty.call(input, k) && input[k] !== undefined;
 
   if (has('kind') || !opts.partial) {
-    if (!EVENT_KINDS.includes(input.kind)) return { ok: false, message: `Choose an event kind: ${EVENT_KINDS.join(', ')}.` };
+    if (!(EVENT_KINDS as readonly string[]).includes(input.kind)) return { ok: false, message: `Choose an event kind: ${EVENT_KINDS.join(', ')}.` };
     out.kind = input.kind;
   }
   if (has('team_id') || !opts.partial) {
@@ -53,6 +56,10 @@ export function parseEventInput(input: any, match: MatchTeams, opts: { partial?:
       if (input[key] !== null && !UUID.test(String(input[key]))) return { ok: false, message: `${key} must be a player id or null.` };
       out[key] = input[key];
     }
+  }
+  if (has('detail')) {
+    if (input.detail !== null && !(GOAL_DETAILS as readonly string[]).includes(input.detail)) return { ok: false, message: `A goal's detail is ${GOAL_DETAILS.join(', ')} or none.` };
+    out.detail = input.detail;
   }
   if (has('minute')) {
     const { minute, added } = parseMinute(input.minute);
@@ -66,8 +73,13 @@ export function parseEventInput(input: any, match: MatchTeams, opts: { partial?:
   }
   const kind = out.kind ?? input.kind;
   if (!opts.partial && (kind === 'yellow' || kind === 'red') && !out.player_id) return { ok: false, message: 'A card needs a player.' };
-  if (out.assist_player_id && out.assist_player_id === (out.player_id ?? null)) return { ok: false, message: 'The assisting player cannot be the scorer.' };
-  if (out.assist_player_id && kind && kind !== 'goal') return { ok: false, message: 'Only a goal has an assist.' };
+  if (!opts.partial && kind === 'penalty_miss' && !out.player_id) return { ok: false, message: 'A missed penalty needs the player who took it.' };
+  if (!opts.partial && kind === 'sub' && (!out.player_id || !out.assist_player_id)) return { ok: false, message: 'A substitution needs the player going off and the player coming on.' };
+  if (out.assist_player_id && out.assist_player_id === (out.player_id ?? null)) {
+    return { ok: false, message: kind === 'sub' ? 'The player coming on must be someone else.' : 'The assisting player cannot be the scorer.' };
+  }
+  if (out.assist_player_id && kind && kind !== 'goal' && kind !== 'sub') return { ok: false, message: 'Only a goal has an assist.' };
+  if (out.detail && kind && kind !== 'goal') return { ok: false, message: 'Only a goal says how it was scored.' };
   return { ok: true, event: out };
 }
 

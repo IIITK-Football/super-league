@@ -7,14 +7,17 @@ import { planScoreStep, parseEventInput, parseMinute, EVENT_KINDS, type EventRow
 // scorer assigned to the match (can_score), and every write runs as the caller, so row level security says the same.
 //
 // Actions (POST { match_id, action, ... }):
-//   add_event    { event: { id?, kind, team_id, player_id?, assist_player_id?, minute?, added_minute? } }
+//   add_event    { event: { id?, kind, team_id, player_id?, assist_player_id?, detail?, minute?, added_minute? } }
+//                kinds: goal, own_goal, yellow, red, penalty_miss (taker), sub (off in player_id, on in assist_player_id);
+//                detail on a goal: penalty, free_kick or header
 //                idempotent on id: a replay returns the stored event, different content for the same id is a 409
-//   edit_event   { event_id, version, changes: { kind?, team_id?, player_id?, assist_player_id?, minute?, added_minute? } }
+//   edit_event   { event_id, version, changes: { kind?, team_id?, player_id?, assist_player_id?, detail?, minute?, added_minute? } }
 //                the version is the one the client last saw; a mismatch is a 409 with the current event
 //   void_event   { event_id, version, reason }   removal is voiding: the event stays, with who and why
 //   score_step   { side: 'home' | 'away', delta: 1 | -1 }   +1 adds an unattributed goal; -1 voids the newest
 //                unattributed goal of that side, or answers 409 with the goals to choose from
-//   update_time, half_time   the clock and status
+//   update_time  the clock and status
+//   half_time    { minute?, timer_calibration? }   the break: status and clock, and one half_time event at that minute (kept if already there)
 //   close_match  { home_penalties?, away_penalties? }   full time, with the shootout totals when there was one
 //   set_penalties { home_penalties, away_penalties }    correct the shootout totals (both numbers, or both null)
 //   award_result { kind: 'played' | 'walkover' | 'forfeit', home?, away?, reason? }   set or clear an awarded result
@@ -41,7 +44,7 @@ function parsePenalties(body: { home_penalties?: unknown; away_penalties?: unkno
   return { ok: true, value: { home_penalties: h as number, away_penalties: a as number } };
 }
 
-const EVENT_COLUMNS = 'id, match_id, team_id, kind, player_id, assist_player_id, minute, added_minute, version, source, created_at, updated_at, voided_at, void_reason';
+const EVENT_COLUMNS = 'id, match_id, team_id, kind, player_id, assist_player_id, detail, minute, added_minute, version, source, created_at, updated_at, voided_at, void_reason';
 
 async function currentMatch(supabase: any, matchId: string) {
   const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, timer_start_time, timer_calibration, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
@@ -129,14 +132,18 @@ export async function POST(request: Request) {
         if (existing) {
           const same = existing.match_id === match_id && existing.kind === ev.kind && existing.team_id === ev.team_id
             && (existing.player_id ?? null) === (ev.player_id ?? null) && (existing.assist_player_id ?? null) === (ev.assist_player_id ?? null)
-            && (existing.minute ?? null) === (ev.minute ?? null);
+            && (existing.minute ?? null) === (ev.minute ?? null) && (existing.detail ?? null) === (ev.detail ?? null);
           if (!same) return fail(409, 'That event id already holds a different event.', { event: existing });
           return Response.json({ success: true, message: 'Event already recorded.', replayed: true, event: existing, match: await currentMatch(supabase, match_id) });
         }
         const { data, error } = await supabase.from('match_events').insert({ ...ev, match_id }).select(EVENT_COLUMNS).single();
         if (error) return mapDbError(error) ?? Promise.reject(error);
         if (ev.kind === 'goal' || ev.kind === 'own_goal') await markLive();
-        return done(ev.kind === 'yellow' || ev.kind === 'red' ? 'Card recorded.' : ev.player_id ? 'Goal recorded.' : 'Goal recorded; the scorer is not known yet.', { event: data });
+        const said = ev.kind === 'yellow' || ev.kind === 'red' ? 'Card recorded.'
+          : ev.kind === 'penalty_miss' ? 'Missed penalty recorded.'
+          : ev.kind === 'sub' ? 'Substitution recorded.'
+          : ev.player_id ? 'Goal recorded.' : 'Goal recorded; the scorer is not known yet.';
+        return done(said, { event: data });
       }
 
       case 'edit_event': {
@@ -203,7 +210,18 @@ export async function POST(request: Request) {
       }
 
       case 'half_time': {
-        const { error } = await supabase.from('matches').update({ status: 'live', minute: 'HT' }).eq('id', match_id);
+        // The break is also an event, so the timeline shows it with the score at that moment. Pressed again, the first stands.
+        const at = parseMinute(body.minute ?? match.minute);
+        const { data: standing } = await supabase.from('match_events').select('id').eq('match_id', match_id).eq('kind', 'half_time').is('voided_at', null).maybeSingle();
+        if (!standing && match.result_kind === 'played') {
+          const { error: eventError } = await supabase.from('match_events')
+            .insert({ id: crypto.randomUUID(), match_id, team_id: null, kind: 'half_time', minute: at.minute, added_minute: at.added });
+          if (eventError && eventError.code !== '23505') return mapDbError(eventError) ?? Promise.reject(eventError);
+        }
+        // The clock stops at the minute reached (timer_calibration), ready for the second half.
+        const patch: Record<string, unknown> = { status: 'live', minute: 'HT', timer_start_time: null };
+        if (Number.isInteger(body.timer_calibration)) patch.timer_calibration = body.timer_calibration;
+        const { error } = await supabase.from('matches').update(patch).eq('id', match_id);
         if (error) return mapDbError(error) ?? Promise.reject(error);
         return done('Match paused for Half Time!');
       }

@@ -39,6 +39,24 @@ describe('parseEventInput', () => {
   });
 });
 
+describe('parseEventInput: goal detail, missed penalties, substitutions and half time', () => {
+  it('accepts how a goal was scored, and refuses any other detail or a detail on anything but a goal', () => {
+    expect(parseEventInput({ id: ID, kind: 'goal', team_id: 'h', detail: 'penalty' }, match)).toMatchObject({ ok: true, event: { detail: 'penalty' } });
+    expect(parseEventInput({ kind: 'goal', team_id: 'h', detail: 'volley' }, match)).toMatchObject({ ok: false, message: /penalty, free_kick, header/ });
+    expect(parseEventInput({ kind: 'yellow', team_id: 'h', player_id: P1, detail: 'header' }, match)).toMatchObject({ ok: false, message: /Only a goal/ });
+  });
+  it('needs the taker of a missed penalty, and both players of a substitution, who differ', () => {
+    expect(parseEventInput({ kind: 'penalty_miss', team_id: 'h' }, match)).toMatchObject({ ok: false, message: /who took it/ });
+    expect(parseEventInput({ kind: 'sub', team_id: 'h', player_id: P1 }, match)).toMatchObject({ ok: false, message: /going off and the player coming on/ });
+    expect(parseEventInput({ kind: 'sub', team_id: 'h', player_id: P1, assist_player_id: P1 }, match)).toMatchObject({ ok: false, message: /someone else/ });
+    expect(parseEventInput({ kind: 'sub', team_id: 'h', player_id: P1, assist_player_id: P2 }, match)).toMatchObject({ ok: true, event: { kind: 'sub', assist_player_id: P2 } });
+    expect(parseEventInput({ kind: 'penalty_miss', team_id: 'h', player_id: P1, assist_player_id: P2 }, match)).toMatchObject({ ok: false, message: /Only a goal has an assist/ });
+  });
+  it('never takes half time as a sent event: the half_time action writes it', () => {
+    expect(parseEventInput({ kind: 'half_time', team_id: 'h' }, match)).toMatchObject({ ok: false, message: /Choose an event kind/ });
+  });
+});
+
 describe('planScoreStep', () => {
   const goal = (team: string, over: Partial<EventRow & { created_at: string }> = {}) => ({ kind: 'goal', team_id: team, ...over }) as EventRow;
   it('+1 adds an unattributed goal for the side', () => {
