@@ -21,6 +21,12 @@ handoff steps.
   124/124 in both engines on stream a. Tablet navigation issue not reproduced (only Safari menu focus return fixed). `bc19b91`:
   the screenshot job no longer captures `/fantasy` (sign-in only); fantasy pages share the home picture. Waiting on the
   owner: `pnpm work attest SL-099 C1`, then `pnpm work done SL-099`. Pushed through `bc19b91`.
+- **Production media cutover done (owner, 2026-12-11):** Plan, Copy and verify (656 files) and Change addresses (178
+  stored addresses) run on production. Owner asked to switch off the public r2.dev addresses: done for the seven old
+  buckets (player-images, fresher-images, team-logos, news-images, playstyles, intro, screenshot; the sl-prod-media-*
+  buckets never had one). Checked after: all 87 media links from the public API, a play-style icon, the share image and
+  the home video playlist and a segment answer 200; the old r2.dev address answers 401. Re-enable with
+  `wrangler r2 bucket dev-url enable <bucket>` if anything turns up. SL-108 and SL-099 done. Unblocks SL-074 and SL-102.
 - **Match timeline** (owner asked 2026-12-11; chose all three steps, no corners): SL-119, SL-120, SL-121 added to phase 8
   (`a51641e`). **SL-119** built in `2e5ee3e`: `match/matchStory.js` (Opener, Equaliser, Winner, Brace, Hat-trick; scorers
   and cards per side; `45+2′` minutes), chapter dividers (Kick-off, Live, Full time, Penalties), newest first while live,
