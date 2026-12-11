@@ -212,7 +212,7 @@ export default function ManageScorers() {
 
     <section aria-label="Assign a scorer" className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
       <h3 className="display m-0 text-card-title">Assign a scorer</h3>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 [&>*]:min-w-0">
         <label className={labelClass}>Find an account
           <input type="search" aria-label="Find scorer" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email" className={`${inputClass} mt-1 normal-case tracking-normal`} />
         </label>
@@ -225,15 +225,16 @@ export default function ManageScorers() {
           {search.status === 'error' && <span role="alert" className="text-danger">Search failed ({search.error}). <button type="button" onClick={search.retry} className="underline">Try again</button></span>}
         </p>
       </div>
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4 [&>*]:min-w-0">
         <Field label="Division" value={divisionId} onChange={(e) => chooseDivision(e.target.value)}
           options={[{ value: '', label: divisions.length ? 'Choose a division' : 'No divisions yet' }, ...divisions.map((d) => ({ value: d.id, label: d.name }))]} />
         <Field label="Season" value={seasonId} disabled={!divisionId} onChange={(e) => chooseSeason(e.target.value)}
           options={[{ value: '', label: divisionId && !seasons.length ? 'This division has no seasons' : 'Choose a season' }, ...seasons.map((x) => ({ value: x.id, label: seasonLabel(x.name, divisions.find((d) => d.id === divisionId)?.name), note: x.is_current ? 'Current' : null }))]} />
         <Field label="One match (optional)" value={matchId} disabled={!seasonId} onChange={(e) => setMatchId(e.target.value)}
           options={[{ value: '', label: 'Every match of the season' }, ...matches.map((m) => ({ value: m.id, label: `${named(m)} · ${m.date ? new Date(m.date).toLocaleDateString() : 'no date'}` }))]} />
-        <label className={labelClass}>Expires (optional)
-          <input type="datetime-local" aria-label="Expires" value={expires} onChange={(e) => setExpires(e.target.value)} className={`${inputClass} mt-1`} />
+        <label className={`${labelClass} min-w-0`}>Expires (optional)
+          {/* Safari gives a date-time field a wide minimum width; it must shrink to a phone. */}
+          <input type="datetime-local" aria-label="Expires" value={expires} onChange={(e) => setExpires(e.target.value)} className={`${inputClass} mt-1 block min-w-0 max-w-full`} />
         </label>
       </div>
       {captainWarning && <p role="note" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-accent">{captainWarning}</p>}

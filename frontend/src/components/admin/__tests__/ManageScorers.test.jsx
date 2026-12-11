@@ -107,6 +107,14 @@ describe('ManageScorers', () => {
     expect(db.calls).toEqual([{ name: 'assign_scorer', p_user: 'u1', p_season: 's1', p_match: null, p_expires_at: null }]);
   });
 
+  it('the form fits a 320px phone: its columns and the date-time field may shrink', async () => {
+    render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
+    await screen.findByRole('list', { name: 'Scorer assignments' });
+    const form = screen.getByRole('region', { name: 'Assign a scorer' });
+    form.querySelectorAll('.grid.gap-3').forEach((grid) => expect(grid.className).toMatch(/grid-cols-1 .*\[&>\*\]:min-w-0/));
+    expect(screen.getByLabelText('Expires').className).toMatch(/min-w-0 max-w-full/);
+  });
+
   it('assigns a scorer to one match with an expiry', async () => {
     render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     await screen.findByRole('list', { name: 'Scorer assignments' });

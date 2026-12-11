@@ -219,3 +219,11 @@ describe('StatField', () => {
     expect(box.value).toBe('1');
   });
 });
+
+describe('Field width', () => {
+  it('a field fits its column: its one track may shrink, so a long choice truncates instead of widening the page', () => {
+    render(<Field label="One match" value="m1" onChange={() => {}} options={[{ value: 'm1', label: 'A very long home team name vs a very long away team name · 1 Jan' }]} />);
+    const root = screen.getByText('One match').parentElement;
+    expect(root.className).toContain('grid-cols-[minmax(0,1fr)]');
+  });
+});
