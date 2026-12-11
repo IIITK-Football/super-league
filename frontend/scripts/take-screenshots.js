@@ -2,8 +2,9 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 
 const BASE_URL = 'https://super-league.pages.dev';
-// Only routes that exist in the app (a test checks this): an unknown route redirects to the home page.
-const routes = ['', 'fantasy', 'wc', 'matches', 'standings', 'rules'];
+// Only public routes that exist in the app (a test checks this): an unknown route redirects to the home page, and a page
+// that needs sign-in (fantasy) would be captured as the login page.
+const routes = ['', 'wc', 'matches', 'standings', 'rules'];
 
 (async () => {
     console.log('🚀 Starting native screenshot automation (1200x630)...');

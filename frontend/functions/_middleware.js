@@ -18,14 +18,15 @@ class MetaTagRewriter {
     }
 }
 
-// The division pages share the screenshots taken of the matching page (home, matches, standings, fantasy, rules).
+// The division pages share the screenshots taken of the matching page (home, matches, standings, rules). Fantasy needs
+// sign-in, so a screenshot of it would be the login page: it shares the home picture.
 const SECTION_PAGE = /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z]+)?)?$/;
 const SECTION_SHARE = {
     fixtures: { name: "Fixtures", image: "matches", description: "Official fixtures, live scores, and historical match data." },
     standings: { name: "Standings", image: "standings", description: "Current team standings, points table, and goal differences." },
     teams: { name: "Clubs", image: "home", description: "Team rosters, squad details, and individual FUT profiles." },
     stats: { name: "Stats", image: "home", description: "Comprehensive player and team statistics." },
-    fantasy: { name: "Fantasy", image: "fantasy", description: "Predict match scores, winners, and top scorers." },
+    fantasy: { name: "Fantasy", image: "home", description: "Predict match scores, winners, and top scorers." },
     news: { name: "News", image: "home", description: "League news and match reports." },
     rules: { name: "Rules", image: "rules", description: "Official tournament regulations and fantasy scoring guidelines." },
     registration: { name: "Registration", image: "home", description: "Register for the season." },

@@ -101,6 +101,11 @@ describe('Pages Function division pages', () => {
     expect(rewritten.image).toBe('https://example.test/api/media/screenshot/matches.png');
   });
 
+  it('shares fantasy with the home picture: fantasy needs sign-in, so no screenshot is taken of it', async () => {
+    await call({}, '/harbor-league/2026/fantasy');
+    expect(rewritten).toMatchObject({ title: 'Fantasy | Super League', image: 'https://example.test/api/media/screenshot/home.png' });
+  });
+
   it('keeps the fixed pages and gives a division home the default tags', async () => {
     await call({}, '/wc');
     expect(rewritten.title).toBe('FIFA World Cup 2026 Fantasy | Super League');
