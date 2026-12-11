@@ -70,6 +70,24 @@ describe('offline scoring walkthrough', () => {
   });
 });
 
+describe('match details walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/match-details.mjs');
+
+  it('rejects a bad invocation before connecting to any service', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('local|staging');
+  });
+
+  it('checks the stack first, removes its fixtures, prints no key, and covers each new event and the public page', () => {
+    const details = readFileSync(runner, 'utf8');
+    expect(details).toMatch(/await walkTarget\(root, targetName\)[\s\S]*environment, 'local'[\s\S]*await createFixtures/);
+    expect(details).toMatch(/finally \{[\s\S]*cleanupFixtures\(db, made\)/);
+    expect(details).not.toMatch(/console\.(log|error)\([^)]*(SECRET_KEY|PUBLISHABLE_KEY|access_token)/);
+    for (const step of ["'Penalty'", "'Missed penalty'", "'Coming on'", "'Half time'", 'only the goal counts', '/matches/']) expect(details).toContain(step);
+  });
+});
+
 describe('division lifecycle walkthrough', () => {
   const lifecycle = readFileSync(join(__dirname, '../../../scripts/ui-walkthrough/divisions.mjs'), 'utf8');
 
