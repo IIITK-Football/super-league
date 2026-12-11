@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { seasonLabel } from '../../lib/seasonLabel';
-import { Activity, Loader2, Save, Trash2 } from 'lucide-react';
+import { Activity, Copy, Link2, Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { fetchApi } from '../../hooks/useApi';
 import { useLatestSearch } from '../../hooks/useLatestSearch';
 import { primaryClass } from '../ui/controls';
 import { Skeleton } from '../ui/states';
@@ -14,10 +15,15 @@ import { useConfirm } from './kit';
 // the person's directory label (verified email, name as context; never a profile email or raw id). Assigning someone
 // who captains a team in that season or match shows a warning: a captain scores their own team's match only with an
 // explicit assignment, and the warning makes that deliberate.
+//
+// Instead of assigning directly, the dictator can copy an invitation link for the chosen account and scope. It expires
+// in seven days, and only that account, signed in, can accept it, once; accepting grants the same scoped assignment.
+// The season's invitations are listed with their state, and an open one can be withdrawn.
 const inputClass = 'w-full rounded-input border border-rule bg-surface-input px-3 py-2 text-sm text-fg outline-none focus:border-accent';
 const labelClass = 'text-note display tracking-normal text-fg-secondary';
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'No expiry');
 const named = (m) => `${m.home?.name ?? 'Home'} vs ${m.away?.name ?? 'Away'}`;
+const inviteState = (i) => (i.consumed_at ? 'Accepted' : i.revoked_at ? 'Withdrawn' : new Date(i.expires_at) <= new Date() ? 'Expired' : `Open until ${new Date(i.expires_at).toLocaleString()}`);
 
 export default function ManageScorers() {
   const confirm = useConfirm();
@@ -35,7 +41,9 @@ export default function ManageScorers() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const latest = useRef({ list: 0, seasons: 0, matches: 0, warning: 0 });
+  const [invites, setInvites] = useState({ status: 'idle', rows: [], labels: {} });
+  const [link, setLink] = useState({ url: '', copied: false });
+  const latest = useRef({ list: 0, seasons: 0, matches: 0, warning: 0, invites: 0 });
   const search = useLatestSearch((text) => supabase.rpc('account_directory', { p_query: text, p_limit: 20 }), query, { minLength: 2 });
 
   const load = async () => {
@@ -113,6 +121,60 @@ export default function ManageScorers() {
     load();
   };
 
+  const loadInvites = async (season = seasonId) => {
+    const n = ++latest.current.invites;
+    if (!season) { setInvites({ status: 'idle', rows: [], labels: {} }); return; }
+    setInvites((i) => ({ ...i, status: 'loading' }));
+    try {
+      const { data } = await fetchApi(`/admin/scorer-invitations?season=${season}`);
+      const ids = [...new Set((data || []).map((r) => r.user_id))];
+      const { data: people } = ids.length ? await supabase.rpc('account_directory', { p_ids: ids, p_limit: 200 }) : { data: [] };
+      if (n !== latest.current.invites) return;
+      setInvites({ status: 'ready', rows: data || [], labels: Object.fromEntries((people || []).map((p) => [p.user_id, p.label])) });
+    } catch (err) {
+      if (n === latest.current.invites) setInvites({ status: 'error', rows: [], labels: {}, error: err.message });
+    }
+  };
+  useEffect(() => { loadInvites(seasonId); }, [seasonId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const copyLink = async (url) => {
+    try { await navigator.clipboard.writeText(url); setLink({ url, copied: true }); } catch { setLink({ url, copied: false }); }
+  };
+  const invite = async () => {
+    if (!picked.id) { setError('Find and choose the scorer’s account first.'); return; }
+    if (!seasonId) { setError('Choose a season; add a match to limit the invitation to one match.'); return; }
+    setBusy('invite'); setError(''); setMessage(''); setLink({ url: '', copied: false });
+    try {
+      const { data } = await fetchApi('/admin/scorer-invitations', {
+        method: 'POST',
+        body: JSON.stringify({
+          user_id: picked.id, season_id: matchId ? null : seasonId, match_id: matchId || null,
+          assignment_expires_at: expires ? new Date(expires).toISOString() : null,
+        }),
+      });
+      await copyLink(`${window.location.origin}${data.path}`);
+      setMessage(`Invitation for ${picked.label} made. Only that account can accept it, until ${new Date(data.expires_at).toLocaleString()}.`);
+    } catch (err) {
+      setError(err.message || 'Could not make the invitation.');
+    }
+    setBusy('');
+    loadInvites();
+  };
+  const withdraw = async (row) => {
+    const who = invites.labels[row.user_id] || 'this account';
+    if (!(await confirm({ title: `Withdraw the invitation for ${who}?`, body: 'The link stops working.', confirmLabel: 'Withdraw', danger: true }))) return;
+    setBusy(row.id); setError(''); setMessage('');
+    try {
+      await fetchApi(`/admin/scorer-invitations/${row.id}`, { method: 'DELETE' });
+      setMessage(`The invitation for ${who} was withdrawn.`);
+    } catch (err) {
+      setError(err.message || 'Could not withdraw the invitation.');
+    }
+    setBusy('');
+    loadInvites();
+  };
+  const matchName = (id) => { const m = matches.find((x) => x.id === id); return m ? named(m) : 'One match'; };
+
   const revoke = async (row) => {
     const who = state.labels[row.user_id] || 'this scorer';
     if (!(await confirm({ title: `Revoke ${who}?`, body: 'Matches already scored keep their data.', confirmLabel: 'Revoke', danger: true }))) return;
@@ -175,9 +237,42 @@ export default function ManageScorers() {
         </label>
       </div>
       {captainWarning && <p role="note" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-accent">{captainWarning}</p>}
-      <button type="button" onClick={assign} disabled={busy !== '' || !picked.id || !seasonId} className={primaryClass}>
-        {busy === 'assign' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Assign scorer
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={assign} disabled={busy !== '' || !picked.id || !seasonId} className={primaryClass}>
+          {busy === 'assign' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Assign scorer
+        </button>
+        <button type="button" onClick={invite} disabled={busy !== '' || !picked.id || !seasonId} className="flex items-center gap-2 rounded-input border border-rule px-4 py-2 text-note display tracking-wider text-fg disabled:opacity-40">
+          {busy === 'invite' ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />} Copy invite link
+        </button>
+      </div>
+      {link.url && <div className="grid gap-2">
+        <label className={labelClass}>Invitation link
+          <input readOnly aria-label="Invitation link" value={link.url} onFocus={(e) => e.target.select()} className={`${inputClass} mt-1 normal-case tracking-normal`} />
+        </label>
+        <p role="status" className="flex flex-wrap items-center gap-2 text-xs text-fg-secondary">
+          {link.copied ? 'Copied. Send it to the scorer.' : 'Copy the link and send it to the scorer.'}
+          {!link.copied && <button type="button" onClick={() => copyLink(link.url)} className="flex items-center gap-1 underline"><Copy size={12} /> Copy</button>}
+        </p>
+      </div>}
     </section>
+
+    {seasonId && <section aria-label="Invitations" className="space-y-3">
+      <h3 className="display m-0 text-card-title">Invitations this season</h3>
+      {invites.status === 'loading' && <Skeleton shape="row" count={1} label="Loading invitations" />}
+      {invites.status === 'error' && <p role="alert" className="text-sm text-danger">Invitations could not be loaded ({invites.error}). <button type="button" onClick={() => loadInvites()} className="underline">Try again</button></p>}
+      {invites.status === 'ready' && !invites.rows.length && <p className="text-fg-secondary">No invitations for this season yet.</p>}
+      {invites.status === 'ready' && invites.rows.length > 0 && <ul aria-label="Scorer invitations" className="divide-y divide-rule overflow-hidden rounded-card border border-rule">
+        {invites.rows.map((row) => {
+          const state = inviteState(row);
+          return <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 bg-surface-card p-4">
+            <div className="min-w-0">
+              <p className="break-words font-bold text-fg">{invites.labels[row.user_id] || 'An account that is no longer available'}</p>
+              <p className="text-xs text-fg-secondary">{row.match_id ? matchName(row.match_id) : 'Every match of the season'} · {state}</p>
+            </div>
+            {state.startsWith('Open') && <button type="button" onClick={() => withdraw(row)} disabled={busy !== ''} className="flex items-center gap-1 rounded-input border border-danger px-3 py-2 text-note display tracking-wider text-danger disabled:opacity-40"><Trash2 size={13} /> Withdraw</button>}
+          </li>;
+        })}
+      </ul>}
+    </section>}
   </div>;
 }
