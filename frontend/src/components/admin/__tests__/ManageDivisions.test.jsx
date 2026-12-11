@@ -182,7 +182,7 @@ describe('divisions', () => {
   it('opens a Logo section for the chosen division, and saving the details never sends the logo', async () => {
     db.tables.divisions = [{ id: 'd-logo', slug: 'harbor', name: 'Harbor League', short_name: 'HL', visibility: 'public', archived_at: null, logo_url: 'https://logos.example.test/h.png', primary_color: null, secondary_color: null, sort_order: 1 }];
     render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
-    await screen.findByText('/harbor');
+    await screen.findByDisplayValue('harbor');
     expect(screen.queryByRole('region', { name: /logo of harbor league/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^seasons$/i }));
     const section = await screen.findByRole('region', { name: /logo of harbor league/i });
@@ -191,6 +191,61 @@ describe('divisions', () => {
     await screen.findByText(/saved/i);
     const patch = worker.mock.calls.find(([path, options]) => path === '/admin/divisions/d-logo' && options.method === 'PATCH');
     expect(JSON.parse(patch[1].body)).not.toHaveProperty('logo_url');
+  });
+
+  it('edits the short name and colour of a division', async () => {
+    db.tables.divisions = [{ id: 'd-1', slug: 'harbor', name: 'Harbor League', short_name: 'HL', visibility: 'public', archived_at: null, logo_url: null, primary_color: null, secondary_color: null, sort_order: 1 }];
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
+    await screen.findByDisplayValue('harbor');
+    type('Short name of harbor', 'HBR');
+    fireEvent.change(screen.getByLabelText('Pick the colour of harbor'), { target: { value: '#8fd3c8' } });
+    expect(screen.getByLabelText('Colour of harbor').value).toBe('#8fd3c8');
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    await screen.findByText(/Division "Harbor League" saved\./);
+    const patch = worker.mock.calls.find(([path, options]) => path === '/admin/divisions/d-1' && options.method === 'PATCH');
+    expect(JSON.parse(patch[1].body)).toEqual({ name: 'Harbor League', short_name: 'HBR', primary_color: '#8fd3c8', secondary_color: null });
+    expect(db.tables.divisions[0]).toMatchObject({ short_name: 'HBR', primary_color: '#8fd3c8' });
+  });
+
+  it('refuses a colour that is not a hex code before writing', async () => {
+    db.tables.divisions = [{ id: 'd-1', slug: 'harbor', name: 'Harbor League', short_name: null, visibility: 'public', archived_at: null, logo_url: null, primary_color: null, secondary_color: null, sort_order: 1 }];
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
+    await screen.findByDisplayValue('harbor');
+    type('Colour of harbor', 'blue');
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/#1a2b3c/);
+    expect(worker).not.toHaveBeenCalled();
+  });
+
+  it('asks before changing a division address, and sends the slug only when confirmed', async () => {
+    db.tables.divisions = [{ id: 'd-1', slug: 'harbor', name: 'Harbor League', short_name: 'HL', visibility: 'public', archived_at: null, logo_url: null, primary_color: null, secondary_color: null, sort_order: 1 }];
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
+    await screen.findByDisplayValue('harbor');
+    type('Slug of harbor', 'Harbour-League');
+    expect(screen.getByLabelText('Slug of harbor').value).toBe('harbour-league');
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    expect((await screen.findByRole('alertdialog')).textContent).toMatch(/Links already shared with \/harbor stop working/);
+    await answerConfirm('Cancel');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(worker).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    await answerConfirm('Change address');
+    await screen.findByText(/Its address is now \/harbour-league\./);
+    const patch = worker.mock.calls.find(([path, options]) => path === '/admin/divisions/d-1' && options.method === 'PATCH');
+    expect(JSON.parse(patch[1].body)).toMatchObject({ slug: 'harbour-league' });
+    expect(screen.getByLabelText('Slug of harbour-league').value).toBe('harbour-league');
+  });
+
+  it('rejects a malformed address before asking or writing', async () => {
+    db.tables.divisions = [{ id: 'd-1', slug: 'harbor', name: 'Harbor League', short_name: 'HL', visibility: 'public', archived_at: null, logo_url: null, primary_color: null, secondary_color: null, sort_order: 1 }];
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
+    await screen.findByDisplayValue('harbor');
+    type('Slug of harbor', 'harbor--league');
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/single hyphens/);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(worker).not.toHaveBeenCalled();
   });
 
   it('archives and restores a division instead of deleting it', async () => {
