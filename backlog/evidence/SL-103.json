@@ -1,9 +1,9 @@
 {
-  "head": "ac092cf0a097f911f00136b1c88487428bd5bcc9",
-  "tree": "da766e30712d56274476888e30050c750e789796",
-  "clean": false,
+  "head": "81040f6aecba42af6b9f410de97175e343f4c9ee",
+  "tree": "3173b43eada74ad43c7f210d2a5904c335839290",
+  "clean": true,
   "dryRun": false,
-  "at": "2026-12-11T12:52:34.326Z",
+  "at": "2026-12-11T12:54:50.231Z",
   "groups": [
     {
       "name": "auth-identity",
@@ -14,13 +14,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/auth",
           "exit": 0,
-          "ms": 11296
+          "ms": 11028
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/lib/__tests__/authRules.test.js src/lib/__tests__/authApi.test.js src/lib/__tests__/authApi.captcha.test.js src/lib/__tests__/authApi.reauth.test.js src/pages/__tests__ src/components/__tests__",
           "exit": 0,
-          "ms": 6923
+          "ms": 8024
         }
       ]
     },
@@ -33,7 +33,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 23537
+          "ms": 23968
         }
       ]
     }
