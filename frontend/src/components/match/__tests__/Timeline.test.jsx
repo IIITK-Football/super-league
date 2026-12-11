@@ -76,6 +76,15 @@ it('shows a penalty goal, a substitution, a missed penalty and half time with th
   expect(miss.textContent).not.toMatch(/\d - \d/);
 });
 
+it('lets a long name and its label break inside the row on a narrow phone', () => {
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }} match={{ status: 'live' }} events={[
+    { id: '1', team_id: 'a', kind: 'penalty_miss', player_id: 'p3', playerName: 'Averyveryverylongname Away', minute: 70, runningHome: 0, runningAway: 0 },
+  ]} />);
+  const name = screen.getByText('Averyveryverylongname Away');
+  expect(name.className).toMatch(/\[overflow-wrap:anywhere\]/);
+  expect(screen.getByText('Missed penalty').closest('span[class*="flex"]').className).toMatch(/max-w-full.*\[overflow-wrap:anywhere\]/);
+});
+
 it('names the winner of a tie from its score and penalties', () => {
   expect([winnerOf(2, 1), winnerOf('1 (3)', '1 (4)'), winnerOf(1, 1), winnerOf('', ''), winnerOf('3rd', '')]).toEqual([0, 1, null, null, null]);
 });

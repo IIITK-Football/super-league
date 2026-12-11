@@ -62,15 +62,15 @@ export function Timeline({ events, home, away, seasonId, match = null }) {
         const key = event.id ?? i;
         const body = (
           <span className={cn('grid min-w-0 content-center', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
-            <span className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary', atHome && 'justify-end')}>
+            <span className={cn('flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary hyphens-auto [overflow-wrap:anywhere]', atHome && 'justify-end')}>
               {event.isCard && <span aria-hidden="true" className={cn('inline-block h-4 w-3 rounded-[2px]', event.kind === 'red' ? 'bg-danger' : 'bg-card-yellow')} />}
               {event.kind === 'sub' && <span aria-hidden="true" className="text-accent">⇅</span>}
               {event.kind === 'penalty_miss' && <span aria-hidden="true" className="text-danger">✕</span>}
               {what}<span className="sr-only"> · {team.name}</span>
               {(tags.get(event.id) ?? []).map((tag) => <span key={tag} className="rounded-pill bg-accent/15 px-2 py-0.5 text-note normal-case tracking-normal text-accent">{tag}</span>)}
             </span>
-            {event.kind === 'sub' && event.assistName && <b className="display max-w-full break-words text-cell sm:text-name"><span className="sr-only">On: </span><span aria-hidden="true" className="text-accent">↑ </span>{event.assistName}</b>}
-            <b className={cn('display max-w-full break-words', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
+            {event.kind === 'sub' && event.assistName && <b className="display max-w-full hyphens-auto [overflow-wrap:anywhere] text-cell sm:text-name"><span className="sr-only">On: </span><span aria-hidden="true" className="text-accent">↑ </span>{event.assistName}</b>}
+            <b className={cn('display max-w-full hyphens-auto [overflow-wrap:anywhere]', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
               {event.kind === 'sub' && <><span className="sr-only">Off: </span><span aria-hidden="true" className="text-danger">↓ </span></>}
               {event.playerName}{scores(event) && event.playerNumber !== '-' ? ` #${event.playerNumber}` : ''}
             </b>

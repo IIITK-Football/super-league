@@ -74,6 +74,15 @@ describe('event details through the live route', () => {
     expect(r.body.event).toMatchObject({ kind: 'half_time', minute: 46 });
   });
 
+  it('the scorer\u2019s match page reads each event with its detail', async () => {
+    const { GET } = await import('../../src/handlers/scorer-match');
+    const res = await GET(new Request(`http://localhost/api/scorer/matches/${M()}`, { headers: { Authorization: `Bearer ${who.scorer.token}` } }),
+      { params: Promise.resolve({ match_id: M() }) });
+    const { data } = await res.json() as { data: { events: { kind: string; detail: string | null }[] } };
+    expect(data.events.find((e) => e.kind === 'goal')?.detail).toBe('penalty');
+    expect(data.events.map((e) => e.kind).sort()).toEqual(['goal', 'half_time', 'penalty_miss', 'sub']);
+  });
+
   it('a captain cannot record a substitution', async () => {
     const r = await live(who.captain.token, { action: 'add_event', event: { id: uuid(), kind: 'sub', team_id: w.teams[0], player_id: ps.home[1], assist_player_id: ps.home[0], minute: 70 } });
     expect(r.status).toBe(403);
