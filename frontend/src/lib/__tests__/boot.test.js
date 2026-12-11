@@ -35,9 +35,8 @@ afterEach(() => {
 describe('boot screen', () => {
   it('shows the logo this address opened with last time, and only the line without one', () => {
     draw();
-    const img = boot().querySelector('img');
-    expect(img.hidden).toBe(true);
-    expect(img.getAttribute('src')).toBeNull();
+    expect(boot().querySelector('img')).toBeNull(); // no logo yet: the line alone, its place kept
+    expect(boot().querySelector('[data-boot-logo]')).not.toBeNull();
     rememberLoadingLogo('/', 'https://media.example/divisions/harbor.png');
     rememberLoadingLogo('/ridge-cup/2026/', '/api/media/divisions/ridge.png');
     rememberLoadingLogo('/summit-trophy/2026', 'data:image/svg+xml;base64,PHN2Zy8+');
@@ -54,10 +53,10 @@ describe('boot screen', () => {
   it('ignores a stored address that is not a page or https URL', () => {
     window.localStorage.setItem('sl.loading-logo', JSON.stringify({ '/': '//elsewhere.example/x.png' }));
     draw();
-    expect(boot().querySelector('img').getAttribute('src')).toBeNull();
+    expect(boot().querySelector('img')).toBeNull();
     window.localStorage.setItem('sl.loading-logo', JSON.stringify({ '/': 'data:text/html;base64,PHNjcmlwdD4=' }));
     draw();
-    expect(boot().querySelector('img').getAttribute('src')).toBeNull();
+    expect(boot().querySelector('img')).toBeNull();
   });
 
   it('keeps one logo per address, the last twelve, and forgets an address whose division has none', () => {
