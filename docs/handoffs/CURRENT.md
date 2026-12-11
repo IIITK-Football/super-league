@@ -15,10 +15,12 @@ handoff steps.
   `/invite/scorer/:token`. Then `2b25055` (an offline reload keeps the match copy; a refused match keeps the unsent list),
   `3cf918e` (`Field` grid track `minmax(0,1fr)` and the Scorers form fit 320px in Safari), `2e611ef` walkthrough
   `scripts/ui-walkthrough/scorer-offline.mjs`: 12 steps pass locally (Chromium 390, WebKit 320). Next: staging run, R10 section
-  in `docs/walkthroughs/SL-108.md`, `pnpm work done SL-108`.
+  in `docs/walkthroughs/SL-108.md`, `pnpm work done SL-108`. **Staging passed** all 12 steps (served commit `cc29979`,
+  `https://develop.super-league.pages.dev`). Waiting on the owner: `pnpm work attest SL-108 C1`, then `pnpm work done SL-108`.
 - **SL-099** (e2e group, accessibility, tablet navigation): the builder's six commits landed (`5c51b90` to `72ace32`); full e2e
-  124/124 in both engines on stream a. Tablet navigation issue not reproduced (only Safari menu focus return fixed). Open for
-  the owner: `/fantasy` in the screenshot workflow sends signed-out visitors to login. Next: R10 walkthrough record, done.
+  124/124 in both engines on stream a. Tablet navigation issue not reproduced (only Safari menu focus return fixed). `bc19b91`:
+  the screenshot job no longer captures `/fantasy` (sign-in only); fantasy pages share the home picture. Waiting on the
+  owner: `pnpm work attest SL-099 C1`, then `pnpm work done SL-099`. Pushed through `bc19b91`.
 - `c9b0927`: schema inventory counts for `20261230000000`. Frontend 756 tests, API suite and tsc, pgTAP all pass.
 - Production media (checked read only): the `sl-prod-media-*` buckets and their `media-*.superleague.dpdns.org` domains exist,
   but production still serves the old `pub-*.r2.dev` addresses, so Plan, Copy and Change addresses have not been run. That
