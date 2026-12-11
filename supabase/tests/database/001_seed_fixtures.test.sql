@@ -1,7 +1,7 @@
 -- Group: database. Verifies the deterministic local seed (supabase/seed.sql).
 -- Run: pnpm exec supabase test db --local   (from the repository root, local stack only)
 BEGIN;
-SELECT plan(35);
+SELECT plan(36);
 
 -- Row volumes (documented in docs/local-seed.md)
 SELECT is((SELECT count(*) FROM public.teams)::int, 24, 'teams: 8 per division x 3');
@@ -23,6 +23,8 @@ SELECT is((SELECT count(*) FROM public.user_profiles p JOIN seed_users s ON s.id
 SELECT is((SELECT count(*) FROM seed_users)::int, 52, 'seed auth users match seed profiles');
 SELECT is((SELECT count(*) FROM public.newsletter)::int, 24, 'news articles');
 SELECT hasnt_table('public', 'polls', 'the unused polls feature is gone');
+SELECT is((SELECT count(*) FROM public.divisions WHERE slug IN ('harbor-league', 'ridge-cup', 'summit-trophy')
+  AND logo_url LIKE 'data:image/svg+xml;base64,%')::int, 3, 'each seeded division has a synthetic emblem (loading screen, header)');
 SELECT is((SELECT count(*) FROM public.captain_assignments)::int, 2, 'captain assignments');
 SELECT hasnt_table('public', 'team_registrations', 'team registrations are retired');
 SELECT results_eq($$SELECT p.first_name::text || ' ' || p.last_name::text, u.email::text, u.email_confirmed_at IS NOT NULL

@@ -180,6 +180,30 @@ describe.skipIf(!TARGET)('ManageDivisions through the local Worker and Data API'
     expect((await admin.from('seasons').select('id').eq('division_id', division.data.id)).data).toHaveLength(1);
   }, 90000);
 
+  it('a dictator changes a division address, short name and colour, and a taken address is refused', async () => {
+    const made = await admin.from('divisions').insert({ slug: `${tag}-move`, name: 'SL Check Move', visibility: 'public' }).select('id').single();
+    if (made.error) throw made.error;
+    useAccount(dictator);
+    render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
+    const row = (await screen.findByDisplayValue('SL Check Move', {}, { timeout: 15000 })).closest('li');
+    const at = (field) => `${field} of ${tag}-move`;
+
+    type(within(row), at('Slug'), 'harbor-league');
+    fireEvent.click(within(row).getByRole('button', { name: /^save$/i }));
+    await answerConfirm('Change address');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/already used/i), { timeout: 15000 });
+    expect((await admin.from('divisions').select('slug').eq('id', made.data.id).single()).data.slug).toBe(`${tag}-move`);
+
+    type(within(row), at('Slug'), `${tag}-moved`);
+    type(within(row), at('Short name'), 'SLM');
+    type(within(row), at('Colour'), '#8fd3c8');
+    fireEvent.click(within(row).getByRole('button', { name: /^save$/i }));
+    await answerConfirm('Change address');
+    await statusText(/address is now/);
+    expect((await admin.from('divisions').select('slug, short_name, primary_color').eq('id', made.data.id).single()).data)
+      .toEqual({ slug: `${tag}-moved`, short_name: 'SLM', primary_color: '#8fd3c8' });
+  }, 60000);
+
   it('a normal user using the same screen is refused and nothing is written', async () => {
     useAccount(normal);
     render(<ConfirmProvider><ManageDivisions /></ConfirmProvider>);
@@ -192,5 +216,13 @@ describe.skipIf(!TARGET)('ManageDivisions through the local Worker and Data API'
     expect((await admin.from('divisions').select('id').eq('slug', `${tag}-refused`)).data).toEqual([]);
     // The archived synthetic division is not visible to a normal user either.
     expect(screen.queryByDisplayValue('SL Check Inter')).toBeNull();
+    // Renaming a division's address through the same screen is refused too.
+    const target = await admin.from('divisions').select('id').eq('slug', `${tag}-moved`).single();
+    const row = (await screen.findByDisplayValue('SL Check Move', {}, { timeout: 15000 })).closest('li');
+    type(within(row), `Slug of ${tag}-moved`, `${tag}-taken`);
+    fireEvent.click(within(row).getByRole('button', { name: /^save$/i }));
+    await answerConfirm('Change address');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/only a dictator/i), { timeout: 15000 });
+    expect((await admin.from('divisions').select('slug').eq('id', target.data.id).single()).data.slug).toBe(`${tag}-moved`);
   }, 60000);
 });

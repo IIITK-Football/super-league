@@ -4,6 +4,16 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Update 2026-12-11: phase 7 follow-ups in release PR #209
+
+- #208 (phase 7) merged. PR #209 (`develop` into `main`) carries the follow-ups: the home video turned on phones, the
+  division-logo loading screen (`index.html` boot screen, `src/lib/boot.js`, `LoadingCrest`, `hlsProgress.js`), synthetic seed
+  emblems, and division slug, short name and colour editing (migration `20261229000000`, function replace only).
+  Release notes: "Production release 2026-12-11" in `docs/release.md`. Owner: merge, backup, approve `Database Production`.
+- Google sign-in: the owner added the missing authorised JavaScript origins; One Tap now works. No code change.
+- Phase 7 is complete in the records: SL-103 and SL-075 attested by the owner (2026-12-11) and done.
+- Next: phase 8 (SL-108 offline scoring, SL-099 quality sweep, SL-074 credential rotation, SL-102 legacy sweep).
+
 ## Update 2026-12-10 afternoon: media port (pushed to develop, staging verified)
 
 - #206 merged; the production database job was approved and finished (production at the phase 6 schema). `develop` is pushed

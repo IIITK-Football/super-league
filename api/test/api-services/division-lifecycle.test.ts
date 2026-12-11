@@ -123,3 +123,28 @@ it('writes the full lifecycle as the dictator and preserves stored state on deni
   expect((await call(divisionPath, 'DELETE')).status).toBe(409);
   expect((await call(`/admin/divisions/${empty}`, 'DELETE')).status).toBe(200);
 }, 60000);
+
+it('lets only the dictator change a division slug, and its pages move with it', async () => {
+  const created = await call('/admin/divisions', 'POST', { slug: `${tag}-old`, name: 'Renamed Test' });
+  expect(created.status).toBe(201);
+  const id = (await created.json()).data;
+  const path = `/admin/divisions/${id}`;
+  const season = (await (await call('/admin/seasons', 'POST', { division_id: id, slug: 'one', name: 'One' })).json()).data;
+  expect((await call(path, 'PATCH', { visibility: 'public' })).status).toBe(200);
+  expect((await call(`/admin/seasons/${season}`, 'PATCH', { visibility: 'public' })).status).toBe(200);
+  expect((await call(`/admin/seasons/${season}/current`, 'POST')).status).toBe(200);
+
+  for (const role of ['captain', 'scorer', 'editor', 'normal']) {
+    expect((await call(path, 'PATCH', { slug: `${tag}-${role}` }, role)).status, role).toBe(403);
+  }
+  expect((await call(path, 'PATCH', { slug: 'Not A Slug' })).status).toBe(400);
+  expect((await call(path, 'PATCH', { slug: `${tag}` })).status).toBe(409);
+  expect((await admin.from('divisions').select('slug').eq('id', id).single()).data?.slug).toBe(`${tag}-old`);
+
+  const renamed = await call(path, 'PATCH', { slug: `${tag}-new`, short_name: 'RT', primary_color: '#8fd3c8' });
+  expect(renamed.status).toBe(200);
+  expect((await admin.from('divisions').select('slug, short_name, primary_color').eq('id', id).single()).data)
+    .toEqual({ slug: `${tag}-new`, short_name: 'RT', primary_color: '#8fd3c8' });
+  expect((await call(`/schedule?division=${tag}-new`, 'GET', undefined, 'visitor')).status).toBe(200);
+  expect((await call(`/schedule?division=${tag}-old`, 'GET', undefined, 'visitor')).status).toBe(404);
+}, 60000);

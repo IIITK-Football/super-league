@@ -1,0 +1,11 @@
+{
+  "id": "SL-103",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-11T12:49:12.471Z",
+      "note": "Owner verified on production 2026-12-11 after adding the authorised JavaScript origins: One Tap and the Google button sign in a college account to its existing user id; a non-allowlisted Google account is refused with the sign-in message; dismissing One Tap leaves the button."
+    }
+  ]
+}

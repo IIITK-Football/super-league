@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewsSlider } from '../NewsSlider';
 import { Showcase } from '../Showcase';
 import { CUE } from '../ScrollCue';
-import { canLock, coverScale } from '../showcaseMotion';
+import { canLock, coverScale, settled, springStep } from '../showcaseMotion';
 import { nextHeader } from '../headerScroll';
 import { rememberVisit, visitStart } from '../showcaseStart';
 
@@ -147,16 +147,26 @@ describe('NewsSlider', () => {
 });
 
 describe('showcase motion', () => {
-  it('covers the box exactly, by the larger of the two ratios', () => {
-    expect(coverScale(400, 800, 400, 800)).toBe(1);
-    expect(coverScale(1280, 400, 1280, 720)).toBe(1);
-    expect(coverScale(400, 800, 1280, 720)).toBeCloseTo(800 / 720);
+  it('covers the box exactly at every angle', () => {
+    expect(coverScale(400, 800, 400, 800, 0)).toBe(1);
+    expect(coverScale(1280, 400, 1280, 720, 0)).toBe(1);
+    // Horizontal footage turned a quarter covers an upright phone screen by its own height against the screen's width.
+    expect(coverScale(390, 844, 1280, 720, Math.PI / 2)).toBeCloseTo(Math.max(844 / 1280, 390 / 720));
+    expect(coverScale(400, 800, 400, 800, Math.PI / 4)).toBeGreaterThan(1);
+  });
+
+  it('settles on the target without overshooting', () => {
+    let turn = { x: 0, v: 0 };
+    let highest = 0;
+    for (let i = 0; i < 180; i += 1) { turn = springStep(turn, 1, 1 / 60); highest = Math.max(highest, turn.x); }
+    expect(settled(turn, 1)).toBe(true);
+    expect(highest).toBeLessThanOrEqual(1.001);
   });
 
   it('docks only at rest, past the runway', () => {
-    const rest = { scrollY: 500, travel: 500, touching: false };
+    const rest = { scrollY: 500, travel: 500, touching: false, turning: false };
     expect(canLock(rest)).toBe(true);
-    for (const change of [{ scrollY: 400 }, { touching: true }]) expect(canLock({ ...rest, ...change })).toBe(false);
+    for (const change of [{ scrollY: 400 }, { touching: true }, { turning: true }]) expect(canLock({ ...rest, ...change })).toBe(false);
   });
 });
 
@@ -205,10 +215,40 @@ describe('Showcase', () => {
     expect(screen.queryByLabelText('Kick-off')).toBeNull();
   });
 
-  it('never turns the footage: it is horizontal and only scaled to cover', () => {
+  it('opens on a phone with the horizontal footage turned a quarter to fill the screen, and docks upright', () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      motion(false);
+      const view = render(<Showcase footage={footage} />);
+      // A quarter turn; the browser rounds the angle it keeps.
+      expect(screen.getByLabelText('Kick-off').style.transform).toMatch(/rotate\(1\.5708\d*rad\)/);
+      view.unmount();
+      motion(true);
+      render(<Showcase footage={footage} />);
+      expect(screen.getByLabelText('Kick-off').style.transform).toMatch(/rotate\(0rad\)/);
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+
+  it('holds the opening on the division\'s logo and a loading line, taking over the boot screen', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div id="boot"><div><img hidden><i><i data-boot-fill></i></i></div></div>');
+    motion(false);
+    const view = render(<Showcase footage={footage} logo="/logo/harbor.png" />);
+    expect(document.getElementById('boot')).toBeNull();
+    const loading = view.container.querySelector('[data-loading-crest]');
+    expect(loading.querySelector('img').getAttribute('src')).toBe('/logo/harbor.png');
+    expect(JSON.parse(window.localStorage.getItem('sl.loading-logo'))['/']).toBe('/logo/harbor.png');
+  });
+
+  it('shows no loading screen when it starts docked, and lets the boot screen go', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div id="boot"><div><img hidden><i><i data-boot-fill></i></i></div></div>');
+    vi.spyOn(performance, 'now').mockReturnValue(100);
     motion(true);
-    render(<Showcase footage={footage} />);
-    expect(screen.getByLabelText('Kick-off').style.transform).not.toMatch(/rotate/);
+    const view = render(<Showcase footage={footage} logo="/logo/harbor.png" />);
+    expect(view.container.querySelector('[data-loading-crest]')).toBeNull();
+    expect(document.getElementById('boot')).toBeNull();
   });
 
   it('opens on the footage alone, with the header and live bar wholly out of view and no rounding to pixels', () => {

@@ -332,6 +332,24 @@ in each item's walkthrough.
 Every production bucket now has a custom domain: `media-<news|players|logos|video|playstyles|screenshots>.superleague.dpdns.org`. The old domains stay on the old
 buckets, so old addresses keep working until retirement.
 
+## Production release 2026-12-11: phase 7 follow-ups
+
+What ships: the home video opens turned on phones and turns upright on scroll; a minimal loading screen (the division's logo
+and a line filled by real progress) holds the opening until its first frame; dictators edit a division's slug, short name and
+colour on **Club, Divisions**. Seeded divisions get synthetic emblems, but that is seed only: production never runs the seed.
+
+### Migration (after `20261228000000`)
+- `20261229000000_division_slug_edit`: replaces `update_division` so it also accepts `slug`. No table or data changes; the
+  table's own checks still refuse a malformed (23514) or taken (23505) slug. Rollback: re-apply the previous function body
+  from `20261206000000_division_season_lifecycle.sql`.
+
+### Release steps (the owner)
+1. Merge the `develop` into `main` pull request with a merge commit.
+2. Wait for the workflow's verified pre-migration backup, then approve `Database Production` (cancel any older waiting run).
+3. Smoke check after the site deploys: on **Club, Divisions** save a division's short name and colour; on a phone, the home page
+   shows the division's logo and the loading line before the video. Renaming a slug moves the division's pages, and links
+   shared with the old address stop working, so change one only when you mean it.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not

@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { settleBoot } from './lib/boot';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -91,6 +92,8 @@ function AuthenticatedRoute({ children }) {
 
 
 function App() {
+  // After the first render the boot screen goes, unless the home opening is holding it to take it over.
+  useEffect(() => { settleBoot(); }, []);
   return (
     <MotionConfig reducedMotion="user">
     <AuthProvider>

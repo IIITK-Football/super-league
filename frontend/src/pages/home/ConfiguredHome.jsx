@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { holdBoot } from '../../lib/boot';
 import { useParams } from 'react-router-dom';
 import { cameFromAnotherPage } from '../../lib/siteVisit';
 import { LeagueProvider } from '../../context/LeagueContext';
@@ -13,6 +14,8 @@ export function ConfiguredHome() {
   const { division: routeDivision } = useParams();
   const settings = useHomeSettings();
   const [startDocked] = useState(cameFromAnotherPage);
+  // The opening keeps the boot screen (the division's logo and the loading line) until it takes it over.
+  useLayoutEffect(() => { if (!startDocked) holdBoot(); }, [startDocked]);
   // A black stage until the settings say which video and division open, so neither changes after it is shown.
   // Opening on the footage waits on black, which the video then fades up from; a docked arrival shows the page's boxes.
   if (settings === undefined) {

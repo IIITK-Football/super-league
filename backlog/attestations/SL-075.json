@@ -1,0 +1,11 @@
+{
+  "id": "SL-075",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-11T12:49:33.247Z",
+      "note": "Owner verified on production 2026-12-11: Google's sign-in screen shows the Super League name and logo (brand verification approved; rescoped 2026-12-09, no custom Auth domain, the hostname is unchanged); existing sessions and user ids kept; local and staging sign-in unchanged."
+    }
+  ]
+}

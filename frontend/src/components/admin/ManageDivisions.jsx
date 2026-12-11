@@ -9,6 +9,7 @@ import { Switch } from '../ui/Switch';
 import { Field } from '../ui/Field';
 import { Menu } from '../ui/Menu';
 import { useConfirm } from './kit';
+import { useScopeReload } from './kit/scope';
 import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
 
 export { SEASON_FORMATS, SEASON_STATUSES, validateSeason };
@@ -39,7 +40,8 @@ export function parseSettings(text) {
 export function describeError(error) {
   if (!error) return '';
   if (error.code === '42501' || error.status === 403) return 'Only a dictator can change divisions, seasons and sections.';
-  if (error.code === '23505') return 'That slug is already used here. Choose another one.';
+  // The Worker answers a unique violation with 409 'That already exists.'; the direct database read keeps the code.
+  if (error.code === '23505' || error.message === 'That already exists.') return 'That slug is already used here. Choose another one.';
   if (error.code === '23503') return 'This record already has data, so it cannot be deleted. Archive it instead.';
   return error.message || 'Something went wrong. Try again.';
 }
@@ -48,6 +50,7 @@ const badge = (text, tone = 'zinc') => <span className={`rounded-full border px-
 
 export default function ManageDivisions() {
   const confirm = useConfirm();
+  const reloadScope = useScopeReload();
   const [divisions, setDivisions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -80,7 +83,7 @@ export default function ManageDivisions() {
       .order('sort_order', { ascending: true })
       .order('name', { ascending: true });
     if (loadError) setError(describeError(loadError));
-    setDivisions(data || []);
+    setDivisions((data || []).map((d) => ({ ...d, savedSlug: d.slug })));
     setLoading(false);
   };
 
@@ -180,15 +183,22 @@ export default function ManageDivisions() {
     `division-${division.id}`, `/admin/divisions/${division.id}`, 'PATCH', body, message, loadDivisions,
   );
 
-  const saveDivision = (division) => {
+  const saveDivision = async (division) => {
     const invalid = validateDivision(division);
     if (invalid) return report(new Error(invalid));
     // The logo has its own section (an upload), so saving the details never touches it.
-    const { name, short_name, primary_color, secondary_color } = division;
-    return patchDivision(division, {
-      name: name.trim(), short_name: short_name?.trim() || null,
+    const { slug, savedSlug, name, short_name, primary_color, secondary_color } = division;
+    const moved = slug !== savedSlug;
+    if (moved && !(await confirm({
+      title: `Move ${name.trim()} to /${slug}?`,
+      body: `Its pages move to the new address. Links already shared with /${savedSlug} stop working.`,
+      confirmLabel: 'Change address',
+    }))) return;
+    return write(`division-${division.id}`, `/admin/divisions/${division.id}`, 'PATCH', {
+      ...(moved ? { slug } : {}), name: name.trim(), short_name: short_name?.trim() || null,
       primary_color: primary_color || null, secondary_color: secondary_color || null,
-    }, `Division "${name.trim()}" saved.`);
+    }, moved ? `Division "${name.trim()}" saved. Its address is now /${slug}.` : `Division "${name.trim()}" saved.`,
+    async () => { await loadDivisions(); await reloadScope(); });
   };
 
   const deleteDivision = async (division) => {
@@ -305,9 +315,28 @@ export default function ManageDivisions() {
     {loading && !divisions.length ? <Skeleton shape="card" count={3} label="Loading divisions" /> : !divisions.length
       ? <p className="text-fg-secondary">No divisions yet. Add the first one above.</p>
       : <ul aria-label="Divisions" className="space-y-3">{divisions.map((d, index) => (d.archived_at && !showArchived && selectedDivision?.id !== d.id) ? null : <li key={d.id} className={`grid grid-cols-[minmax(0,1fr)] gap-3 rounded-card border p-4 ${selectedDivision?.id === d.id ? 'border-accent bg-surface-card' : 'border-rule bg-surface-card'}`}>
-        <div className="space-y-1">
-          <input aria-label={`Name of ${d.slug}`} value={d.name} onChange={(e) => changeDivision(d.id, 'name', e.target.value)} className={`${inputClass} font-bold`} />
-          <div className="flex flex-wrap items-center gap-2 text-note text-fg-secondary">/{d.slug} {stateBadge(d)}</div>
+        <div className="flex flex-wrap items-center gap-2">{stateBadge(d)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_120px_180px] lg:items-end">
+          <label className={labelClass}>Name<input aria-label={`Name of ${d.savedSlug}`} value={d.name} onChange={(e) => changeDivision(d.id, 'name', e.target.value)} className={`${inputClass} mt-1 font-bold normal-case tracking-normal`} /></label>
+          <label className={labelClass}>Slug
+            <span className="mt-1 flex items-center rounded-input border border-surface-input bg-surface-input focus-within:border-accent">
+              <span aria-hidden="true" className="pl-4 text-base font-normal text-fg-secondary">/</span>
+              <input aria-label={`Slug of ${d.savedSlug}`} value={d.slug} onChange={(e) => changeDivision(d.id, 'slug', e.target.value.trim().toLowerCase())} className="min-h-[48px] min-w-0 flex-1 bg-transparent pl-1 pr-4 text-base font-normal normal-case tracking-normal text-fg outline-none" />
+            </span>
+          </label>
+          <label className={labelClass}>Short name<input aria-label={`Short name of ${d.savedSlug}`} value={d.short_name || ''} maxLength={20} onChange={(e) => changeDivision(d.id, 'short_name', e.target.value)} placeholder="Optional" className={`${inputClass} mt-1 normal-case tracking-normal`} /></label>
+          <label className={labelClass}>Colour
+            <span className="mt-1 flex items-center gap-2">
+              {/* No colour shows as an empty swatch with a slash, never as black; the native picker sits on top of it. */}
+              <span className="relative grid h-[50px] w-14 shrink-0 place-items-center overflow-hidden rounded-input border border-surface-input bg-surface-input focus-within:border-accent">
+                {HEX.test(d.primary_color || '')
+                  ? <span aria-hidden="true" className="size-8 rounded-[4px]" style={{ background: d.primary_color }} />
+                  : <span aria-hidden="true" className="h-px w-9 -rotate-45 bg-fg-muted" />}
+                <input type="color" aria-label={`Pick the colour of ${d.savedSlug}`} value={HEX.test(d.primary_color || '') ? d.primary_color : '#000000'} onChange={(e) => changeDivision(d.id, 'primary_color', e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+              </span>
+              <input aria-label={`Colour of ${d.savedSlug}`} value={d.primary_color || ''} onChange={(e) => changeDivision(d.id, 'primary_color', e.target.value.trim())} placeholder="None" className={`${inputClass} min-w-0 flex-1 normal-case tracking-normal`} />
+            </span>
+          </label>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => saveDivision(d)} disabled={!!busy} className={ghostButton}><Save size={13} /> Save</button>

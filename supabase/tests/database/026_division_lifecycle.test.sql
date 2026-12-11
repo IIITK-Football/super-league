@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(16);
+SELECT plan(22);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES ('c2600000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'division-life@iiitkottayam.ac.in');
@@ -10,6 +10,18 @@ SET LOCAL ROLE authenticated;
 
 SELECT lives_ok($$SELECT public.create_division('{"slug":"life-test","name":"Lifecycle"}')$$, 'a dictator creates a division');
 SELECT is((SELECT visibility FROM divisions WHERE slug = 'life-test'), 'hidden', 'division is initially hidden');
+SELECT public.update_division((SELECT id FROM divisions WHERE slug = 'life-test'),
+  '{"slug":"life-renamed","short_name":"LR","primary_color":"#8fd3c8"}');
+SELECT is((SELECT short_name || ' ' || primary_color FROM divisions WHERE slug = 'life-renamed'), 'LR #8fd3c8',
+  'a dictator changes the slug, short name and colour together');
+SELECT throws_ok($$SELECT public.update_division((SELECT id FROM divisions WHERE slug = 'life-renamed'), '{"slug":"Bad Slug"}')$$,
+  '23514', NULL, 'a slug outside the format is refused');
+SELECT throws_ok($$SELECT public.update_division((SELECT id FROM divisions WHERE slug = 'life-renamed'), '{"slug":"harbor-league"}')$$,
+  '23505', NULL, 'a slug another division uses is refused');
+SELECT throws_ok($$SELECT public.update_division((SELECT id FROM divisions WHERE slug = 'life-renamed'), '{"slug":7}')$$,
+  '22023', NULL, 'a slug that is not text is refused');
+SELECT public.update_division((SELECT id FROM divisions WHERE slug = 'life-renamed'), '{"slug":"life-test"}');
+SELECT is((SELECT count(*) FROM divisions WHERE slug = 'life-test'), 1::bigint, 'the slug can be changed back');
 SELECT lives_ok($$SELECT public.create_season((SELECT id FROM divisions WHERE slug = 'life-test'), 'first', 'First', NULL, NULL, 'league')$$,
   'season creation writes the default sections');
 SELECT is((SELECT visibility FROM seasons WHERE slug = 'first'), 'hidden', 'season is initially hidden');
@@ -55,6 +67,14 @@ SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.create_season((SELECT id FROM divisions WHERE slug = 'life-test'), 'rollback', 'Rollback', NULL, NULL, 'league')$$,
   '22023', 'induced section failure', 'a section failure aborts creation');
 SELECT is((SELECT count(*) FROM seasons WHERE slug = 'rollback'), 0::bigint, 'the season was rolled back');
+RESET ROLE;
+-- Another signed-in user without the dictator role cannot rename a division.
+INSERT INTO auth.users (id, aud, role, email)
+VALUES ('c2600000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'division-fan@iiitkottayam.ac.in');
+SELECT set_config('request.jwt.claim.sub', 'c2600000-0000-4000-8000-000000000002', true);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$SELECT public.update_division((SELECT id FROM public.divisions WHERE slug = 'life-test'), '{"slug":"taken-over"}')$$,
+  '42501', NULL, 'only a dictator can change a slug');
 RESET ROLE;
 SELECT * FROM finish();
 ROLLBACK;

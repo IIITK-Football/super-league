@@ -103,6 +103,12 @@ export function DashboardScopeProvider({ children }) {
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
 }
 
+// For a screen that also works outside the dashboard: reloads the bar's divisions and seasons when there is one.
+export function useScopeReload() {
+  const scope = useContext(ScopeContext);
+  return scope?.reload ?? (async () => {});
+}
+
 export function useDashboardScope() {
   const scope = useContext(ScopeContext);
   if (!scope) throw new Error('useDashboardScope needs a DashboardScopeProvider');

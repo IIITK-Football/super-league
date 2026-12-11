@@ -30,9 +30,44 @@
     <meta name="twitter:title" content="Super League - IIIT Kottayam" />
     <meta name="twitter:description" content="Welcome to the Super League at IIIT Kottayam!" />
     <meta name="twitter:image" content="/api/media/screenshot/home.png" />
+    <!-- The loading screen (src/lib/boot.js): the division's logo and a loading line on black, from 300 ms into the visit. -->
+    <style>
+        #boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #000; transition: opacity 170ms cubic-bezier(0.22, 1, 0.36, 1); }
+        #boot[data-leaving] { opacity: 0; }
+        #boot > div { display: grid; justify-items: center; gap: 32px; opacity: 0; animation: boot-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 300ms forwards; }
+        #boot [data-boot-logo] { display: block; width: 168px; height: 168px; } /* the line keeps its place while the logo loads */
+        #boot img { display: block; width: 100%; height: 100%; object-fit: contain; animation: boot-breathe 1.6s ease-in-out infinite; }
+        #boot img[hidden] { display: block; visibility: hidden; }
+        #boot i { display: block; width: 120px; height: 2px; overflow: hidden; background: #222; }
+        #boot i i { width: 100%; height: 100%; background: #99d9d9; transform: scaleX(0); transform-origin: left; transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+        /* On a phone the opening's video is turned a quarter to fill the screen; its loading screen is turned with it. */
+        @media (max-width: 59.99rem) { #boot > div { rotate: 90deg; } }
+        @keyframes boot-in { to { opacity: 1; } }
+        @keyframes boot-breathe { 50% { opacity: 0.6; } }
+        @media (prefers-reduced-motion: reduce) {
+            #boot > div { animation-duration: 0s; }
+            #boot img { animation: none; opacity: 0.8; }
+            #boot, #boot i i { transition: none; }
+        }
+    </style>
 </head>
 
 <body>
+    <div id="boot" aria-hidden="true"><div><span data-boot-logo></span><i><i data-boot-fill></i></i></div></div>
+    <script>
+        // The logo this address opened with last time (src/lib/boot.js remembers it); none yet shows the line alone.
+        try {
+            var bootLogo = JSON.parse(localStorage.getItem('sl.loading-logo') || '{}')[location.pathname.replace(/\/+$/, '') || '/'];
+            if (bootLogo && /^(https:\/\/|\/(?!\/)|data:image\/(png|webp|svg\+xml);base64,)/.test(bootLogo)) {
+                var bootImg = new Image(168, 168);
+                bootImg.alt = '';
+                bootImg.hidden = true;
+                bootImg.onload = function () { bootImg.hidden = false; };
+                bootImg.src = bootLogo;
+                document.querySelector('#boot [data-boot-logo]').appendChild(bootImg);
+            }
+        } catch (e) { /* no storage: the line alone */ }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
 </body>

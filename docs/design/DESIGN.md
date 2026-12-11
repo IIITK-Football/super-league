@@ -183,6 +183,14 @@ times on each visit. It plays through hls.js wherever the browser supports it (c
 iPhone plays the HLS itself. It pauses out of view or in a hidden tab. Dictators publish the video and its start times under Home Page;
 until then one existing clip stands in.
 
+**The loading screen.** Until the footage's first frame, the opening holds a game's loading screen on black: the
+division's logo breathing on the skeleton wave over one 2px line that fills in ice blue with the real progress (the
+app's code, the video's playlists, then the bytes of the first chunk), never back, and completes as the frame lands;
+then it fades with the black cover. No words, no percentage, no spinner. On a phone it is turned a quarter with the
+video it cuts to; on a laptop it stands upright. `index.html` draws the same picture before the app's code has run,
+using the logo that address opened with last time (none yet: the line alone); every other page lets it go after its
+first render. It follows the loading timing: nothing before 300 ms, at least 400 ms once shown.
+
 **The scroll cue.** After about eight seconds on the opening without a scroll, a small "Scroll" sign appears while the
 top of the page below creeps up 96px and sinks back; it returns every so often until the first scroll, which ends it.
 Never sooner: the footage is watched first (owner, 2026-11-30).
