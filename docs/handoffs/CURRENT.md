@@ -12,9 +12,14 @@ handoff steps.
   `20261230000000` + pgTAP `094` (local suite 65 files pass), `acbc094` Worker `action_id` replay and invitation routes,
   `41d7b61` offline queue (localStorage), sync panel, conflict settling, read-only unsent list, `public/scorer-sw.js`
   (scope `/workspaces/scorer/`) and roles kept for offline reloads, `a0c289f` Copy invite link on Scorers and
-  `/invite/scorer/:token`. Next: walkthrough `scripts/ui-walkthrough/scorer-offline.mjs` (local, then staging), `pnpm work done`.
-- **SL-099** (e2e group, accessibility, tablet navigation): one Sonnet builder in `~/sl-stream-a`, branch `quality-sweep`, stack
-  `SL_STREAM=a` (54422). Its commits are cherry-picked onto `develop` once they pass.
+  `/invite/scorer/:token`. Then `2b25055` (an offline reload keeps the match copy; a refused match keeps the unsent list),
+  `3cf918e` (`Field` grid track `minmax(0,1fr)` and the Scorers form fit 320px in Safari), `2e611ef` walkthrough
+  `scripts/ui-walkthrough/scorer-offline.mjs`: 12 steps pass locally (Chromium 390, WebKit 320). Next: staging run, R10 section
+  in `docs/walkthroughs/SL-108.md`, `pnpm work done SL-108`.
+- **SL-099** (e2e group, accessibility, tablet navigation): the builder's six commits landed (`5c51b90` to `72ace32`); full e2e
+  124/124 in both engines on stream a. Tablet navigation issue not reproduced (only Safari menu focus return fixed). Open for
+  the owner: `/fantasy` in the screenshot workflow sends signed-out visitors to login. Next: R10 walkthrough record, done.
+- `c9b0927`: schema inventory counts for `20261230000000`. Frontend 756 tests, API suite and tsc, pgTAP all pass.
 - Production media (checked read only): the `sl-prod-media-*` buckets and their `media-*.superleague.dpdns.org` domains exist,
   but production still serves the old `pub-*.r2.dev` addresses, so Plan, Copy and Change addresses have not been run. That
   blocks SL-074 and SL-102 (owner step).
