@@ -770,16 +770,33 @@
       ]
     },
     "e2e": {
-      "description": "Browser end-to-end flows (Playwright); scheduled/release runs only",
+      "description": "Browser end-to-end flows (Playwright, Chromium and WebKit) against the real local app: routes and pickers, role-visible controls, player card, news carousel, home video failure, tablet navigation, reduced motion, sideways scroll and the axe accessibility scan; scheduled/release runs only",
       "owner": "frontend",
-      "status": "pending",
-      "pendingFor": "SL-099",
       "scheduledOnly": true,
       "paths": [
         "api/src/handlers/**",
         "frontend/**"
       ],
-      "run": []
+      "run": [
+        {
+          "cwd": "frontend",
+          "cmd": [
+            "pnpm",
+            "exec",
+            "playwright",
+            "test"
+          ]
+        }
+      ],
+      "requiresLocalDb": true,
+      "covers": [
+        "frontend/src/**",
+        "frontend/index.html",
+        "frontend/playwright.config.mjs"
+      ],
+      "testPaths": [
+        "frontend/e2e/**"
+      ]
     },
     "player-accounts": {
       "description": "Account-linked players and the self-service player card: dictator matching, manual links, automatic links on verification and account-first players through the local Auth and Data API, self-service limits, and the real-stack Teams and profile flows",
