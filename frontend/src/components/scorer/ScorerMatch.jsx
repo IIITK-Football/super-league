@@ -1,9 +1,14 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // One match on the scorer's phone. Top to bottom: the score row with each side's Goal (one tap records a goal whose
 // scorer is not known yet), the clock and status under it, then the timeline, where goals get their scorer and every
-// event is corrected or removed, and the result at the foot. Every change is one request to the live route; after it,
-// accepted or not, the match is read again so the screen shows what the server holds. A refused or failed save says
-// so beside the control that sent it; a stale version shows the saved event.
+// event is corrected or removed, and the result at the foot. Every change is one request to the live route, with its
+// own action id; after it, accepted or not, the match is read again so the screen shows what the server holds. A
+// refused or failed save says so beside the control that sent it; a stale version shows the saved event.
+//
+// Offline (no connection, or changes already waiting) a change is queued on the phone instead, shown at once on the
+// last copy of the match, and sent in order when the connection returns (offlineQueue.js). The queue and the copy
+// survive a reload. A queued edit that meets a newer server version is a conflict the scorer settles; a refusal because
+// the scorer is no longer assigned keeps the unsent changes as a read-only list.
 import { MatchScore } from '../ui/MatchScore';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,12 +17,34 @@ import { Button, Crest, ErrorState, Sheet, Skeleton, StaleNote } from '../ui';
 import { ScorerEventSheet } from './ScorerEventSheet';
 import { ScorerResultSheet } from './ScorerResultSheet';
 import { failureText, postLive, readScorer } from './scorerApi';
+import { useAuth } from '../../context/AuthContext';
+import {
+  conflicts, discardAction, goalOffline, loadStore, pendingCount, queued, resubmitAction, saveStore, syncQueue, takeBackOffline, unsentText,
+  withQueue,
+} from './offlineQueue';
 import {
   KINDS, clockOf, countsFor, eventFields, formOf, halfTime, isGoal, minuteText, newestFirst, nudgeClock, pauseClock, startClock,
 } from './scorerModel';
 
 const REFRESH_MS = 15000; // the match is read again this often while open, so another scorer's change shows
 const STALE_MS = 15000; // live data older than this stops recording (DESIGN.md, States)
+
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+// What a queued change says in the list.
+function labelOf(body, teamName) {
+  switch (body.action) {
+    case 'add_event': return `${KINDS[body.event.kind] ?? 'Event'} for ${teamName(body.event.team_id)}${body.event.minute !== undefined && body.event.minute !== null ? `, ${body.event.minute}′` : ''}`;
+    case 'edit_event': return 'Event corrected';
+    case 'void_event': return 'Event removed';
+    case 'update_time': return 'Clock set';
+    case 'half_time': return 'Half time';
+    case 'close_match': return 'Final whistle';
+    case 'set_penalties': return 'Shootout totals';
+    case 'award_result': return 'Result awarded';
+    default: return 'Change';
+  }
+}
 
 const CardGlyph = ({ kind }) => <span aria-hidden="true" className={`inline-block h-4 w-3 rounded-[2px] ${kind === 'red' ? 'bg-danger' : 'bg-card-yellow'}`} />;
 
@@ -40,7 +67,13 @@ function useNow(ms) {
 // `back` ({ label, onClick }) replaces the way back to the scorer's list where the match is shown inside another page
 // (the dictator's Matches).
 export function ScorerMatch({ matchId, back }) {
+  const { user } = useAuth() ?? {};
+  const uid = user?.id ?? 'signed-in';
   const [state, setState] = useState({ status: 'loading', data: null, syncedAt: 0, failedAt: 0 });
+  const [store, setStoreState] = useState(() => loadStore(uid, matchId));
+  const storeRef = useRef(store);
+  const setStore = useCallback((next) => { storeRef.current = next; saveStore(uid, matchId, next); setStoreState(next); }, [uid, matchId]);
+  const [syncing, setSyncing] = useState(false);
   const [busy, setBusy] = useState(null); // the area whose request is in flight
   const [notice, setNotice] = useState(null); // { area, ok, text }
   const [lastGoal, setLastGoal] = useState(null); // the goal just recorded with one tap: { event, teamName }
@@ -54,8 +87,11 @@ export function ScorerMatch({ matchId, back }) {
 
   const load = useCallback(async (quiet = false) => {
     const r = await readScorer(`/scorer/matches/${matchId}`);
+    if (r.ok) setStore({ ...storeRef.current, snapshot: r.data });
     setState((s) => {
       if (r.ok) return { status: 'ready', data: r.data, syncedAt: Date.now(), failedAt: 0 };
+      // No connection and nothing on screen yet (a reload offline): show the copy kept on this phone.
+      if (r.status === 0 && !s.data && storeRef.current.snapshot) return { status: 'ready', data: storeRef.current.snapshot, syncedAt: 0, failedAt: Date.now(), offline: true };
       // A failed refresh keeps what is shown (marked stale below); a refusal replaces it.
       if (quiet && s.data && (r.status === 0 || r.status >= 500)) return { ...s, failedAt: Date.now() };
       const status = { 401: 'signed-out', 403: 'denied', 404: 'missing' }[r.status] ?? 'error';
@@ -65,12 +101,40 @@ export function ScorerMatch({ matchId, back }) {
   }, [matchId]);
   useEffect(() => { load(); }, [load]);
 
+  // Send what is waiting, in order. Changes made while it sends are kept after it.
+  const syncingRef = useRef(false);
+  const sync = useCallback(async () => {
+    if (syncingRef.current || !pendingCount(storeRef.current) || isOffline()) return;
+    syncingRef.current = true;
+    setSyncing(true);
+    const started = new Set(storeRef.current.actions.map((a) => a.id));
+    const { store: after, outcome } = await syncQueue(storeRef.current, (body) => postLive(matchId, body));
+    const added = storeRef.current.actions.filter((a) => !started.has(a.id));
+    setStore(outcome === 'revoked'
+      ? { ...after, readOnly: { ...after.readOnly, actions: [...after.readOnly.actions, ...added] } }
+      : { ...after, actions: [...after.actions, ...added] });
+    syncingRef.current = false;
+    setSyncing(false);
+    if (outcome !== 'offline') await load(true);
+  }, [matchId, load, setStore]);
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+  useEffect(() => {
+    const online = () => syncRef.current();
+    window.addEventListener('online', online);
+    return () => window.removeEventListener('online', online);
+  }, []);
+  useEffect(() => { if (state.status === 'ready' && !state.offline) syncRef.current(); }, [state.status, state.offline]);
   // Read again every 15 s while the page is in view and no sheet is open (a sheet holds the event being changed).
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => {
     if (state.status !== 'ready' || sheetOpen) return undefined;
-    const timer = setInterval(() => { if (!document.hidden) loadRef.current(true); }, REFRESH_MS);
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      if (pendingCount(storeRef.current)) syncRef.current();
+      else loadRef.current(true);
+    }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [state.status, sheetOpen]);
 
@@ -80,7 +144,11 @@ export function ScorerMatch({ matchId, back }) {
   if (state.status === 'signed-out') return <ErrorState problem="Your session has ended. Sign in again to keep scoring." />;
   if (state.status === 'error') return <><BackLink back={back} /><ErrorState thing="the match" onRetry={() => { setState((s) => ({ ...s, status: 'loading' })); load(); }} /></>;
 
-  const { match, events, players } = state.data;
+  const { match, events, players } = withQueue(state.data, store);
+  const waiting = pendingCount(store);
+  const clashes = conflicts(store);
+  const refused = store.actions.filter((a) => a.state === 'rejected');
+  const readOnly = store.readOnly;
   const teams = [
     { id: match.home_team_id, side: 'home', name: match.home?.name ?? 'Home', short: match.home?.short_name || match.home?.name || 'Home', logoUrl: match.home?.logo_url, color: match.home?.team_color },
     { id: match.away_team_id, side: 'away', name: match.away?.name ?? 'Away', short: match.away?.short_name || match.away?.name || 'Away', logoUrl: match.away?.logo_url, color: match.away?.team_color },
@@ -94,16 +162,36 @@ export function ScorerMatch({ matchId, back }) {
   const goals = events.filter((e) => isGoal(e.kind));
   const fromEvents = { home: goals.filter((e) => countsFor(e, match) === match.home_team_id).length, away: goals.filter((e) => countsFor(e, match) === match.away_team_id).length };
   const blank = events.filter((e) => e.kind === 'goal' && !e.player_id).length;
-  const stale = state.failedAt > state.syncedAt && now - state.syncedAt > STALE_MS;
-  const staleFor = `${Math.round((now - state.syncedAt) / 1000)}s ago`;
-  // Recording waits while a request is in flight, and stops while the data is stale (with the reason).
-  const blocked = (area) => (stale ? { disabled: true, 'aria-describedby': 'scorer-stale' } : { loading: busy === area, disabled: Boolean(busy) && busy !== area });
+  const stale = state.offline || (state.failedAt > state.syncedAt && now - state.syncedAt > STALE_MS);
+  const staleFor = state.syncedAt ? `${Math.round((now - state.syncedAt) / 1000)}s ago` : 'before this page opened';
+  // Recording waits while a request is in flight. Offline it goes on: changes are queued on the phone. A scorer who is
+  // no longer assigned records nothing.
+  const blocked = (area) => (readOnly ? { disabled: true, 'aria-describedby': 'scorer-readonly' } : { loading: busy === area, disabled: Boolean(busy) && busy !== area });
+
+  // Queue a change on the phone (no connection, or earlier changes still waiting, so the order holds).
+  const enqueue = (body, area) => {
+    const item = queued(body, labelOf(body, teamName));
+    setStore({ ...storeRef.current, actions: [...storeRef.current.actions, item] });
+    if (area) setNotice({ area, ok: true, text: 'Saved on this phone. It is sent when the connection returns.' });
+    return item;
+  };
+  const mustQueue = () => isOffline() || pendingCount(storeRef.current) > 0 || stale;
 
   // One request to the live route; whatever the answer, read the match again so the screen is what the server holds.
+  // A request that never reached the server (status 0) is queued with the same action id, so a delivery that did
+  // arrive is not applied twice.
+  const send = async (body) => {
+    const item = queued(body, labelOf(body, teamName));
+    const answer = await postLive(match.id, { ...item.body, action_id: item.id });
+    if (answer.status === 0) setStore({ ...storeRef.current, actions: [...storeRef.current.actions, item] });
+    return answer;
+  };
   const run = async (area, body, { okText } = {}) => {
+    if (mustQueue()) { enqueue(body, area); return { ok: true, queued: true }; }
     setBusy(area);
     setNotice(null);
-    const answer = await postLive(match.id, body);
+    const answer = await send(body);
+    if (answer.status === 0) { setNotice({ area, ok: true, text: 'Saved on this phone. It is sent when the connection returns.' }); setBusy(null); return { ok: true, queued: true }; }
     if (answer.ok) setNotice({ area, ok: true, text: okText?.(answer) ?? answer.message });
     else if (!(answer.status === 409 && answer.candidates)) setNotice({ area, ok: false, text: failureText(answer) });
     await load(true);
@@ -113,12 +201,19 @@ export function ScorerMatch({ matchId, back }) {
 
   const goal = async (team) => {
     setLastGoal(null);
-    const answer = await run('score', { action: 'score_step', side: team.side, delta: 1, id: crypto.randomUUID(), minute: clock.minute },
-      { okText: () => `Goal for ${team.name}. Scorer not known yet.` });
-    if (answer.ok && answer.event) setLastGoal({ event: answer.event, teamName: team.name });
+    // A goal is an event with its own id, so a second delivery records nothing more.
+    const body = goalOffline(match, team.side, clock.minute);
+    const answer = await run('score', body, { okText: () => `Goal for ${team.name}. Scorer not known yet.` });
+    if (answer.ok) setLastGoal({ event: answer.event ?? { ...body.event, version: 1, player_id: null, assist_player_id: null, added_minute: null }, teamName: team.name });
   };
   const takeBack = async (team) => {
     setLastGoal(null);
+    if (mustQueue()) {
+      const plan = takeBackOffline({ match, events }, team.side);
+      if (plan.body) enqueue(plan.body, 'score');
+      else if (plan.candidates.length) setChoose({ team, candidates: plan.candidates });
+      return;
+    }
     const answer = await run('score', { action: 'score_step', side: team.side, delta: -1 });
     if (answer.status === 409 && answer.candidates) setChoose({ team, candidates: answer.candidates });
   };
@@ -135,10 +230,19 @@ export function ScorerMatch({ matchId, back }) {
   const openNew = (kind, teamId) => { setFormError(''); setForm({ kind, side: teamId, player_id: '', assist_id: '', minute: String(clock.minute), added: '' }); };
   const openEvent = (event) => { setFormError(''); setLastGoal(null); setForm(formOf(event, match)); };
   const saveForm = async (body) => {
+    if (mustQueue()) {
+      enqueue(body);
+      setForm(null);
+      setNotice({ area: 'events', ok: true, text: 'Saved on this phone. It is sent when the connection returns.' });
+      return;
+    }
     setBusy('sheet');
     setFormError('');
-    const answer = await postLive(match.id, body);
-    if (answer.ok) {
+    const answer = await send(body);
+    if (answer.status === 0) {
+      setForm(null);
+      setNotice({ area: 'events', ok: true, text: 'Saved on this phone. It is sent when the connection returns.' });
+    } else if (answer.ok) {
       setForm(null);
       setNotice({ area: 'events', ok: true, text: answer.message });
     } else if (answer.status === 409 && answer.event) {
@@ -159,12 +263,19 @@ export function ScorerMatch({ matchId, back }) {
   const remove = (reason) => saveForm({ action: 'void_event', event_id: form.event_id, version: form.version, reason });
 
   const saveResult = async (requests) => {
+    if (mustQueue()) {
+      requests.forEach((body) => enqueue(body));
+      setResult(false);
+      setNotice({ area: 'result', ok: true, text: 'Saved on this phone. It is sent when the connection returns.' });
+      return;
+    }
     setBusy('result');
     setResultError('');
     let failed = null;
     let last = null;
-    for (const body of requests) {
-      last = await postLive(match.id, body);
+    for (const [i, body] of requests.entries()) {
+      last = await send(body);
+      if (last.status === 0) { requests.slice(i + 1).forEach((rest) => enqueue(rest)); last = { ok: true, message: 'Saved on this phone. It is sent when the connection returns.' }; break; }
       if (!last.ok) { failed = last; break; }
     }
     if (failed) setResultError(failureText(failed));
@@ -182,8 +293,14 @@ export function ScorerMatch({ matchId, back }) {
       <header className="grid gap-1">
         <h1 className="display m-0 break-words text-card-title laptop:text-h2">{teams[0].name} v {teams[1].name}</h1>
         {where && <p className="m-0 text-label text-fg-secondary">{where}</p>}
-        {stale && <><StaleNote since={staleFor} /><p id="scorer-stale" className="m-0 text-cell text-fg">Reconnect to record events. Nothing is lost: the match is read again as soon as the connection returns.</p></>}
+        {stale && !readOnly && <><StaleNote since={staleFor} /><p id="scorer-stale" className="m-0 text-cell text-fg">Offline. Keep recording: changes stay on this phone and are sent when the connection returns.</p></>}
       </header>
+
+      <SyncPanel store={store} waiting={waiting} syncing={syncing} clashes={clashes} refused={refused} readOnly={readOnly} match={match}
+        describe={(e) => `${minuteText(e)} ${e.player_id ? name(e.player_id) : isGoal(e.kind) ? 'scorer not known' : ''} · ${KINDS[e.kind] ?? ''}`}
+        onSend={sync} onDiscard={(id) => setStore(discardAction(storeRef.current, id))}
+        onResubmit={(id) => { setStore(resubmitAction(storeRef.current, id)); sync(); }}
+        onClear={() => setStore({ ...storeRef.current, readOnly: null, actions: storeRef.current.actions.filter((a) => a.state !== 'rejected') })} />
 
       <section aria-label="Score" className="grid gap-3 rounded-card bg-surface-card p-3">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
@@ -264,7 +381,7 @@ export function ScorerMatch({ matchId, back }) {
               ].filter(Boolean).join(' · ');
               return (
                 <li key={e.id}>
-                  <button type="button" disabled={stale || Boolean(busy)} onClick={() => openEvent(e)} aria-label={`${minuteText(e)} ${title}, ${detail}. ${e.kind === 'goal' && !e.player_id ? 'Add the scorer' : 'Correct'}`}
+                  <button type="button" disabled={Boolean(readOnly) || Boolean(busy)} onClick={() => openEvent(e)} aria-label={`${minuteText(e)} ${title}, ${detail}. ${e.kind === 'goal' && !e.player_id ? 'Add the scorer' : 'Correct'}`}
                     className="row-hover grid min-h-[56px] w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 border-b border-row-line px-2 py-2 text-left text-fg disabled:opacity-55">
                     <span className="display-italic text-lg tabular-nums">{minuteText(e)}</span>
                     <span className="min-w-0">
@@ -308,6 +425,54 @@ export function ScorerMatch({ matchId, back }) {
       <ScorerResultSheet open={result} match={match} teams={teams} goals={goals.length} score={fromEvents} busy={busy === 'result'} error={resultError}
         onSave={saveResult} onClose={() => setResult(false)} />
     </div>
+  );
+}
+
+// What waits on this phone: changes not sent yet, conflicts to settle, refusals, and, once the scorer is no longer
+// assigned, the read-only list of what was never sent.
+function SyncPanel({ store, waiting, syncing, clashes, refused, readOnly, match, describe, onSend, onDiscard, onResubmit, onClear }) {
+  const [copied, setCopied] = useState(false);
+  if (!waiting && !clashes.length && !refused.length && !readOnly) return null;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(unsentText(store, match)); setCopied(true); } catch { setCopied(false); }
+  };
+  return (
+    <section aria-label="Changes on this phone" className="grid gap-2 rounded-card bg-surface-card p-3">
+      {readOnly && (
+        <div id="scorer-readonly" role="alert" className="grid gap-2">
+          <p className="m-0 text-cell text-fg">{readOnly.reason} {readOnly.actions.length === 1 ? 'One change was not sent.' : `${readOnly.actions.length} changes were not sent.`}</p>
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {readOnly.actions.map((a) => <li key={a.id} className="text-cell text-fg-secondary">{a.label}</li>)}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <Button className="min-h-target px-3 text-cell" onClick={copy}>{copied ? 'Copied' : 'Copy the list'}</Button>
+            <Button className="min-h-target px-3 text-cell" onClick={onClear}>Clear</Button>
+          </div>
+        </div>
+      )}
+      {waiting > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2">
+          <p className="m-0 text-cell text-fg">{syncing ? `Sending ${waiting === 1 ? 'one change' : `${waiting} changes`}…` : `${waiting === 1 ? 'One change' : `${waiting} changes`} waiting to send.`}</p>
+          {!syncing && <Button className="min-h-target px-3 text-cell" onClick={onSend}>Send now</Button>}
+        </div>
+      )}
+      {clashes.map((a) => (
+        <div key={a.id} className="grid gap-2 border-t border-row-line pt-2">
+          <p className="m-0 text-cell text-fg"><b>{a.label}</b>: someone changed this event first.</p>
+          <p className="m-0 text-cell text-fg-secondary">{a.server.voided_at ? 'It has been removed.' : `Saved now: ${describe(a.server)}.`}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button className="min-h-target px-3 text-cell" onClick={() => onDiscard(a.id)}>Keep the saved one</Button>
+            {!a.server.voided_at && <Button variant="primary" className="min-h-target px-3 text-cell" onClick={() => onResubmit(a.id)}>Send mine</Button>}
+          </div>
+        </div>
+      ))}
+      {refused.map((a) => (
+        <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-row-line pt-2">
+          <p className="m-0 text-cell text-fg"><b>{a.label}</b> was refused: {a.message}</p>
+          <Button className="min-h-target px-3 text-cell" onClick={() => onDiscard(a.id)}>Dismiss</Button>
+        </div>
+      ))}
+    </section>
   );
 }
 

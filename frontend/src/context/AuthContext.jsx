@@ -9,6 +9,22 @@ export function appRoles(stored) {
   return Array.isArray(stored) ? KNOWN_ROLES.filter((r) => stored.includes(r)) : [];
 }
 
+// The roles last read for an account, kept on the device so a scorer who reloads with no connection still reaches the
+// scorer workspace and its queued changes. It only decides which screens show: every write is checked by the server.
+const ROLE_KEY = (id) => `sl-roles:${id}`;
+const networkFailure = (error) => Boolean(error) && (globalThis.navigator?.onLine === false || /fetch|network/i.test(String(error.message ?? error)));
+export function rolesFromAnswer(userId, { data, error }, storage = globalThis.localStorage) {
+  if (!error) {
+    const held = appRoles(data);
+    try { storage?.setItem(ROLE_KEY(userId), JSON.stringify(held)); } catch { /* storage unavailable */ }
+    return held;
+  }
+  if (networkFailure(error)) {
+    try { return appRoles(JSON.parse(storage?.getItem(ROLE_KEY(userId)) ?? 'null')); } catch { return []; }
+  }
+  return [];
+}
+
 const AuthContext = createContext({});
 
 export function AuthProvider({ children }) {
@@ -70,13 +86,13 @@ export function AuthProvider({ children }) {
       // Defer Supabase calls until the auth event callback has released its lock.
       timer = setTimeout(async () => {
         try {
-          const [nextProfile, { data: held }] = await Promise.all([
+          const [nextProfile, answer] = await Promise.all([
             fetchProfile(nextUser.id),
             supabase.rpc('my_roles'),
           ]);
           if (!active || version !== revision) return;
           setProfile(nextProfile);
-          setRoles(appRoles(held));
+          setRoles(rolesFromAnswer(nextUser.id, answer));
         } catch {
           if (active && version === revision) setRoles([]);
         } finally {

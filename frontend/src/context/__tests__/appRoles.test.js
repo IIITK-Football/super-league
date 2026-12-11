@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/supabase', () => ({ supabase: {} }));
-const { appRoles } = await import('../AuthContext');
+const { appRoles, rolesFromAnswer } = await import('../AuthContext');
 
 describe('appRoles', () => {
   it('ignores any unknown role, such as the retired admin value, and reads a missing list as a normal user', () => {
@@ -18,5 +18,20 @@ describe('appRoles', () => {
   });
   it('a normal user holds none: there is no default role', () => {
     expect(appRoles([])).toEqual([]);
+  });
+});
+
+describe('rolesFromAnswer', () => {
+  const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+  it('keeps the roles read, and uses them only when the network failed', () => {
+    const s = memory();
+    expect(rolesFromAnswer('u1', { data: ['scorer'], error: null }, s)).toEqual(['scorer']);
+    expect(rolesFromAnswer('u1', { data: null, error: { message: 'TypeError: Failed to fetch' } }, s)).toEqual(['scorer']);
+    expect(rolesFromAnswer('u2', { data: null, error: { message: 'TypeError: Failed to fetch' } }, s)).toEqual([]);
+  });
+  it('a refusal from the server grants nothing, whatever was kept', () => {
+    const s = memory();
+    rolesFromAnswer('u1', { data: ['dictator'], error: null }, s);
+    expect(rolesFromAnswer('u1', { data: null, error: { message: 'JWT expired', code: 'PGRST301' } }, s)).toEqual([]);
   });
 });

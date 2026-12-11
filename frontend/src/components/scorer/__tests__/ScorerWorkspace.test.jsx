@@ -2,7 +2,9 @@
 // Group: match-operations. The scorer's phone workspace against a stand-in API: the match list (grouped, empty, deep
 // links), one match by its address (and a refusal), one-tap goals, later attribution, the -1 chooser, removal with a
 // reason, the final whistle with a shootout, an awarded result after full time, and failed, refused and stale saves,
-// after each of which the match is read again. Each action sends exactly one request to the live route.
+// after each of which the match is read again. Each action sends exactly one request to the live route, with an action
+// id. Offline: a change is kept on the phone and sent later with the same action id, a reload offline shows the kept
+// copy with what waits, a conflict is settled by the scorer, and a revoked scorer keeps a read-only list.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pick } from '../../ui/__tests__/pick';
@@ -27,11 +29,12 @@ const players = [
   { id: 'p3', name: 'Cy Keeper', jersey_number: 1, team_id: 't2' },
 ];
 
-const api = { list: [], detail: null, detailStatus: 200, posts: [], answers: [], reads: 0, onPost: null };
+const api = { list: [], detail: null, detailStatus: 200, detailThrows: false, posts: [], answers: [], reads: 0, onPost: null };
 const json = (status, body) => ({ ok: status < 400, status, json: async () => body });
 
 beforeEach(() => {
-  Object.assign(api, { list: [], detail: { match: baseMatch(), events: [], players }, detailStatus: 200, posts: [], answers: [], reads: 0, onPost: null });
+  localStorage.clear();
+  Object.assign(api, { list: [], detail: { match: baseMatch(), events: [], players }, detailStatus: 200, detailThrows: false, posts: [], answers: [], reads: 0, onPost: null });
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
     if (init.method === 'POST') {
       const body = JSON.parse(init.body);
@@ -43,6 +46,7 @@ beforeEach(() => {
     }
     if (url.endsWith('/scorer/matches')) return json(200, { success: true, data: api.list });
     api.reads += 1;
+    if (api.detailThrows) throw new TypeError('Failed to fetch');
     return api.detailStatus === 200 ? json(200, { success: true, data: api.detail }) : json(api.detailStatus, { success: false, message: 'Forbidden' });
   }));
 });
@@ -59,7 +63,7 @@ function open(path) {
   );
 }
 const openMatch = async () => { open('/workspaces/scorer/m1'); await screen.findByRole('heading', { name: 'Reds v Blues' }); };
-const posted = () => api.posts.map((body) => Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'match_id')));
+const posted = () => api.posts.map((body) => Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'match_id' && key !== 'action_id')));
 
 describe('the match list', () => {
   it('explains an empty list: there is no assignment yet', async () => {
@@ -112,7 +116,8 @@ describe('one match', () => {
     api.onPost = () => { api.detail = { ...api.detail, match: baseMatch({ home_score: 1 }), events: [goal({ minute: 20 })] }; };
     fireEvent.click(screen.getByRole('button', { name: 'Goal for Reds' }));
     expect(await screen.findByText('Goal for Reds. Scorer not known yet.')).toBeTruthy();
-    expect(posted()).toEqual([{ action: 'score_step', side: 'home', delta: 1, id: expect.any(String), minute: 20 }]);
+    expect(posted()).toEqual([{ action: 'add_event', event: { id: expect.any(String), kind: 'goal', team_id: 't1', minute: 20 } }]);
+    expect(api.posts[0].action_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.getByLabelText('Score 1 to 0')).toBeTruthy();
     expect(screen.getByText('One goal needs its scorer.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -202,14 +207,18 @@ describe('one match', () => {
 });
 
 describe('a save that does not go through', () => {
-  it('says so beside the goal buttons and reads the match again', async () => {
+  it('keeps a goal on the phone when the connection drops, and sends it again with the same action id', async () => {
     await openMatch();
-    const before = api.reads;
     api.answers.push({ throws: true });
     fireEvent.click(screen.getByRole('button', { name: 'Goal for Blues' }));
-    const alert = await within(screen.getByRole('region', { name: 'Score' })).findByRole('alert');
-    expect(alert.textContent).toMatch(/not saved. Check your connection/);
-    await waitFor(() => expect(api.reads).toBe(before + 1));
+    expect(await within(screen.getByRole('region', { name: 'Score' })).findByText(/Saved on this phone/)).toBeTruthy();
+    expect(screen.getByText('One change waiting to send.')).toBeTruthy();
+    expect(screen.getByLabelText('Score 0 to 1')).toBeTruthy();
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(api.posts).toHaveLength(2));
+    expect(api.posts[1].action_id).toBe(api.posts[0].action_id);
+    expect(api.posts[1].event.id).toBe(api.posts[0].event.id);
+    await waitFor(() => expect(screen.queryByText(/waiting to send/)).toBeNull());
   });
 
   it('explains a refusal: the assignment was removed', async () => {
@@ -219,6 +228,57 @@ describe('a save that does not go through', () => {
     const alert = await within(screen.getByRole('region', { name: 'Clock' })).findByRole('alert');
     expect(alert.textContent).toMatch(/not assigned to score this match any more/);
     expect(posted()).toEqual([{ action: 'update_time', minute: "21'", timer_start_time: null, timer_calibration: 21 }]);
+  });
+
+  it('a reload with no connection shows the copy kept on the phone and what waits', async () => {
+    await openMatch();
+    api.answers.push({ throws: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Goal for Reds' }));
+    await screen.findByText('One change waiting to send.');
+    cleanup();
+    api.detailThrows = true;
+    await openMatch();
+    expect(screen.getByText('One change waiting to send.')).toBeTruthy();
+    expect(screen.getByLabelText('Score 1 to 0')).toBeTruthy();
+    expect(screen.getByText(/Offline. Keep recording/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Goal for Blues' }));
+    expect(await screen.findByText('2 changes waiting to send.')).toBeTruthy();
+    expect(api.posts).toHaveLength(1);
+  });
+
+  it('a queued correction that meets a newer version is settled by the scorer', async () => {
+    api.detail.events = [goal()];
+    await openMatch();
+    api.detailThrows = true;
+    api.answers.push({ throws: true });
+    fireEvent.click(screen.getByRole('button', { name: /Scorer not known yet.*Add the scorer/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Correct the event' });
+    pick('Scorer', '9 · Ada Striker');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
+    await screen.findByText('One change waiting to send.');
+    api.detailThrows = false;
+    api.answers.push({ status: 409, body: { success: false, message: 'This event changed.', event: goal({ player_id: 'p2', version: 2 }) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+    expect(await screen.findByText(/someone changed this event first/)).toBeTruthy();
+    expect(screen.getByText(/Saved now: 12′ Bea Winger/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Send mine' }));
+    await waitFor(() => expect(api.posts).toHaveLength(3));
+    expect(posted()[2]).toMatchObject({ action: 'edit_event', event_id: 'e1', version: 2, changes: expect.objectContaining({ player_id: 'p1' }) });
+    expect(api.posts[2].action_id).not.toBe(api.posts[1].action_id);
+  });
+
+  it('a scorer revoked before reconnecting keeps the unsent changes as a read-only list', async () => {
+    await openMatch();
+    api.answers.push({ throws: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Goal for Reds' }));
+    await screen.findByText('One change waiting to send.');
+    api.answers.push({ status: 403, body: { success: false, message: 'Forbidden: you are not assigned to score this match.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+    const alert = await screen.findByText(/One change was not sent/);
+    expect(alert.textContent).toMatch(/not assigned/);
+    expect(screen.getByText('Goal for Reds, 20′')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Goal for Reds' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Copy the list' })).toBeTruthy();
   });
 
   it('shows the saved event when it changed since it was opened (409)', async () => {
