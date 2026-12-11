@@ -1,17 +1,39 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { expandInPlace, expandKey } from '../../lib/expandInPlace';
 import { cn } from '../../utils/cn';
 import PlayerStage from '../players/PlayerStage';
+import { goalTags, minuteText } from './matchStory';
 
 const kindOf = (event) => (event.isCard ? (event.kind === 'red' ? 'Red card' : 'Yellow card') : event.is_own_goal ? 'Own goal' : 'Goal');
 
+// A chapter line across the timeline: kick-off, full time with the score, the shoot-out, or live with the minute.
+function Chapter({ children, live = false }) {
+  return (
+    <li role="none" className="flex items-center gap-3 px-2 py-3">
+      <span aria-hidden="true" className="h-px flex-1 bg-row-line" />
+      <span className={cn('display-italic whitespace-nowrap text-label uppercase', live ? 'text-accent' : 'text-fg-secondary')}>{children}</span>
+      <span aria-hidden="true" className="h-px flex-1 bg-row-line" />
+    </li>
+  );
+}
+
 // The match as it happened: the home side on the left, the away side on the right, the minute and the score between
-// them. A named player opens in place into their card, as everywhere else.
-export function Timeline({ events, home, away, seasonId }) {
+// them, in chapters from kick-off to full time. Each goal says what it meant (Opener, Equaliser, Winner, Brace, Hat-trick).
+// While live the newest event is first and a new one fades in once. A named player opens in place into their card.
+export function Timeline({ events, home, away, seasonId, match = null }) {
   const id = useId();
   const [open, setOpen] = useState(null);
   const [players, setPlayers] = useState({});
+  const live = match?.status === 'live';
+  const over = match?.status === 'completed';
+  const tags = goalTags(events, { home: home.id, away: away.id, over });
+  // Events already on screen: only ones that arrive later fade in.
+  const seen = useRef(null);
+  const fresh = seen.current ? new Set(events.map((e) => e.id).filter((key) => !seen.current.has(key))) : new Set();
+  useEffect(() => { seen.current = new Set(events.map((e) => e.id)); }, [events]);
+  const shown = live ? [...events].reverse() : events;
+  const shootout = match && match.home_penalties != null && match.away_penalties != null;
   const choose = (event, next) => {
     const player = event.player_id;
     if (next && players[player] === undefined) {
@@ -22,16 +44,19 @@ export function Timeline({ events, home, away, seasonId }) {
   };
   return (
     <ol aria-label="Match events" className="m-0 list-none rounded-card bg-surface-card p-2">
-      {events.map((event, i) => {
+      {live && <Chapter live>{match.minute === 'HT' ? 'Half time' : `Live ${String(match.minute ?? '').replace(/['\u2032]$/, '')}\u2032`}</Chapter>}
+      {!live && match && <Chapter>Kick-off</Chapter>}
+      {shown.map((event, i) => {
         const atHome = event.team_id === home.id;
         const team = atHome ? home : away;
         const what = kindOf(event);
         const key = event.id ?? i;
         const body = (
           <span className={cn('grid min-w-0 content-center', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
-            <span className="flex items-center gap-2 text-label font-bold uppercase text-fg-secondary">
+            <span className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary', atHome && 'justify-end')}>
               {event.isCard && <span aria-hidden="true" className={cn('inline-block h-4 w-3 rounded-[2px]', event.kind === 'red' ? 'bg-danger' : 'bg-card-yellow')} />}
               {what}<span className="sr-only"> · {team.name}</span>
+              {(tags.get(event.id) ?? []).map((tag) => <span key={tag} className="rounded-pill bg-accent/15 px-2 py-0.5 text-note normal-case tracking-normal text-accent">{tag}</span>)}
             </span>
             <b className="display max-w-full break-words text-cell sm:text-name">{event.playerName}{!event.isCard && event.playerNumber !== '-' ? ` #${event.playerNumber}` : ''}</b>
             {event.assistName && <span className="max-w-full text-label text-fg-muted">Assist: {event.assistName}</span>}
@@ -39,18 +64,18 @@ export function Timeline({ events, home, away, seasonId }) {
         );
         const middle = (
           <span className="grid content-center justify-items-center">
-            <span className="display-italic text-base text-fg-secondary">{`${event.minute ?? '?'}'`}</span>
+            <span className="display-italic text-base text-fg-secondary">{minuteText(event)}</span>
             {!event.isCard && <span className="display-italic whitespace-nowrap text-xl text-accent">{event.runningHome} - {event.runningAway}</span>}
           </span>
         );
         const row = 'grid min-h-[64px] w-full grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] gap-2 px-2 py-2';
         const cells = <>{atHome ? body : <span />}{middle}{atHome ? <span /> : body}</>;
         return (
-          <li key={key} data-testid={event.isCard ? 'timeline-card' : 'timeline-goal'} data-expands={expandKey(id, key)} className="border-b border-row-line last:border-0">
+          <li key={key} data-testid={event.isCard ? 'timeline-card' : 'timeline-goal'} data-expands={expandKey(id, key)} className={cn('border-b border-row-line last:border-0', fresh.has(event.id) && 'motion-safe:animate-fade-in')}>
             {open === key ? (
               <PlayerStage player={players[event.player_id]} position={players[event.player_id]?.position} club={{ name: team.name, logoUrl: team.logo }}
                 label={`Close ${event.playerName}`} onClose={() => choose(event, null)}>
-                <p className="m-0 text-label font-bold uppercase text-fg-secondary">{`${event.minute ?? '?'}'`} · {what} · {team.name}</p>
+                <p className="m-0 text-label font-bold uppercase text-fg-secondary">{minuteText(event)} · {what} · {team.name}{(tags.get(event.id) ?? []).map((tag) => ` · ${tag}`).join('')}</p>
                 <p className="display-italic m-0 break-words text-xl sm:text-h1">{event.playerName}</p>
                 {event.assistName && <p className="m-0 text-cell text-fg-muted">Assist: {event.assistName}</p>}
                 {!event.isCard && <p className="display-italic m-0 text-stat text-accent">{event.runningHome} - {event.runningAway}</p>}
@@ -61,6 +86,9 @@ export function Timeline({ events, home, away, seasonId }) {
           </li>
         );
       })}
+      {over && <Chapter>Full time · {match.home_score ?? 0} - {match.away_score ?? 0}</Chapter>}
+      {over && shootout && <Chapter>Penalties · {match.home_penalties} - {match.away_penalties}</Chapter>}
+      {live && <Chapter>Kick-off</Chapter>}
     </ol>
   );
 }

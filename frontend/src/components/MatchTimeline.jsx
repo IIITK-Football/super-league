@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { clubPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote } from './ui';
 import { Timeline } from './match/Timeline';
+import { cardsFor, scorersFor } from './match/matchStory';
 import PublicLineups from './lineup/PublicLineups';
 import ShareMatch from './match/ShareMatch';
 import { GoalBurst } from './celebrate/GoalBurst';
@@ -116,11 +117,29 @@ export default function MatchTimeline() {
   const side = (team) => (
     <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline">
       <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={56} className="sm:size-[72px]!" /></span>
-      <h2 className={`display m-0 min-w-0 max-w-full [overflow-wrap:anywhere] text-pill leading-tight sm:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
+      <h2 lang="en" className={`display m-0 min-w-0 max-w-full hyphens-auto break-words text-pill leading-tight max-[359px]:text-label sm:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
     </Link>
   );
   const home = { id: matchData.home_team_id, name: matchData.home?.name, logo: matchData.home?.logo_url };
   const away = { id: matchData.away_team_id, name: matchData.away?.name, logo: matchData.away?.logo_url };
+  // Under each side: who scored and when, and the cards its players were shown.
+  const summary = (team) => {
+    const scorers = scorersFor(goals, team.id, { home: home.id, away: away.id });
+    const { yellow, red } = cardsFor(goals, team.id);
+    if (!scorers.length && !yellow && !red) return <span />;
+    return (
+      <div className="grid min-w-0 content-start justify-items-center gap-1 text-center text-label text-fg-secondary">
+        <span className="sr-only">{team.name}:</span>
+        {scorers.map((s) => <span key={`${s.name}${s.ownGoal}`} className="max-w-full break-words">{s.name} {s.minutes.join(', ')}{s.ownGoal ? ' (OG)' : ''}</span>)}
+        {(yellow > 0 || red > 0) && (
+          <span className="flex items-center gap-2" aria-label={[yellow && `${yellow} yellow ${yellow === 1 ? 'card' : 'cards'}`, red && `${red} red ${red === 1 ? 'card' : 'cards'}`].filter(Boolean).join(', ')}>
+            {yellow > 0 && <span aria-hidden="true" className="flex items-center gap-1"><span className="inline-block h-3.5 w-2.5 rounded-[2px] bg-card-yellow" />{yellow}</span>}
+            {red > 0 && <span aria-hidden="true" className="flex items-center gap-1"><span className="inline-block h-3.5 w-2.5 rounded-[2px] bg-danger" />{red}</span>}
+          </span>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="grid gap-4">
@@ -134,17 +153,20 @@ export default function MatchTimeline() {
       <div className={`grid gap-4 ${staleClass(refreshing)}`}>
         <section aria-label="Score" className="stage grid gap-4 rounded-card p-5 sm:p-8">
           <p className="m-0 flex flex-wrap items-center justify-center gap-2 text-label font-bold uppercase text-fg-secondary">
-            {live && <LiveDot />}{live ? `Live ${matchData.minute ?? ''}\u2032` : matchData.status === 'scheduled' ? 'Not started' : 'Full time'}
+            {live && <LiveDot />}{live ? (matchData.minute === 'HT' ? 'Half time' : `Live ${String(matchData.minute ?? '').replace(/['\u2032]$/, '')}\u2032`) : matchData.status === 'scheduled' ? 'Not started' : 'Full time'}
             {matchData.date && <span>· {new Date(matchData.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>}
             {awarded && <span className="text-accent" title={matchData.result_reason || ''}>· {matchData.result_kind} awarded</span>}
           </p>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-8">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 max-[359px]:gap-1.5 sm:gap-8">
             {side(home)}
             {matchData.status === 'scheduled'
               ? <span className="display text-xl text-fg-secondary">vs</span>
-              : <span className="grid justify-items-center"><span className="sr-only">{matchData.home_score ?? 0} to {matchData.away_score ?? 0}</span><MatchScore home={matchData.home_score ?? 0} away={matchData.away_score ?? 0} className="text-stat laptop:text-h1-lg" /></span>}
+              : <span className="grid justify-items-center"><span className="sr-only">{matchData.home_score ?? 0} to {matchData.away_score ?? 0}</span><MatchScore home={matchData.home_score ?? 0} away={matchData.away_score ?? 0} className="text-stat max-[359px]:text-2xl laptop:text-h1-lg" /></span>}
             {side(away)}
           </div>
+          {matchData.status !== 'scheduled' && goals.length > 0 && (
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 border-t border-row-line pt-3">{summary(home)}{summary(away)}</div>
+          )}
           {over && (
             <p className="m-0 text-center text-base font-bold uppercase text-fg motion-safe:animate-fade-in">
               {winner ? `${winner === home.id ? home.name : away.name} win` : 'Draw'}
@@ -157,7 +179,7 @@ export default function MatchTimeline() {
         {goals.length === 0 ? (
           <EmptyState body={awarded ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'} />
         ) : (
-          <Timeline events={goals} home={home} away={away} seasonId={matchData.season_id} />
+          <Timeline events={goals} home={home} away={away} seasonId={matchData.season_id} match={matchData} />
         )}
         <PublicLineups matchId={matchData.id} teams={{ home, away }} active={matchData.status} />
       </div>

@@ -27,6 +27,36 @@ it('lists the events and opens a player in place', async () => {
   expect(screen.queryByRole('figure', { hidden: true })).toBeNull();
 });
 
+it('reads in chapters from kick-off to full time and the shoot-out, with each goal\u2019s meaning', () => {
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }}
+    match={{ status: 'completed', home_score: 1, away_score: 1, home_penalties: 4, away_penalties: 3 }} events={[
+      { id: '1', team_id: 'h', kind: 'goal', playerName: 'Ada Lane', playerNumber: 9, minute: 4, runningHome: 1, runningAway: 0 },
+      { id: '2', team_id: 'a', kind: 'goal', playerName: 'Bo Dee', playerNumber: 7, minute: 50, added_minute: 1, runningHome: 1, runningAway: 1 },
+    ]} />);
+  const list = screen.getByRole('list', { name: 'Match events' });
+  const text = list.textContent;
+  expect(text.indexOf('Kick-off')).toBeLessThan(text.indexOf('Ada Lane'));
+  expect(text.indexOf('Bo Dee')).toBeLessThan(text.indexOf('Full time · 1 - 1'));
+  expect(text).toContain('Penalties · 4 - 3');
+  expect(text).toContain('50+1\u2032');
+  const [first, second] = screen.getAllByRole('listitem');
+  expect(first.textContent).toContain('Opener');
+  expect(second.textContent).toContain('Equaliser');
+});
+
+it('puts the newest event first while live, under the live minute', () => {
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }}
+    match={{ status: 'live', minute: "63'", home_score: 2, away_score: 0 }} events={[
+      { id: '1', team_id: 'h', kind: 'goal', playerName: 'Ada Lane', playerNumber: 9, minute: 4, runningHome: 1, runningAway: 0 },
+      { id: '2', team_id: 'h', kind: 'goal', playerName: 'Cy Moe', playerNumber: 8, minute: 60, runningHome: 2, runningAway: 0 },
+    ]} />);
+  const text = screen.getByRole('list', { name: 'Match events' }).textContent;
+  expect(text.startsWith('Live 63\u2032')).toBe(true);
+  expect(text.indexOf('Cy Moe')).toBeLessThan(text.indexOf('Ada Lane'));
+  expect(text.endsWith('Kick-off')).toBe(true);
+  expect(text).not.toContain('Full time');
+});
+
 it('names the winner of a tie from its score and penalties', () => {
   expect([winnerOf(2, 1), winnerOf('1 (3)', '1 (4)'), winnerOf(1, 1), winnerOf('', ''), winnerOf('3rd', '')]).toEqual([0, 1, null, null, null]);
 });
