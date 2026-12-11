@@ -5,9 +5,18 @@ import { test as base, expect } from '@playwright/test';
 export const world = () => JSON.parse(process.env.SL_E2E_WORLD);
 
 // The signed-in context: the session is in the browser's storage before the app starts, as after a real sign-in.
+// The Worker limits reads per address and user agent, so every context carries its own agent string (the browser's own,
+// with a counter) and a long run does not trip the limit.
+let agent = null;
+let count = 0;
 async function open(browser, label, viewport, options = {}) {
   const w = world();
-  const context = await browser.newContext({ viewport, ...options });
+  if (!agent) {
+    const probe = await browser.newContext();
+    agent = await (await probe.newPage()).evaluate(() => navigator.userAgent);
+    await probe.close();
+  }
+  const context = await browser.newContext({ viewport, userAgent: `${agent} e2e/${process.pid}-${count++}`, ...options });
   if (label) await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [w.storageKey, w.sessions[label]]);
   const page = await context.newPage();
   return { context, page };
