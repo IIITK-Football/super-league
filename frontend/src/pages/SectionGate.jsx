@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
 import { SLUG, seasonPath } from '../lib/routes';
 import { EmptyState } from '../components/ui';
@@ -38,6 +38,8 @@ export function SectionGate({ section, children }) {
         action={current ? <Link className="text-accent" to={seasonPath(seasonScope.division, current.slug)}>Go to {current.name}</Link> : null} />
     );
   }
+  // A season reachable only by its registration link shows its registration page and nothing else.
+  if (seasonScope.registrationOnly && section !== 'registration') return <Navigate to="/" replace />;
   const available = seasonScope.sections.find((item) => item.key === section)?.enabled;
   if (!available && !KEEPS_READING.includes(section)) return <p role="status" className="p-6">This section is not available for this season.</p>;
   return children;

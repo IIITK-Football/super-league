@@ -23,7 +23,8 @@ export function ConfiguredHome() {
   }
   const footage = settings?.video ? { ...FOOTAGE, ...settings.video } : FOOTAGE;
   return (
-    <LeagueProvider transient initialDivision={routeDivision ?? settings?.currentDivision ?? undefined}>
+    // Keyed by the address: leaving /<division>/<season> for / (a registration-only season sends people home) starts afresh.
+    <LeagueProvider key={routeDivision ?? ''} transient initialDivision={routeDivision ?? settings?.currentDivision ?? undefined}>
       <DivisionHome footage={footage} stories={settings?.news} currentDivision={settings?.currentDivision} startDocked={startDocked} />
     </LeagueProvider>
   );

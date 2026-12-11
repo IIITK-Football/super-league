@@ -8,7 +8,8 @@ import { LeagueProvider } from '../../context/LeagueContext';
 import { OLD_PAGES } from '../../lib/routes';
 import { DivisionRedirect, OldSectionRedirect } from '../DivisionRedirect';
 
-// Two divisions exist: `first-division` (current season 2026, older 2025) and `empty-division` (no season).
+// Two divisions exist: `first-division` (current season 2026, older 2025) and `empty-division` (no season). `link-division`
+// is reachable only by its registration link: no public read finds it, registration_scope names its season.
 vi.mock('../../lib/supabase', () => {
   const make = (table) => {
     const state = { slug: null };
@@ -17,7 +18,7 @@ vi.mock('../../lib/supabase', () => {
       eq: (column, value) => { if (column === 'slug') state.slug = value; return query; },
       is: () => query, order: () => query, limit: () => query,
       maybeSingle: () => Promise.resolve({
-        data: state.slug === 'missing' ? null : { id: state.slug ?? 'first-division', slug: state.slug ?? 'first-division', name: state.slug ?? 'first-division' },
+        data: ['missing', 'link-division'].includes(state.slug) ? null : { id: state.slug ?? 'first-division', slug: state.slug ?? 'first-division', name: state.slug ?? 'first-division' },
       }),
       then: (done) => done({
         data: table === 'seasons' ? [
@@ -28,13 +29,18 @@ vi.mock('../../lib/supabase', () => {
     };
     return query;
   };
-  return { supabase: { from: make } };
+  const rpc = (name, args) => Promise.resolve({ data: name === 'registration_scope' && args.p_division === 'link-division' ? {
+    division: { id: 'l', slug: 'link-division', name: 'Link Division' },
+    season: { id: 's', slug: '2031', name: '2031', is_current: false, sort_order: 0, season_sections: [{ section_key: 'registration', enabled: true }] },
+  } : null });
+  return { supabase: { from: make, rpc } };
 });
 afterEach(() => { cleanup(); window.sessionStorage.clear(); });
 
 const Where = () => { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; };
 const open = (path) => render(<MemoryRouter initialEntries={[path]}><LeagueProvider>
   <Routes>
+    <Route path="/" element={<p data-testid="where">/</p>} />
     <Route path="/:division" element={<DivisionRedirect />} />
     {Object.entries(OLD_PAGES).map(([from, section]) => <Route key={from} path={from} element={<OldSectionRedirect section={section} />} />)}
     <Route path="/standings/:division" element={<OldSectionRedirect section="standings" />} />
@@ -55,6 +61,12 @@ describe('/<division>', () => {
   it('says so for a division that does not exist', async () => {
     open('/missing');
     expect(await screen.findByText('That division was not found.')).toBeTruthy();
+  });
+
+  it('opens the site home for a division reachable only by its registration link, and never remembers it', async () => {
+    open('/link-division');
+    expect(await where()).toBe('/');
+    expect(window.sessionStorage.getItem('league:division')).toBeNull();
   });
 });
 
