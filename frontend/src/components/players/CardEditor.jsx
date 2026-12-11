@@ -42,9 +42,6 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // A saved change or another device's change comes back as a new player; the form follows it.
-  useEffect(() => { setDraft(start(player)); setPortrait(null); }, [player]);
-
   const problems = useMemo(() => {
     const found = {};
     const name = draft.displayName.trim();
@@ -62,7 +59,15 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   const errors = useFieldErrors(problems);
   const form = useRef(null);
   const { reset } = errors;
-  useEffect(() => { reset(); }, [player, reset]);
+  // A saved change or another device's change comes back as a new player; the form and its shown errors follow it.
+  // Only a different player resets them: the first run may come after the person has already chosen something
+  // (React can run it late), and must not undo that.
+  const formPlayer = useRef(player);
+  useEffect(() => {
+    if (formPlayer.current === player) return;
+    formPlayer.current = player;
+    setDraft(start(player)); setPortrait(null); reset();
+  }, [player, reset]);
   const previewAttributes = applyCardDraft(player.attributes || {}, { ...draft.card, stats: Object.fromEntries(Object.entries(draft.card.stats).map(([k, v]) => [k, whole(v.trim()) ? v.trim() : ''])) });
   const preview = {
     ...player,
