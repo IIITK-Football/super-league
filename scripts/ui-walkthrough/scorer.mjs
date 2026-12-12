@@ -29,8 +29,6 @@ const steps = [];
 const listPath = '/workspaces/scorer/live';
 const scopedPath = (id) => `/workspaces/scorer/${id}`;
 const writePath = '/api/admin/matches/live';
-const getMatch = (response, id) => new URL(response.url()).pathname === `/api/scorer/matches/${id}`
-  && response.request().method() === 'GET' && response.status() === 200;
 
 for (const [engine, width] of [['chromium', 320], ['webkit', 390]]) {
   const browser = await playwright[engine].launch();
@@ -91,7 +89,7 @@ for (const [engine, width] of [['chromium', 320], ['webkit', 390]]) {
     const [first] = await goals();
     assert.equal(first.player_id, null);
     await visitor.goto(`${site}/matches/${match.id}`);
-    await visitor.getByRole('region', { name: 'Score' }).getByText('1 - 0', { exact: true }).waitFor();
+    await visitor.getByRole('region', { name: 'Score' }).getByText('1 to 0', { exact: true }).waitFor();
     await fit(page, 'unattributed-goal');
 
     const allMatches = page.getByRole('link', { name: 'All matches' });
@@ -99,7 +97,8 @@ for (const [engine, width] of [['chromium', 320], ['webkit', 390]]) {
     await page.getByRole('region', { name: 'Live', exact: true }).getByRole('link', { name: label }).tap();
     await page.getByRole('button', { name: /Add the scorer$/ }).tap();
     const event = page.getByRole('dialog', { name: 'Correct the event' });
-    await event.getByLabel('Scorer', { exact: true }).selectOption(linked.data);
+    await event.getByRole('button', { name: /^Scorer/ }).tap();
+    await page.getByRole('menuitemradio', { name: /Linked$/ }).tap();
     await event.getByLabel('Minute', { exact: true }).fill('12');
     await event.getByRole('button', { name: 'Save correction' }).tap();
     await event.waitFor({ state: 'hidden' });
@@ -109,38 +108,33 @@ for (const [engine, width] of [['chromium', 320], ['webkit', 390]]) {
     assert.equal((await storedMatch()).home_score, 1);
     step('One tap records an unattributed goal publicly, then attribution changes that event without adding a goal.');
 
-    await page.route(`**${writePath}`, (route) => route.abort('failed'), { times: 1 });
-    const refreshed = page.waitForResponse((response) => getMatch(response, match.id));
+    // Since offline scoring a goal recorded without a connection is kept on the phone (shown at once) and sent once
+    // the connection returns. (The page's offline service worker means a single request cannot be dropped from here.)
+    await page.context().setOffline(true);
     await goal(away).tap();
-    await page.getByRole('alert').filter({ hasText: 'The change was not saved. Check your connection and try again.' }).waitFor();
-    await refreshed;
-    await score(1, 0);
-    assert.equal((await goals()).length, 1);
-    await fit(page, 'failed-save');
-    await goal(away).tap();
+    await page.getByText(/Saved on this phone/).first().waitFor();
     await score(1, 1);
-    step('A dropped goal request shows an error, rereads the accepted score and can be retried once.');
+    assert.equal((await goals()).length, 1, 'nothing reaches the server while offline');
+    await page.context().setOffline(false);
+    for (let i = 0; i < 60 && (await goals()).length < 2; i += 1) await page.waitForTimeout(500);
+    assert.equal((await goals()).length, 2, 'the kept goal is sent once the connection works');
+    await fit(page, 'failed-save');
+    step('Offline, a goal is kept on this phone and shown at once (1-1) while the database still has one goal; back online it is sent and stored once.');
 
+    await page.getByRole('tab', { name: 'Result' }).tap();
     await page.getByRole('button', { name: 'Final whistle' }).tap();
     const closing = page.getByRole('dialog', { name: 'Final whistle' });
-    await closing.getByText('Decided by a penalty shootout', { exact: true }).tap();
-    const increase = (dialog, team) => dialog.getByRole('button', { name: `${team.name} penalties: one more` }).tap();
-    for (let n = 0; n < 4; n += 1) await increase(closing, home);
-    for (let n = 0; n < 3; n += 1) await increase(closing, away);
+    // Since the shoot-out is recorded kick by kick (shootout.mjs drives the kicks), a level match ends with no totals
+    // to type, and the screen opens on the Shoot-out tab.
     await closing.getByRole('button', { name: 'End the match' }).tap();
-    await page.getByText('4–3 pens', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Correct the result' }).tap();
-    const correction = page.getByRole('dialog', { name: 'Correct the result' });
-    await increase(correction, home);
-    await correction.getByRole('button', { name: 'Save the result' }).tap();
-    await page.getByText('5–3 pens', { exact: true }).waitFor();
-    assert.deepEqual(await storedMatch(), { status: 'completed', home_score: 1, away_score: 1, home_penalties: 5, away_penalties: 3 });
-    await visitor.reload();
-    await visitor.getByRole('region', { name: 'Score' }).getByText(/5 - 3 on penalties/).waitFor();
-    await fit(page, 'corrected-shootout');
+    await closing.waitFor({ state: 'detached' });
+    await page.getByRole('region', { name: 'Shoot-out' }).waitFor();
+    assert.equal(await page.getByRole('tab', { name: 'Shoot-out' }).getAttribute('aria-selected'), 'true');
+    assert.deepEqual(await storedMatch(), { status: 'completed', home_score: 1, away_score: 1, home_penalties: null, away_penalties: null });
+    await fit(page, 'level-full-time');
     await allMatches.tap();
     await page.getByRole('region', { name: 'Recent' }).getByRole('link', { name: label }).waitFor();
-    step('A level match ends on penalties and accepts a shootout correction after full time, visible in the public result and Recent list.');
+    step('A level match ends at the final whistle with no totals typed: it is stored completed 1-1, the Shoot-out tab opens for the kicks, and the match moves to the Recent list.');
   } finally {
     await browser.close();
     await cleanupFixtures(db, made);
