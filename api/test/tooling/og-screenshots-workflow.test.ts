@@ -99,8 +99,28 @@ describe('og-screenshots workflow', () => {
     expect(text).not.toMatch(/--delete/);
   });
 
-  it('uploads with the R2 secrets and no secret value in the file', () => {
-    expect(step('☁️ Upload to R2')).toMatch(/secrets\.R2_BUCKET_NAME/);
+  it('uploads with its own screenshot-bucket credential and no secret value in the file', () => {
+    const upload = step('☁️ Upload to R2');
+    for (const s of ['SCREENSHOT_R2_ACCESS_KEY_ID', 'SCREENSHOT_R2_SECRET_ACCESS_KEY', 'SCREENSHOT_R2_BUCKET']) {
+      expect(upload).toContain(`secrets.${s}`);
+    }
     expect(text).not.toMatch(/[A-Za-z0-9]{32,}/);
+  });
+
+  it('no longer references the retired shared R2 key', () => {
+    expect(text).not.toMatch(/secrets\.R2_(ACCESS_KEY_ID|SECRET_ACCESS_KEY|BUCKET_NAME)\b/);
+  });
+
+  it('syncs under screenshots/, the key the Worker reads from the screenshot bucket', () => {
+    expect(step('☁️ Upload to R2')).toMatch(/s3:\/\/\$BUCKET\/screenshots"/);
+    const storage = readFileSync(join(root, 'api/src/lib/storage.ts'), 'utf8');
+    expect(storage).toMatch(/screenshot: \(page: string\) => `screenshots\/\$\{page\}\.png`/);
+  });
+
+  it('stops before doing any work when the screenshot credential is not configured', () => {
+    const guard = text.indexOf('Check the screenshot credentials are configured');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(text.indexOf('Checkout Code'));
+    for (const v of ['KEY', 'SECRET', 'BUCKET', 'ACCOUNT']) expect(step('Check the screenshot credentials')).toContain(v);
   });
 });

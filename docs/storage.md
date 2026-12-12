@@ -69,6 +69,19 @@ Plan, Copy and verify, Change addresses. Retire the old buckets later, after a r
 name (no folders or dot segments), the stored content type, a day of caching, GET and HEAD; 404 for a missing file and 503
 when a binding is missing. It never serves the buckets the app writes to or `backup`.
 
+## Credentials
+
+The Worker and Pages hold no R2 key: every bucket is a binding. Only two GitHub jobs use S3 keys, each with its own token:
+
+| Job | Secrets | Token scope |
+|---|---|---|
+| `og-screenshots.yml` (on `main`) | repository secrets `SCREENSHOT_R2_ACCESS_KEY_ID`, `SCREENSHOT_R2_SECRET_ACCESS_KEY`, `SCREENSHOT_R2_BUCKET`, plus `CLOUDFLARE_ACCOUNT_ID` | object read and write on `sl-prod-media-screenshots` only; syncs under `screenshots/` |
+| `db-backup.yml`, `db-deploy.yml` | environment secrets `R2_*` (see `docs/backups.md`) | object read and write on `backup` only |
+
+The job stops at its first step when its secrets are missing. The shared key used before the cutover (repository secrets
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`) is no longer referenced, and is revoked once the screenshot
+job has run on the new token.
+
 ## Known remaining
 
 - The `og:image` tags in `frontend/index.html` still name a production public host (`news-images`); static HTML cannot use
