@@ -8,7 +8,8 @@ import { usePillFill } from './pillFill';
 // on another row, fades in there).
 // Tabs: [{ key, label, hidden }]. A section the season does not enable is passed hidden. Panels use the id
 // `${idPrefix}-panel-${key}` and are labelled by `${idPrefix}-tab-${key}`.
-export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', className }) {
+// `fit`: a short set (up to five) that shares one row on a phone instead of wrapping onto a second line.
+export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', className, fit = false }) {
   const list = useRef(null);
   const group = useId();
   const shown = tabs.filter((tab) => !tab.hidden);
@@ -25,13 +26,14 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', clas
   };
   return (
     <LayoutGroup id={group}>
-    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('font-body flex flex-wrap gap-2', className)}>
+    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('font-body flex gap-2', fit ? 'flex-nowrap gap-1.5 sm:gap-2' : 'flex-wrap', className)}>
       {shown.map((tab) => {
         const on = tab.key === selected;
         return (
           <button key={tab.key} type="button" role="tab" data-key={tab.key} id={`${idPrefix}-tab-${tab.key}`}
             aria-selected={on} aria-controls={`${idPrefix}-panel-${tab.key}`} tabIndex={on ? 0 : -1} onClick={() => onChange(tab.key)}
-            className={cn('display press relative isolate min-h-target shrink-0 rounded-pill border px-4 text-pill laptop:text-base',
+            className={cn('display press relative isolate min-h-target rounded-pill border text-pill laptop:text-base',
+              fit ? 'min-w-0 flex-auto whitespace-nowrap px-2 sm:flex-none sm:px-4' : 'shrink-0 px-4',
               on ? 'border-accent text-fg-on-accent' : 'border-rule bg-transparent text-fg-secondary hover:text-fg')}>
             {on && <motion.span aria-hidden="true" {...fill} className="absolute inset-0 -z-10 rounded-pill bg-accent" />}
             {tab.label}

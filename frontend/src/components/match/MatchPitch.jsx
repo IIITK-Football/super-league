@@ -63,13 +63,3 @@ export function MatchPitch({ sides, badges, onOpen }) {
     </section>
   );
 }
-
-// The one-line legend under the pitch.
-export function PitchLegend() {
-  return (
-    <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-fg-secondary">
-      <span>Tap a player for their card.</span>
-      <span>Goals, cards and substitutions are pinned on the player.</span>
-    </p>
-  );
-}

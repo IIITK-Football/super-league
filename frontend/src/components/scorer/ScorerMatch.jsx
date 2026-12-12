@@ -286,7 +286,7 @@ export function ScorerMatch({ matchId, back }) {
         </p>
       </section>
 
-      <PillTabs tabs={tabs} value={shown} onChange={selectTab} label="Scoring" idPrefix="scorer" />
+      <PillTabs fit tabs={tabs} value={shown} onChange={selectTab} label="Scoring" idPrefix="scorer" />
 
       {shown === 'live' && (
         <div role="tabpanel" id="scorer-panel-live" aria-labelledby="scorer-tab-live" className="grid gap-3">

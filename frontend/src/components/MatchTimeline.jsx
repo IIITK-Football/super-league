@@ -8,7 +8,7 @@ import { clubPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, PillTabs, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
 import { fetchApi } from '../hooks/useApi';
 import PlayerStage from './players/PlayerStage';
-import { MatchPitch, PitchLegend } from './match/MatchPitch';
+import { MatchPitch } from './match/MatchPitch';
 import { MatchTable } from './match/MatchTable';
 import { HeadToHead } from './match/HeadToHead';
 import { badgesByPlayer } from './match/badges';
@@ -266,7 +266,7 @@ export default function MatchTimeline() {
         </section>
         <GoalBurst key={matchData.id} events={goals} home={home} away={away} live={live} />
 
-        <PillTabs tabs={[{ key: 'pitch', label: 'Pitch' }, { key: 'timeline', label: 'Timeline' }, { key: 'table', label: 'Table' }, { key: 'h2h', label: 'H2H' }]}
+        <PillTabs fit tabs={[{ key: 'pitch', label: 'Pitch' }, { key: 'timeline', label: 'Timeline' }, { key: 'table', label: 'Table' }, { key: 'h2h', label: 'H2H' }]}
           value={tab} onChange={(key) => { setOpenPlayer(null); setQuery((q) => { const next = new URLSearchParams(q); next.set('tab', key); return next; }, { replace: true }); }}
           label="Match" idPrefix="match" />
         <div role="tabpanel" id={`match-panel-${tab}`} aria-labelledby={`match-tab-${tab}`} className="grid min-w-0 gap-3">
@@ -280,7 +280,6 @@ export default function MatchTimeline() {
                   {(badges.get(openPlayer.id) ?? []).length > 0 && <p className="m-0 text-cell text-fg-secondary">{badgesSpoken(badges.get(openPlayer.id)).replace(/^./, (c) => c.toUpperCase())}</p>}
                 </PlayerStage>
               )}
-              <PitchLegend />
             </>
           ) : squads.failed && !squads.lineups ? <ErrorState thing="the line-ups" onRetry={squads.retry} />
             : !squads.lineups ? <Skeleton shape="row" label="Loading the line-ups" />

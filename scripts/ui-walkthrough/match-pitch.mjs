@@ -172,6 +172,16 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const pitch = page.getByRole('region', { name: 'Line-ups on the pitch' });
     await pitch.waitFor();
     assert.equal(await page.getByRole('tab', { name: 'Pitch' }).getAttribute('aria-selected'), 'true', 'a match with line-ups opens on Pitch');
+    // The four tabs share one row: none overlaps the next, none is cut, and they sit on the same line.
+    const tabBoxes = await page.getByRole('tab').evaluateAll((els) => els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { name: e.textContent, left: r.left, right: r.right, top: r.top, cut: e.scrollWidth > e.clientWidth + 1 };
+    }));
+    for (let i = 1; i < tabBoxes.length; i++) {
+      assert.ok(tabBoxes[i].left >= tabBoxes[i - 1].right - 0.5, `${tabBoxes[i - 1].name} overlaps ${tabBoxes[i].name}: ${JSON.stringify(tabBoxes)}`);
+      assert.ok(Math.abs(tabBoxes[i].top - tabBoxes[0].top) < 1, `the tabs wrap: ${JSON.stringify(tabBoxes)}`);
+    }
+    assert.deepEqual(tabBoxes.filter((t) => t.cut).map((t) => t.name), [], 'a tab label is cut');
     const score = page.getByRole('region', { name: 'Score' });
     await score.getByTestId('match-clock').waitFor();
     assert.match(await score.innerText(), /2nd half/i);
