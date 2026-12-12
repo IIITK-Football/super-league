@@ -1,9 +1,9 @@
 {
-  "head": "8894f0dcc65387a2ab93994b6ac9ab632b6d7e4c",
-  "tree": "cfd115420f3e88c9160db6a71de4ea16ecaa1058",
-  "clean": false,
+  "head": "b5a6d1218f676db0bec302ab147840414f603517",
+  "tree": "223ea0066537193035ac708848ebbeaa918da9be",
+  "clean": true,
   "dryRun": false,
-  "at": "2026-12-12T19:18:43.569Z",
+  "at": "2026-12-12T19:28:22.562Z",
   "groups": [
     {
       "name": "match-operations",
@@ -14,19 +14,19 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
           "exit": 0,
-          "ms": 29217
+          "ms": 29974
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
           "exit": 0,
-          "ms": 1803
+          "ms": 1916
         },
         {
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run src/components/scorer",
           "exit": 0,
-          "ms": 1673
+          "ms": 1834
         }
       ]
     },
@@ -39,13 +39,13 @@
           "cwd": "api",
           "cmd": "pnpm exec vitest run --no-file-parallelism test/roles",
           "exit": 0,
-          "ms": 16674
+          "ms": 17630
         },
         {
           "cwd": "frontend",
           "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageRoles.local.test.jsx",
           "exit": 0,
-          "ms": 4574
+          "ms": 4655
         }
       ]
     },
@@ -58,13 +58,13 @@
           "cwd": ".",
           "cmd": "bash scripts/local-db.sh reset --yes",
           "exit": 0,
-          "ms": 28589
+          "ms": 30957
         },
         {
           "cwd": ".",
           "cmd": "bash scripts/local-db.sh test",
           "exit": 0,
-          "ms": 7567
+          "ms": 10224
         }
       ]
     },
@@ -77,13 +77,13 @@
           "cwd": "api",
           "cmd": "pnpm exec tsc --noEmit",
           "exit": 0,
-          "ms": 1076
+          "ms": 1698
         },
         {
           "cwd": "api",
           "cmd": "pnpm exec vitest run test/api-services",
           "exit": 0,
-          "ms": 49305
+          "ms": 68673
         }
       ]
     },
@@ -96,7 +96,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 39156
+          "ms": 69890
         }
       ]
     }
