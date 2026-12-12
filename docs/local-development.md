@@ -115,3 +115,5 @@ Local Supabase containers are named `supabase_*_backend` (the project id). Docke
 ## Test mode
 
 Start the local Worker and Vite, then use the **Test mode** pill to take on a seeded persona without a password. Visitor signs out of this browser session. The scorer opens **Scorer workspace** from the account menu. The switcher stays available on a workspace when the current persona is denied.
+
+A migration applied without a reset does not rerun `supabase/seed.sql`, so grants that the seed adds later (such as the referee persona's `referee` role and season assignment) are missing locally. If a persona shows no workspace, run `node scripts/test-accounts.mjs local`. It grants the scorer and referee personas their role and a current Harbor League season assignment, and it rewrites the local passwords in `~/sl-test-accounts/local.txt`.
