@@ -109,3 +109,32 @@ it('counts a shoot-out still level from the kicks, with no stored totals', () =>
     kicks={[{ id: 'k1', team_id: 'h', kind: 'shootout_kick', playerName: 'Ada', kick_scored: true }, { id: 'k2', team_id: 'a', kind: 'shootout_kick', playerName: 'Bo', kick_scored: true }]} />);
   expect(screen.getByRole('list', { name: 'Match events' }).textContent).toContain('Penalties · 1 - 1');
 });
+
+it('opens a shoot-out taker’s card from their mark, from the one cards read', async () => {
+  vi.stubGlobal('fetch', vi.fn());
+  const cards = { p1: { id: 'p1', name: 'Ada Lane', overall_rating: 81, attributes: {}, position: 'ST' } };
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }} events={[]} cards={cards}
+    match={{ status: 'completed', home_score: 0, away_score: 0, home_penalties: 1, away_penalties: 0 }}
+    kicks={[{ id: 'k1', team_id: 'h', player_id: 'p1', kind: 'shootout_kick', playerName: 'Ada Lane', kick_scored: true }]} />);
+  fireEvent.click(within(screen.getByRole('list', { name: 'Reds kicks' })).getByRole('button', { name: 'Kick 1, Ada Lane, scored' }));
+  expect(await screen.findByRole('figure', { name: 'FUT card: Ada Lane', hidden: true })).toBeTruthy();
+  expect(screen.getByText(/Shoot-out · Scored · Reds/)).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Close Ada Lane' }));
+  expect(screen.queryByRole('figure', { hidden: true })).toBeNull();
+});
+
+it('carries each player’s chip on their row, and names the period at the top while live', () => {
+  const cards = { p1: { id: 'p1', name: 'Ada Lane', overall_rating: 88, attributes: {} } };
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }} cards={cards}
+    match={{ status: 'live', period: 'second_half', half_minutes: 45, period_started_at: new Date().toISOString(), period_elapsed_seconds: 0, minute: "50'" }} events={[
+      { id: '1', team_id: 'h', kind: 'goal', player_id: 'p1', playerName: 'Ada Lane', playerNumber: 9, minute: 4, runningHome: 1, runningAway: 0 },
+      { id: '2', team_id: 'a', kind: 'yellow', isCard: true, player_id: 'p2', playerName: 'Bo Dee', minute: 9, runningHome: 1, runningAway: 0 },
+      { id: '3', team_id: null, kind: 'half_time', minute: 45, runningHome: 1, runningAway: 0 },
+    ]} />);
+  const chips = screen.getAllByTestId('card-chip');
+  expect(chips).toHaveLength(2);
+  expect(chips[0].textContent).toContain('BD'); // no card read for Bo: the initials stand in
+  expect(chips[1].textContent).toContain('88');
+  expect(screen.getByRole('list', { name: 'Match events' }).textContent).toMatch(/^Live · 2nd half/i);
+});

@@ -3,7 +3,7 @@
 // behind the portrait, the rating and position in the corner, the number and surname under it. What the player did in
 // the match is pinned on the chip as badges: goals, an own goal, cards, and coming off or on with the minute.
 // With `onOpen` the chip is a button that opens the player's card in place.
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { shortPosition } from '../../lib/playerCard';
 import { cn } from '../../utils/cn';
 import { INK, TIERS, surname, tierOf } from './cardChipText';
@@ -25,24 +25,31 @@ export function CardGlyph({ kind, className }) {
   return <span aria-hidden="true" className={cn('inline-block h-3.5 w-2.5 rounded-[2px] ring-1 ring-black/40', kind === 'red' ? 'bg-danger' : 'bg-card-yellow', className)} />;
 }
 
+// The badges sit on the card's own edges (the tier art has transparent margins around the card shape).
 function Badges({ badges }) {
   const goals = badges.filter((b) => b.kind === 'goal').length;
   const own = badges.filter((b) => b.kind === 'own_goal').length;
   const red = badges.some((b) => b.kind === 'red');
   const yellow = !red && badges.some((b) => b.kind === 'yellow');
+  const missed = badges.some((b) => b.kind === 'miss');
   const off = badges.find((b) => b.kind === 'off');
   const on = badges.find((b) => b.kind === 'on');
   return (
     <>
       {(goals > 0 || own > 0) && (
-        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 z-10 flex items-center gap-0.5 rounded-pill bg-surface-page px-1 py-0.5 text-fg shadow-[0_1px_3px_rgb(0_0_0/0.5)]">
+        <span aria-hidden="true" className="absolute -right-1 top-[6%] z-10 flex items-center gap-0.5 rounded-pill bg-surface-page px-1 py-0.5 text-fg shadow-[0_1px_3px_rgb(0_0_0/0.5)]">
           <BallGlyph className={own && !goals ? 'text-danger' : 'text-black'} />
           {goals + own > 1 && <span className="text-[11px] font-bold leading-none tabular-nums">{goals + own}</span>}
         </span>
       )}
-      {(red || yellow) && <span aria-hidden="true" className="absolute -left-1 -top-1.5 z-10"><CardGlyph kind={red ? 'red' : 'yellow'} /></span>}
+      {(red || yellow) && <span aria-hidden="true" className="absolute -left-0.5 top-[6%] z-10"><CardGlyph kind={red ? 'red' : 'yellow'} /></span>}
+      {missed && (
+        <span aria-hidden="true" className="absolute -left-1 bottom-[8%] z-10 grid size-4 place-items-center rounded-full bg-surface-page text-danger shadow-[0_1px_3px_rgb(0_0_0/0.5)]">
+          <X className="size-3" strokeWidth={3.5} />
+        </span>
+      )}
       {(off || on) && (
-        <span aria-hidden="true" className={cn('absolute -bottom-1.5 -right-1.5 z-10 flex items-center rounded-pill px-1 py-0.5 text-[11px] font-bold leading-none tabular-nums shadow-[0_1px_3px_rgb(0_0_0/0.5)]',
+        <span aria-hidden="true" className={cn('absolute -right-1 bottom-[8%] z-10 flex items-center rounded-pill px-1 py-0.5 text-[11px] font-bold leading-none tabular-nums shadow-[0_1px_3px_rgb(0_0_0/0.5)]',
           off ? 'bg-surface-page text-fg-secondary' : 'bg-accent text-fg-on-accent')}>
           {off ? <ArrowDown className="size-3" strokeWidth={3} /> : <ArrowUp className="size-3" strokeWidth={3} />}
           {(off ?? on).minute}
@@ -52,28 +59,43 @@ function Badges({ badges }) {
   );
 }
 
+// The card face: the tier art at its own proportions (516 by 716), with the rating and position in the card's top-left
+// corner and the portrait in its middle, both inside the card shape. A player with no rating has no tier: a plain
+// dark card of the same size.
+function Face({ player, tier, small, children }) {
+  return (
+    <span className={cn('relative block aspect-[516/716] w-full shrink-0', tier ? cn('bg-[length:100%_100%] bg-no-repeat', INK[tier]) : 'rounded-[8px] bg-surface-card-2 text-fg ring-1 ring-rule')}
+      style={tier ? { backgroundImage: TIERS[tier] } : undefined}>
+      <span className={cn('absolute z-[1] grid justify-items-center leading-none', small ? 'left-[16%] top-[17%]' : 'left-[17%] top-[19%]')}>
+        <span className={cn('display-italic tabular-nums', small ? 'text-[0.625rem]' : 'text-[0.85rem] sm:text-[0.95rem]')}>{player.overall_rating ?? (small ? '' : '–')}</span>
+        {!small && player.position && <span className="text-[8px] font-bold uppercase sm:text-[9px]">{shortPosition(player.position)}</span>}
+      </span>
+      <span className={cn('absolute overflow-hidden', small ? 'inset-x-[24%] bottom-[14%] top-[24%]' : 'inset-x-[26%] bottom-[12%] top-[22%]')}>
+        {player.image_url
+          ? <img src={player.image_url} alt="" loading="lazy" className="size-full object-cover object-top" />
+          : <span className={cn('grid size-full place-items-end justify-center font-bold opacity-70', small ? 'text-[0.6rem]' : 'text-sm')}>{initials(player.name)}</span>}
+      </span>
+      {children}
+    </span>
+  );
+}
+
 // `player`: { name, overall_rating, position, jersey_number, image_url }. `badges`: [{ kind, minute }].
-export function CardChip({ player, badges = [], onOpen, className }) {
+// `compact` draws the face alone, small and decorative, for rows that already name the player (the timeline).
+export function CardChip({ player, badges = [], onOpen, compact = false, className }) {
   const tier = tierOf(player.overall_rating);
+  if (compact) {
+    return <span aria-hidden="true" data-testid="card-chip" className={cn('block w-9 shrink-0 sm:w-10', className)}><Face player={player} tier={tier} small /></span>;
+  }
   const spoken = badgesSpoken(badges);
   const label = [player.jersey_number != null && `${player.jersey_number}`, player.name, player.overall_rating != null && `rated ${player.overall_rating}`, spoken].filter(Boolean).join(', ');
   const Tag = onOpen ? 'button' : 'div';
   return (
     <Tag type={onOpen ? 'button' : undefined} onClick={onOpen ? () => onOpen(player) : undefined} aria-label={onOpen ? `${label}. Open the card` : label}
       role={onOpen ? undefined : 'img'}
-      className={cn('press group relative grid w-[3.75rem] min-w-0 justify-items-center gap-1 bg-transparent p-0 text-fg sm:w-[4.5rem]', onOpen && 'cursor-pointer', className)}>
-      <span className={cn('relative grid aspect-[4/5] w-full place-items-end overflow-visible rounded-[10px] bg-surface-card-2 bg-cover bg-center ring-1 ring-black/30 transition-transform duration-200 ease-out group-hover:-translate-y-0.5',
-        tier ? INK[tier] : 'text-fg')} style={tier ? { backgroundImage: TIERS[tier] } : undefined}>
-        <span className="absolute left-1 top-0.5 grid justify-items-center leading-none">
-          <span className="display-italic text-[0.95rem] tabular-nums sm:text-base">{player.overall_rating ?? '–'}</span>
-          {player.position && <span className="text-[9px] font-bold uppercase sm:text-[10px]">{shortPosition(player.position)}</span>}
-        </span>
-        <span className="mx-auto h-[78%] w-[78%] overflow-hidden">
-          {player.image_url
-            ? <img src={player.image_url} alt="" loading="lazy" className="size-full object-cover object-top" />
-            : <span className="grid size-full place-items-end justify-center pb-1 text-base font-bold opacity-70">{initials(player.name)}</span>}
-        </span>
-        <Badges badges={badges} />
+      className={cn('press group relative grid w-[3.75rem] min-w-0 justify-items-center gap-0.5 bg-transparent p-0 text-fg sm:w-[4.5rem]', onOpen && 'cursor-pointer', className)}>
+      <span className="block w-full transition-transform duration-200 ease-out group-hover:-translate-y-0.5">
+        <Face player={player} tier={tier}><Badges badges={badges} /></Face>
       </span>
       <span className="flex w-full min-w-0 items-baseline justify-center gap-1 text-[11px] font-semibold leading-tight sm:text-note">
         {player.jersey_number != null && <span className="tabular-nums text-fg-secondary">{player.jersey_number}</span>}

@@ -42,6 +42,13 @@ describe('the match on the pitch', () => {
   });
 });
 
+it('pins a missed penalty and an own goal, and draws an unrated player as a plain card', () => {
+  const badges = badgesByPlayer([{ kind: 'penalty_miss', player_id: 'h3', minute: 70 }, { kind: 'own_goal', player_id: 'a1', minute: 5 }]);
+  render(<MatchPitch sides={sides} badges={badges} onOpen={() => {}} />);
+  expect(screen.getByRole('button', { name: /^3, Cy Back, missed a penalty 70′\. Open the card$/ }).textContent).toContain('–');
+  expect(screen.getByRole('button', { name: /^1, Ed Keeper, rated 60, own goal 5′/ })).toBeTruthy();
+});
+
 describe('head to head record', () => {
   it('counts wins, draws and shoot-outs from the home side of this match', () => {
     const r = record([
