@@ -4,17 +4,29 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Phase 9 local implementation (2026-12-12, Codex)
+## Phase 9 handoff (2026-12-12, Codex)
 
-- Archived the old relay at `codex/relay-archive-2026-12-08` (`69cb26fa`); its three feature commits already have equivalent patches on `develop`. Realigned `codex/work` at `12c59fc7`. PR #216 has merged.
-- `3dc033a6` defers credential rotation and the legacy sweep to Phase 10, starts SL-126 and SL-127, and holds back the screenshot workflow and retired-surface guard. Restore the deferred implementation from `66ac33c3` and `77c733d7` in Phase 10.
-- `c2898e19` landed on `develop`. Cloudflare Access verified Pages and the Worker serving that commit and HTTP 200 for Harbor League Stats, Fixtures and Standings.
-- Shared squad cards and season-aware entity links are committed. On the combined tree, 51 focused frontend tests, production build and API typecheck passed. The links builder ran 100 frontend and seven local integration tests. The real local match walkthrough passed Chromium 390px and WebKit 320px. Referee reached the expected goal/result refusals and the Test Mode denial; the script now accepts a denial message or redirect.
-- `749a086d` published paired and stacked timeline layouts for review. Both rendered in Chromium at 390px and WebKit at 320px. The owner chose paired cards that wrap when space is tight. The selected layout now removes duplicate player links and uses the boot badge for assists. The temporary preview URL switch was removed. The full frontend suite passed with 834 tests and 21 skipped.
-- Local DB: guarded Supabase on 54322; applied `20261231000005` without a reset.
-- `bec011d8` deployed the selected paired layout to Pages with Worker `c2898e19`. The staging match walkthrough passed in Chromium 390px and WebKit 320px, with both participant links, all four tabs, the squad landing, verified scores, and the shoot-out. `640cf4e2` updated the referee walkthrough selector. The referee walkthrough passed both engines through the public bookings and the scorer confirming the draw.
-- `3c86217e` records the match and shared-card staging walkthroughs and the passing entity link run. Chromium 390px and WebKit 320px each followed the public Stats centre player, Standings club and Fixtures match to the canonical destinations without overflow.
-- Next: owner attests C1 for SL-124, SL-125, SL-126 and SL-127. Then run `pnpm work phase 9 --base a2938b63`, commit the generated records, and hand the protected production release to the owner. Credential rotation and the legacy sweep remain Phase 10.
+**Resume at owner acceptance.** The implementation and staging walkthroughs are complete. SL-124, SL-125, SL-126 and SL-127 are still in progress until the owner attests C1 on each item. The phase CLI stopped at those four missing attestations before running the full gate.
+
+### Live preview and verification
+
+- [Harbor League match timeline](https://develop.super-league.pages.dev/matches/4f2e42b8-d2b3-fbdd-cc66-5d00dc44b502?tab=timeline). Cloudflare Access verified Pages at `bec011d8` and the staging API Worker at `c2898e19`. The paired layout is the owner's choice. Cards wrap when space is tight, the assist has a boot badge, and each participant has one link per moment. The temporary layout switch from `749a086d` was removed.
+- [Match page evidence](../walkthroughs/SL-124.md) and [shared FUT card evidence](../walkthroughs/SL-126.md). Chromium at 390 px and WebKit at 320 px passed the timeline, line-ups, squad landing, table, H2H and shoot-out walkthrough. The two goal participants and two substitution participants each had one card link. There was no horizontal overflow, page error or 5xx.
+- [Entity link evidence](../walkthroughs/SL-127.md). Both engines followed a player from the public Stats centre, a club from Standings and a match from Fixtures to their canonical destinations. The protected Statistics page was outside this browser run. The staging leaderboard API returned ten scorers and ten assisters, each with a season club ID.
+- [Referee evidence](../walkthroughs/SL-125.md). Both engines verified assignment, clock controls, offline red-card replay, denial of goal and result writes, visible public bookings, and a scorer completing the draw.
+- The full frontend suite passed with 834 tests and 21 skipped. The frontend build, API typecheck, seven targeted local integration tests and strict coverage check against `a2938b63` passed. The full phase gate is pending.
+
+### Repository and database state
+
+- The local relay was synchronized at `075ecd15` before this handoff edit. PR #216 merged. `develop` on GitHub was last pushed at `bec011d8`. The subsequent walkthrough fixes and evidence in `640cf4e2`, `3c86217e` and `075ecd15` are local, so the live preview continues to serve the verified build.
+- There are no implementation files in flight. The worktree has pre-existing untracked `.pnpm-store/` and `backend/` artifacts. The old relay is preserved at `codex/relay-archive-2026-12-08` (`69cb26fa`). Its three feature patches already exist on `develop`.
+- Local Supabase is the guarded stack on port 54322. Referee migration `20261231000005` was applied without a reset. The approved staging workflow deployed that migration. Temporary walkthrough data was cleaned up by the scripts. Production requires the owner's release steps.
+
+### Exact next steps
+
+1. Read the four walkthroughs above and obtain the owner's C1 attestations for SL-124, SL-125, SL-126 and SL-127 through `pnpm work attest <item> C1`.
+2. Commit the attestations, then run `pnpm work phase 9 --base a2938b63` from a clean checkout. Resolve any reported gate failure and record the generated evidence and walkthrough updates. The owner handles the protected production release.
+3. After the match and referee release, resume Phase 10. Commit `3dc033a6` deferred the credential and retirement changes. Reuse the draft screenshot workflow from `66ac33c3` and the retired-surface guard from `77c733d7`. SL-074 closes after the owner verifies screenshot upload and backup access with the scoped credentials. Then start SL-102 and confirm the rollback window before retiring compatibility.
 
 ## Registration and teaming windows (2026-12-12, Codex)
 
