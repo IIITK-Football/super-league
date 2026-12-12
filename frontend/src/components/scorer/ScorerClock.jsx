@@ -5,8 +5,9 @@ import { nextStep } from './scorerModel';
 
 // The scorer's clock (SL-122): the period and its ticking time, one button for the next whistle, and the corrections
 // (pause, a minute either way, the board's added time). Before kick-off the scorer sets the half length; at a level
-// full time they choose what follows. The layout is redone in SL-123; the steps are the ones the database allows.
-export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFinish, children }) {
+// full time they choose what follows. On the one-screen scorer (SL-123) the time sits in the sticky score bar; the steps are the ones the database allows.
+// `compact`: the time itself is shown elsewhere (the scorer's sticky score bar), so only the period and its state are.
+export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFinish, compact = false, children }) {
   const clock = useMatchClock(match);
   const next = nextStep(clock, { level, afterLevel: match.after_level });
   const [half, setHalf] = useState(String(match.period === 'not_started' ? suggestedHalf ?? match.half_minutes ?? 45 : match.half_minutes ?? 45));
@@ -29,10 +30,12 @@ export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFi
           <p className="m-0 text-label font-bold uppercase text-fg-secondary">
             {clock.label}{clock.playing && !clock.running && ' · stopped'}
           </p>
-          <p className="display-italic m-0 text-stat leading-none">
-            <span className="sr-only">{clockSpoken(clock)}</span>
-            <time aria-hidden="true" data-testid="scorer-clock" className="tabular-nums">{clock.playing ? clock.display : clock.short || '00:00'}</time>
-          </p>
+          {!compact && (
+            <p className="display-italic m-0 text-stat leading-none">
+              <span className="sr-only">{clockSpoken(clock)}</span>
+              <time aria-hidden="true" data-testid="scorer-clock" className="tabular-nums">{clock.playing ? clock.display : clock.short || '00:00'}</time>
+            </p>
+          )}
           {clock.playing && match.added_minutes != null && <p className="m-0 text-label font-bold text-fg-secondary">Board: +{match.added_minutes}</p>}
         </div>
         {clock.period === 'not_started' && (
