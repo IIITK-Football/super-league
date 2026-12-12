@@ -100,7 +100,8 @@ describe('one match', () => {
     await openMatch();
     expect(fetch.mock.calls[0][0]).toBe('http://api.test/scorer/matches/m1');
     expect(screen.getByText('Summit Trophy · 2026')).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Clock' })).getByText('1st half · stopped')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Clock' })).getByText('Clock stopped')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Score' })).getByText('1st half')).toBeTruthy();
     openTab('Events');
     expect(screen.getByText(/Nothing recorded yet/)).toBeTruthy();
   });
