@@ -70,12 +70,14 @@ describe('registration settings', () => {
 
   it('saves the window and limits and reads them back', async () => {
     const saved = await settings('dictator', {
-      opens_at: '2030-01-01T00:00:00Z', closes_at: '2030-02-01T00:00:00Z', teaming_closes_at: '2030-02-10T00:00:00Z',
+      opens_at: '2030-01-01T00:00:00Z', closes_at: '2030-02-01T00:00:00Z',
+      teaming_opens_at: '2030-01-10T00:00:00Z', teaming_closes_at: '2030-01-31T00:00:00Z',
       squad_min: 6, squad_max: 10, captain_applications: true, roll_patterns: ['2030[a-z]{3}[0-9]+'],
     });
     expect(saved.status).toBe(200);
     const read = await call('dictator', 'registrationWorkspace', 'GET', seasonId);
     expect(read.status).toBe(200);
+    expect(Date.parse(read.data.settings.teaming_opens_at)).toBe(Date.parse('2030-01-10T00:00:00Z'));
     expect(read.data.settings).toMatchObject({ squad_min: 6, squad_max: 10, captain_applications: true, roll_patterns: ['2030[a-z]{3}[0-9]+'] });
     expect(read.data.defaults.fields.phone.mode).toBe('required');
   });
@@ -83,6 +85,7 @@ describe('registration settings', () => {
   it('refuses a bad value with the interface bypassed, and keeps what was stored', async () => {
     expect((await settings('dictator', { squad_min: 20, squad_max: 10 })).status).toBe(400);
     expect((await settings('dictator', { closes_at: '2029-01-01T00:00:00Z' })).status).toBe(400);
+    expect((await settings('dictator', { teaming_closes_at: '2030-01-09T00:00:00Z' })).status).toBe(400);
     expect((await settings('dictator', { roll_patterns: ['(a)\\1'] })).status).toBe(400);
     expect((await settings('dictator', { surprise: 1 })).status).toBe(400);
     expect((await settings('dictator', [])).status).toBe(400);
@@ -150,7 +153,7 @@ describe('what a visitor may read', () => {
 
   it('is the window, the latest form and the active hostel names once the section is on, and never a setting or draft', async () => {
     await admin.from('season_sections').upsert({ season_id: seasonId, section_key: 'registration', enabled: true });
-    await settings('dictator', { opens_at: new Date(Date.now() - 86400000).toISOString(), closes_at: new Date(Date.now() + 86400000).toISOString(), teaming_closes_at: null });
+    await settings('dictator', { opens_at: new Date(Date.now() - 86400000).toISOString(), closes_at: new Date(Date.now() + 86400000).toISOString(), teaming_opens_at: null, teaming_closes_at: null });
     const on = await publicRead();
     expect(on.status).toBe(200);
     expect(on.data.window).toMatchObject({ phase: 'open', squad_max: 10 });

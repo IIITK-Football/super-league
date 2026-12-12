@@ -390,7 +390,8 @@ function RegistrationFor() {
             {status === 'confirmed' && (
               <CaptainApplication key={scope} endpoint={q('/registration/captain')} open={open} enabled={w.captain_applications} />
             )}
-            {status === 'confirmed' && w.phase === 'closed' && (
+            {status === 'confirmed' && (w.teaming_open || w.phase === 'closed' ||
+              (w.teaming_closes_at && new Date(w.teaming_closes_at).getTime() <= Date.now())) && (
               <TeamOffers key={scope} endpoint={q('/registration/offers')} placeEndpoint={q('/registration/place')} player={cardPlayer} position={position} />
             )}
           </div>

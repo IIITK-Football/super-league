@@ -234,6 +234,8 @@ it('saves the window in the panel, refusing a close before the open, and adds a 
   expect(api.calls.some(([method]) => method === 'PUT')).toBe(false);
 
   fireEvent.change(within(panel()).getByLabelText('Registration closes'), { target: { value: '2026-12-20T09:00' } });
+  fireEvent.change(within(panel()).getByLabelText('Teaming opens'), { target: { value: '2026-12-12T09:00' } });
+  fireEvent.change(within(panel()).getByLabelText('Teaming closes'), { target: { value: '2026-12-19T09:00' } });
   fireEvent.change(within(panel()).getByLabelText('Maximum squad'), { target: { value: '10' } });
   fireEvent.click(within(panel()).getByText('Applicants may ask to captain'));
   fireEvent.click(within(panel()).getByRole('button', { name: 'Save' }));
@@ -241,6 +243,8 @@ it('saves the window in the panel, refusing a close before the open, and adds a 
   const sent = api.calls.find(([method]) => method === 'PUT')[2];
   expect(sent).toMatchObject({ squad_min: 7, squad_max: 10, max_teams: null, captain_applications: true, roll_patterns: [] });
   expect(sent.closes_at).toBe(new Date('2026-12-20T09:00').toISOString());
+  expect(sent.teaming_opens_at).toBe(new Date('2026-12-12T09:00').toISOString());
+  expect(sent.teaming_closes_at).toBe(new Date('2026-12-19T09:00').toISOString());
 
   fireEvent.click(screen.getByRole('button', { name: /Add hostel/ }));
   fireEvent.change(within(panel()).getByLabelText('Hostel name'), { target: { value: 'Block A' } });
