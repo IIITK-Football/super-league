@@ -126,6 +126,8 @@ export const routes: [path: string, load: Loader][] = [
   ['/scorer-invitations/:token/accept', () => import('./scorerInvitations').then((module) => module.scorerInviteAccept)],
   ['/scorer/matches', () => import('./handlers/scorer-matches')],
   ['/scorer/matches/:match_id', () => import('./handlers/scorer-match')],
+  ['/referee/matches', () => import('./handlers/referee-matches')],
+  ['/referee/matches/:match_id', () => import('./handlers/referee-match')],
   ['/captain/team-branding', () => import('./handlers/captain-team-branding')],
   ['/matches/:id/lineups/:entry', () => import('./lineups').then((module) => module.matchLineupSave)],
   ['/captain/entries/:id/lineup-fixtures', () => import('./lineups').then((module) => module.captainLineupFixtures)],
