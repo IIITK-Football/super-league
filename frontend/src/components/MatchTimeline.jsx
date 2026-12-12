@@ -1,14 +1,20 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MatchScore } from './ui/MatchScore';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clubPath, sectionPath } from '../lib/routes';
-import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
+import { Button, Crest, EmptyState, ErrorState, LiveDot, PillTabs, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
+import { fetchApi } from '../hooks/useApi';
+import PlayerStage from './players/PlayerStage';
+import { MatchPitch, PitchLegend } from './match/MatchPitch';
+import { MatchTable } from './match/MatchTable';
+import { HeadToHead } from './match/HeadToHead';
+import { badgesByPlayer } from './match/badges';
+import { badgesSpoken } from './ui/cardChipText';
 import { Timeline } from './match/Timeline';
 import { cardsFor, scorersFor } from './match/matchStory';
-import PublicLineups from './lineup/PublicLineups';
 import ShareMatch from './match/ShareMatch';
 import { GoalBurst } from './celebrate/GoalBurst';
 import { useLiveRead } from '../hooks/useLiveRead';
@@ -17,7 +23,7 @@ import { staleClass } from './ui/useStaleWhileLoading';
 async function readTimeline(id, signal) {
   const { data: match, error: matchError } = await supabase
     .from('matches')
-    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
+    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
     .eq('id', id)
     .eq('season.visibility', 'public').is('season.archived_at', null)
     .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
@@ -113,6 +119,28 @@ function MatchClockLine({ match }) {
   );
 }
 
+// The line-ups and every player card of the match (SL-124): the line-ups read and the one players read. Read again
+// when the match's status changes, so a line-up published at kick-off appears.
+function useMatchSquads(matchId, status) {
+  const [squads, setSquads] = useState({ lineups: null, players: null, failed: false });
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!matchId) return undefined;
+    const controller = new AbortController();
+    Promise.all([fetchApi(`/matches/${matchId}/lineups`, { signal: controller.signal }), fetchApi(`/matches/${matchId}/players`, { signal: controller.signal })])
+      .then(([lineups, players]) => { if (!controller.signal.aborted) setSquads({ lineups: lineups?.data ?? null, players: players?.data?.players ?? [], failed: false }); })
+      .catch(() => { if (!controller.signal.aborted) setSquads((s) => ({ ...s, failed: true })); });
+    return () => controller.abort();
+  }, [matchId, status, retry]);
+  return { ...squads, retry: () => setRetry((n) => n + 1) };
+}
+
+const LINEUP_NOTES = {
+  waiting: 'The line-up is shown once both teams have submitted, or at kick-off.',
+  missing: 'No line-up was submitted for this match.',
+};
+const TABS = ['pitch', 'timeline', 'table', 'h2h'];
+
 const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled'].includes(snapshot.match?.status);
 
 export default function MatchTimeline() {
@@ -125,6 +153,9 @@ export default function MatchTimeline() {
   const kicks = data?.kicks ?? [];
   const divisionSlug = matchData?.season?.division?.slug;
   const seasonSlug = matchData?.season?.slug;
+  const squads = useMatchSquads(matchData?.id, matchData?.status);
+  const [query, setQuery] = useSearchParams();
+  const [openPlayer, setOpenPlayer] = useState(null);
 
   // SMART BACK BUTTON: Reads where the user came from, defaults to 'matches'
   const handleBack = () => {
@@ -175,6 +206,20 @@ export default function MatchTimeline() {
     );
   };
 
+  // The tabs: the one in the address, else Pitch when a line-up is out, else Timeline.
+  const lineupTeams = squads.lineups?.teams ?? [];
+  const published = lineupTeams.some((t) => t.state === 'published' && t.formation);
+  const formations = new Map((squads.lineups?.formations ?? []).map((f) => [f.key, f]));
+  const sideOf = (key, team) => {
+    const t = lineupTeams.find((x) => x.side === key);
+    return { team: { name: team.name, short: matchData[key]?.short_name || team.name }, formation: t?.state === 'published' ? formations.get(t.formation) : null, slots: t?.state === 'published' ? t.slots : [] };
+  };
+  const sides = { home: sideOf('home', home), away: sideOf('away', away) };
+  const badges = badgesByPlayer(goals);
+  const cardsById = Object.fromEntries((squads.players ?? []).map((p) => [p.id, p]));
+  const asked = query.get('tab');
+  const tab = TABS.includes(asked) ? asked : published ? 'pitch' : squads.lineups ? 'timeline' : 'pitch';
+
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -211,12 +256,42 @@ export default function MatchTimeline() {
         </section>
         <GoalBurst key={matchData.id} events={goals} home={home} away={away} live={live} />
 
-        {goals.length === 0 && kicks.length === 0 ? (
-          <EmptyState body={awarded ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'} />
-        ) : (
-          <Timeline events={goals} kicks={kicks} home={home} away={away} seasonId={matchData.season_id} match={matchData} />
-        )}
-        <PublicLineups matchId={matchData.id} teams={{ home, away }} active={matchData.status} />
+        <PillTabs tabs={[{ key: 'pitch', label: 'Pitch' }, { key: 'timeline', label: 'Timeline' }, { key: 'table', label: 'Table' }, { key: 'h2h', label: 'H2H' }]}
+          value={tab} onChange={(key) => { setOpenPlayer(null); setQuery((q) => { const next = new URLSearchParams(q); next.set('tab', key); return next; }, { replace: true }); }}
+          label="Match" idPrefix="match" />
+        <div role="tabpanel" id={`match-panel-${tab}`} aria-labelledby={`match-tab-${tab}`} className="grid min-w-0 gap-3">
+          {tab === 'pitch' && (published ? (
+            <>
+              <MatchPitch sides={sides} badges={badges} onOpen={(p) => setOpenPlayer(openPlayer?.id === p.id ? null : p)} />
+              {openPlayer && (
+                <PlayerStage player={{ display_name: openPlayer.name, overall_rating: openPlayer.overall_rating, attributes: openPlayer.attributes, image_url: openPlayer.image_url }}
+                  position={openPlayer.position} label={`${openPlayer.name}: close the card`} onClose={() => setOpenPlayer(null)}>
+                  <p className="m-0 display text-name">{openPlayer.name}</p>
+                  {(badges.get(openPlayer.id) ?? []).length > 0 && <p className="m-0 text-cell text-fg-secondary">{badgesSpoken(badges.get(openPlayer.id)).replace(/^./, (c) => c.toUpperCase())}</p>}
+                </PlayerStage>
+              )}
+              <PitchLegend />
+            </>
+          ) : squads.failed && !squads.lineups ? <ErrorState thing="the line-ups" onRetry={squads.retry} />
+            : !squads.lineups ? <Skeleton shape="row" label="Loading the line-ups" />
+            : (
+              <div className="grid gap-2">
+                {squads.lineups.teams.map((t) => (
+                  <div key={t.side} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-rule p-4">
+                    <p className="m-0 text-cell text-fg-secondary"><b className="text-fg">{(t.side === 'home' ? home : away).name}</b>: {LINEUP_NOTES[t.state] ?? LINEUP_NOTES.waiting}</p>
+                    {t.can_edit && <Button href={`/captain/${t.team_entry_id}/lineups/${matchData.id}`}>Edit line-up</Button>}
+                  </div>
+                ))}
+              </div>
+            ))}
+          {tab === 'timeline' && (goals.length === 0 && kicks.length === 0 ? (
+            <EmptyState body={awarded ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'} />
+          ) : (
+            <Timeline events={goals} kicks={kicks} home={home} away={away} seasonId={matchData.season_id} match={matchData} cards={cardsById} />
+          ))}
+          {tab === 'table' && <MatchTable division={divisionSlug} season={seasonSlug} home={home} away={away} />}
+          {tab === 'h2h' && <HeadToHead matchId={matchData.id} home={home} away={away} />}
+        </div>
       </div>
     </div>
   );

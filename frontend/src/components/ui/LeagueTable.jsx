@@ -25,7 +25,7 @@ const GOALS = [
 const cell = 'px-1.5 py-0 text-center sm:px-3';
 
 // rows: the standings endpoint's rows. `cut` is the last qualifying rank, drawn only when the season says how many
-// qualify (no guessed line); `mine` is the viewer's club id.
+// qualify (no guessed line); `mine` is the viewer's club id, or several ids (the two teams of a match).
 export function LeagueTable({ rows, cut = null, mine, compact = false, goals = false, sticky = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
   if (!rows?.length) return <EmptyState body={empty} />;
   // `goals` adds goals for and against (the standings page), from tablet width.
@@ -46,7 +46,7 @@ export function LeagueTable({ rows, cut = null, mine, compact = false, goals = f
         </thead>
         <tbody>
           {rows.map((row) => {
-            const own = row.teamId === mine;
+            const own = Array.isArray(mine) ? mine.includes(row.teamId) : row.teamId === mine;
             const marked = own || (!mine && cut != null && row.rank === cut);
             return (
               <tr key={row.teamId} aria-current={own ? 'true' : undefined} data-cut={!mine && cut != null && row.rank === cut ? 'true' : undefined}

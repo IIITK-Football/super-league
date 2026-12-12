@@ -1,0 +1,44 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
+// The H2H tab (SL-124): the two teams' earlier meetings, in any public season, newest first, with the record across
+// them. Each meeting opens its own match page.
+import { useEffect, useState } from 'react';
+import { readMeetings, record } from './headToHeadData';
+import { EmptyState, ErrorState, ResultCard, Skeleton } from '../ui';
+
+const SIDE = (team) => ({ id: team?.id, name: team?.name ?? 'TBD', shortName: team?.short_name || null, logoUrl: team?.logo_url });
+
+export function HeadToHead({ matchId, home, away }) {
+  const [state, setState] = useState({ meetings: null, failed: false });
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    readMeetings(matchId, home.id, away.id, controller.signal)
+      .then((meetings) => { if (!controller.signal.aborted) setState({ meetings, failed: false }); })
+      .catch(() => { if (!controller.signal.aborted) setState((s) => ({ ...s, failed: true })); });
+    return () => controller.abort();
+  }, [matchId, home.id, away.id, retry]);
+  if (state.failed && !state.meetings) return <ErrorState thing="the earlier meetings" onRetry={() => setRetry((n) => n + 1)} />;
+  if (!state.meetings) return <Skeleton shape="row" label="Loading the earlier meetings" />;
+  if (!state.meetings.length) return <EmptyState body={`${home.name} and ${away.name} have not met before.`} />;
+  const r = record(state.meetings, home.id);
+  return (
+    <section aria-label="Head to head" className="grid gap-3">
+      <p className="m-0 grid grid-cols-3 rounded-card bg-surface-card p-3 text-center">
+        {[[r.wins, `${home.name} wins`], [r.draws, r.draws === 1 ? 'Draw' : 'Draws'], [r.losses, `${away.name} wins`]].map(([n, label]) => (
+          <span key={label} className="grid min-w-0 gap-1">
+            <span className="display-italic text-h1 tabular-nums text-accent">{n}</span>
+            <span className="min-w-0 break-words text-label font-bold uppercase text-fg-secondary">{label}</span>
+          </span>
+        ))}
+      </p>
+      <ul className="m-0 grid list-none gap-2 p-0">
+        {state.meetings.map((m) => (
+          <li key={m.id} className="grid gap-1">
+            <span className="text-note text-fg-secondary">{[m.season?.division?.name, m.season?.name].filter(Boolean).join(' · ')}</span>
+            <ResultCard match={{ ...m, home: SIDE(m.home), away: SIDE(m.away) }} href={`/matches/${m.id}`} announceGoals={false} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

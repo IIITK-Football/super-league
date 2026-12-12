@@ -57,7 +57,8 @@ function Chapter({ children, live = false }) {
 // The match as it happened: the home side on the left, the away side on the right, the minute and the score between
 // them, in chapters from kick-off to full time. Each goal says what it meant (Opener, Equaliser, Winner, Brace, Hat-trick).
 // While live the newest event is first and a new one fades in once. A named player opens in place into their card.
-export function Timeline({ events, kicks = [], home, away, seasonId, match = null }) {
+// `cards`: the match's player cards by id (the one players read), so a name opens at once without its own request.
+export function Timeline({ events, kicks = [], home, away, seasonId, match = null, cards = {} }) {
   const id = useId();
   const [open, setOpen] = useState(null);
   const [players, setPlayers] = useState({});
@@ -75,7 +76,10 @@ export function Timeline({ events, kicks = [], home, away, seasonId, match = nul
   const penalties = kicks.length ? `${scoredBy(home)} - ${scoredBy(away)}` : shootout ? `${match.home_penalties} - ${match.away_penalties}` : null;
   const choose = (event, next) => {
     const player = event.player_id;
-    if (next && players[player] === undefined) {
+    if (next && players[player] === undefined && cards[player]) {
+      const c = cards[player];
+      setPlayers((all) => ({ ...all, [player]: { ...c, display_name: c.name } }));
+    } else if (next && players[player] === undefined) {
       fetch(`/api/players/${player}?season_id=${seasonId}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
         .then((r) => setPlayers((all) => ({ ...all, [player]: r?.data ?? null })));
     }
