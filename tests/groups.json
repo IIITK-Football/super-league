@@ -438,7 +438,7 @@
       ]
     },
     "auth-roles": {
-      "description": "Five-role authorization: independent grants, captain and scorer assignments, the dictator RPCs, RLS on matches, goals, teams and news, the role-aware routes and the dashboard flows (allowed and denied cases, through the local Auth and Data API)",
+      "description": "Six-role authorization: independent grants, captain, scorer and referee assignments, the dictator RPCs, RLS on matches, goals, teams and news, the role-aware routes and the dashboard flows (allowed and denied cases, through the local Auth and Data API)",
       "owner": "backend",
       "requiresLocalDb": true,
       "paths": [
@@ -466,7 +466,9 @@
         "frontend/src/components/admin/LiveController.jsx",
         "frontend/src/components/admin/__tests__/ManageRoles.local.test.jsx",
         "api/src/handlers/scorer-matches.ts",
-        "api/src/handlers/scorer-match.ts"
+        "api/src/handlers/scorer-match.ts",
+        "api/src/handlers/referee-matches.ts",
+        "api/src/handlers/referee-match.ts"
       ],
       "run": [
         {
@@ -507,7 +509,9 @@
         "frontend/src/components/admin/teams/CaptainPanel.jsx",
         "frontend/src/components/admin/ManageScorers.jsx",
         "api/src/handlers/scorer-matches.ts",
-        "api/src/handlers/scorer-match.ts"
+        "api/src/handlers/scorer-match.ts",
+        "api/src/handlers/referee-matches.ts",
+        "api/src/handlers/referee-match.ts"
       ],
       "testPaths": [
         "api/test/roles/**",
@@ -598,6 +602,8 @@
         "frontend/src/components/admin/__tests__/LiveController*.test.jsx",
         "api/src/handlers/scorer-matches.ts",
         "api/src/handlers/scorer-match.ts",
+        "api/src/handlers/referee-matches.ts",
+        "api/src/handlers/referee-match.ts",
         "supabase/migrations/*scorer_final_result*",
         "frontend/src/components/scorer/**",
         "frontend/src/pages/ScorerWorkspace.jsx",
@@ -657,6 +663,8 @@
         "frontend/src/components/MatchTimeline.jsx",
         "api/src/handlers/scorer-matches.ts",
         "api/src/handlers/scorer-match.ts",
+        "api/src/handlers/referee-matches.ts",
+        "api/src/handlers/referee-match.ts",
         "supabase/migrations/*scorer_final_result*",
         "frontend/src/components/scorer/**",
         "frontend/src/pages/ScorerWorkspace.jsx",
