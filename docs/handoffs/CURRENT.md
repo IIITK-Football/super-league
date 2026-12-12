@@ -12,7 +12,11 @@ handoff steps.
 - Migration `20261231000004` applied on local port 54322 without a reset. Six pgTAP assertions, 21 API
   integration tests, 12 dashboard tests and API typecheck passed. The real teaming walkthrough passed
   locally in Chromium 390 px and WebKit 320 px, with a captain invite and a join link used while
-  registration was still open. Next: deploy through `develop` and run the Cloudflare Access walkthrough.
+  registration was still open.
+- Staging Pages and Worker served `f47ad57`, and the Database Preview workflow applied the migration.
+  The Cloudflare Access walkthrough passed in Chromium 390 px and WebKit 320 px. The organiser saved
+  the overlapping windows in the dashboard, and an invite and a join link placed players while
+  registration stayed open. Production release and live-season configuration are pending.
 
 ## Scorer workspace verified on staging (2026-12-12, Codex)
 
