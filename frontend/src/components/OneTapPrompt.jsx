@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { GOOGLE_HINT_DOMAIN, googleClientId, loadGoogleScript, makeNonce } from '../lib/googleSignIn';
+import { googleClientId, googleHintDomain, hintOption, loadGoogleScript, makeNonce } from '../lib/googleSignIn';
 import { SIGNIN_REFUSED_MESSAGE } from '../lib/authRules';
 
 // Google One Tap alone, with no button, for a signed-out visitor on a page that is not the sign-in page. The same
@@ -40,10 +40,10 @@ export function OneTapPrompt({ afterScrollEnd = false }) {
     let cancelled = false;
     (async () => {
       try {
-        const [google, nonce] = await Promise.all([loadGoogleScript(), makeNonce()]);
+        const [google, nonce, hint] = await Promise.all([loadGoogleScript(), makeNonce(), googleHintDomain()]);
         if (cancelled) return;
         google.initialize({
-          client_id: clientId, nonce: nonce.hashed, hd: GOOGLE_HINT_DOMAIN, auto_select: false, use_fed_cm_for_prompt: true,
+          client_id: clientId, nonce: nonce.hashed, ...hintOption(hint), auto_select: false, use_fed_cm_for_prompt: true,
           callback: async (response) => {
             const { error } = await latest.current.signInWithGoogleToken(response.credential, nonce.raw);
             if (error) latest.current.navigate(error === SIGNIN_REFUSED_MESSAGE ? '/login?error_description=access+denied' : '/login');

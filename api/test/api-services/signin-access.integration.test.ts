@@ -130,3 +130,21 @@ describe('what Auth accepts follows the rules', () => {
     expect(data?.some((row) => row.action === 'delete' && row.changes?.value === domain)).toBe(true);
   });
 });
+
+describe('Google\'s account hint follows the rules', () => {
+  const hint = async () => {
+    const { signinHint } = await import('../../src/signinAccess');
+    const res = await signinHint.GET();
+    return { status: res.status, body: await res.json() };
+  };
+
+  it('gives a visitor no hint while a * pattern is allowed, and never the list', async () => {
+    const pattern = `*.${tag}.example.edu`;
+    const added = await call('signinAccess', 'POST', tokens.dictator, { body: { kind: 'domain', value: pattern } });
+    expect(added.status).toBe(201);
+    const shown = await hint();
+    expect(shown).toMatchObject({ status: 200, body: { success: true, data: { domain: null } } });
+    expect(JSON.stringify(shown.body)).not.toContain(tag);
+    expect((await call('signinAccessRule', 'DELETE', tokens.dictator, { id: added.body.data.id })).status).toBe(200);
+  });
+});

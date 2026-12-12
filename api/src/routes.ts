@@ -111,6 +111,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/registration/players', () => import('./registrationApplications').then((module) => module.registrationLinkSearch)],
   ['/admin/divisions/:id/hostels', () => import('./registrationConfig').then((module) => module.registrationHostels)],
   ['/admin/signin-access', () => import('./signinAccess').then((module) => module.signinAccess)],
+  ['/signin-hint', () => import('./signinAccess').then((module) => module.signinHint)],
   ['/admin/signin-access/:id', () => import('./signinAccess').then((module) => module.signinAccessRule)],
   ['/admin/home', () => import('./handlers/admin-home')],
   ['/admin/matches', () => import('./handlers/admin-matches')],

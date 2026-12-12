@@ -15,12 +15,14 @@ const Where = () => <p data-testid="where">{useLocation().pathname + useLocation
 const mount = (props = {}) => render(<MemoryRouter initialEntries={['/']}><OneTapPrompt {...props} /><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
 
 beforeEach(() => {
+  // Sign-in access is one plain domain, so the Worker names it as Google's hint.
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, data: { domain: 'iiitkottayam.ac.in' } }))));
   google = { initialize: vi.fn(), prompt: vi.fn(), cancel: vi.fn(), renderButton: vi.fn() };
   window.google = { accounts: { id: google } };
   Object.assign(auth, { user: null, loading: false });
   auth.signInWithGoogleToken = vi.fn().mockResolvedValue({ error: null });
 });
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); delete window.google; });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); delete window.google; });
 
 it('does nothing without a client id', async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');

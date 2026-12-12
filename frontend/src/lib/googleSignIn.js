@@ -2,9 +2,26 @@
 // public value like the Turnstile site key, set in the host's environment settings, never a secret). Without one the
 // sign-in page is exactly as before.
 const SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
-// Google offers this college's accounts first; Supabase's allowlist still decides who may sign in.
-export const GOOGLE_HINT_DOMAIN = 'iiitkottayam.ac.in';
+import { API_BASE_URL } from './api';
+
 let scriptPromise = null;
+let hintPromise = null;
+
+// The domain Google is asked to offer accounts from, read from Sign-in access: the one allowed domain when the allowlist
+// is exactly one plain domain, otherwise none (a * pattern such as *.ac.in, several domains or a guest address), so
+// Google offers every account and the server's allowlist decides. Without an answer there is no hint either.
+export function googleHintDomain() {
+  if (!hintPromise) {
+    hintPromise = fetch(`${API_BASE_URL}/signin-hint`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => (typeof body?.data?.domain === 'string' && body.data.domain ? body.data.domain : null))
+      .catch(() => null);
+  }
+  return hintPromise;
+}
+
+// Google's initialize options: the hint only when there is one.
+export const hintOption = (domain) => (domain ? { hd: domain } : {});
 
 export function googleClientId() {
   return String(import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
