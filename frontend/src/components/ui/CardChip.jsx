@@ -67,8 +67,9 @@ function Badges({ badges }) {
   );
 }
 
-export function CardChip({ player, badges = [], onOpen, href, size = 60, className }) {
+export function CardChip({ player, badges = [], onOpen, href, pitch = false, className }) {
   const name = player.display_name || player.name;
+  const face = { player: { ...player, display_name: name }, position: player.position, jersey: player.jersey_number, club: player.club };
   const label = [
     player.jersey_number != null && String(player.jersey_number),
     name,
@@ -81,7 +82,7 @@ export function CardChip({ player, badges = [], onOpen, href, size = 60, classNa
       aria-label={href ? label : onOpen ? `${label}. Open the card` : label} role={href || onOpen ? undefined : 'img'}
       className={cn('press relative block w-fit shrink-0 bg-transparent p-0 text-fg no-underline', (onOpen || href) && 'cursor-pointer', className)}>
       <span aria-hidden="true" className="block">
-        <FutCard player={{ ...player, display_name: name }} position={player.position} jersey={player.jersey_number} club={player.club} size={size} />
+        {pitch ? <FutCard {...face} size={50} /> : <FutCard {...face} size={60} />}
         <Badges badges={badges} />
       </span>
     </Tag>

@@ -42,13 +42,12 @@ describe('the timeline', () => {
   it('names every player as a link to their card in the club squad', () => {
     show();
     const goal = screen.getAllByTestId('timeline-goal')[0];
-    expect(within(goal).getByRole('link', { name: 'Ada Lane' }).getAttribute('href')).toBe('/harbor/now/teams/h/p1');
-    expect(within(goal).getByRole('link', { name: 'Bo Vale' }).getAttribute('href')).toBe('/harbor/now/teams/h/p2');
+    expect(within(goal).getByRole('link', { name: /^Ada Lane,/ }).getAttribute('href')).toBe('/harbor/now/teams/h/p1');
+    expect(within(goal).getByRole('link', { name: /^Bo Vale,/ }).getAttribute('href')).toBe('/harbor/now/teams/h/p2');
     expect(goal.textContent).toContain('Opener');
     const sub = screen.getAllByTestId('timeline-event').find((li) => li.textContent.includes('Substitution'));
-    expect(within(sub).getByText('On:', { exact: false })).toBeTruthy();
-    expect(within(sub).getByRole('link', { name: 'Cy Rowe' })).toBeTruthy();
-    expect(within(sub).getByRole('link', { name: 'Bo Vale' })).toBeTruthy();
+    expect(within(sub).getByRole('link', { name: /Cy Rowe, came on/ })).toBeTruthy();
+    expect(within(sub).getByRole('link', { name: /Bo Vale, rated 71, came off/ })).toBeTruthy();
     expect(screen.getAllByTestId('timeline-card')).toHaveLength(2);
     expect(screen.getByText('Goal · pen')).toBeTruthy();
     expect(screen.getByText('Missed penalty')).toBeTruthy();
@@ -60,7 +59,7 @@ describe('the timeline', () => {
     const [scorer, assist] = within(goal).getAllByTestId('card-chip');
     expect(scorer.getAttribute('aria-label')).toBe('Ada Lane, rated 88, scored 9′');
     expect(scorer.getAttribute('href')).toBe('/harbor/now/teams/h/p1');
-    expect(assist.getAttribute('aria-label')).toBe('Bo Vale, rated 71');
+    expect(assist.getAttribute('aria-label')).toBe('Bo Vale, rated 71, assist');
     const sub = screen.getAllByTestId('timeline-event').find((li) => li.textContent.includes('Substitution'));
     expect(within(sub).getAllByTestId('card-chip').map((c) => c.getAttribute('aria-label'))).toEqual(['Cy Rowe, came on 70′', 'Bo Vale, rated 71, came off 70′']);
     const red = screen.getAllByTestId('timeline-card')[1];
@@ -68,8 +67,8 @@ describe('the timeline', () => {
     expect(screen.getAllByTestId('card-chip')).toHaveLength(8);
   });
 
-  it.each(['paired', 'stacked'])('shows each participant once with an assist badge in the %s preview', (previewLayout) => {
-    show({ previewLayout });
+  it('shows each participant once and marks the assist', () => {
+    show();
     const goal = screen.getAllByTestId('timeline-goal')[0];
     const links = within(goal).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
@@ -95,11 +94,10 @@ describe('the timeline', () => {
     expect(within(sections[0]).getAllByRole('listitem')[0].textContent).toContain('85′');
   });
 
-  it('wraps a long name at word ends without hyphens', () => {
+  it('keeps the full accessible name when the card truncates a long name', () => {
     show({ events: [ev('x', 'h', 'yellow', 3, { player_id: 'p9', playerName: 'Bartholomew Featherstonehaugh' })] });
-    const name = screen.getByRole('link', { name: 'Bartholomew Featherstonehaugh' }).parentElement;
-    expect(name.className).toContain('[overflow-wrap:anywhere]');
-    expect(name.className).not.toContain('hyphens');
+    const name = screen.getByRole('link', { name: /^Bartholomew Featherstonehaugh, yellow card/ });
+    expect(name.getAttribute('href')).toBe('/harbor/now/teams/h/p9');
   });
 
   it('lays out a shoot-out kick by kick, with the count and each taker linked', () => {

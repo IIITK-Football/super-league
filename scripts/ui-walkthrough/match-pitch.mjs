@@ -195,9 +195,11 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await page.getByRole('group', { name: 'The match at a glance' }).waitFor();
     const goalRow = page.getByTestId('timeline-goal');
     assert.deepEqual(await goalRow.getByTestId('card-chip').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
-      ['5, Esme Walker04, rated 74, scored 12′', '4, Dev Walker03, rated 71'], 'the scorer and the assist maker each have their full card');
+      ['5, Esme Walker04, rated 74, scored 12′', '4, Dev Walker03, rated 71, assist'], 'the scorer and the assist maker each have their full card');
+    assert.equal(await goalRow.getByRole('link').count(), 2, 'each goal participant has one link');
     const subRow = page.getByTestId('timeline-event').filter({ hasText: 'Substitution' });
     assert.equal(await subRow.getByTestId('card-chip').count(), 2, 'the player on and the player off each have their card');
+    assert.equal(await subRow.getByRole('link').count(), 2, 'each substitution participant has one link');
     await shot(page, `${label}-1-timeline`);
     step(`${label}: the live match opens on Timeline (Timeline, Line-ups, Table, H2H on one row); the header shows "2nd half" with the ticking clock, "Esme Walker04 12′" and "Ivo Walker12 30′" as player links; the live half comes first; each moment sits on its side of the minute line with its players' full-size cards and badges: Esme (scored 12′) and Dev (assist) on the goal, Finn and Bram on the substitution`);
 

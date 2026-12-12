@@ -26,8 +26,12 @@ const evidence = { target: name, servedCommit, steps: [] };
 
 async function clickEntity(page, kind, source, selector, visible) {
   await page.goto(`${site}${season}/${source}`);
-  const link = page.locator(selector).first();
-  await link.waitFor();
+  const candidates = page.locator(selector);
+  await candidates.first().waitFor();
+  const hrefs = await candidates.evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  const index = hrefs.findIndex((href) => paths[kind].test(href));
+  assert.ok(index >= 0, `No ${kind} destination on ${page.url()}`);
+  const link = candidates.nth(index);
   const href = await link.getAttribute('href');
   assert.match(href, paths[kind]);
   await link.click();
@@ -44,9 +48,9 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await target.prepare(context);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
-    const player = await clickEntity(page, 'player', 'stats', `main a[href^="${season}/teams/"]:has([data-card])`,
+    const player = await clickEntity(page, 'player', 'stats', `a[href^="${season}/teams/"]`,
       (destination) => destination.getByRole('button', { name: /^Close / }).first());
-    const club = await clickEntity(page, 'club', 'standings', `main tbody a[href^="${season}/teams/"]`,
+    const club = await clickEntity(page, 'club', 'standings', `tbody a[href^="${season}/teams/"]`,
       (destination) => destination.locator('main h1').first());
     const match = await clickEntity(page, 'match', 'fixtures', 'main a[href^="/matches/"]',
       (destination) => destination.getByRole('heading', { level: 1, name: / against / }));

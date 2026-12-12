@@ -142,17 +142,15 @@ LeagueTable, ResultCard, Leaderboard, LeaderRow, Spotlight, NewsSlider, Showcase
 Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote. The player card is the existing
 `FutCard`, with a `size`.
 
-**CardChip** (`ui/CardChip.jsx`) is a player wherever they appear in a match: the tier art at its own 516:716
-proportions, the rating and position inside the card's top-left corner, the portrait (or initials) in its middle, the
-number and surname under it. What the player did is pinned on the card's edges: the ball (with a count), the card
-glyph, a missed penalty, and off or on with the minute. `compact` is the face alone for rows that already name the
-player (the timeline). An unrated player is a plain dark card of the same size.
+**CardChip** (`ui/CardChip.jsx`) uses the same FUT art, portrait, name, rating, position and stats as the squad card.
+It renders at 50px wide on the pitch and 60px in the timeline and bench. Match badges sit on the edges. A ball marks
+a goal, a boot marks an assist, and separate badges mark bookings, missed penalties and substitutions.
 
-**The match page** (`/matches/:id`) is pitch first: the black score stage (period and seconds clock, crests, the score,
-scorers under each side), then tabs Pitch, Timeline, Table and H2H kept in `?tab=`. Pitch draws both XIs on grey
-hairline markings, away at the top, each side's XI rating in its corner; a chip opens PlayerStage under the pitch.
-Without a published line-up the page opens on Timeline. On phones the score stage, the live bar and result cards name
-a club by its short name, with the crest above the name, so no name is cut at 320px.
+**The match page** (`/matches/:id`) opens on Timeline when events are available. The score stage shows the period,
+clock, crests, score, and each scorer and booking with minutes. Timeline, Line-ups, Table and H2H appear when they
+have content, with the selection kept in `?tab=`. Timeline stacks the halves, with each moment on its club's side of
+the minute line. Player cards sit together and wrap on narrower displays. Each card carries the player's part in the
+moment and links to that player in the squad. Line-ups shows both XIs on the pitch and substitutes below it.
 
 ## States
 

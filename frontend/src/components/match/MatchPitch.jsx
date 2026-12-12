@@ -19,7 +19,7 @@ function Half({ team, formation, slots, badges, href, flip }) {
             const s = bySlot.get(slot);
             if (!s) return <span key={slot} aria-hidden="true" className="w-[50px]" />;
             const player = { id: s.player_id, name: s.name, overall_rating: s.overall_rating, position: s.position, jersey_number: s.jersey_number, image_url: s.image_url, attributes: s.attributes };
-            return <CardChip key={slot} player={player} size={50} badges={badges.get(s.player_id) ?? []} href={href?.(team.id, s.player_id) ?? undefined} />;
+            return <CardChip key={slot} player={player} pitch badges={badges.get(s.player_id) ?? []} href={href?.(team.id, s.player_id) ?? undefined} />;
           })}
         </div>
       ))}
