@@ -17,6 +17,15 @@ handoff steps.
 - **Next:** SL-123 (one-screen scorer, pulling out a `useScorerMatch` hook), then SL-124 (the pitch-first match page; also fix the "Live now" bar's name truncation at 320px), then SL-125.
 - **Local database:** pgTAP files `001`, `006` and `064` fail on local seed drift; `local-db.sh reset --yes` plus `node scripts/test-accounts.mjs local` clears it.
 
+## Scorer workspace in PR #215 (2026-12-12, Codex)
+
+- SL-123 is in progress. `bac7568` makes the scorer follow the match into Shoot-out or Result after a
+  manual tab selection. The extended scorer walkthrough passes locally in Chromium at 390 px and
+  WebKit at 320 px, including the bench player picker, substitution and Undo, both halves and a scored
+  kick. All 62 scorer tests and API typecheck pass. No schema changes or database reset.
+- Next: finish the local clock, shoot-out and offline regressions, land PR #215 on `develop`, then check
+  the deployed Pages and Worker pair and run the Cloudflare Access staging walkthrough for owner C1.
+
 ## Update 2026-12-12 (later): SL-121 waits on attestation; match centre redesign planned (Claude)
 
 - **SL-121** (shoot-out kick by kick) is built and pushed (`f655da5` to `7f4bb5c`): migration `20261231000002`, pgTAP `097`, the live route, the scorer's Shoot-out panel (offline too), the public marks and the export. The walkthrough `scripts/ui-walkthrough/shootout.mjs` passes locally (`4fd06f2`) and on staging (`7f4bb5c`). `docs/walkthroughs/SL-121.md` is written. Waiting on the owner: `pnpm work attest SL-121 C1`, then `pnpm work done SL-121`.
