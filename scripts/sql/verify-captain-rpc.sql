@@ -2,7 +2,7 @@
 -- passed = t. Run it in the SQL Editor of staging or production after the migrations (it changes nothing: a READ
 -- ONLY transaction that is always rolled back). captain_update_roster_player replaced captain_update_team_member when
 -- the Freshers member table became season roster memberships (20261124000000, 20261125000000); the retired
--- overloads must be gone. Check 11 reads only a yes or no about captain assignments; 21 and 22 cover the role and assignment helpers (20261201000000). Checks 12-16 cover the dictator roster
+-- overloads must be gone. Check 11 reads only a yes or no about captain assignments; 21 and 22 cover the role and assignment helpers (20261201000000, referee 20261231000005). Checks 12-16 cover the dictator roster
 -- functions and the roster history guard (20261127000000) and the audit history's write protection (20261126000000).
 -- Checks 17-20 cover the account-linked players and verified-email matching (20261130000005-7).
 BEGIN READ ONLY;
@@ -106,12 +106,13 @@ FROM (
           FROM unnest(ARRAY['public.has_role(text)', 'public.my_roles()', 'public.is_captain_of(uuid)', 'public.can_score(uuid)',
                             'public.scorable_match_ids(uuid[])', 'public.season_is_writable(uuid)', 'public.assign_captain(uuid,uuid,boolean)',
                             'public.revoke_captain(uuid)', 'public.assign_scorer(uuid,uuid,uuid,timestamp with time zone)', 'public.revoke_scorer(uuid)',
-                            'public.refresh_captain_grants(uuid)']) AS name
+                            'public.refresh_captain_grants(uuid)', 'public.can_referee(uuid)', 'public.my_refereed_matches()',
+                            'public.assign_referee(uuid,uuid,uuid,timestamp with time zone)', 'public.revoke_referee(uuid)']) AS name
           CROSS JOIN LATERAL (SELECT to_regprocedure(name) AS fn) r
           LEFT JOIN pg_proc p ON p.oid = r.fn) IS TRUE
   UNION ALL
-  SELECT 22, 'only the four role grants are stored with no stored default or admin role and the old helpers are gone',
-         NOT EXISTS (SELECT 1 FROM public.user_roles WHERE role NOT IN ('captain', 'scorer', 'editor', 'dictator'))
+  SELECT 22, 'only the five role grants are stored with no stored default or admin role and the old helpers are gone',
+         NOT EXISTS (SELECT 1 FROM public.user_roles WHERE role NOT IN ('captain', 'scorer', 'referee', 'editor', 'dictator'))
          AND to_regprocedure('public.is_role_manager()') IS NULL AND to_regprocedure('public.get_user_role()') IS NULL
 ) c
 ORDER BY n;
