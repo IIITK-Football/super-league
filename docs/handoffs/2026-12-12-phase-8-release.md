@@ -5,12 +5,8 @@
 - **Release PR #216** ("Release: phase 8, the match centre") is `develop` at `e536e270`: the earlier release head `b98b350`, the SL-123
   evidence (cherry-picked), the backlog move to phase 9, release notes (`docs/release.md`, "Production release: phase 8") and the
   SL-124 no-repetition rule.
-- **The gate failed** on `records`: `SL-123: the evidence commit 25903dc is not part of this history`. The evidence was
-  cherry-picked, so its recorded commit is the old one. Fix in progress: in a detached worktree `/Users/kevinmathew/sl-rel8b` at
-  `e536e270`, run `node scripts/work/cli.mjs rerecord SL-123`, commit `chore: record the one-screen scorer evidence in the
-  release history`, push `HEAD:develop` over HTTPS (see CLAUDE.md working notes; needs the sandbox off), then check
-  `gh pr checks 216`. If the rerecord refuses, read its message: the evidence must name a commit in the history
-  (`backlog/evidence/SL-123.json`).
+- The gate first failed on `records` (the cherry-picked SL-123 evidence named a commit outside the history); fixed by
+  re-recording it in the release tree (`a2938b63`, pushed). Check `gh pr checks 216`.
 - The release migrations (`20261229000000` to `20261231000004`) were rehearsed on `~/sl-prod-clone` (now at `20261231000004`,
   74 recorded; row counts unchanged).
 - Owner steps for the release: `/Users/kevinmathew/sl-owner-steps-2026-12-12.md` (merge with a merge commit, approve
@@ -18,8 +14,8 @@
 
 ## Do not push local `develop` until #216 is merged
 
-Local `develop` (main checkout) is the release plus the unfinished phase 9 work, rebased on `e536e270`. Pushing it adds that
-work to the release PR. After the merge, rebase onto the new `origin/develop` (it will include the rerecord commit) and push.
+Local `develop` (main checkout) is the release plus the unfinished phase 9 work, rebased on `a2938b63`. Pushing it adds that
+work to the release PR. After the merge, push it (it is already on top of the release head).
 
 ## Phase 9 (backlog, owner 2026-12-12)
 
