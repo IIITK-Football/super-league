@@ -8,6 +8,7 @@
 // and there is no Final whistle on Live. The scorer kicks off, records a goal with one tap and undoes it, then books
 // a yellow card from Live (the picker shows the player) and undoes that too; the database keeps neither. A second
 // goal stays, the Events tab counts it, and after a scroll the score bar is still in view with the ticking clock.
+// The scorer undoes a substitution, plays through both halves, and records a kick in the shoot-out.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -56,8 +57,18 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     assert.ok(box && box.y >= 0 && box.y + box.height <= HEIGHT, `${label} is in the first screen (bottom ${box && Math.round(box.y + box.height)} of ${HEIGHT})`);
   };
   try {
-    const { who, match, home, away } = await createFixtures(db, tag, made);
-    const events = async () => db.select('match_events', `match_id=eq.${match.id}&voided_at=is.null&select=kind,team_id,player_id`);
+    const { who, match, home, away, homeEntry, linked } = await createFixtures(db, tag, made);
+    const portrait = `${site}/slklogo3.png`;
+    const bench = await db.as(who.dictator.token)('/rest/v1/rpc/create_player_for_account', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user: who.normal.id, p_team_entry_id: homeEntry.id, p_first_name: tag, p_last_name: 'Bench',
+        p_jersey_number: 12, p_position: 'ST', p_overall_rating: 78, p_attributes: null, p_image_url: portrait,
+      }),
+    });
+    assert.ok(bench.status < 300, `could not create the bench player (${bench.status})`);
+    made.players.push(bench.data);
+    const events = async () => db.select('match_events', `match_id=eq.${match.id}&voided_at=is.null&select=kind,team_id,player_id,assist_player_id,kick_scored`);
     await target.prepare(context);
     await context.addInitScript(([key, session]) => localStorage.setItem(key, session), [target.storageKey, JSON.stringify(who.scorer.session)]);
     const page = await context.newPage();
@@ -117,6 +128,59 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await page.waitForTimeout(600);
     await fit(page, 'events');
     step(`A goal for ${away.name} stays: the Events tab reads "Events · 1" and lists it to attribute. After a scroll the score bar is still in view and its clock ticks (${a} then ${b}).`);
+
+    await page.getByRole('tab', { name: 'Live', exact: true }).tap();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const more = page.getByRole('button', { name: `Substitution or missed penalty for ${home.name}` });
+    await inFirstScreen(more, 'More for the home team');
+    await more.tap();
+    await sheet.getByRole('button', { name: /^Going off/ }).tap();
+    await page.getByRole('menuitemradio', { name: /Linked/ }).tap();
+    await sheet.getByRole('button', { name: /^Coming on/ }).tap();
+    const benchOption = page.getByRole('menuitemradio', { name: /Bench/ });
+    assert.match(await benchOption.innerText(), /12.*Bench\s+ST · 78/s);
+    assert.equal(await benchOption.locator('img').getAttribute('src'), portrait);
+    await benchOption.tap();
+    await sheet.getByRole('button', { name: 'Record' }).tap();
+    await sheet.waitFor({ state: 'detached' });
+    await until(async () => (await events()).some((e) => e.kind === 'sub' && e.player_id === linked.data && e.assist_player_id === bench.data), 'the substitution');
+    await record.getByRole('button', { name: 'Undo' }).tap();
+    await until(async () => !(await events()).some((e) => e.kind === 'sub'), 'the substitution undone');
+    step('More opens a substitution. The bench option shows number, portrait, position and rating. The correct substitution is stored, then undone.');
+
+    const phaseButton = (name) => page.getByRole('region', { name: 'Clock' }).getByRole('button', { name, exact: true });
+    for (const [label, period] of [['Half time', 'half_time'], ['Start the 2nd half', 'second_half']]) {
+      await phaseButton(label).waitFor();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await inFirstScreen(phaseButton(label), label);
+      await phaseButton(label).tap();
+      await until(async () => (await db.select('matches', `id=eq.${match.id}&select=period`))[0].period === period, label);
+    }
+    await page.getByRole('button', { name: `Goal for ${home.name}` }).tap();
+    await page.getByLabel('Score 1 to 1', { exact: true }).waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await inFirstScreen(phaseButton('Full time'), 'Full time');
+    await phaseButton('Full time').tap();
+    const next = page.getByRole('region', { name: 'Clock' }).getByRole('button', { name: /Level at full time/ });
+    await next.waitFor();
+    await inFirstScreen(next, 'the choice after full time');
+    await next.tap();
+    const choice = page.getByRole('dialog', { name: 'Level: what next?' });
+    await choice.getByRole('button', { name: /^What follows/ }).tap();
+    await page.getByRole('menuitemradio', { name: 'Penalties', exact: true }).tap();
+    await choice.getByRole('button', { name: 'Go on' }).tap();
+    const shootout = page.getByRole('region', { name: 'Shoot-out' });
+    await shootout.waitFor();
+    assert.equal(await page.getByRole('tab', { name: 'Shoot-out' }).getAttribute('aria-selected'), 'true');
+    await fit(page, 'shoot-out');
+    await shootout.getByRole('button', { name: `Next kick for ${home.name}` }).tap();
+    const kick = page.getByRole('dialog', { name: 'Record a kick' });
+    await kick.getByRole('button', { name: /^Taken by/ }).tap();
+    await page.getByRole('menuitemradio', { name: /Bench/ }).tap();
+    await kick.getByRole('radio', { name: 'Scored', exact: true }).tap();
+    await kick.getByRole('button', { name: 'Record' }).tap();
+    await until(async () => (await events()).some((e) => e.kind === 'shootout_kick' && e.player_id === bench.data && e.kick_scored), 'the shoot-out kick');
+    step('Half time, the start of the second half and full time each use the phase button in the first screen. After a 1–1 draw, choosing penalties switches from Live to Shoot-out and stores a scored kick.');
   } finally {
     await context.close().catch(() => {});
     await browser.close();
