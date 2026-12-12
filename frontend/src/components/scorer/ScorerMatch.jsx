@@ -16,6 +16,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Button, Crest, ErrorState, Sheet, Skeleton, StaleNote } from '../ui';
 import { ScorerEventSheet } from './ScorerEventSheet';
 import { ScorerResultSheet } from './ScorerResultSheet';
+import { ScorerKickSheet, ScorerShootout } from './ScorerShootout';
 import { failureText, postLive, readScorer } from './scorerApi';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -23,7 +24,8 @@ import {
   withQueue,
 } from './offlineQueue';
 import {
-  DETAILS, KIND_NAMES, clockOf, countsFor, eventFields, formOf, halfTime, isGoal, minuteText, newestFirst, nudgeClock, pauseClock, startClock,
+  DETAILS, KIND_NAMES, clockOf, countsFor, eventFields, formOf, halfTime, isGoal, isKick, kickRequest, kicksOf, minuteText, newestFirst, nudgeClock,
+  pauseClock, shootoutOf, startClock,
 } from './scorerModel';
 
 const REFRESH_MS = 15000; // the match is read again this often while open, so another scorer's change shows
@@ -34,7 +36,9 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
 // What a queued change says in the list.
 function labelOf(body, teamName) {
   switch (body.action) {
-    case 'add_event': return `${KIND_NAMES[body.event.kind] ?? 'Event'} for ${teamName(body.event.team_id)}${body.event.minute !== undefined && body.event.minute !== null ? `, ${body.event.minute}′` : ''}`;
+    case 'add_event':
+      if (body.event.kind === 'shootout_kick') return `Kick ${body.event.kick_order ?? ''} for ${teamName(body.event.team_id)}, ${body.event.kick_scored ? 'scored' : 'missed'}`;
+      return `${KIND_NAMES[body.event.kind] ?? 'Event'} for ${teamName(body.event.team_id)}${body.event.minute !== undefined && body.event.minute !== null ? `, ${body.event.minute}′` : ''}`;
     case 'edit_event': return 'Event corrected';
     case 'void_event': return 'Event removed';
     case 'update_time': return 'Clock set';
@@ -89,8 +93,10 @@ export function ScorerMatch({ matchId, back }) {
   const [choose, setChoose] = useState(null); // goals to pick from when -1 has no goal without a scorer
   const [result, setResult] = useState(false);
   const [resultError, setResultError] = useState('');
+  const [kickForm, setKickForm] = useState(null); // the shoot-out kick being recorded or corrected
+  const [kickError, setKickError] = useState('');
   const now = useNow(5000);
-  const sheetOpen = Boolean(form || choose || result);
+  const sheetOpen = Boolean(form || choose || result || kickForm);
 
   const load = useCallback(async (quiet = false) => {
     const r = await readScorer(`/scorer/matches/${matchId}`);
@@ -279,6 +285,29 @@ export function ScorerMatch({ matchId, back }) {
   };
   const remove = (reason) => saveForm({ action: 'void_event', event_id: form.event_id, version: form.version, reason });
 
+  // A shoot-out kick: the next turn of a team, or a kick already recorded (its number is its place in the team's row).
+  const kickFormOf = (kick) => ({
+    event_id: kick.id, version: kick.version, team_id: kick.team_id, player_id: kick.player_id ?? '', scored: kick.kick_scored ? 'scored' : 'missed',
+    number: kicksOf(events, kick.team_id).findIndex((k) => k.id === kick.id) + 1 || kick.kick_order,
+  });
+  const openKick = (team) => { setKickError(''); setLastGoal(null); setKickForm({ team_id: team.id, player_id: '', scored: '', number: kicksOf(events, team.id).length + 1 }); };
+  const saveKick = async (body) => {
+    const parked = 'Saved on this phone. It is sent when the connection returns.';
+    if (mustQueue()) { enqueue(body); setKickForm(null); setNotice({ area: 'shootout', ok: true, text: parked }); return; }
+    setBusy('kick');
+    setKickError('');
+    const answer = await send(body);
+    if (answer.status === 0) { setKickForm(null); setNotice({ area: 'shootout', ok: true, text: parked }); }
+    else if (answer.ok) { setKickForm(null); setNotice({ area: 'shootout', ok: true, text: answer.message }); }
+    else if (answer.status === 409 && answer.event) {
+      setKickForm(answer.event.voided_at ? null : kickFormOf(answer.event));
+      if (answer.event.voided_at) setNotice({ area: 'shootout', ok: false, text: 'That kick was already removed.' });
+      else setKickError('This kick changed since you opened it. It now shows what is saved; make your change again.');
+    } else setKickError(failureText(answer));
+    await load(true);
+    setBusy(null);
+  };
+
   const saveResult = async (requests) => {
     if (mustQueue()) {
       requests.forEach((body) => enqueue(body));
@@ -302,7 +331,13 @@ export function ScorerMatch({ matchId, back }) {
   };
 
   const where = [match.division?.name, match.season?.name].filter(Boolean).join(' · ');
-  const shootout = match.home_penalties !== null && match.home_penalties !== undefined;
+  // The shoot-out: kick by kick once the match is level at full time (or a kick is already recorded). A match whose
+  // totals were typed in before (no kicks) keeps them; the result sheet corrects those.
+  const shootout = shootoutOf(events, match);
+  const handTotals = !shootout.any && match.home_penalties !== null && match.home_penalties !== undefined;
+  const showShootout = !awarded && (shootout.any || (done && fromEvents.home === fromEvents.away && !handTotals));
+  const pens = shootout.any ? `${shootout.homeScored}–${shootout.awayScored}` : handTotals ? `${match.home_penalties}–${match.away_penalties}` : null;
+  const listed = events.filter((e) => !isKick(e));
 
   return (
     <div className="grid gap-3">
@@ -326,7 +361,7 @@ export function ScorerMatch({ matchId, back }) {
               <p aria-live="polite" aria-label={`Score ${match.home_score ?? 0} to ${match.away_score ?? 0}`} className="display-italic m-0 whitespace-nowrap text-stat leading-none tabular-nums text-accent max-[359px]:text-h1">
                 <MatchScore home={match.home_score ?? 0} away={match.away_score ?? 0} />
               </p>
-              {shootout && <p className="m-0 whitespace-nowrap text-note text-fg-secondary">{match.home_penalties}–{match.away_penalties} pens</p>}
+              {pens && <p className="m-0 whitespace-nowrap text-note text-fg-secondary">{pens} pens</p>}
             </div>
           ) : (
             <div key={team.id} className="grid min-w-0 content-start justify-items-center gap-2 text-center">
@@ -388,9 +423,9 @@ export function ScorerMatch({ matchId, back }) {
         </div>
         {blank > 0 && <p className="m-0 px-2 text-cell text-accent">{blank === 1 ? 'One goal needs its scorer.' : `${blank} goals need their scorer.`}</p>}
         <div className="px-2"><Notice notice={notice} area="events" /></div>
-        {events.length === 0 ? <p className="m-0 p-3 text-cell text-fg-muted">Nothing recorded yet. Goals, cards, substitutions and the rest appear here as you record them, newest first.</p> : (
+        {listed.length === 0 ? <p className="m-0 p-3 text-cell text-fg-muted">Nothing recorded yet. Goals, cards, substitutions and the rest appear here as you record them, newest first.</p> : (
           <ul className="m-0 list-none p-0">
-            {newestFirst(events).map((e) => {
+            {newestFirst(listed).map((e) => {
               const unknown = isGoal(e.kind) && !e.player_id;
               const halfTime = e.kind === 'half_time';
               const title = halfTime ? 'Half time' : e.player_id ? name(e.player_id) : unknown ? 'Scorer not known yet' : 'Unknown player';
@@ -417,6 +452,13 @@ export function ScorerMatch({ matchId, back }) {
         )}
       </section>
 
+      {showShootout && (
+        <ScorerShootout teams={teams} shootout={shootout} name={name} blocked={blocked} onNew={openKick}
+          onOpen={(kick) => { setKickError(''); setLastGoal(null); setKickForm(kickFormOf(kick)); }}>
+          <Notice notice={notice} area="shootout" />
+        </ScorerShootout>
+      )}
+
       <section aria-label="Result" className="mt-3 grid justify-items-center gap-3 border-t border-outline pt-5">
         {done && <p className="m-0 text-cell text-fg-muted">Full time. Goals, cards and the result can still be corrected.</p>}
         <Button variant={done ? 'secondary' : 'danger'} {...blocked('result')} onClick={() => { setResultError(''); setResult(true); }}>
@@ -442,8 +484,12 @@ export function ScorerMatch({ matchId, back }) {
           </>
         )}
       </Sheet>
-      <ScorerResultSheet open={result} match={match} teams={teams} goals={goals.length} score={fromEvents} busy={busy === 'result'} error={resultError}
-        onSave={saveResult} onClose={() => setResult(false)} />
+      <ScorerResultSheet open={result} match={match} teams={teams} goals={goals.length} score={fromEvents} kicks={shootout.any ? shootout : null}
+        busy={busy === 'result'} error={resultError} onSave={saveResult} onClose={() => setResult(false)} />
+      <ScorerKickSheet key={kickForm?.event_id ?? (kickForm ? `new-${kickForm.team_id}` : 'none')} form={kickForm} team={teams.find((t) => t.id === kickForm?.team_id)}
+        squad={squad} busy={busy === 'kick'} error={kickError} onChange={setKickForm} onClose={() => setKickForm(null)}
+        onSave={() => saveKick(kickRequest(kickForm, events))}
+        onRemove={(reason) => saveKick({ action: 'void_event', event_id: kickForm.event_id, version: kickForm.version, reason })} />
     </div>
   );
 }

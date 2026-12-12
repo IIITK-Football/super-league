@@ -70,6 +70,26 @@ describe('the local view', () => {
   });
 });
 
+describe('a shoot-out offline', () => {
+  const level = { ...match, status: 'completed', minute: 'FT', home_score: 0, away_score: 0, home_penalties: null, away_penalties: null };
+  const kickBody = (id, team, order, scored) => ({ action: 'add_event', event: { id, kind: 'shootout_kick', team_id: team, player_id: 'p', kick_order: order, kick_scored: scored } });
+  it('queued kicks show at once and the totals follow them as the database derives them', () => {
+    let s = { match: level, events: [], players: [] };
+    s = applyLocally(s, kickBody('k1', 't1', 1, true));
+    expect(s.match).toMatchObject({ home_penalties: 1, away_penalties: 0, home_score: 0, away_score: 0 });
+    s = applyLocally(s, kickBody('k2', 't2', 1, true));
+    expect(s.match).toMatchObject({ home_penalties: null, away_penalties: null }); // level so far: no winner stored
+    s = applyLocally(s, { action: 'edit_event', event_id: 'k2', version: 1, changes: { kick_scored: false } });
+    expect(s.match).toMatchObject({ home_penalties: 1, away_penalties: 0 });
+    s = applyLocally(s, { action: 'void_event', event_id: 'k1', version: 1, reason: 'x' });
+    expect(s.match).toMatchObject({ home_penalties: null, away_penalties: null });
+  });
+  it('a match without kicks keeps its typed totals', () => {
+    const typed = { match: { ...level, home_penalties: 4, away_penalties: 3 }, events: [], players: [] };
+    expect(applyLocally(typed, { action: 'update_time', minute: "FT" }).match).toMatchObject({ home_penalties: 4, away_penalties: 3 });
+  });
+});
+
 describe('the -1 offline', () => {
   it('voids the newest goal of that side with no scorer', () => {
     const s = { match, events: [goal(), goal({ id: 'e9', created_at: '2026-12-11T10:05:00Z' })] };

@@ -203,17 +203,51 @@ describe('one match', () => {
     await waitFor(() => expect(posted()).toEqual([{ action: 'void_event', event_id: 'e1', version: 1, reason: 'wrong player' }]));
   });
 
-  it('ends a level match at the final whistle with the shootout totals', async () => {
+  it('ends a level match at the final whistle without typed totals: the shoot-out is recorded kick by kick', async () => {
     api.detail.events = [goal({ player_id: 'p1' }), goal({ id: 'e2', team_id: 't2', minute: 50 })];
     api.detail.match = baseMatch({ home_score: 1, away_score: 1 });
     await openMatch();
+    expect(screen.queryByRole('heading', { name: 'Shoot-out' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Final whistle' }));
     const sheet = await screen.findByRole('dialog', { name: 'Final whistle' });
-    fireEvent.click(within(sheet).getByRole('switch', { name: /penalty shootout/ }));
-    for (let i = 0; i < 4; i += 1) fireEvent.click(within(sheet).getByRole('button', { name: 'Reds penalties: one more' }));
-    for (let i = 0; i < 3; i += 1) fireEvent.click(within(sheet).getByRole('button', { name: 'Blues penalties: one more' }));
+    expect(within(sheet).queryByRole('switch', { name: /penalty shootout/ })).toBeNull();
+    expect(within(sheet).getByText(/record a shoot-out kick by kick/)).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'End the match' }));
-    await waitFor(() => expect(posted()).toEqual([{ action: 'close_match', home_penalties: 4, away_penalties: 3 }]));
+    await waitFor(() => expect(posted()).toEqual([{ action: 'close_match' }]));
+  });
+
+  it('records a shoot-out kick after a level full time: taker and mark, at the team’s next turn', async () => {
+    api.detail.match = baseMatch({ status: 'completed', minute: 'FT' });
+    await openMatch();
+    expect(screen.getByRole('heading', { name: 'Shoot-out' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next kick for Reds' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Record a kick' });
+    pick('Taken by', '7 · Bea Winger');
+    fireEvent.click(within(sheet).getByRole('radio', { name: 'Scored' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Record' }));
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    expect(posted()[0]).toMatchObject({ action: 'add_event', event: { kind: 'shootout_kick', team_id: 't1', player_id: 'p2', kick_scored: true, kick_order: 1 } });
+  });
+
+  it('shows the kicks as marks with the running count, corrects one, and the result sheet sends no totals', async () => {
+    const kick = (over) => ({ team_id: 't1', kind: 'shootout_kick', player_id: 'p1', assist_player_id: null, minute: null, added_minute: null, version: 1, created_at: '2026-12-08T11:00:00Z', ...over });
+    api.detail.events = [kick({ id: 'k1', kick_order: 1, kick_scored: true }), kick({ id: 'k2', team_id: 't2', player_id: 'p3', kick_order: 1, kick_scored: false }), kick({ id: 'k3', player_id: 'p2', kick_order: 2, kick_scored: true, version: 2 })];
+    api.detail.match = baseMatch({ status: 'completed', minute: 'FT', home_penalties: 2, away_penalties: 0 });
+    await openMatch();
+    const panel = screen.getByRole('region', { name: 'Shoot-out' });
+    expect(within(panel).getByText('2–0')).toBeTruthy();
+    expect(screen.getByText('2–0 pens')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Shoot-out kick/ })).toBeNull(); // kicks stay out of the timeline
+    fireEvent.click(within(panel).getByRole('button', { name: 'Reds kick 2: Bea Winger, scored. Correct' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Correct the kick' });
+    fireEvent.click(within(sheet).getByRole('radio', { name: 'Missed' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
+    await waitFor(() => expect(posted()).toEqual([{ action: 'edit_event', event_id: 'k3', version: 2, changes: { player_id: 'p2', kick_scored: false } }]));
+    api.posts.length = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Correct the result' }));
+    const result = await screen.findByRole('dialog', { name: 'Correct the result' });
+    expect(within(result).getByText(/from the kicks/)).toBeTruthy();
+    expect(within(result).queryByRole('switch')).toBeNull();
   });
 
   it('awards a walkover after full time once no goal stands, with a reason', async () => {

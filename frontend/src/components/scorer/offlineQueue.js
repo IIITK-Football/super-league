@@ -6,7 +6,7 @@
 //
 // Storage is localStorage, one entry per account and match: { snapshot, actions, readOnly }. The snapshot is the last
 // match read from the server ({ match, events, players }).
-import { countsFor, isGoal, otherTeam } from './scorerModel';
+import { countsFor, isGoal, isKick, otherTeam, storedTotals } from './scorerModel';
 
 const KEY = (user, match) => `sl-scorer:${user}:${match}`;
 const empty = () => ({ snapshot: null, actions: [], readOnly: null });
@@ -116,7 +116,12 @@ export function applyLocally(snapshot, body) {
     default:
       break;
   }
-  if (!match.result_kind || match.result_kind === 'played') Object.assign(match, scoreOf(match, events));
+  if (!match.result_kind || match.result_kind === 'played') {
+    Object.assign(match, scoreOf(match, events));
+    // The shoot-out totals follow the kicks, as the database derives them.
+    const hadKicks = snapshot.events.some(isKick);
+    if (hadKicks || events.some(isKick)) Object.assign(match, storedTotals(events, match, hadKicks));
+  }
   return { ...snapshot, match, events };
 }
 

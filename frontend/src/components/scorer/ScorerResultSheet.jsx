@@ -1,7 +1,9 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // The final whistle, and the result's corrections after it. A played match ends at the score its events give, with the
-// shootout totals when it is level. A walkover or forfeit is awarded instead, with its score and a required reason,
-// once no goal stands. After full time the same sheet corrects the shootout or the awarded result.
+// shoot-out, when it is level, recorded kick by kick after the final whistle (the Shoot-out panel): with kicks the sheet
+// shows their count and sends no totals. Totals typed in before kicks existed stay correctable here. A walkover or
+// forfeit is awarded instead, with its score and a required reason, once no goal stands. After full time the same sheet
+// corrects the shoot-out totals typed in or the awarded result.
 import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Button, Choices, Field, Sheet, Switch } from '../ui';
@@ -35,12 +37,12 @@ const startFrom = (match) => {
   };
 };
 
-export function ScorerResultSheet({ open, match, teams, goals, score, busy, error, onSave, onClose }) {
+export function ScorerResultSheet({ open, match, teams, goals, score, kicks = null, busy, error, onSave, onClose }) {
   if (!open) return <Sheet label="Result" open={false} onClose={onClose} rise />;
-  return <ResultForm match={match} teams={teams} goals={goals} score={score} busy={busy} error={error} onSave={onSave} onClose={onClose} />;
+  return <ResultForm match={match} teams={teams} goals={goals} score={score} kicks={kicks} busy={busy} error={error} onSave={onSave} onClose={onClose} />;
 }
 
-function ResultForm({ match, teams, goals, score, busy, error, onSave, onClose }) {
+function ResultForm({ match, teams, goals, score, kicks, busy, error, onSave, onClose }) {
   const closing = match.status !== 'completed';
   const [draft, setDraft] = useState(() => startFrom(match));
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
@@ -51,7 +53,9 @@ function ResultForm({ match, teams, goals, score, busy, error, onSave, onClose }
   let problem = null;
   if (awarded && goals > 0) problem = goals === 1 ? 'One goal stands. Remove it from the timeline before awarding the result.' : `${goals} goals stand. Remove them from the timeline before awarding the result.`;
   else if (awarded && !draft.reason.trim()) problem = 'Give the reason for the awarded result.';
-  const requests = problem ? [] : resultRequests(match, draft, closing);
+  const requests = problem ? [] : resultRequests(match, draft, closing, Boolean(kicks));
+  // Totals by hand only where they were typed in before; a new shoot-out is recorded kick by kick.
+  const typedBefore = !kicks && match.home_penalties !== null && match.home_penalties !== undefined;
   if (!problem && !closing && !requests.length) problem = 'Nothing has changed.';
 
   const pickWinner = (winner) => set({ winner, home: winner === 'home' ? Math.max(draft.home, draft.away) : Math.min(draft.home, draft.away), away: winner === 'away' ? Math.max(draft.home, draft.away) : Math.min(draft.home, draft.away) });
@@ -67,7 +71,15 @@ function ResultForm({ match, teams, goals, score, busy, error, onSave, onClose }
             <p className="m-0 text-base text-fg">
               <span className="text-fg-secondary">{home.name}</span> <b className="display-italic tabular-nums">{score.home}–{score.away}</b> <span className="text-fg-secondary">{away.name}</span>
             </p>
-            {(level || draft.shootout) && (
+            {kicks && (
+              <p className="m-0 text-cell text-fg">
+                Shoot-out, from the kicks: <b className="display-italic tabular-nums">{kicks.homeScored}–{kicks.awayScored}</b>. Correct a kick in the Shoot-out panel.
+              </p>
+            )}
+            {!kicks && !typedBefore && level && (
+              <p className="m-0 text-cell text-fg-muted">Level. {closing ? 'After the final whistle, record a shoot-out kick by kick.' : 'Record a shoot-out kick by kick in the Shoot-out panel.'}</p>
+            )}
+            {typedBefore && (
               <Switch checked={draft.shootout} onChange={(e) => set({ shootout: e.target.checked })}>Decided by a penalty shootout</Switch>
             )}
             {draft.shootout && (

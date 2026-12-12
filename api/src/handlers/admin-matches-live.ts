@@ -189,7 +189,7 @@ export async function POST(request: Request) {
           if (!cur) throw { status: 404, message: 'Event not found.' };
           return fail(409, cur.voided_at ? 'This event is already voided.' : 'This event changed since you loaded it. Review the current version and try again.', { event: cur });
         }
-        return done('Event voided and the score adjusted.', { event: data });
+        return done(data.kind === 'shootout_kick' ? 'Kick removed.' : 'Event voided and the score adjusted.', { event: data });
       }
 
       case 'score_step': {

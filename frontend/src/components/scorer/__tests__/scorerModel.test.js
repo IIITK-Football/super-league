@@ -2,7 +2,7 @@
 // half time, full time) and the requests that move it, the list grouping, own goals counting for the other side, and
 // the event form's checks.
 import { describe, expect, it } from 'vitest';
-import { clockOf, countsFor, eventFields, formProblem, groupMatches, halfTime, newestFirst, nudgeClock, pauseClock, resultRequests, startClock } from '../scorerModel';
+import { clockOf, countsFor, eventFields, formProblem, groupMatches, halfTime, newestFirst, nudgeClock, pauseClock, resultRequests, startClock, kickRequest, nextKickOrder, shootoutOf, storedTotals } from '../scorerModel';
 
 const match = { home_team_id: 'h', away_team_id: 'a' };
 const at = '2026-12-08T10:00:00.000Z';
@@ -93,5 +93,36 @@ describe('the result requests', () => {
   it('awards a result, or clears an award back to the score the events give', () => {
     expect(resultRequests(played, draft({ kind: 'forfeit', home: 0, away: 3, reason: ' late ' }), false)).toEqual([{ action: 'award_result', kind: 'forfeit', home: 0, away: 3, reason: 'late' }]);
     expect(resultRequests({ ...played, result_kind: 'walkover' }, draft(), false)).toEqual([{ action: 'award_result', kind: 'played' }]);
+  });
+});
+
+describe('the shoot-out', () => {
+  const kick = (id, team, order, scored, over = {}) => ({ id, kind: 'shootout_kick', team_id: team, player_id: 'p', kick_order: order, kick_scored: scored, ...over });
+  const events = [kick('k1', 'h', 1, true), kick('k2', 'a', 1, false), kick('k3', 'h', 2, true), kick('k4', 'h', 3, true, { voided_at: 'x' }), { id: 'g', kind: 'goal', team_id: 'h' }];
+  it('counts each side’s kicks that stand, in order, and never a goal', () => {
+    const s = shootoutOf(events, match);
+    expect(s.home.map((k) => k.id)).toEqual(['k1', 'k3']);
+    expect(s).toMatchObject({ any: true, homeScored: 2, awayScored: 0 });
+    expect(nextKickOrder(events, 'h')).toBe(3);
+    expect(nextKickOrder(events, 'a')).toBe(2);
+  });
+  it('stores totals only when they name a winner on a level score', () => {
+    expect(storedTotals(events, { ...match, home_score: 1, away_score: 1 })).toEqual({ home_penalties: 2, away_penalties: 0 });
+    expect(storedTotals(events, { ...match, home_score: 1, away_score: 0 })).toEqual({ home_penalties: null, away_penalties: null });
+    expect(storedTotals([kick('k1', 'h', 1, true), kick('k2', 'a', 1, true)], match)).toEqual({ home_penalties: null, away_penalties: null });
+    expect(storedTotals([], { ...match, home_penalties: 4, away_penalties: 3 })).toEqual({ home_penalties: 4, away_penalties: 3 });
+  });
+  it('builds a new kick at the next turn, and a correction of taker and mark', () => {
+    expect(kickRequest({ team_id: 'h', player_id: 'p9', scored: 'missed' }, events)).toMatchObject({
+      action: 'add_event', event: { kind: 'shootout_kick', team_id: 'h', player_id: 'p9', kick_scored: false, kick_order: 3 },
+    });
+    expect(kickRequest({ event_id: 'k1', version: 2, player_id: 'p', scored: 'scored' }, events)).toEqual({
+      action: 'edit_event', event_id: 'k1', version: 2, changes: { player_id: 'p', kick_scored: true },
+    });
+  });
+  it('the result sheet sends no totals once kicks exist', () => {
+    const draft = { kind: 'played', shootout: true, homePens: 9, awayPens: 1, reason: '' };
+    expect(resultRequests({ ...match, status: 'live' }, draft, true, true)).toEqual([{ action: 'close_match' }]);
+    expect(resultRequests({ ...match, status: 'completed' }, draft, false, true)).toEqual([]);
   });
 });

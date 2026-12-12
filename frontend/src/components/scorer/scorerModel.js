@@ -3,7 +3,8 @@
 // player's own team, and the goal counts for the other side.
 // The kinds a scorer records. Half time is written by the Half time button, never chosen here.
 export const KINDS = { goal: 'Goal', own_goal: 'Own goal', yellow: 'Yellow card', red: 'Red card', penalty_miss: 'Missed penalty', sub: 'Substitution' };
-export const KIND_NAMES = { ...KINDS, half_time: 'Half time' };
+// A shoot-out kick is recorded from the Shoot-out panel, never chosen in the event sheet.
+export const KIND_NAMES = { ...KINDS, half_time: 'Half time', shootout_kick: 'Shoot-out kick' };
 // How a goal was scored (optional).
 export const DETAILS = { penalty: 'Penalty', free_kick: 'Free kick', header: 'Header' };
 export const isCard = (kind) => kind === 'yellow' || kind === 'red';
@@ -15,6 +16,44 @@ export const countsFor = (event, match) => {
   if (!isGoal(event.kind)) return null;
   return event.kind === 'own_goal' ? otherTeam(match, event.team_id) : event.team_id;
 };
+
+export const isKick = (event) => event.kind === 'shootout_kick';
+
+/** A team's shoot-out kicks that stand, in the order taken. */
+export const kicksOf = (events, teamId) => events.filter((e) => isKick(e) && !e.voided_at && e.team_id === teamId)
+  .sort((a, b) => (a.kick_order ?? 0) - (b.kick_order ?? 0) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+
+/** The team's next turn: one after its last kick that stands. */
+export const nextKickOrder = (events, teamId) => kicksOf(events, teamId).reduce((top, e) => Math.max(top, e.kick_order ?? 0), 0) + 1;
+
+/** The shoot-out as it stands: each side's kicks and scored kicks, level or not (the running count the pages show). */
+export function shootoutOf(events, match) {
+  const home = kicksOf(events, match.home_team_id);
+  const away = kicksOf(events, match.away_team_id);
+  return { any: home.length + away.length > 0, home, away, homeScored: home.filter((e) => e.kick_scored).length, awayScored: away.filter((e) => e.kick_scored).length };
+}
+
+/**
+ * The stored totals the database derives from the kicks (recompute_match_score): the scored kicks once they name a
+ * winner on a level score, otherwise none. `hadKicks` says the match had a kick before (all may have been removed since).
+ */
+export function storedTotals(events, match, hadKicks = false) {
+  const s = shootoutOf(events, match);
+  if (!s.any && !hadKicks) return { home_penalties: match.home_penalties ?? null, away_penalties: match.away_penalties ?? null };
+  const decided = s.any && s.homeScored !== s.awayScored && (match.home_score ?? 0) === (match.away_score ?? 0);
+  return decided ? { home_penalties: s.homeScored, away_penalties: s.awayScored } : { home_penalties: null, away_penalties: null };
+}
+
+/** The request for a kick: a new one at the team's next turn, or a correction of the taker or the mark. */
+export function kickRequest(form, events) {
+  if (form.event_id) {
+    return { action: 'edit_event', event_id: form.event_id, version: form.version, changes: { player_id: form.player_id, kick_scored: form.scored === 'scored' } };
+  }
+  return {
+    action: 'add_event',
+    event: { id: globalThis.crypto.randomUUID(), kind: 'shootout_kick', team_id: form.team_id, player_id: form.player_id, kick_scored: form.scored === 'scored', kick_order: nextKickOrder(events, form.team_id) },
+  };
+}
 
 export const minuteText = ({ minute, added_minute: added }) => (minute === null || minute === undefined ? '–' : `${minute}${added ? `+${added}` : ''}′`);
 
@@ -101,7 +140,8 @@ export function formProblem(form) {
 }
 
 // The requests the sheet's answer needs, in order: the award (or its clearing), then the shootout or full time.
-export function resultRequests(match, draft, closing) {
+// With kicks recorded the totals follow them: the sheet never sends shoot-out totals (`kicks`).
+export function resultRequests(match, draft, closing, kicks = false) {
   const awarded = draft.kind !== 'played';
   const requests = [];
   if (awarded) {
@@ -109,6 +149,10 @@ export function resultRequests(match, draft, closing) {
     return requests;
   }
   if (match.result_kind && match.result_kind !== 'played') requests.push({ action: 'award_result', kind: 'played' });
+  if (kicks) {
+    if (closing) requests.push({ action: 'close_match' });
+    return requests;
+  }
   const pens = draft.shootout ? { home_penalties: draft.homePens, away_penalties: draft.awayPens } : {};
   if (closing) requests.push({ action: 'close_match', ...pens });
   else {
