@@ -106,4 +106,6 @@ These are also enforced by the Claude Code guard (`.claude/settings.json`, `scri
 
 ## Plans, walkthroughs and plugins
 
+**Design work always uses Impeccable (owner, 2026-12-12).** For anything design related (a new or redesigned page or screen, a component's look, layout, typography, motion, a UX critique or audit, polish), invoke the `impeccable:impeccable` skill first and follow it. The product and design context are `docs/design/PRODUCT.md` and `docs/design/DESIGN.md` (the launcher looks under `frontend/` and does not find them, so read them there), and `/design` is the live reference. The owner's design rules in DESIGN.md and the memory notes still bind.
+
 Do not install, enable or invoke the Superpowers plugin or any of its skills (`superpowers:*`) in this project; the workflow is defined only by this file, `docs/process/workflow.md` and the `pnpm work` gates. Plans and walkthroughs are tracked in `docs/plans/` and `docs/walkthroughs/`, not in git-ignored folders.
