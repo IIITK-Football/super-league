@@ -173,7 +173,7 @@ export async function POST(request: Request) {
           if (!cur) throw { status: 404, message: 'Event not found.' };
           return fail(409, 'This event changed since you loaded it. Review the current version and try again.', { event: cur });
         }
-        return done('Event updated.', { event: data });
+        return done(data.kind === 'shootout_kick' ? 'Kick corrected.' : 'Event updated.', { event: data });
       }
 
       case 'void_event': {

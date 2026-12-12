@@ -97,7 +97,7 @@ it('shows a shoot-out recorded kick by kick: the count from the kicks and a row 
   const all = screen.getByRole('list', { name: 'Match events' }).textContent;
   expect(all).toContain('Penalties · 2 - 1');
   const reds = screen.getByRole('list', { name: 'Reds kicks' });
-  expect(within(reds).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['●Kick 1, Ada Lane, scored', '●Kick 2, Cy Fox, scored']);
+  expect(within(reds).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Kick 1, Ada Lane, scored', 'Kick 2, Cy Fox, scored']);
   const blues = screen.getByRole('list', { name: 'Blues kicks' });
   expect(within(blues).getAllByRole('listitem')[0].textContent).toContain('Kick 1, Bo Dee, missed');
   expect(screen.queryAllByTestId('timeline-goal')).toHaveLength(0); // a kick is never a goal
