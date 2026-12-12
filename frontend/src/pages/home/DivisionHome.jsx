@@ -3,7 +3,7 @@
 // holds what the whole page shares; each section below the video is its own file in sections/, shown only when the
 // season enables it. A new section is a new file and one line here.
 import { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useLeague } from '../../context/LeagueContext';
 import { useApi, useLiveApi } from '../../hooks/useApi';
 import { useSiteHeader } from '../../components/site/useSiteHeader';
@@ -45,6 +45,9 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
   const href = (key) => links.find((l) => l.key === key)?.href ?? '#';
   // The opening stays mounted while a division loads, so switching divisions never replays it.
   const missing = seasonScope.ready && (seasonScope.error || !divisionRecord);
+
+  // A season reachable only by its registration link has no home page: the site's home opens instead.
+  if (wanted && seasonScope.ready && seasonScope.registrationOnly) return <Navigate to="/" replace />;
 
   const band = on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`}
     loading={standings.loading && !standings.data} refreshing={standings.refreshing} staleSince={standings.staleSince} />;

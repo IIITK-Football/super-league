@@ -11,6 +11,10 @@ const megabytes = (bytes) => `${(Number(bytes) / 1048576).toFixed(1)} MB`;
 
 // Copies every stored file into its organised bucket, checks each copy, then (only then) changes the stored addresses.
 // The old buckets are never written, and Undo puts every address back.
+// Kinds the site asks for by name (play-style icons, the home video, share screenshots): the Worker reads the new bucket
+// first, so they have no stored addresses for step 3 to change.
+const BY_NAME = new Set(['playstyles', 'video', 'screenshots']);
+
 export default function MediaPort() {
   const [status, setStatus] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -98,10 +102,15 @@ export default function MediaPort() {
             return (
               <Row key={purpose} title={NAMES[purpose]} label={NAMES[purpose]}
                 meta={row ? `${number.format(row.verified)} verified, ${number.format(row.planned)} to copy${row.bytes ? `, ${megabytes(row.bytes)}` : ''}` : 'Not planned yet'}
-                aside={row && Number(row.failed) > 0 ? <Badge tone="bad">{`${row.failed} failed`}</Badge> : row && Number(row.applied) > 0 ? <Badge tone="good">Changed</Badge> : undefined} />
+                aside={row && Number(row.failed) > 0 ? <Badge tone="bad">{`${row.failed} failed`}</Badge>
+                  : row && Number(row.applied) > 0 ? <Badge tone="good">Changed</Badge>
+                  // Read by name, never by a stored address: once every file is copied, the site already reads the new bucket.
+                  : row && BY_NAME.has(purpose) && Number(row.verified) > 0 && Number(row.planned) === 0 ? <Badge tone="good">In use</Badge>
+                  : undefined} />
             );
           })}
         </RowList>
+        <p className="m-0 text-cell text-fg-muted">Play-style icons, the home video and share screenshots are read by name, not by a stored address, so step 3 has nothing to change for them: once copied and verified, the site uses the new copies.</p>
       </Section>
       <Section title="Old buckets, only ever read">
         <RowList label="Old buckets">

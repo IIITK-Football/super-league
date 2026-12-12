@@ -63,6 +63,12 @@ function statusPath(root, base, itemId) {
   return path;
 }
 
+// True when `sha` names a commit in the current branch's history (the commit `pnpm work start` recorded).
+function startedHere(root, sha) {
+  if (!/^[0-9a-f]{7,40}$/.test(String(sha ?? ''))) return false;
+  return spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { cwd: root }).status === 0;
+}
+
 // Problems with the sequence of statuses an item went through (consecutive repeats ignored); [] when every step is allowed.
 function pathProblems(from, steps, bootstrap) {
   let prev = from;
@@ -431,6 +437,16 @@ export function run(argv, { root = ROOT, out = console.log, err = console.error,
         if (tp.length) {
           const steps = [...statusPath(root, base, itemId), to];
           if (steps.length > 1 && pathProblems(from, steps, !hadBacklog).length === 0) tp = [];
+        }
+        // A done item whose start was not committed on its own (started and finished in one commit, or first committed
+        // already in progress) still went through `pnpm work start`: its recorded start commit, when it is in this
+        // branch's history, stands for the missing steps. Its done evidence is judged separately, as for any done item.
+        if (tp.length && to === 'done' && startedHere(root, item.meta.startCommit)) {
+          const steps = [...statusPath(root, base, itemId), to];
+          const firstDone = steps.indexOf('done');
+          const before = steps.slice(0, firstDone);
+          const filled = [...(from === null && before[0] !== 'not-started' ? ['not-started'] : []), ...before, ...(before.includes('in-progress') || from === 'in-progress' ? [] : ['in-progress']), ...steps.slice(firstDone)];
+          if (pathProblems(from, filled, !hadBacklog).length === 0) tp = [];
         }
         problems.push(...tp.map((p) => `${itemId}: ${p}`));
         if (tp.length || from === to) continue;

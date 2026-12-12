@@ -13,8 +13,8 @@ function Stage({ row, rank, tied, player, label, statLabel, onClose }) {
   // With somewhere to go, the card, the name and the figure all lead to the player; otherwise the card closes.
   const Words = row.href ? Link : 'div';
   return (
-    <PlayerStage player={player} position={player?.position} club={row.club} label={row.href ? `Open ${row.title}` : label} href={row.href} onClose={onClose} fallback={row.crest}>
-      <Words {...(row.href ? { to: row.href, tabIndex: -1, 'aria-label': label, className: 'block text-fg no-underline' } : { 'aria-hidden': true })}>
+    <PlayerStage player={player} position={player?.position} club={row.club} label={label} href={row.href} onClose={onClose} fallback={row.crest}>
+      <Words {...(row.href ? { to: row.href, tabIndex: -1, 'aria-hidden': true, className: 'block text-fg no-underline' } : { 'aria-hidden': true })}>
         <span className="display block text-label text-fg-secondary">{rankText({ rank, tied })}</span>
         <b className="display block break-words text-xl">{row.title}</b>
         {row.sub && <span className="block text-label text-fg-muted">{row.sub}</span>}
@@ -60,8 +60,9 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, loadPlayer, e
           return (
             <li key={row.key} data-expands={expandKey(id, row.key)}>
               {on ? <Stage row={row} {...place} player={player} label={label} statLabel={statLabel} onClose={() => choose(row.key, null)} /> : (
-                <button type="button" aria-expanded="false" aria-label={label} onClick={() => choose(row.key, row.key)}
+                <button type="button" aria-expanded="false" onClick={() => choose(row.key, row.key)}
                   className="group row-hover grid min-h-[56px] w-full grid-cols-[26px_44px_1fr_auto] items-center gap-2 border-b border-row-line px-2 text-left text-fg laptop:min-h-[62px]">
+                  <span className="sr-only">{label}</span>
                   <span aria-hidden="true" className="display text-center text-label text-fg-secondary">{rankText(place)}</span>
                   <span aria-hidden="true" className="grid justify-items-center">{row.crest}</span>
                   <span aria-hidden="true" className="min-w-0">

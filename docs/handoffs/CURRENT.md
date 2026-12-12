@@ -4,6 +4,87 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## PR #214 release gate (2026-12-12, Codex)
+
+- `30a7da5` keeps the requested division when the default lookup resolves before the explicit choice commits.
+  The new regression failed before the fix. Both targeted frontend test files pass (13 tests), and 30 local
+  Chromium and WebKit browser checks pass for direct division URLs and the division picker. The isolated WebKit
+  case passed 10 times before the fix, so the CI timeout itself was not reproduced on this machine.
+- No database migrations, resets, or persistent test fixtures were needed. The browser runs used local Supabase
+  on 54322 with temporary Worker and Vite servers. No files in flight.
+- Next: push the release fix through `develop` and verify PR #214's full `gate`. GitHub reported `behind`, and
+  the live `main` rules require an up-to-date PR branch. The owner handles branch policy and the production merge,
+  backup, and deployment approval.
+
+## Update 2026-12-12 (evening): SL-122 waits on attestation; referee role planned (Claude)
+
+- **SL-121** done (`74980dd`).
+- **SL-122** (the match clock in seconds) is built and pushed, `080c59a` to `b6c5bae`:
+  - migration `20261231000003`, adding periods, the half length, extra time, `match_clock` as the one writer, and the minute cache trigger;
+  - pgTAP `098`, `/api/time`, the live route's `clock` action, and the clock fields in the public reads;
+  - `frontend/src/lib/matchClock.js` (NTP-style sync, timing, the offline mirror), `LiveClock` / `useMatchClock` in the feed cards and the match header, and `ScorerClock` for the scorer.
+- **SL-122 walkthrough:** `scripts/ui-walkthrough/match-clock.mjs` passes locally (`0eff759`) and on staging (`0ebb64e`), and `docs/walkthroughs/SL-122.md` is written. Waiting on the owner: `pnpm work attest SL-122 C1`, then `pnpm work done SL-122`.
+- **Match page structure (Impeccable decision round):** the owner locked **Pitch first**. Its surface brief is `frontend/.impeccable/surfaces/src-components-matchtimeline-jsx.md`.
+- **Referee role (owner decision, 2026-12-12):** a sixth role for the clock and cards only, on one phone screen. This is SL-125, after SL-123; plan in `~/.claude/plans/resume-after-going-through-valiant-emerson-of-9836ed41-d175-42a5-aa17-c783eb0093d1.md`.
+- **Next:** SL-123 (one-screen scorer, pulling out a `useScorerMatch` hook), then SL-124 (the pitch-first match page; also fix the "Live now" bar's name truncation at 320px), then SL-125.
+- **Local database:** pgTAP files `001`, `006` and `064` fail on local seed drift; `local-db.sh reset --yes` plus `node scripts/test-accounts.mjs local` clears it.
+
+## Update 2026-12-12 (later): SL-121 waits on attestation; match centre redesign planned (Claude)
+
+- **SL-121** (shoot-out kick by kick) is built and pushed (`f655da5` to `7f4bb5c`): migration `20261231000002`, pgTAP `097`, the live route, the scorer's Shoot-out panel (offline too), the public marks and the export. The walkthrough `scripts/ui-walkthrough/shootout.mjs` passes locally (`4fd06f2`) and on staging (`7f4bb5c`). `docs/walkthroughs/SL-121.md` is written. Waiting on the owner: `pnpm work attest SL-121 C1`, then `pnpm work done SL-121`.
+- **Next (owner, 2026-12-12):** the match clock with seconds, scorer-set half length, automatic injury time, and extra time or penalties chosen by the scorer (SL-122); a one-screen scorer workspace with phases (SL-123); and a match page with a score header and tabs (Summary, Timeline, Line-ups, Table, Head-to-head), with FUT cards wherever a player appears (SL-124). Plan: `~/.claude/plans/resume-after-going-through-valiant-emerson-of-9836ed41-d175-42a5-aa17-c783eb0093d1.md`.
+- **Design work always goes through the Impeccable skill** (CLAUDE.md). `frontend/PRODUCT.md` and `frontend/DESIGN.md` are symlinks to `docs/design/`, so the launcher finds them.
+- The light CI on develop has failed since SL-120's last commits; not looked into yet.
+
+## Update 2026-12-12: SL-120 waits on attestation; registration link mode fixed (Claude)
+
+- **SL-119** done. **SL-120** (penalty/free-kick/header detail, missed penalties, subs, half time): migration
+  `20261231000000` + pgTAP `095`, live route, scorer sheet, timeline, events export columns (`Came on`, `How`); walkthrough
+  `scripts/ui-walkthrough/match-details.mjs` passes locally and on staging (served `734c10e`). Waiting on the owner:
+  `pnpm work attest SL-120 C1`, then `pnpm work done SL-120` and the R10 section of `docs/walkthroughs/SL-120.md`.
+- **Registration link mode** (owner report 2026-12-12): `eb7d7ae` migration `20261231000001` (setting a season or division to
+  link mode switches on the Registration section; `registration_scope` names the link-mode season when none is named) +
+  pgTAP `096`; `734c10e` a registration-only season shows only its registration page, every other address goes to `/`,
+  the header names the division, the visitor's division is never replaced, the home setting falls back to a public division.
+- Next: SL-121 (shoot-out), SL-074, SL-102, phase 8 gate, release PR.
+
+## Update 2026-12-11 evening: phase 8 started (Claude)
+
+- Plan: `~/.claude/plans/do-a-mega-plan-greedy-crab-of-e14205cb-4abb-4abe-9313-cdcc3ed2ecf0.md`. #209 merged; `develop` equals
+  `origin/develop` before `4db6da1` (SL-108 and SL-099 started).
+- **SL-108** (offline scoring, scorer invitations): Claude, main checkout. Built and committed: `2c03055` migration
+  `20261230000000` + pgTAP `094` (local suite 65 files pass), `acbc094` Worker `action_id` replay and invitation routes,
+  `41d7b61` offline queue (localStorage), sync panel, conflict settling, read-only unsent list, `public/scorer-sw.js`
+  (scope `/workspaces/scorer/`) and roles kept for offline reloads, `a0c289f` Copy invite link on Scorers and
+  `/invite/scorer/:token`. Then `2b25055` (an offline reload keeps the match copy; a refused match keeps the unsent list),
+  `3cf918e` (`Field` grid track `minmax(0,1fr)` and the Scorers form fit 320px in Safari), `2e611ef` walkthrough
+  `scripts/ui-walkthrough/scorer-offline.mjs`: 12 steps pass locally (Chromium 390, WebKit 320). Next: staging run, R10 section
+  in `docs/walkthroughs/SL-108.md`, `pnpm work done SL-108`. **Staging passed** all 12 steps (served commit `cc29979`,
+  `https://develop.super-league.pages.dev`). Waiting on the owner: `pnpm work attest SL-108 C1`, then `pnpm work done SL-108`.
+- **SL-099** (e2e group, accessibility, tablet navigation): the builder's six commits landed (`5c51b90` to `72ace32`); full e2e
+  124/124 in both engines on stream a. Tablet navigation issue not reproduced (only Safari menu focus return fixed). `bc19b91`:
+  the screenshot job no longer captures `/fantasy` (sign-in only); fantasy pages share the home picture. Waiting on the
+  owner: `pnpm work attest SL-099 C1`, then `pnpm work done SL-099`. Pushed through `bc19b91`.
+- **Production media cutover done (owner, 2026-12-11):** Plan, Copy and verify (656 files) and Change addresses (178
+  stored addresses) run on production. Owner asked to switch off the public r2.dev addresses: done for the seven old
+  buckets (player-images, fresher-images, team-logos, news-images, playstyles, intro, screenshot; the sl-prod-media-*
+  buckets never had one). Checked after: all 87 media links from the public API, a play-style icon, the share image and
+  the home video playlist and a segment answer 200; the old r2.dev address answers 401. Re-enable with
+  `wrangler r2 bucket dev-url enable <bucket>` if anything turns up. SL-108 and SL-099 done. Unblocks SL-074 and SL-102.
+- **Match timeline** (owner asked 2026-12-11; chose all three steps, no corners): SL-119, SL-120, SL-121 added to phase 8
+  (`a51641e`). **SL-119** built in `2e5ee3e`: `match/matchStory.js` (Opener, Equaliser, Winner, Brace, Hat-trick; scorers
+  and cards per side; `45+2′` minutes), chapter dividers (Kick-off, Live, Full time, Penalties), newest first while live,
+  scorers and cards under each side, and the header minute (`140''`) and 320 px team-name breaks fixed. Checked at 390
+  Chromium and 320 WebKit locally, no sideways scroll. Waiting on the owner: `pnpm work attest SL-119 C1`. SL-120 (penalty,
+  free kick and header on goals; missed penalties; substitutions; half time event) cannot start until SL-108 and SL-119 are
+  done; then SL-121 (shoot-out kick by kick).
+- `c9b0927`: schema inventory counts for `20261230000000`. Frontend 756 tests, API suite and tsc, pgTAP all pass.
+- Production media (checked read only): the `sl-prod-media-*` buckets and their `media-*.superleague.dpdns.org` domains exist,
+  but production still serves the old `pub-*.r2.dev` addresses, so Plan, Copy and Change addresses have not been run. That
+  blocks SL-074 and SL-102 (owner step).
+- No contributor prototypes for SL-108 or SL-099. Owner decision: the home video keeps its high-resolution start.
+- Hooks: `core.hooksPath` is an absolute path to `.githooks` (the hooks run); `pnpm hooks:install` reports a false failure.
+
 ## Update 2026-12-11: phase 7 follow-ups in release PR #209
 
 - #208 (phase 7) merged. PR #209 (`develop` into `main`) carries the follow-ups: the home video turned on phones, the

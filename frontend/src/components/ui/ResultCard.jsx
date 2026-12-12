@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
+import { LiveClock } from './LiveClock';
 import { LiveDot } from './LiveDot';
 import { GoalLabel, MatchScore } from './MatchScore';
 import { matchSummary } from './matchSummary';
@@ -10,7 +11,7 @@ import { useMatchGoal } from './useMatchGoal';
 // match: { status, date, minute, home: { name, shortName, logoUrl }, away, homeScore, awayScore }.
 // A link when it has `href`; a toggle button (for pickers) when it has `onSelect`.
 export function ResultCard({ match, href, onSelect, selected, announceGoals = true, className }) {
-  const { live, scheduled, time, label, winner } = matchSummary(match);
+  const { live, scheduled, time, label, winner, clock } = matchSummary(match);
   const goal = useMatchGoal(match);
   const side = (key) => {
     const team = match[key];
@@ -30,7 +31,7 @@ export function ResultCard({ match, href, onSelect, selected, announceGoals = tr
   const body = (
     <>
       <span className={cn('flex items-center justify-center gap-2 text-label font-bold laptop:absolute laptop:left-5 laptop:top-1/2 laptop:-translate-y-1/2', live ? 'text-fg' : 'text-fg-secondary')}>
-        {live && <LiveDot />}{goal ? 'Live' : time}
+        {live && <LiveDot />}{goal ? 'Live' : clock ? <>Live <LiveClock match={match.clock} /></> : time}
       </span>
       <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 laptop:px-24">
         {side('home')}
@@ -41,11 +42,13 @@ export function ResultCard({ match, href, onSelect, selected, announceGoals = tr
       </span>
     </>
   );
+  // The result is read as one sentence; the figures drawn in the grid are for the eye only.
+  const named = <><span className="sr-only">{label}</span><span aria-hidden="true" className="contents">{body}</span></>;
   const classes = cn('font-body row-hover relative grid w-full gap-2 rounded-card bg-surface-card-2 px-4 py-4 text-fg no-underline laptop:min-h-[72px] laptop:content-center',
     selected && 'bg-surface-row-hover shadow-[inset_0_-2px_var(--color-accent)]', className);
   return <>
-    {onSelect ? <button type="button" className={classes} aria-expanded={Boolean(selected)} aria-label={label} onClick={onSelect}>{body}</button>
-      : <Link to={href || '#'} className={classes} aria-label={label}>{body}</Link>}
+    {onSelect ? <button type="button" className={classes} aria-expanded={Boolean(selected)} onClick={onSelect}>{named}</button>
+      : <Link to={href || '#'} className={classes}>{named}</Link>}
     {live && announceGoals && <span role="status" aria-atomic="true" className="sr-only">{goal?.text}</span>}
   </>;
 }

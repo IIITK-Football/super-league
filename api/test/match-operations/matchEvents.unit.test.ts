@@ -39,6 +39,43 @@ describe('parseEventInput', () => {
   });
 });
 
+describe('parseEventInput: goal detail, missed penalties, substitutions and half time', () => {
+  it('accepts how a goal was scored, and refuses any other detail or a detail on anything but a goal', () => {
+    expect(parseEventInput({ id: ID, kind: 'goal', team_id: 'h', detail: 'penalty' }, match)).toMatchObject({ ok: true, event: { detail: 'penalty' } });
+    expect(parseEventInput({ kind: 'goal', team_id: 'h', detail: 'volley' }, match)).toMatchObject({ ok: false, message: /penalty, free_kick, header/ });
+    expect(parseEventInput({ kind: 'yellow', team_id: 'h', player_id: P1, detail: 'header' }, match)).toMatchObject({ ok: false, message: /Only a goal/ });
+  });
+  it('needs the taker of a missed penalty, and both players of a substitution, who differ', () => {
+    expect(parseEventInput({ kind: 'penalty_miss', team_id: 'h' }, match)).toMatchObject({ ok: false, message: /who took it/ });
+    expect(parseEventInput({ kind: 'sub', team_id: 'h', player_id: P1 }, match)).toMatchObject({ ok: false, message: /going off and the player coming on/ });
+    expect(parseEventInput({ kind: 'sub', team_id: 'h', player_id: P1, assist_player_id: P1 }, match)).toMatchObject({ ok: false, message: /someone else/ });
+    expect(parseEventInput({ kind: 'sub', team_id: 'h', player_id: P1, assist_player_id: P2 }, match)).toMatchObject({ ok: true, event: { kind: 'sub', assist_player_id: P2 } });
+    expect(parseEventInput({ kind: 'penalty_miss', team_id: 'h', player_id: P1, assist_player_id: P2 }, match)).toMatchObject({ ok: false, message: /Only a goal has an assist/ });
+  });
+  it('never takes half time as a sent event: the half_time action writes it', () => {
+    expect(parseEventInput({ kind: 'half_time', team_id: 'h' }, match)).toMatchObject({ ok: false, message: /Choose an event kind/ });
+  });
+});
+
+describe('parseEventInput: shoot-out kicks', () => {
+  it('needs the taker and whether it went in; the turn is optional and the minute is dropped', () => {
+    const r = parseEventInput({ id: ID, kind: 'shootout_kick', team_id: 'h', player_id: P1, kick_scored: false, minute: 90 }, match);
+    expect(r).toMatchObject({ ok: true, event: { kind: 'shootout_kick', kick_scored: false } });
+    expect(r.ok && 'minute' in r.event).toBe(false);
+    expect(parseEventInput({ kind: 'shootout_kick', team_id: 'h', kick_scored: true }, match)).toMatchObject({ ok: false, message: /who took it/ });
+    expect(parseEventInput({ kind: 'shootout_kick', team_id: 'h', player_id: P1 }, match)).toMatchObject({ ok: false, message: /scored or missed/ });
+    expect(parseEventInput({ kind: 'shootout_kick', team_id: 'h', player_id: P1, kick_scored: 'yes' }, match)).toMatchObject({ ok: false });
+    expect(parseEventInput({ kind: 'shootout_kick', team_id: 'h', player_id: P1, kick_scored: true, kick_order: 31 }, match)).toMatchObject({ ok: false, message: /1 to 30/ });
+  });
+  it('a kick has no assist or detail, and no other kind has a turn or a mark', () => {
+    expect(parseEventInput({ kind: 'shootout_kick', team_id: 'h', player_id: P1, kick_scored: true, assist_player_id: P2 }, match)).toMatchObject({ ok: false });
+    expect(parseEventInput({ kind: 'goal', team_id: 'h', kick_scored: true }, match)).toMatchObject({ ok: false, message: /Only a shoot-out kick/ });
+  });
+  it('a correction may change only the mark', () => {
+    expect(parseEventInput({ id: ID, kick_scored: true }, match, { partial: true })).toMatchObject({ ok: true, event: { kick_scored: true } });
+  });
+});
+
 describe('planScoreStep', () => {
   const goal = (team: string, over: Partial<EventRow & { created_at: string }> = {}) => ({ kind: 'goal', team_id: team, ...over }) as EventRow;
   it('+1 adds an unattributed goal for the side', () => {

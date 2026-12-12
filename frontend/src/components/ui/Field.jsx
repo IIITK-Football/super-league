@@ -19,7 +19,7 @@ export function Field({ label, options, error, reason, className, hideLabel = fa
   const look = big ? answer : control;
   const shared = { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': note ? noteId : undefined, className: look, ...props };
   return (
-    <div className={cn('font-body grid gap-2', className)}>
+    <div className={cn('font-body grid grid-cols-[minmax(0,1fr)] gap-2', className)}>
       {options
         ? <span id={id} className={hideLabel ? 'sr-only' : 'text-label font-bold uppercase text-fg-secondary'}>{label}</span>
         : <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-label font-bold uppercase text-fg-secondary'}>{label}</label>}

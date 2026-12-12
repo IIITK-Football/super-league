@@ -35,8 +35,11 @@ export function useSiteHeader({ divisionHref } = {}) {
   const links = sectionLinks(sections, { division, season: season?.slug });
   const navigate = useNavigate();
   const choose = (slug) => navigate(divisionHref ? divisionHref(slug, divisions.find((d) => d.slug === slug)) : `/${slug}`);
+  // A division opened by its registration link is in no public list; the picker still names it while it is shown.
+  const record = seasonScope.divisionRecord;
+  const shown = !record || divisions.some((d) => d.slug === record.slug) ? divisions : [{ ...record, seasons: [] }, ...divisions];
   const header = (
-    <SiteBar className="sticky top-0 z-(--z-chrome)" lead={<DivisionPicker divisions={divisions} currentSlug={division} onChoose={choose} />}>
+    <SiteBar className="sticky top-0 z-(--z-chrome)" lead={<DivisionPicker divisions={shown} currentSlug={division} onChoose={choose} />}>
       <AccountCell account={user ? { player: mine } : null} />
       <SheetCell open={sheet === 'menu'} onToggle={() => setSheet(sheet === 'menu' ? null : 'menu')} controls="sl-sheet-menu" />
     </SiteBar>

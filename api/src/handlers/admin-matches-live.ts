@@ -7,26 +7,37 @@ import { planScoreStep, parseEventInput, parseMinute, EVENT_KINDS, type EventRow
 // scorer assigned to the match (can_score), and every write runs as the caller, so row level security says the same.
 //
 // Actions (POST { match_id, action, ... }):
-//   add_event    { event: { id?, kind, team_id, player_id?, assist_player_id?, minute?, added_minute? } }
+//   add_event    { event: { id?, kind, team_id, player_id?, assist_player_id?, detail?, minute?, added_minute? } }
+//                kinds: goal, own_goal, yellow, red, penalty_miss (taker), sub (off in player_id, on in assist_player_id);
+//                detail on a goal: penalty, free_kick or header
+//                shootout_kick (taker in player_id, kick_scored true or false, kick_order the team's turn, filled in as
+//                the team's next turn when left out): never a goal; the kicks make the shoot-out totals
 //                idempotent on id: a replay returns the stored event, different content for the same id is a 409
-//   edit_event   { event_id, version, changes: { kind?, team_id?, player_id?, assist_player_id?, minute?, added_minute? } }
+//   edit_event   { event_id, version, changes: { kind?, team_id?, player_id?, assist_player_id?, detail?, minute?, added_minute? } }
 //                the version is the one the client last saw; a mismatch is a 409 with the current event
 //   void_event   { event_id, version, reason }   removal is voiding: the event stays, with who and why
 //   score_step   { side: 'home' | 'away', delta: 1 | -1 }   +1 adds an unattributed goal; -1 voids the newest
 //                unattributed goal of that side, or answers 409 with the goals to choose from
-//   update_time, half_time   the clock and status
+//   clock        { step, args?, at? }   the match clock (public.match_clock, the one writer): step is start, pause, resume,
+//                set_clock {seconds}, end, choose {choice, extra_half_minutes?}, added {minutes} or half_minutes
+//                {minutes}; at is when the scorer acted (ISO, their phone's time corrected to the server's), so a
+//                queued action lands at the right second
+//   half_time    the end of the first half (the clock's end step), kept for actions queued before the clock had periods
 //   close_match  { home_penalties?, away_penalties? }   full time, with the shootout totals when there was one
 //   set_penalties { home_penalties, away_penalties }    correct the shootout totals (both numbers, or both null)
+//                totals by hand are for a match without kicks; while a kick stands they follow the kicks (409)
 //   award_result { kind: 'played' | 'walkover' | 'forfeit', home?, away?, reason? }   set or clear an awarded result
 //                (award_match_result: the scorer owns the result; it counts as a result change for the regrade)
 const fail = (status: number, message: string, extra: Record<string, unknown> = {}) => Response.json({ success: false, message, ...extra }, { status });
 
 function mapDbError(error: { code?: string; message?: string }) {
   if (error.code === '42501') return fail(403, 'Forbidden: you are not assigned to score this match.');
-  if (error.code === '23505') return fail(409, 'That event id is already used.');
+  if (error.code === '23505') {
+    return fail(409, /one_kick_per_turn/.test(error.message ?? '') ? 'That turn already has a kick. Correct the kick shown instead.' : 'That event id is already used.');
+  }
   if (error.code === '23514' || error.code === '23503' || error.code === '22P02' || error.code === '22003') {
     const message = error.message ?? 'The event is not valid.';
-    return fail(/voided|awarded/i.test(message) ? 409 : 400, message);
+    return fail(/voided|awarded|follow the kicks|not level/i.test(message) ? 409 : 400, message);
   }
   return null;
 }
@@ -41,14 +52,42 @@ function parsePenalties(body: { home_penalties?: unknown; away_penalties?: unkno
   return { ok: true, value: { home_penalties: h as number, away_penalties: a as number } };
 }
 
-const EVENT_COLUMNS = 'id, match_id, team_id, kind, player_id, assist_player_id, minute, added_minute, version, source, created_at, updated_at, voided_at, void_reason';
+const CLOCK_STEPS = ['start', 'pause', 'resume', 'set_clock', 'end', 'choose', 'added', 'half_minutes'];
+const CLOCK_MESSAGES: Record<string, string> = {
+  start: 'Kick-off.', pause: 'Clock paused.', resume: 'Clock running.', set_clock: 'Clock corrected.', end: 'Whistle.',
+  choose: 'Next period chosen.', added: 'Added time shown.', half_minutes: 'Half length saved.',
+};
+const EVENT_COLUMNS = 'id, match_id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, version, source, created_at, updated_at, voided_at, void_reason';
 
 async function currentMatch(supabase: any, matchId: string) {
-  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, timer_start_time, timer_calibration, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
+  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, period, half_minutes, extra_half_minutes, after_level, added_minutes, period_started_at, period_elapsed_seconds, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
   return data;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// JSON with its keys sorted at every level, so the same action hashes the same however its fields were ordered.
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().filter((k) => (value as Record<string, unknown>)[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson((value as Record<string, unknown>)[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value ?? null);
+}
+
+export async function requestHash(content: unknown): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalJson(content)));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+type Claim = { supabase: any; id: string };
+async function release(claim: Claim) {
+  try { await claim.supabase.rpc('release_match_action', { p_action_id: claim.id }); } catch { /* an unreleased claim lapses after two minutes */ }
+}
+
 export async function POST(request: Request) {
+  let claimed: Claim | null = null;
   try {
     const body = await request.json();
     const { match_id, action } = body;
@@ -69,12 +108,34 @@ export async function POST(request: Request) {
 
     const done = async (message: string, extra: Record<string, unknown> = {}) => {
       const fresh = await currentMatch(supabase, match_id);
-      return Response.json({ success: true, message, match: fresh, ...extra });
+      return Response.json({ success: true, message, match: fresh, server_time: Date.now(), ...extra });
     };
     const markLive = async () => {
       if (match.status === 'scheduled') await supabase.from('matches').update({ status: 'live' }).eq('id', match_id);
     };
 
+    // An action sent with an action_id (the scorer's phone does, so a queued action can be delivered again after a lost
+    // connection) is claimed first: a replay returns the answer stored the first time and applies nothing; the same id
+    // with other content is refused. The claim checks the caller's scoring access again, on every delivery.
+    const actionId = body.action_id;
+    if (actionId !== undefined) {
+      if (typeof actionId !== 'string' || !UUID.test(actionId)) throw { status: 400, message: 'action_id must be a UUID.' };
+      const { action_id: _id, ...content } = body;
+      const { data: claim, error: claimErr } = await supabase.rpc('claim_match_action', {
+        p_action_id: actionId, p_match: match_id, p_action: action, p_hash: await requestHash(content),
+      });
+      if (claimErr) {
+        if (claimErr.code === '42501') throw { status: 403, message: 'Forbidden: you are not assigned to score this match.' };
+        if (claimErr.code === '22023') throw { status: 400, message: claimErr.message };
+        throw claimErr;
+      }
+      if (claim?.state === 'replay') return Response.json({ ...claim.response, replayed: true });
+      if (claim?.state === 'mismatch') return fail(409, 'That action id already holds a different action.', { mismatch: true });
+      if (claim?.state === 'busy') return fail(409, 'This action is being saved by another request. Try again in a moment.', { busy: true });
+      claimed = { supabase, id: actionId };
+    }
+
+    const apply = async (): Promise<Response> => {
     switch (action) {
       case 'add_event': {
         const parsed = parseEventInput(body.event, match);
@@ -84,14 +145,27 @@ export async function POST(request: Request) {
         if (existing) {
           const same = existing.match_id === match_id && existing.kind === ev.kind && existing.team_id === ev.team_id
             && (existing.player_id ?? null) === (ev.player_id ?? null) && (existing.assist_player_id ?? null) === (ev.assist_player_id ?? null)
-            && (existing.minute ?? null) === (ev.minute ?? null);
+            && (existing.minute ?? null) === (ev.minute ?? null) && (existing.detail ?? null) === (ev.detail ?? null)
+            && (existing.kick_scored ?? null) === (ev.kick_scored ?? null)
+            && (ev.kick_order === undefined || (existing.kick_order ?? null) === (ev.kick_order ?? null));
           if (!same) return fail(409, 'That event id already holds a different event.', { event: existing });
           return Response.json({ success: true, message: 'Event already recorded.', replayed: true, event: existing, match: await currentMatch(supabase, match_id) });
+        }
+        if (ev.kind === 'shootout_kick' && (ev.kick_order === undefined || ev.kick_order === null)) {
+          // The team's next turn, after its kicks that stand (the database refuses a turn taken twice).
+          const { data: last } = await supabase.from('match_events').select('kick_order').eq('match_id', match_id).eq('team_id', ev.team_id)
+            .eq('kind', 'shootout_kick').is('voided_at', null).order('kick_order', { ascending: false }).limit(1).maybeSingle();
+          ev.kick_order = (last?.kick_order ?? 0) + 1;
         }
         const { data, error } = await supabase.from('match_events').insert({ ...ev, match_id }).select(EVENT_COLUMNS).single();
         if (error) return mapDbError(error) ?? Promise.reject(error);
         if (ev.kind === 'goal' || ev.kind === 'own_goal') await markLive();
-        return done(ev.kind === 'yellow' || ev.kind === 'red' ? 'Card recorded.' : ev.player_id ? 'Goal recorded.' : 'Goal recorded; the scorer is not known yet.', { event: data });
+        const said = ev.kind === 'yellow' || ev.kind === 'red' ? 'Card recorded.'
+          : ev.kind === 'penalty_miss' ? 'Missed penalty recorded.'
+          : ev.kind === 'sub' ? 'Substitution recorded.'
+          : ev.kind === 'shootout_kick' ? (ev.kick_scored ? 'Kick scored.' : 'Kick missed.')
+          : ev.player_id ? 'Goal recorded.' : 'Goal recorded; the scorer is not known yet.';
+        return done(said, { event: data });
       }
 
       case 'edit_event': {
@@ -107,7 +181,7 @@ export async function POST(request: Request) {
           if (!cur) throw { status: 404, message: 'Event not found.' };
           return fail(409, 'This event changed since you loaded it. Review the current version and try again.', { event: cur });
         }
-        return done('Event updated.', { event: data });
+        return done(data.kind === 'shootout_kick' ? 'Kick corrected.' : 'Event updated.', { event: data });
       }
 
       case 'void_event': {
@@ -123,7 +197,7 @@ export async function POST(request: Request) {
           if (!cur) throw { status: 404, message: 'Event not found.' };
           return fail(409, cur.voided_at ? 'This event is already voided.' : 'This event changed since you loaded it. Review the current version and try again.', { event: cur });
         }
-        return done('Event voided and the score adjusted.', { event: data });
+        return done(data.kind === 'shootout_kick' ? 'Kick removed.' : 'Event voided and the score adjusted.', { event: data });
       }
 
       case 'score_step': {
@@ -147,20 +221,23 @@ export async function POST(request: Request) {
         return done('The unattributed goal was voided and the score adjusted.', { event: data });
       }
 
-      case 'update_time': {
-        const patch: Record<string, unknown> = { status: 'live' };
-        if (body.minute !== undefined) patch.minute = body.minute;
-        if (body.timer_start_time !== undefined) patch.timer_start_time = body.timer_start_time;
-        if (body.timer_calibration !== undefined) patch.timer_calibration = body.timer_calibration;
-        const { error } = await supabase.from('matches').update(patch).eq('id', match_id);
-        if (error) return mapDbError(error) ?? Promise.reject(error);
-        return done(`Match clock synced to ${body.minute}`);
-      }
-
+      case 'clock':
       case 'half_time': {
-        const { error } = await supabase.from('matches').update({ status: 'live', minute: 'HT' }).eq('id', match_id);
-        if (error) return mapDbError(error) ?? Promise.reject(error);
-        return done('Match paused for Half Time!');
+        const step = action === 'half_time' ? 'end' : body.step;
+        if (!CLOCK_STEPS.includes(step)) return fail(400, `Choose a clock step: ${CLOCK_STEPS.join(', ')}.`);
+        if (action === 'half_time' && match.period !== 'first_half') return fail(409, 'Half time ends the first half, and the first half is not on.');
+        const args = body.args ?? {};
+        if (typeof args !== 'object' || Array.isArray(args)) return fail(400, 'args must be an object.');
+        const at = body.at === undefined || body.at === null ? null : new Date(body.at);
+        if (at && Number.isNaN(at.getTime())) return fail(400, 'at must be a time (ISO 8601).');
+        const { error } = await supabase.rpc('match_clock', { p_match: match_id, p_action: step, p_args: args, p_at: at?.toISOString() ?? null });
+        if (error) {
+          if (error.code === '42501') return fail(403, 'Forbidden: you are not assigned to score this match.');
+          // A step that does not fit the match's period now (sent twice, or after another scorer moved it on).
+          if (error.code === '22023' || error.code === '23514') return fail(409, error.message);
+          return mapDbError(error) ?? Promise.reject(error);
+        }
+        return done(CLOCK_MESSAGES[step] ?? 'Clock updated.');
       }
 
       case 'close_match': {
@@ -207,9 +284,19 @@ export async function POST(request: Request) {
       }
 
       default:
-        throw { status: 400, message: `Unknown action type. Use one of add_event, edit_event, void_event, score_step, update_time, half_time, close_match, set_penalties, award_result (event kinds: ${EVENT_KINDS.join(', ')}).` };
+        throw { status: 400, message: `Unknown action type. Use one of add_event, edit_event, void_event, score_step, clock, half_time, close_match, set_penalties, award_result (event kinds: ${EVENT_KINDS.join(', ')}).` };
     }
+    };
+
+    const response = await apply();
+    if (claimed) {
+      if (response.ok) await supabase.rpc('finish_match_action', { p_action_id: claimed.id, p_response: await response.clone().json() });
+      else await release(claimed);
+      claimed = null;
+    }
+    return response;
   } catch (error) {
+    if (claimed) await release(claimed);
     return handleError(error, 'Live Match Update');
   }
 }

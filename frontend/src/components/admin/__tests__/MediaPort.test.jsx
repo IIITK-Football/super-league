@@ -23,6 +23,17 @@ beforeEach(() => fetchApi.mockReset());
 afterEach(cleanup);
 
 describe('the media port screen', () => {
+  it('marks the kinds read by name as in use once copied, since they have no addresses to change', async () => {
+    answer(status([row({ purpose: 'players', verified: 3, applied: 2 }), row({ purpose: 'video', verified: 5 }), row({ purpose: 'playstyles', verified: 1, planned: 1 })]));
+    show();
+    const list = await screen.findByRole('list', { name: 'Media by kind' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows.find((r) => r.textContent.includes('Player portraits')).textContent).toContain('Changed');
+    expect(rows.find((r) => r.textContent.includes('Home video')).textContent).toContain('In use');
+    expect(rows.find((r) => r.textContent.includes('Play-style icons')).textContent).not.toContain('In use');
+    expect(screen.getByText(/read by name, not by a stored address/)).toBeTruthy();
+  });
+
   it('retries a failed read', async () => {
     fetchApi.mockRejectedValueOnce(new Error('Media unavailable.'));
     show();

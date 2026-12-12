@@ -85,6 +85,8 @@ describe('og-screenshots workflow', () => {
     const routes = [...script.match(/const routes = \[([^\]]*)\]/)![1].matchAll(/'([^']*)'/g)].map((m) => m[1]);
     for (const r of routes) expect(known.has(r), `/${r} is a route in App.jsx`).toBe(true);
     for (const gone of ['clubs', 'statistics', 'legends']) expect(routes).not.toContain(gone);
+    // A page behind sign-in would be captured as the login page.
+    for (const signedIn of ['fantasy', 'profile', 'dictator', 'captain']) expect(routes).not.toContain(signedIn);
   });
 
   it('waits for a normal page load, not network idle (the home page keeps streaming a video, so network idle times out)', () => {

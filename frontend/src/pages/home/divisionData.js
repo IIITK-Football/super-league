@@ -1,4 +1,5 @@
 // Turns the public endpoints' answers into the design system's shapes.
+import { pickClock } from '../../lib/matchClock';
 
 export function teamIndex(teams, standings) {
   teams = Array.isArray(teams) ? teams : [];
@@ -22,6 +23,7 @@ export function shapeMatches(matches = [], clubs, liveMatch) {
       id: m.id, date: m.date, status: m.status === 'forfeited' ? 'completed' : m.status,
       homeScore: m.home_score ?? 0, awayScore: m.away_score ?? 0, minute: live ? liveMatch.minute : (m.status === 'live' ? m.minute ?? null : null), home, away,
       homePenalties: m.home_penalties, awayPenalties: m.away_penalties,
+      clock: m.status === 'live' ? (pickClock(m) ?? (live ? liveMatch.clock ?? null : null)) : null,
     };
   });
 }

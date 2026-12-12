@@ -10,7 +10,7 @@ export async function GET() {
   const supabase = publicClient();
   try {
     const [settingsRes, chosenRes] = await Promise.all([
-      supabase.from('home_settings').select('video_version, video_starts, division:divisions(slug)').single(),
+      supabase.from('home_settings').select('video_version, video_starts, division:divisions(slug, visibility)').single(),
       supabase.from('home_carousel_items').select(`position, article:newsletter(${ARTICLE})`).order('position'),
     ]);
     if (settingsRes.error) throw settingsRes.error;
@@ -26,7 +26,8 @@ export async function GET() {
     return Response.json({
       success: true,
       data: {
-        currentDivision: settings.division?.slug ?? null,
+        // A division reachable only by its registration link never opens the home page; the first public one does.
+        currentDivision: settings.division?.visibility === 'public' ? settings.division.slug : null,
         video: folder ? {
           src: `/api/media/${folder}/master.m3u8`,
           timestamps: (settings.video_starts ?? []).map(Number),

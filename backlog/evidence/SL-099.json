@@ -1,0 +1,42 @@
+{
+  "head": "d7dfce90e7657faba884364215ff3d2592aa38e2",
+  "tree": "3c2a247c0c6fdc0c7349094e26a1595df8bfc9c7",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-12T03:57:21.324Z",
+  "groups": [
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 22567
+        }
+      ]
+    },
+    {
+      "name": "e2e",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec playwright test",
+          "exit": 0,
+          "ms": 332264
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "frontend-components",
+    "e2e"
+  ],
+  "commandChecks": {},
+  "id": "SL-099",
+  "base": "7af9dbf41408b32dc63532561d4b208e1f52c401"
+}

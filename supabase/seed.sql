@@ -488,7 +488,8 @@ FROM pairs;
 INSERT INTO public.matches (
   id, home_team_id, away_team_id, home_score, away_score,
   status, date, venue, season_id,
-  minute, is_graded, timer_start_time, timer_calibration
+  minute, is_graded, timer_start_time, timer_calibration,
+  period, period_started_at, period_elapsed_seconds
 )
 SELECT
   m.id,
@@ -507,6 +508,10 @@ SELECT
   CASE m.status WHEN 'completed' THEN '90' WHEN 'live' THEN '67' ELSE '0' END,
   m.status = 'completed',
   CASE WHEN m.status = 'live' THEN now() - interval '67 minutes' ELSE NULL END,
+  0,
+  -- The clock (20261231000003): the live match is 22 minutes into the second half (67'), running.
+  CASE m.status WHEN 'completed' THEN 'finished' WHEN 'live' THEN 'second_half' ELSE 'not_started' END,
+  CASE WHEN m.status = 'live' THEN now() - interval '22 minutes' ELSE NULL END,
   0
 FROM _mega_match_defs m
 -- A rerun refreshes the time-dependent match state (the live match and the upcoming fixtures are
@@ -519,7 +524,10 @@ ON CONFLICT (id) DO UPDATE SET
   minute = EXCLUDED.minute,
   is_graded = EXCLUDED.is_graded,
   timer_start_time = EXCLUDED.timer_start_time,
-  timer_calibration = EXCLUDED.timer_calibration;
+  timer_calibration = EXCLUDED.timer_calibration,
+  period = EXCLUDED.period,
+  period_started_at = EXCLUDED.period_started_at,
+  period_elapsed_seconds = EXCLUDED.period_elapsed_seconds;
 
 -- Match events for completed and live matches (the score columns follow them).
 INSERT INTO public.match_events (

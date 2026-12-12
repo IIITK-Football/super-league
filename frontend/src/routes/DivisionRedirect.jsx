@@ -20,10 +20,12 @@ export function DivisionRedirect() {
   const valid = SLUG.test(division ?? '');
   useEffect(() => { if (valid) setDivision(division); }, [valid, division, setDivision]);
   // On its way to the division's home, the boot screen stays for the opening; a missing division lets it go.
-  const lost = !valid || (seasonScope.ready && seasonScope.division === division && (!seasonScope.divisionRecord || !landing(seasonScope)));
+  const lost = !valid || (seasonScope.ready && seasonScope.division === division && !seasonScope.registrationOnly && (!seasonScope.divisionRecord || !landing(seasonScope)));
   useLayoutEffect(() => { if (lost) releaseBoot(); else holdBoot(); }, [lost]);
   if (!valid) return <NotFound what="That division" />;
   if (!seasonScope.ready || seasonScope.division !== division) return <PageSkeleton label="Loading the division" />;
+  // A division reachable only by a registration link has no pages of its own to land on: the site's home opens.
+  if (seasonScope.registrationOnly) return <Navigate to="/" replace />;
   const season = landing(seasonScope);
   if (!seasonScope.divisionRecord || !season) return <NotFound what="That division" />;
   return <Navigate to={seasonPath(division, season)} replace />;

@@ -6,6 +6,7 @@ import { useLeague } from '../../context/LeagueContext';
 import { useLiveApi } from '../../hooks/useApi';
 import { Button, Crest, ErrorState, LeagueTable, MatchDays, PillTabs, SeasonSelect, Skeleton, Spotlight, StaleNote } from '../../components/ui';
 import { staleClass } from '../../components/ui/useStaleWhileLoading';
+import { pickClock } from '../../lib/matchClock';
 import { clubPath, inSeason } from '../../lib/routes';
 import { Squad } from './Squad';
 
@@ -16,6 +17,7 @@ export const toResult = (match) => ({
   homeScore: match.home_score ?? 0, awayScore: match.away_score ?? 0,
   homePenalties: match.home_penalties, awayPenalties: match.away_penalties,
   home: { name: match.home_team }, away: { name: match.away_team },
+  clock: match.status === 'live' ? pickClock(match) : null,
 });
 
 const leaderRows = (players, key, club) => [...players].filter((p) => p[key] > 0).sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name)).slice(0, 5)

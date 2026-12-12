@@ -56,12 +56,13 @@ export function LeagueProvider({ children, transient = false, initialDivision })
 
   // Nothing chosen yet: use the first public division by sort order.
   useEffect(() => {
-    if (division) return undefined;
+    if (divisionRef.current) return undefined;
     let cancelled = false;
     supabase.from('divisions').select('slug').eq('visibility', 'public').is('archived_at', null)
       .order('sort_order', { ascending: true }).limit(1).maybeSingle()
       .then(({ data }) => {
-        if (cancelled || !data?.slug) return;
+        // A route can select its division before React commits that update.
+        if (cancelled || divisionRef.current || !data?.slug) return;
         divisionRef.current = data.slug;
         setDivisionInternal(data.slug);
       });
@@ -129,11 +130,14 @@ export function LeagueProvider({ children, transient = false, initialDivision })
   const loaded = seasonState.division === division && !seasonState.loading;
   const requestedSeasonSlug = seasonChoice[division] ?? storedSeason(division) ?? null;
 
-  // A season (or its whole division) set to "registration only" is invisible to the public reads above. A page that names
-  // such a season asks the database for it by name; the answer enables only its registration and rules sections.
+  // A season (or its whole division) set to "registration link only" is invisible to the public reads above. A page that
+  // names such a season, or a division found by no public read, asks the database for it; the answer is that season,
+  // marked registration-only: its registration page is the one thing it shows (the other pages lead to the home page).
+  // It is never remembered as the visitor's division or season, so the rest of the site goes on as before.
   const reachableKey = `${division}/${requestedSeasonSlug}`;
-  const publicMiss = loaded && Boolean(requestedSeasonSlug)
-    && (!seasonState.divisionRecord || !seasonState.seasons.some((s) => s.slug === requestedSeasonSlug));
+  const publicMiss = loaded && (requestedSeasonSlug
+    ? !seasonState.divisionRecord || !seasonState.seasons.some((s) => s.slug === requestedSeasonSlug)
+    : !seasonState.divisionRecord);
   useEffect(() => {
     if (!publicMiss || reachable === reachableKey) return undefined;
     let cancelled = false;
@@ -144,32 +148,41 @@ export function LeagueProvider({ children, transient = false, initialDivision })
           ...s,
           divisionRecord: s.divisionRecord || data.division,
           seasons: orderSeasons([...s.seasons.filter((x) => x.slug !== data.season.slug), data.season]),
+          linkOnly: data.season.slug,
+          divisionLinkOnly: !s.divisionRecord,
         }));
+        if (!transient) {
+          writeStorage(`${SEASON_STORAGE_PREFIX}${division}`, null);
+          if (readStorage(DIVISION_STORAGE_KEY) === division && !seasonState.divisionRecord) writeStorage(DIVISION_STORAGE_KEY, null);
+        }
       }
       setReachable(reachableKey);
     });
     return () => { cancelled = true; };
-  }, [publicMiss, reachable, reachableKey, division, requestedSeasonSlug]);
+  }, [publicMiss, reachable, reachableKey, division, requestedSeasonSlug, transient, seasonState.divisionRecord]);
 
   const ready = loaded && !(publicMiss && reachable !== reachableKey);
   const seasons = ready ? seasonState.seasons : [];
   const currentSeason = seasons.find((s) => s.is_current) || null;
   const chosen = requestedSeasonSlug ? seasons.find((s) => s.slug === requestedSeasonSlug) : null;
-  const season = requestedSeasonSlug ? chosen || null : currentSeason;
+  const linkSeason = ready && seasonState.linkOnly ? seasons.find((s) => s.slug === seasonState.linkOnly) : null;
+  const season = requestedSeasonSlug ? chosen || null : currentSeason || (seasonState.divisionLinkOnly ? linkSeason : null);
+  const registrationOnly = Boolean(season && linkSeason && season.slug === linkSeason.slug);
   const sections = useMemo(() => {
     if (!season) return [];
     const overrides = new Map((season.season_sections || []).map((row) => [row.section_key, row]));
     return seasonState.sectionTypes.map((type) => {
       const row = overrides.get(type.key);
+      const only = registrationOnly && type.key !== 'registration';
       return {
         key: type.key,
         label: row?.label ?? type.label,
-        enabled: row?.enabled ?? type.default_enabled,
-        navVisible: row?.nav_visible ?? type.default_enabled,
+        enabled: !only && (row?.enabled ?? type.default_enabled),
+        navVisible: !only && (row?.nav_visible ?? type.default_enabled),
         order: row?.sort_order ?? type.default_sort_order,
       };
     }).sort((a, b) => a.order - b.order || a.key.localeCompare(b.key));
-  }, [season, seasonState.sectionTypes]);
+  }, [season, seasonState.sectionTypes, registrationOnly]);
 
   const seasonScope = useMemo(() => ({
     ready,
@@ -182,8 +195,10 @@ export function LeagueProvider({ children, transient = false, initialDivision })
     requestedSeasonSlug,
     // A season named (by URL or a stored choice) that is not among the visible seasons.
     seasonMissing: ready && Boolean(requestedSeasonSlug) && !chosen,
+    // The season is reachable only by its registration link: nothing but its registration page is shown.
+    registrationOnly,
     error: ready ? seasonState.error : '',
-  }), [ready, division, seasonState, seasons, season, currentSeason, sections, requestedSeasonSlug, chosen]);
+  }), [ready, division, seasonState, seasons, season, currentSeason, sections, requestedSeasonSlug, chosen, registrationOnly]);
 
   // ADDED 'matchTimeline' and 'player-profile' to your tracker comment!
   const [view, setViewInternal] = useState(() => {
