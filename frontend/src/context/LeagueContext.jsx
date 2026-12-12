@@ -56,12 +56,13 @@ export function LeagueProvider({ children, transient = false, initialDivision })
 
   // Nothing chosen yet: use the first public division by sort order.
   useEffect(() => {
-    if (division) return undefined;
+    if (divisionRef.current) return undefined;
     let cancelled = false;
     supabase.from('divisions').select('slug').eq('visibility', 'public').is('archived_at', null)
       .order('sort_order', { ascending: true }).limit(1).maybeSingle()
       .then(({ data }) => {
-        if (cancelled || !data?.slug) return;
+        // A route can select its division before React commits that update.
+        if (cancelled || divisionRef.current || !data?.slug) return;
         divisionRef.current = data.slug;
         setDivisionInternal(data.slug);
       });
