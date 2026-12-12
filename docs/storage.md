@@ -84,9 +84,8 @@ job has run on the new token.
 
 ## Known remaining
 
-- The `og:image` tags in `frontend/index.html` still name a production public host (`news-images`); static HTML cannot use
-  a binding. Share media is handled with the media fixtures and sharing work, not here.
-- Stored `players.image_url` and similar values keep their public URLs; they move only with the D-06 copy, verify,
-  rewrite order.
+- The `og:image` and `twitter:image` tags in `frontend/index.html` read `/api/media/screenshot/home.png` through the Worker.
+- Production's stored addresses were moved to the `media-*` domains by the media port on 2026-12-11; the old buckets stay
+  bound read only (`R2_OLD_*`) for the rollback window, and retiring them is the owner's decision.
 - Local and staging media are synthetic and come from `scripts/media-fixtures.mjs` (home video, share images; locally also
   portraits, logos, news images and icons). Stored `players.image_url` and similar values in the seed are generated SVGs.
