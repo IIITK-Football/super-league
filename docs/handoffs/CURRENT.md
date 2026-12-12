@@ -4,6 +4,17 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Scorer workspace verified on staging (2026-12-12, Codex)
+
+- PR #215 passed its gate and landed on `develop` at `26646fb`. The one-screen scorer follows the match
+  into Shoot-out or Result after a manual tab selection. All 62 scorer tests and API typecheck pass.
+- The full scorer walkthrough passed locally and on staging in Chromium at 390 px and WebKit at 320 px.
+  Cloudflare Access authenticated against staging, where both Pages and the Worker served `26646fb`.
+  Both devices verified the player picker, substitution and Undo, both halves and a scored shoot-out kick.
+  The clock, shoot-out and offline regressions also passed locally in both engines.
+- Evidence is in [the SL-123 walkthrough](../walkthroughs/SL-123.md). No schema changes, local reset or
+  files in flight. Next: owner runs `pnpm work attest SL-123 C1`, then complete SL-123 through the work CLI.
+
 ## PR #214 release gate (2026-12-12, Codex)
 
 - `30a7da5` keeps the requested division when the default lookup resolves before the explicit choice commits.
@@ -28,15 +39,6 @@ handoff steps.
 - **Referee role (owner decision, 2026-12-12):** a sixth role for the clock and cards only, on one phone screen. This is SL-125, after SL-123; plan in `~/.claude/plans/resume-after-going-through-valiant-emerson-of-9836ed41-d175-42a5-aa17-c783eb0093d1.md`.
 - **Next:** SL-123 (one-screen scorer, pulling out a `useScorerMatch` hook), then SL-124 (the pitch-first match page; also fix the "Live now" bar's name truncation at 320px), then SL-125.
 - **Local database:** pgTAP files `001`, `006` and `064` fail on local seed drift; `local-db.sh reset --yes` plus `node scripts/test-accounts.mjs local` clears it.
-
-## Scorer workspace in PR #215 (2026-12-12, Codex)
-
-- SL-123 is in progress. `bac7568` makes the scorer follow the match into Shoot-out or Result after a
-  manual tab selection. The extended scorer walkthrough passes locally in Chromium at 390 px and
-  WebKit at 320 px, including the bench player picker, substitution and Undo, both halves and a scored
-  kick. All 62 scorer tests and API typecheck pass. No schema changes or database reset.
-- Next: finish the local clock, shoot-out and offline regressions, land PR #215 on `develop`, then check
-  the deployed Pages and Worker pair and run the Cloudflare Access staging walkthrough for owner C1.
 
 ## Update 2026-12-12 (later): SL-121 waits on attestation; match centre redesign planned (Claude)
 
