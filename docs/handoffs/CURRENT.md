@@ -4,6 +4,13 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Update 2026-12-12 (later): SL-121 waits on attestation; match centre redesign planned (Claude)
+
+- **SL-121** (shoot-out kick by kick) is built and pushed (`f655da5` to `7f4bb5c`): migration `20261231000002`, pgTAP `097`, the live route, the scorer's Shoot-out panel (offline too), the public marks and the export. The walkthrough `scripts/ui-walkthrough/shootout.mjs` passes locally (`4fd06f2`) and on staging (`7f4bb5c`). `docs/walkthroughs/SL-121.md` is written. Waiting on the owner: `pnpm work attest SL-121 C1`, then `pnpm work done SL-121`.
+- **Next (owner, 2026-12-12):** the match clock with seconds, scorer-set half length, automatic injury time, and extra time or penalties chosen by the scorer (SL-122); a one-screen scorer workspace with phases (SL-123); and a match page with a score header and tabs (Summary, Timeline, Line-ups, Table, Head-to-head), with FUT cards wherever a player appears (SL-124). Plan: `~/.claude/plans/resume-after-going-through-valiant-emerson-of-9836ed41-d175-42a5-aa17-c783eb0093d1.md`.
+- **Design work always goes through the Impeccable skill** (CLAUDE.md). `frontend/PRODUCT.md` and `frontend/DESIGN.md` are symlinks to `docs/design/`, so the launcher finds them.
+- The light CI on develop has failed since SL-120's last commits; not looked into yet.
+
 ## Update 2026-12-12: SL-120 waits on attestation; registration link mode fixed (Claude)
 
 - **SL-119** done. **SL-120** (penalty/free-kick/header detail, missed penalties, subs, half time): migration
