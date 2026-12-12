@@ -69,7 +69,8 @@ export function FieldEditor({ fieldKey, field, fields, questions, onChange }) {
         <label className={label}>Label<input value={field.label || ''} onChange={(e) => set({ label: e.target.value })} className={input} /></label>
         <label className={label}>Help text<input value={field.help || ''} onChange={(e) => set({ help: e.target.value })} className={input} /></label>
         {PATTERN_FIELDS.includes(fieldKey) && <PatternEditor name={FIELD_NAMES[fieldKey]} pattern={field.pattern} message={field.patternMessage} onChange={({ pattern, message }) => set({ pattern, patternMessage: message })} />}
-        <ConditionEditor condition={field.condition} targets={conditionTargets(fields, questions, { field: fieldKey })} onChange={(condition) => set({ condition })} />
+        {/* The FUT details are always asked (owner, 2026-12-13): no condition. */}
+        {!fixed && <ConditionEditor condition={field.condition} targets={conditionTargets(fields, questions, { field: fieldKey })} onChange={(condition) => set({ condition })} />}
       </>}
     </div>
   );

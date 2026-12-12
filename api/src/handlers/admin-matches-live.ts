@@ -5,6 +5,8 @@ import { planScoreStep, parseEventInput, parseMinute, EVENT_KINDS, type EventRow
 // Live scoring on match events (D-08). Events are what happened; the score is a cache the database recomputes from
 // the non-voided events in the same transaction, so the route never writes a score. Authorization: a dictator or a
 // scorer assigned to the match (can_score), and every write runs as the caller, so row level security says the same.
+// A referee assigned to the match (can_referee) sends only clock and half_time, and add, edit or void on yellow and red
+// cards; anything else is a 403 (SL-125).
 //
 // Actions (POST { match_id, action, ... }):
 //   add_event    { event: { id?, kind, team_id, player_id?, assist_player_id?, detail?, minute?, added_minute? } }
@@ -81,6 +83,24 @@ export async function requestHash(content: unknown): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// A referee runs the clock and books, corrects or removes yellow and red cards; nothing else. Row level security and
+// match_clock say the same; this answers first with a clear message. Returns the refusal, or null when allowed.
+export const REFEREE_ONLY = 'Forbidden: a referee records the clock and cards only.';
+const REFEREE_ACTIONS = ['clock', 'half_time', 'add_event', 'edit_event', 'void_event'];
+const isCard = (kind: unknown) => kind === 'yellow' || kind === 'red';
+async function refereeRefusal(supabase: any, matchId: string, body: any): Promise<string | null> {
+  const { action } = body;
+  if (!REFEREE_ACTIONS.includes(action)) return REFEREE_ONLY;
+  if (action === 'add_event') return isCard(body.event?.kind) ? null : REFEREE_ONLY;
+  if (action === 'edit_event' || action === 'void_event') {
+    if (action === 'edit_event' && body.changes?.kind !== undefined && !isCard(body.changes.kind)) return REFEREE_ONLY;
+    if (typeof body.event_id !== 'string' || !UUID.test(body.event_id)) return null; // the action itself says what is missing
+    const { data: existing } = await supabase.from('match_events').select('kind').eq('id', body.event_id).eq('match_id', matchId).maybeSingle();
+    if (existing && !isCard(existing.kind)) return REFEREE_ONLY;
+  }
+  return null;
+}
+
 type Claim = { supabase: any; id: string };
 async function release(claim: Claim) {
   try { await claim.supabase.rpc('release_match_action', { p_action_id: claim.id }); } catch { /* an unreleased claim lapses after two minutes */ }
@@ -101,10 +121,22 @@ export async function POST(request: Request) {
     // account is refused, and the writes below also run as the caller, so row level security says the same.
     const { data: allowed, error: scoreErr } = await supabase.rpc('can_score', { p_match: match_id });
     if (scoreErr) throw { status: 500, message: 'Could not check scoring access.' };
-    if (!allowed) throw { status: 403, message: 'Forbidden: you are not assigned to score this match.' };
+    // Someone who cannot score may still referee it (can_referee): the clock and cards only (SL-125).
+    let referee = false;
+    if (!allowed) {
+      const { data: refereeing, error: refereeErr } = await supabase.rpc('can_referee', { p_match: match_id });
+      if (refereeErr) throw { status: 500, message: 'Could not check scoring access.' };
+      if (!refereeing) throw { status: 403, message: 'Forbidden: you are not assigned to score this match.' };
+      referee = true;
+    }
 
     const match = await currentMatch(supabase, match_id);
     if (!match) throw { status: 404, message: 'Match not found.' };
+
+    if (referee) {
+      const refused = await refereeRefusal(supabase, match_id, body);
+      if (refused) return fail(403, refused, { referee: true });
+    }
 
     const done = async (message: string, extra: Record<string, unknown> = {}) => {
       const fresh = await currentMatch(supabase, match_id);

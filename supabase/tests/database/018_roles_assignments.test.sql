@@ -12,7 +12,7 @@ SELECT has_table('public', 'scorer_assignments', 'scorer assignments exist');
 SELECT col_is_pk('public', 'user_roles', ARRAY['user_id', 'role'], 'a person holds any number of grants: the key is (user, role)');
 SELECT throws_ok($$INSERT INTO public.user_roles (user_id, role) SELECT id, 'admin' FROM auth.users LIMIT 1$$, '23514', NULL, 'the legacy admin value cannot be stored');
 SELECT throws_ok($$INSERT INTO public.user_roles (user_id, role) SELECT id, 'default' FROM auth.users LIMIT 1$$, '23514', NULL, 'there is no stored default role: a normal user has no grant');
-SELECT is((SELECT count(*)::int FROM public.user_roles WHERE role NOT IN ('captain', 'scorer', 'editor', 'dictator')), 0, 'only the four grants are stored');
+SELECT is((SELECT count(*)::int FROM public.user_roles WHERE role NOT IN ('captain', 'scorer', 'referee', 'editor', 'dictator')), 0, 'only the five grants are stored');
 SELECT hasnt_function('public', 'is_role_manager', 'the dictator-only role manager helper is replaced');
 
 -- Fixtures: two divisions, a current and a completed and a planned season, teams, entries, matches, accounts ----------

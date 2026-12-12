@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLeague } from '../context/LeagueContext';
 import { API_BASE_URL } from '../lib/api';
 import { CARD_STATS, canonicalAttributes, catalogStyle, shortPosition, statValue } from '../lib/playerCard';
-import { ErrorState } from './ui';
+import { ErrorState, TeamLink } from './ui';
 
 const Figure = ({ label, value }) => (
   <div className="flex items-baseline gap-2">
@@ -15,7 +15,7 @@ const Figure = ({ label, value }) => (
 const Fact = ({ label, children }) => (
   <div className="flex min-w-0 flex-wrap justify-between gap-x-3 border-b border-row-line py-1">
     <dt className="text-note font-bold uppercase text-fg-secondary">{label}</dt>
-    <dd className="m-0 text-label font-bold text-fg">{children}</dd>
+    <dd className="m-0 min-w-0 text-label font-bold text-fg [overflow-wrap:anywhere]">{children}</dd>
   </div>
 );
 
@@ -61,14 +61,14 @@ export default function PlayerProfile({ playerId, summary }) {
   return (
     <>
       <div className="grid min-w-0 content-center gap-3 self-stretch laptop:content-start">
-        <h2 className="display-italic m-0 break-words leading-none text-[clamp(1.25rem,6.5vw,2rem)] laptop:text-h1">
+        <h2 className="display-italic m-0 leading-none [overflow-wrap:anywhere] text-[clamp(1.25rem,6.5vw,2rem)] laptop:text-h1">
           {first && last ? <><span className="block text-[0.6em] text-fg-muted">{first} </span><span className="block">{last}</span></> : player.name}
         </h2>
         <dl className="m-0 flex flex-wrap gap-x-4 gap-y-1"><Figure label="Goals" value={player.goals ?? 0} /><Figure label="Assists" value={player.assists ?? 0} /></dl>
         <dl className="m-0 grid max-w-[420px]">
           <Fact label="Position">{player.position || 'Not set'}</Fact>
           <Fact label="Number">{player.jersey_number != null ? `#${player.jersey_number}` : 'Not set'}</Fact>
-          <Fact label="Preferred foot">{attributes.bio?.preferredFoot || 'Not set'}</Fact>
+          <Fact label="Preferred foot">{foot || 'Not set'}</Fact>
         </dl>
       </div>
       <div className="col-span-full grid min-w-0 gap-4 laptop:col-span-1 laptop:col-start-2">
@@ -126,7 +126,7 @@ export function SeasonHistory({ player }) {
             {seasons.map((line) => (
               <tr key={line.season.id} className="border-b border-row-line">
                 <td className={`${cell} whitespace-nowrap font-bold`}>{line.division?.name ? <span className="block text-note font-bold text-fg-secondary">{line.division.name} </span> : null}{line.season.name}</td>
-                <td className={`${cell} w-full max-w-0 truncate text-fg-muted`} title={line.team?.name}>{line.team?.name || '—'}</td>
+                <td className={`${cell} w-full max-w-0 truncate text-fg-muted`} title={line.team?.name}><TeamLink scope={{ division: line.division?.slug, season: line.season.slug }} team={line.team?.id}>{line.team?.name || '—'}</TeamLink></td>
                 <td className={`${cell} tabular-nums`}>{line.jersey_number ?? '—'}</td>
                 <td className={cell} title={line.position || undefined}>{shortPosition(line.position) || line.position || '—'}</td>
                 <td className={`${cell} text-right tabular-nums`}>{line.goals}</td>

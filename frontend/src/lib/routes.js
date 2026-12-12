@@ -31,6 +31,16 @@ export function sectionPath(division, season, section, ...more) {
 // A club of the season, and a player in its squad.
 export const clubPath = (division, season, team, player) => sectionPath(division, season, 'teams', team, ...(player ? [player] : []));
 
+// A player, in the season of the mention: their club's squad with their card open. Null without every part, so a
+// link is never invented.
+export const playerPath = (division, season, team, player) => (division && season && team && player ? clubPath(division, season, team, player) : null);
+
+// A club of the season, or null without every part.
+export const teamPath = (division, season, team) => (division && season && team ? clubPath(division, season, team) : null);
+
+// A match page.
+export const matchPath = (match) => (match ? `/matches/${encodeURIComponent(match)}` : null);
+
 // The same page in another season. A club or player belongs to one season, so only the page is kept.
 export function inSeason(pathname, division, season) {
   const [, first, , page] = pathname.split('/');

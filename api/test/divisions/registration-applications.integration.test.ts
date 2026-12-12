@@ -1,7 +1,8 @@
 // Group: divisions. Player registration through its real handlers against THIS repository's local Supabase stack: an applicant
 // registers, edits and withdraws; the database refuses what the interface would not send; private answers stay private; the
-// close is final; and only a dictator resolves an identity exception.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+// close is final; only a dictator resolves an identity exception; and every FUT detail, the portrait included, is required.
+// Only the media upload is replaced (no R2 locally).
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { clients, localKeys, uniqueEmail } from '../auth/local-supabase';
 import { insertLocal } from '../local-fixtures';
@@ -15,6 +16,16 @@ let seasonId = '';
 const slug = `regapp-${Date.now().toString(36)}`;
 const query = `?division=${slug}&season=2030`;
 const answers = (over: Record<string, unknown> = {}) => ({ phone: '9876543210', foot: 'left', positions: ['CDM'], jersey: 10, ...over });
+// The complete card every applicant sends (owner, 2026-12-13), with the portrait uploaded for their own account.
+const card = (role: string) => ({
+  rating: 74, style: 'Power Shot', stats: { Pace: 71, Shooting: 72, Passing: 73, Dribbling: 74, Defending: 75, Physicality: 76 },
+  portrait: `https://media.example/players/pending/${users[role]}.png`,
+});
+const uploaded: string[] = [];
+vi.mock('../../src/lib/roster/playerImage', async (original) => {
+  const real = await original<typeof import('../../src/lib/roster/playerImage')>();
+  return { ...real, uploadPortrait: async (key: string) => { uploaded.push(key); return `https://media.example/${key}`; } };
+});
 
 async function config(route: string, method: string, body?: unknown) {
   const handlers = (await import('../../src/registrationConfig')) as any;
@@ -26,6 +37,8 @@ async function config(route: string, method: string, body?: unknown) {
 
 async function call(role: string | null, route: string, method: string, body?: unknown, path = '') {
   const handlers = (await import('../../src/registrationApplications')) as any;
+  // A submission carries the applicant's complete card unless the test says otherwise.
+  if (route === 'registrationSubmit' && role && body && typeof body === 'object' && !('card' in body)) body = { ...body, card: card(role) };
   const response = await handlers[route][method](new Request(`http://localhost/api/registration${path}${query}`, {
     method, headers: { 'Content-Type': 'application/json', ...(role ? { Authorization: `Bearer ${tokens[role]}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -79,6 +92,37 @@ describe('registering', () => {
     expect((await call(null, 'registrationSubmit', 'POST', { answers: answers() }, '/submit')).status).toBe(401);
   });
 
+  it('refuses a first-time applicant whose card is incomplete, and stores nothing', async () => {
+    const identity = { legal_name: 'Alice Archer', roll_number: '2030abc0001' };
+    const none = await call('alice', 'registrationSubmit', 'POST', { identity, answers: answers(), card: {} }, '/submit');
+    expect(none).toMatchObject({ status: 400 });
+    expect(none.message).toBe('Your card is missing: portrait, play style, overall rating, Pace, Shooting, Passing, Dribbling, Defending, Physicality');
+    const { Defending: _, ...five } = card('alice').stats;
+    expect((await call('alice', 'registrationSubmit', 'POST', { identity, answers: answers(), card: { ...card('alice'), stats: five } }, '/submit')).message)
+      .toBe('Your card is missing: Defending');
+    expect((await call('alice', 'registrationSubmit', 'POST', { identity, answers: answers(), card: card('bob') }, '/submit')).message)
+      .toBe('Use a portrait uploaded for your own card');
+    expect((await call('alice', 'registrationSubmit', 'POST', { identity, answers: answers({ jersey: null }) }, '/submit')).status).toBe(400);
+    expect((await call('alice', 'registrationSubmit', 'POST', { identity, answers: answers(), card: 'x' }, '/submit')).status).toBe(400);
+    expect((await admin.from('players').select('id').eq('user_id', users.alice)).data).toEqual([]);
+  });
+
+  it('uploads an applicant\'s portrait under their own account, before they have a player', async () => {
+    const handlers = (await import('../../src/registrationApplications')) as any;
+    const upload = async (role: string | null, image?: Buffer) => {
+      const form = new FormData();
+      if (image) form.set('image', new File([new Uint8Array(image)], 'p.png', { type: 'image/png' }));
+      const response = await handlers.registrationPortrait.POST(new Request(`http://localhost/api/registration/portrait${query}`, {
+        method: 'POST', headers: role ? { Authorization: `Bearer ${tokens[role]}` } : {}, body: form }));
+      return { status: response.status, body: await response.json() };
+    };
+    expect((await upload(null, await png500())).status).toBe(401);
+    expect((await upload('alice')).status).toBe(400);
+    const done = await upload('alice', await png500());
+    expect(done).toMatchObject({ status: 200, body: { data: { imageUrl: `https://media.example/players/pending/${users.alice}.png` } } });
+    expect(uploaded).toEqual([`players/pending/${users.alice}.png`]);
+  });
+
   it('confirms a first-time applicant, and the answers are readable only by them and a dictator', async () => {
     const done = await call('alice', 'registrationSubmit', 'POST', { identity: { legal_name: 'Alice Archer', roll_number: '2030abc0001' }, answers: answers() }, '/submit');
     expect(done).toMatchObject({ status: 200, data: { status: 'confirmed' } });
@@ -86,6 +130,10 @@ describe('registering', () => {
     expect(me.data.application).toMatchObject({ status: 'confirmed', phone: '+919876543210', hostel_id: null });
     expect(me.data.identity).toMatchObject({ legal_name: 'Alice Archer', roll_number: '2030abc0001' });
     expect(me.data.player.first_name).toBe('Alice');
+    // The card is complete on the new player.
+    const player = (await admin.from('players').select('overall_rating, image_url, attributes').eq('user_id', users.alice).single()).data!;
+    expect(player).toMatchObject({ overall_rating: 74, image_url: `https://media.example/players/pending/${users.alice}.png`,
+      attributes: { playStyle: 'Power Shot', bio: { preferredFoot: 'Left' }, stats: { Pace: { total: 71 }, Physicality: { total: 76 } } } });
     expect((await call('bob', 'registrationMine', 'GET', undefined, '/me')).data.application).toBeNull();
     // Neither a captain nor another player can read it, directly or through the dictator list.
     expect((await call('captain', 'registrationMine', 'GET', undefined, '/me')).data.application).toBeNull();
@@ -273,3 +321,16 @@ describe('the close', () => {
     expect((await admin.from('players').select('id').eq('user_id', users.bob)).data).toEqual([]);
   });
 });
+
+// A valid 500 x 500 PNG (the portrait rule).
+async function png500(): Promise<Buffer> {
+  const { deflateSync, crc32 } = await import('node:zlib');
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(500, 0); ihdr.writeUInt32BE(500, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc((500 * 3 + 1) * 500))), chunk('IEND', Buffer.alloc(0))]);
+}

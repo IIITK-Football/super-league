@@ -1,0 +1,114 @@
+{
+  "head": "b5a6d1218f676db0bec302ab147840414f603517",
+  "tree": "223ea0066537193035ac708848ebbeaa918da9be",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-12T19:28:22.562Z",
+  "groups": [
+    {
+      "name": "match-operations",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/match-operations",
+          "exit": 0,
+          "ms": 29974
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/admin/matches/__tests__/Matches.test.jsx",
+          "exit": 0,
+          "ms": 1916
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/components/scorer",
+          "exit": 0,
+          "ms": 1834
+        }
+      ]
+    },
+    {
+      "name": "auth-roles",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/roles",
+          "exit": 0,
+          "ms": 17630
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageRoles.local.test.jsx",
+          "exit": 0,
+          "ms": 4655
+        }
+      ]
+    },
+    {
+      "name": "database",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh reset --yes",
+          "exit": 0,
+          "ms": 30957
+        },
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh test",
+          "exit": 0,
+          "ms": 10224
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 1698
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 68673
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 69890
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "match-operations",
+    "auth-roles",
+    "database",
+    "api-services",
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-125",
+  "base": "b98b350367b3a1cf43b76c6a76e150747b662f24"
+}

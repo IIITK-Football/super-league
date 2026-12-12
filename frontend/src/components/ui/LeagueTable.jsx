@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { Link } from 'react-router-dom';
+import { EntityLink } from './EntityLink';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
 import { EmptyState } from './states';
@@ -25,7 +25,7 @@ const GOALS = [
 const cell = 'px-1.5 py-0 text-center sm:px-3';
 
 // rows: the standings endpoint's rows. `cut` is the last qualifying rank, drawn only when the season says how many
-// qualify (no guessed line); `mine` is the viewer's club id.
+// qualify (no guessed line); `mine` is the viewer's club id, or several ids (the two teams of a match).
 export function LeagueTable({ rows, cut = null, mine, compact = false, goals = false, sticky = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
   if (!rows?.length) return <EmptyState body={empty} />;
   // `goals` adds goals for and against (the standings page), from tablet width.
@@ -46,7 +46,7 @@ export function LeagueTable({ rows, cut = null, mine, compact = false, goals = f
         </thead>
         <tbody>
           {rows.map((row) => {
-            const own = row.teamId === mine;
+            const own = Array.isArray(mine) ? mine.includes(row.teamId) : row.teamId === mine;
             const marked = own || (!mine && cut != null && row.rank === cut);
             return (
               <tr key={row.teamId} aria-current={own ? 'true' : undefined} data-cut={!mine && cut != null && row.rank === cut ? 'true' : undefined}
@@ -54,10 +54,10 @@ export function LeagueTable({ rows, cut = null, mine, compact = false, goals = f
                 className={cn('group row-hover relative h-[46px] border-b border-rule hover:border-accent hover:shadow-none!', marked && 'border-b-2 border-accent', own && 'bg-surface-row-hover')}>
                 <td className={cell}>{row.rank}</td>
                 <td className="w-full max-w-0 px-1.5 text-left">
-                  <Link to={href ? href(row) : '#'} className="flex min-h-target min-w-0 items-center gap-2 font-bold text-fg no-underline after:absolute after:inset-0 sm:font-semibold">
+                  <EntityLink to={href?.(row)} className="flex min-h-target min-w-0 items-center gap-2 font-bold text-fg no-underline after:absolute after:inset-0 sm:font-semibold">
                     <Crest name={row.teamName} logoUrl={row.logoUrl} size={26} />
                     <span className="min-w-0 truncate">{row.shortName ? <><span className="sm:hidden" aria-hidden="true">{row.shortName}</span><span className="sr-only sm:not-sr-only">{row.teamName}</span></> : row.teamName}</span>
-                  </Link>
+                  </EntityLink>
                 </td>
                 {columns.map(([short, , read, extra]) => <td key={short} className={cn(cell, extra)}>{read(row.stats)}</td>)}
                 <td className={cn(cell, 'font-bold')}>{row.stats.points}</td>

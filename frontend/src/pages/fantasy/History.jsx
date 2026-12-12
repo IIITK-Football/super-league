@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useState } from 'react';
 import { Button, EmptyState, ErrorState, PillTabs, Skeleton } from '../../components/ui';
+import { MatchLink } from '../../components/ui/EntityLink';
 import { Panel } from './Panel';
 
 const SHOWN = 5;
@@ -18,7 +19,9 @@ function Prediction({ prediction }) {
     <li className="grid gap-2 border-b border-row-line px-2 py-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0">
-          <p className="display m-0 text-name">{match.home_team_name} <span className="text-fg-secondary">v</span> {match.away_team_name}</p>
+          <p className="display m-0 text-name">
+            <MatchLink match={prediction.match_id}>{match.home_team_name} <span className="text-fg-secondary">v</span> {match.away_team_name}</MatchLink>
+          </p>
           <p className="m-0 text-label text-fg-secondary">
             {new Date(match.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · Your call {call}
             {graded && ` · Result ${match.home_score} - ${match.away_score}`}

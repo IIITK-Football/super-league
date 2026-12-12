@@ -11,7 +11,7 @@ vi.mock('../../../hooks/useApi', () => ({
 }));
 import { PlayerMatch } from '../PlayerMatch';
 import { MissingCard } from '../MissingCard';
-import { blankFill, fillProblems, missingCard } from '../../../lib/registrationAnswers';
+import { blankFill, cardBody, fillProblems, missingCard } from '../../../lib/registrationAnswers';
 
 afterEach(cleanup);
 const empty = { played: '', claim: null, cannotFind: false, played_season: '', played_team: '' };
@@ -45,15 +45,28 @@ describe('PlayerMatch', () => {
 });
 
 describe('MissingCard', () => {
-  const full = { overall_rating: 70, attributes: { playStyle: 'Power Shot', bio: { preferredFoot: 'Left' }, stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((k) => [k, { total: 60 }])) } };
+  const full = { overall_rating: 70, image_url: 'https://media.example/players/p.png', attributes: { playStyle: 'Power Shot', bio: { preferredFoot: 'Left' }, stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((k) => [k, { total: 60 }])) } };
 
   it('asks nothing for a complete card, and only the missing fields otherwise', () => {
     expect(missingCard(full).any).toBe(false);
     const part = missingCard({ overall_rating: null, attributes: { stats: { Pace: { total: 60 } } } });
-    expect(part).toMatchObject({ foot: true, rating: true });
+    expect(part).toMatchObject({ foot: true, rating: true, portrait: true });
     expect(part.stats.map((s) => s.key)).toEqual(['Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']);
     const { container } = render(<MissingCard player={full} fill={blankFill()} onChange={() => {}} errors={{}} />);
     expect(container.textContent).toBe('');
+  });
+
+  it('asks someone without a player for the whole card, the portrait included', () => {
+    const all = missingCard(null);
+    expect(all).toMatchObject({ any: true, rating: true, style: true, portrait: true, foot: false });
+    expect(all.stats.map((s) => s.key)).toEqual(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']);
+    expect(fillProblems(blankFill(), all)).toMatchObject({ portrait: 'Add your portrait.', style: 'Choose your play style.', Pace: 'Enter 1 to 99.' });
+    const fill = { ...blankFill(), rating: '74', style: 'Power Shot', portrait: 'https://media.example/players/pending/u.png', stats: { Pace: '71', Shooting: '72', Passing: '73', Dribbling: '74', Defending: '75', Physicality: '76' } };
+    expect(fillProblems(fill, all)).toEqual({});
+    expect(cardBody(fill, all)).toEqual({ rating: 74, style: 'Power Shot', portrait: 'https://media.example/players/pending/u.png',
+      stats: { Pace: 71, Shooting: 72, Passing: 73, Dribbling: 74, Defending: 75, Physicality: 76 } });
+    render(<MissingCard player={null} fill={blankFill()} onChange={() => {}} errors={{}} only={['portrait']} onPortrait={() => {}} />);
+    expect(screen.getByLabelText('Portrait photo')).toBeTruthy();
   });
 
   it('shows just the missing foot and stats, and refuses values out of range', () => {

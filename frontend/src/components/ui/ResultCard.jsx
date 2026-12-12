@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { Link } from 'react-router-dom';
+import { matchPath } from '../../lib/routes';
+import { EntityLink } from './EntityLink';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
 import { LiveClock } from './LiveClock';
@@ -17,8 +18,10 @@ export function ResultCard({ match, href, onSelect, selected, announceGoals = tr
     const team = match[key];
     const end = key === 'away';
     return (
-      <span className={cn('flex min-w-0 items-center justify-end gap-2', end && 'flex-row-reverse')}>
-        <span className={cn('grid min-w-0', !end && 'justify-items-end')}>
+      // On a phone the crest sits above the name (as in the live bar), so the name has the side's whole width; side by
+      // side at 320px it was cut to a letter.
+      <span className={cn('flex min-w-0 flex-col-reverse items-center gap-1 sm:flex-row sm:justify-end sm:gap-2', end && 'sm:flex-row-reverse')}>
+        <span className={cn('grid min-w-0 max-w-full justify-items-center', !end ? 'sm:justify-items-end' : 'sm:justify-items-start')}>
           <span className={cn('display min-w-0 max-w-full truncate text-label leading-tight sm:text-cell laptop:text-lg', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>
             <span className="laptop:hidden">{team.shortName || team.name}</span><span className="hidden laptop:inline">{team.name}</span>
           </span>
@@ -48,7 +51,7 @@ export function ResultCard({ match, href, onSelect, selected, announceGoals = tr
     selected && 'bg-surface-row-hover shadow-[inset_0_-2px_var(--color-accent)]', className);
   return <>
     {onSelect ? <button type="button" className={classes} aria-expanded={Boolean(selected)} onClick={onSelect}>{named}</button>
-      : <Link to={href || '#'} className={classes}>{named}</Link>}
+      : <EntityLink to={href ?? matchPath(match.id)} className={classes}>{named}</EntityLink>}
     {live && announceGoals && <span role="status" aria-atomic="true" className="sr-only">{goal?.text}</span>}
   </>;
 }

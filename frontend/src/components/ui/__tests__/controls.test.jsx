@@ -56,6 +56,15 @@ describe('PillTabs', () => {
     fireEvent.keyDown(players, { key: 'ArrowRight' });
     expect(table.getAttribute('aria-selected')).toBe('true');
   });
+
+  it('keeps a fitted set on one row that the tabs share, and lets other sets wrap', () => {
+    const { rerender } = render(<PillTabs fit tabs={tabs} value="table" onChange={() => {}} label="Stats" />);
+    expect(screen.getByRole('tablist').className).toContain('flex-nowrap');
+    expect(screen.getByRole('tab', { name: 'Table' }).className).toContain('flex-auto');
+    rerender(<PillTabs tabs={tabs} value="table" onChange={() => {}} label="Stats" />);
+    expect(screen.getByRole('tablist').className).toContain('flex-wrap');
+    expect(screen.getByRole('tab', { name: 'Table' }).className).not.toContain('flex-auto');
+  });
 });
 
 describe('DayStepper', () => {

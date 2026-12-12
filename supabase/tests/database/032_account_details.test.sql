@@ -39,7 +39,10 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 CREATE FUNCTION pg_temp.sign(p_n integer, p_season text, p_answers text) RETURNS text LANGUAGE sql AS $$
-  SELECT pg_temp.as_user(p_n, format('SELECT public.submit_registration(%L, %L::jsonb, %L::jsonb)::text', p_season, '{}', p_answers));
+  -- The FUT answers and a complete card are always required (20261231000006).
+  SELECT pg_temp.as_user(p_n, format('SELECT public.submit_registration(%L, %L::jsonb, %L::jsonb, NULL, %L::jsonb)::text', p_season, '{}',
+    p_answers::jsonb || '{"foot": "right", "positions": ["CM"], "jersey": 8}', '{"rating": 70, "style": "Acrobatic", "stats": {"Pace": 70, "Shooting": 70, "Passing": 70, "Dribbling": 70, "Defending": 70, "Physicality": 70}}'::jsonb
+      || jsonb_build_object('portrait', 'https://media.example.org/players/pending/c3200000-0000-4000-8000-00000000000' || p_n || '.png')));
 $$;
 
 SELECT throws_ok($$SELECT pg_temp.as_user(2, $q$SELECT public.save_my_contact('9876543210', NULL)::text$q$)$$, 'P0002', 'Save your name and roll number first', 'contact needs an identity first');

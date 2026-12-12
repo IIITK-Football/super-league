@@ -103,6 +103,7 @@ function Dashboard({ homeLink }) {
     else if (page === 'people') body = <PartsPage title="People" parts={[
       { id: 'roles', label: 'Roles', body: <ManageRoles currentUserId={user.id} /> },
       { id: 'scorers', label: 'Scorers', body: <ManageScorers /> },
+      { id: 'referees', label: 'Referees', body: <ManageScorers kind="referee" /> },
       { id: 'links', label: 'Account links', body: <><AccountMatches /><ManualLink /></> },
     ]} />;
     else if (page === 'site') body = <PartsPage title="Site" parts={[

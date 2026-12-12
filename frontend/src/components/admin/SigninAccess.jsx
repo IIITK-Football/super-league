@@ -20,7 +20,7 @@ function AddPanel({ onClose, onSaved }) {
   const [error, setError] = useState('');
   const save = async () => {
     if (saving) return;
-    if (!value.trim()) { setError(kind === 'domain' ? 'Enter a domain such as college.edu.' : 'Enter a full email address.'); return; }
+    if (!value.trim()) { setError(kind === 'domain' ? 'Enter a domain such as college.edu, or a pattern such as *.ac.in.' : 'Enter a full email address.'); return; }
     setSaving(true);
     setError('');
     try {
@@ -36,9 +36,9 @@ function AddPanel({ onClose, onSaved }) {
       footer={<Button variant="primary" loading={saving} onClick={save}>Allow</Button>}>
       <Choices label="Allow" choices={KINDS} value={kind} onChange={(next) => { setKind(next); setError(''); }} />
       <Field label={kind === 'domain' ? 'Domain' : 'Email address'} type={kind === 'domain' ? 'text' : 'email'} autoCapitalize="none" autoComplete="off" spellCheck={false}
-        value={value} onChange={(event) => setValue(event.target.value)} placeholder={kind === 'domain' ? 'college.edu' : 'name@example.com'} />
+        value={value} onChange={(event) => setValue(event.target.value)} placeholder={kind === 'domain' ? 'college.edu or *.ac.in' : 'name@example.com'} />
       <p className="m-0 text-cell text-fg-secondary">
-        {kind === 'domain' ? 'Everyone with an address on this domain can sign up, with a password or with Google.' : 'Only this address can sign up. Use it for a guest.'}
+        {kind === 'domain' ? 'Everyone with an address on this domain can sign up, with a password or with Google. A * matches any part of a name: *.ac.in lets in every .ac.in address.' : 'Only this address can sign up. Use it for a guest.'}
       </p>
     </EditPanel>
   );

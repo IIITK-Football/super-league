@@ -7,7 +7,7 @@ import { useLiveApi } from '../../hooks/useApi';
 import { Button, Crest, ErrorState, LeagueTable, MatchDays, PillTabs, SeasonSelect, Skeleton, Spotlight, StaleNote } from '../../components/ui';
 import { staleClass } from '../../components/ui/useStaleWhileLoading';
 import { pickClock } from '../../lib/matchClock';
-import { clubPath, inSeason } from '../../lib/routes';
+import { clubPath, inSeason, playerPath } from '../../lib/routes';
 import { Squad } from './Squad';
 
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
@@ -20,9 +20,9 @@ export const toResult = (match) => ({
   clock: match.status === 'live' ? pickClock(match) : null,
 });
 
-const leaderRows = (players, key, club) => [...players].filter((p) => p[key] > 0).sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name)).slice(0, 5)
+const leaderRows = (players, key, club, href) => [...players].filter((p) => p[key] > 0).sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name)).slice(0, 5)
   .map((p) => ({
-    key: p.id, title: p.name, sub: p.position, stat: p[key], club, player: p,
+    key: p.id, title: p.name, sub: p.position, stat: p[key], club, player: p, href: href(p.id),
     crest: <Crest name={club.name} logoUrl={club.logoUrl} color={club.color} size={35} />,
   }));
 
@@ -33,6 +33,7 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
   const { pathname } = useLocation();
   const [tab, setTab] = useState('squad');
   const matches = useLiveApi(tab === 'matches' ? `/teams/${team.id}/matches` : null);
+  const playerHref = (id) => playerPath(seasonScope.division, seasonScope.season?.slug, team.id, id);
   const club = { name: team.name, logoUrl: team.logo_url, color: team.team_color };
   const table = standings ?? [];
   const row = table.find((r) => r.teamId === team.id);
@@ -63,8 +64,8 @@ export function ClubPage({ team, players, standings, playerId, onBack }) {
           <>
             <Squad key={`${team.id}/${seasonScope.season?.id}/${playerId}`} players={players} club={club} playerId={playerId} />
             <div className="grid items-start gap-4 laptop:grid-cols-2">
-              <Spotlight title="Top scorers" titleAs="h2" statLabel="goals" empty="No goals recorded yet." rows={leaderRows(players, 'goals', club)} />
-              <Spotlight title="Assists" titleAs="h2" statLabel="assists" empty="No assists recorded yet." rows={leaderRows(players, 'assists', club)} />
+              <Spotlight title="Top scorers" titleAs="h2" statLabel="goals" empty="No goals recorded yet." rows={leaderRows(players, 'goals', club, playerHref)} />
+              <Spotlight title="Assists" titleAs="h2" statLabel="assists" empty="No assists recorded yet." rows={leaderRows(players, 'assists', club, playerHref)} />
             </div>
           </>
         ) : (

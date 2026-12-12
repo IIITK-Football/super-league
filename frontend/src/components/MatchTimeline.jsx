@@ -1,14 +1,19 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MatchScore } from './ui/MatchScore';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { clubPath, sectionPath } from '../lib/routes';
-import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
+import { clubPath, playerPath, sectionPath } from '../lib/routes';
+import { Button, Crest, EmptyState, ErrorState, LiveDot, PillTabs, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
+import { fetchApi } from '../hooks/useApi';
+import { MatchPitch } from './match/MatchPitch';
+import { MatchTable, matchTableContent, useMatchStandings } from './match/MatchTable';
+import { HeadToHead, useMeetings } from './match/HeadToHead';
+import { badgesByPlayer } from './match/badges';
 import { Timeline } from './match/Timeline';
-import { cardsFor, scorersFor } from './match/matchStory';
-import PublicLineups from './lineup/PublicLineups';
+import { Substitutions } from './match/Substitutions';
+import { ScoreLines } from './match/ScoreLines';
 import ShareMatch from './match/ShareMatch';
 import { GoalBurst } from './celebrate/GoalBurst';
 import { useLiveRead } from '../hooks/useLiveRead';
@@ -17,7 +22,7 @@ import { staleClass } from './ui/useStaleWhileLoading';
 async function readTimeline(id, signal) {
   const { data: match, error: matchError } = await supabase
     .from('matches')
-    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
+    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
     .eq('id', id)
     .eq('season.visibility', 'public').is('season.archived_at', null)
     .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
@@ -113,6 +118,35 @@ function MatchClockLine({ match }) {
   );
 }
 
+// The line-ups and every player card of the match (SL-124): the line-ups read and the one players read. Read again
+// when the match's status changes, so a line-up published at kick-off appears.
+function useMatchSquads(matchId, status) {
+  const [squads, setSquads] = useState({ lineups: null, players: null, failed: false });
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!matchId) return undefined;
+    const controller = new AbortController();
+    // Each read stands alone: the cards failing still shows the line-ups (named, without portraits), and the other way round.
+    Promise.allSettled([fetchApi(`/matches/${matchId}/lineups`, { signal: controller.signal }), fetchApi(`/matches/${matchId}/players`, { signal: controller.signal })])
+      .then(([lineups, players]) => {
+        if (controller.signal.aborted) return;
+        setSquads((s) => ({
+          lineups: lineups.status === 'fulfilled' ? lineups.value?.data ?? null : s.lineups,
+          players: players.status === 'fulfilled' ? players.value?.data?.players ?? [] : s.players,
+          failed: lineups.status === 'rejected',
+        }));
+      });
+    return () => controller.abort();
+  }, [matchId, status, retry]);
+  return { ...squads, retry: () => setRetry((n) => n + 1) };
+}
+
+const LINEUP_NOTES = {
+  waiting: 'The line-up is shown once both teams have submitted, or at kick-off.',
+  missing: 'No line-up was submitted for this match.',
+};
+const TABS = [{ key: 'timeline', label: 'Timeline' }, { key: 'lineups', label: 'Line-ups' }, { key: 'table', label: 'Table' }, { key: 'h2h', label: 'H2H' }];
+
 const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled'].includes(snapshot.match?.status);
 
 export default function MatchTimeline() {
@@ -125,6 +159,10 @@ export default function MatchTimeline() {
   const kicks = data?.kicks ?? [];
   const divisionSlug = matchData?.season?.division?.slug;
   const seasonSlug = matchData?.season?.slug;
+  const squads = useMatchSquads(matchData?.id, matchData?.status);
+  const [query, setQuery] = useSearchParams();
+  const standings = useMatchStandings(divisionSlug, seasonSlug);
+  const meetings = useMeetings(matchData?.id, matchData?.home_team_id, matchData?.away_team_id);
 
   // SMART BACK BUTTON: Reads where the user came from, defaults to 'matches'
   const handleBack = () => {
@@ -151,29 +189,37 @@ export default function MatchTimeline() {
   const side = (team) => (
     <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline [container-type:inline-size]">
       <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={56} className="sm:size-[72px]!" /></span>
-      <h2 lang="en" className={`display m-0 min-w-0 max-w-full break-words text-[clamp(0.75rem,15cqi,0.8125rem)] leading-tight sm:text-[clamp(0.8125rem,13cqi,1.15rem)] laptop:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
+      <h2 lang="en" className={`display m-0 min-w-0 max-w-full break-words hyphens-auto text-[clamp(0.75rem,15cqi,0.8125rem)] leading-tight sm:text-[clamp(0.8125rem,13cqi,1.15rem)] laptop:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>
+        {/* A phone shows the club's short name, as the live bar does: a full name broke mid-word in the narrow column. */}
+        {team.short ? <><span className="sr-only sm:not-sr-only">{team.name}</span><span aria-hidden="true" className="sm:hidden">{team.short}</span></> : team.name}
+      </h2>
     </Link>
   );
-  const home = { id: matchData.home_team_id, name: matchData.home?.name, logo: matchData.home?.logo_url };
-  const away = { id: matchData.away_team_id, name: matchData.away?.name, logo: matchData.away?.logo_url };
-  // Under each side: who scored and when, and the cards its players were shown.
-  const summary = (team) => {
-    const scorers = scorersFor(goals, team.id, { home: home.id, away: away.id });
-    const { yellow, red } = cardsFor(goals, team.id);
-    if (!scorers.length && !yellow && !red) return <span />;
-    return (
-      <div className="grid min-w-0 content-start justify-items-center gap-1 text-center text-label text-fg-secondary">
-        <span className="sr-only">{team.name}:</span>
-        {scorers.map((s) => <span key={`${s.name}${s.ownGoal}`} className="max-w-full break-words">{s.name} {s.minutes.join(', ')}{s.ownGoal ? ' (OG)' : ''}</span>)}
-        {(yellow > 0 || red > 0) && (
-          <span className="flex items-center gap-2" aria-label={[yellow && `${yellow} yellow ${yellow === 1 ? 'card' : 'cards'}`, red && `${red} red ${red === 1 ? 'card' : 'cards'}`].filter(Boolean).join(', ')}>
-            {yellow > 0 && <span aria-hidden="true" className="flex items-center gap-1"><span className="inline-block h-3.5 w-2.5 rounded-[2px] bg-card-yellow" />{yellow}</span>}
-            {red > 0 && <span aria-hidden="true" className="flex items-center gap-1"><span className="inline-block h-3.5 w-2.5 rounded-[2px] bg-danger" />{red}</span>}
-          </span>
-        )}
-      </div>
-    );
+  const home = { id: matchData.home_team_id, name: matchData.home?.name, short: matchData.home?.short_name, logo: matchData.home?.logo_url };
+  const away = { id: matchData.away_team_id, name: matchData.away?.name, short: matchData.away?.short_name, logo: matchData.away?.logo_url };
+  const scope = { division: divisionSlug, season: seasonSlug };
+  // The line-ups.
+  const lineupTeams = squads.lineups?.teams ?? [];
+  const published = lineupTeams.some((t) => t.state === 'published' && t.formation);
+  const formations = new Map((squads.lineups?.formations ?? []).map((f) => [f.key, f]));
+  const sideOf = (key, team) => {
+    const t = lineupTeams.find((x) => x.side === key);
+    return { team: { id: team.id, name: team.name, short: matchData[key]?.short_name || team.name }, formation: t?.state === 'published' ? formations.get(t.formation) : null, slots: t?.state === 'published' ? t.slots : [] };
   };
+  const sides = { home: sideOf('home', home), away: sideOf('away', away) };
+  const badges = badgesByPlayer(goals);
+  const cardsById = Object.fromEntries((squads.players ?? []).map((p) => [p.id, p]));
+
+  // A tab is shown only when it has something in it (owner, 2026-12-12); with one left there is no tab bar.
+  const has = {
+    timeline: goals.some((e) => e.kind !== 'half_time') || kicks.length > 0 || live || awarded,
+    lineups: published || lineupTeams.some((t) => t.can_edit) || squads.failed,
+    table: Boolean(matchTableContent(standings.data?.data?.competition, home, away)),
+    h2h: (meetings.meetings?.length ?? 0) > 0,
+  };
+  const tabs = TABS.filter((t) => has[t.key]);
+  const asked = query.get('tab');
+  const tab = tabs.some((t) => t.key === asked) ? asked : tabs[0]?.key;
 
   return (
     <div className="grid gap-4">
@@ -199,7 +245,10 @@ export default function MatchTimeline() {
             {side(away)}
           </div>
           {matchData.status !== 'scheduled' && goals.length > 0 && (
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 border-t border-row-line pt-3">{summary(home)}{summary(away)}</div>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 border-t border-row-line pt-3 sm:gap-8">
+              <ScoreLines events={goals} side={home.id} home={home.id} away={away.id} scope={scope} />
+              <ScoreLines events={goals} side={away.id} home={home.id} away={away.id} scope={scope} align="end" />
+            </div>
           )}
           {over && (
             <p className="m-0 text-center text-base font-bold uppercase text-fg motion-safe:animate-fade-in">
@@ -211,12 +260,38 @@ export default function MatchTimeline() {
         </section>
         <GoalBurst key={matchData.id} events={goals} home={home} away={away} live={live} />
 
-        {goals.length === 0 && kicks.length === 0 ? (
-          <EmptyState body={awarded ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'} />
-        ) : (
-          <Timeline events={goals} kicks={kicks} home={home} away={away} seasonId={matchData.season_id} match={matchData} />
+        {tabs.length > 1 && (
+          <PillTabs fit tabs={tabs} value={tab}
+            onChange={(key) => setQuery((q) => { const next = new URLSearchParams(q); next.set('tab', key); return next; }, { replace: true })}
+            label="Match" idPrefix="match" />
         )}
-        <PublicLineups matchId={matchData.id} teams={{ home, away }} active={matchData.status} />
+        {tab && (
+        <div role={tabs.length > 1 ? 'tabpanel' : undefined} id={`match-panel-${tab}`} aria-labelledby={tabs.length > 1 ? `match-tab-${tab}` : undefined} className="grid min-w-0 gap-3">
+          {tab === 'timeline' && (awarded && !goals.length && !kicks.length
+            ? <EmptyState body={`Result awarded: ${matchData.result_reason || matchData.result_kind}`} />
+            : <Timeline events={goals} kicks={kicks} home={home} away={away} match={matchData} scope={scope} cards={cardsById} />)}
+          {tab === 'lineups' && squads.failed && <ErrorState thing="the line-ups" onRetry={squads.retry} />}
+          {tab === 'lineups' && !squads.failed && (published
+            ? (
+              <>
+                <MatchPitch sides={sides} badges={badges} href={(teamId, playerId) => playerPath(divisionSlug, seasonSlug, teamId, playerId)} />
+                <Substitutions events={goals} home={home} away={away} scope={scope} cards={cardsById} />
+              </>
+            )
+            : (
+              <div className="grid gap-2">
+                {lineupTeams.filter((t) => t.can_edit).map((t) => (
+                  <div key={t.side} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-rule p-4">
+                    <p className="m-0 text-cell text-fg-secondary"><b className="text-fg">{(t.side === 'home' ? home : away).name}</b>: {LINEUP_NOTES[t.state] ?? LINEUP_NOTES.waiting}</p>
+                    <Button href={`/captain/${t.team_entry_id}/lineups/${matchData.id}`}>Edit line-up</Button>
+                  </div>
+                ))}
+              </div>
+            ))}
+          {tab === 'table' && <MatchTable division={divisionSlug} season={seasonSlug} home={home} away={away} read={standings} />}
+          {tab === 'h2h' && <HeadToHead home={home} away={away} state={meetings} />}
+        </div>
+        )}
       </div>
     </div>
   );

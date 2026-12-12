@@ -42,7 +42,7 @@ $$;
 -- The value is gone.
 SELECT throws_ok($$INSERT INTO public.user_roles (user_id, role) VALUES ('ab000000-0000-4000-8000-000000000003', 'admin')$$,
   '23514', NULL, 'the legacy admin role can no longer be stored');
-SELECT is((SELECT count(*)::int FROM public.user_roles WHERE role NOT IN ('captain', 'scorer', 'editor', 'dictator')), 0,
+SELECT is((SELECT count(*)::int FROM public.user_roles WHERE role NOT IN ('captain', 'scorer', 'referee', 'editor', 'dictator')), 0,
   'every stored role is one of the agreed roles');
 SELECT hasnt_function('public', 'get_user_role', 'the unused legacy role helper is gone');
 SELECT ok(pg_temp.refused(2, $q$INSERT INTO public.user_roles (user_id, role) VALUES ('ab000000-0000-4000-8000-000000000003', 'admin') ON CONFLICT DO NOTHING RETURNING role$q$),

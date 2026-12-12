@@ -58,3 +58,31 @@ export async function walkTarget(root, name) {
     prepare: (context) => context.addCookies([{ name: 'CF_Authorization', value: cookie, url: site, httpOnly: true, secure: true }]),
   };
 }
+
+// A synthetic size x size PNG (500 is the portrait rule), drawn in code: no real photo is used anywhere.
+export async function syntheticPortrait(size = 500) {
+  const { deflateSync, crc32 } = await import('node:zlib');
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const rows = Buffer.alloc((size * 3 + 1) * size, 0x60);
+  for (let y = 0; y < size; y += 1) rows[y * (size * 3 + 1)] = 0;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// The complete card an applicant sends with submit_registration (every FUT detail is required, owner 2026-12-13): the
+// portrait is uploaded through the real Worker route for the applicant's own account.
+export async function registrationCard(target, token, division, season = '2030') {
+  const form = new FormData();
+  form.append('image', new Blob([await syntheticPortrait()], { type: 'image/png' }), 'portrait.png');
+  const response = await fetch(`${target.site}/api/registration/portrait?division=${encodeURIComponent(division)}&season=${encodeURIComponent(season)}`, {
+    method: 'POST', headers: { ...(target.headers || {}), Authorization: `Bearer ${token}` }, body: form,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.data?.imageUrl) throw new Error(`the portrait upload was refused (${response.status}): ${result.message ?? ''}`);
+  return { rating: 70, style: 'Power Shot', stats: { Pace: 70, Shooting: 70, Passing: 70, Dribbling: 70, Defending: 70, Physicality: 70 }, portrait: result.data.imageUrl };
+}

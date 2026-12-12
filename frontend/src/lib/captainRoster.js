@@ -16,6 +16,7 @@ export const fromMember = (member) => {
     const card = cardDraft(member.attributes);
     const player = {
         id: member.id,
+        playerId: member.player_id ?? null,
         fullName: member.name || [member.first_name, member.last_name].filter(Boolean).join(' '),
         position: member.position || '',
         jerseyNumber: member.jersey_number ?? '',

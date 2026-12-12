@@ -142,6 +142,16 @@ LeagueTable, ResultCard, Leaderboard, LeaderRow, Spotlight, NewsSlider, Showcase
 Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote. The player card is the existing
 `FutCard`, with a `size`.
 
+**CardChip** (`ui/CardChip.jsx`) uses the same FUT art, portrait, name, rating, position and stats as the squad card.
+It renders at 50px wide on the pitch and 60px in the timeline and bench. Match badges sit on the edges. A ball marks
+a goal, a boot marks an assist, and separate badges mark bookings, missed penalties and substitutions.
+
+**The match page** (`/matches/:id`) opens on Timeline when events are available. The score stage shows the period,
+clock, crests, score, and each scorer and booking with minutes. Timeline, Line-ups, Table and H2H appear when they
+have content, with the selection kept in `?tab=`. Timeline stacks the halves, with each moment on its club's side of
+the minute line. Player cards sit together and wrap on narrower displays. Each card carries the player's part in the
+moment and links to that player in the squad. Line-ups shows both XIs on the pitch and substitutes below it.
+
 ## States
 
 - Loading, empty, error and stale appear inside the frame of what they stand for; one failed request never blanks a

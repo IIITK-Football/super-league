@@ -154,3 +154,7 @@ Rollback:
 ## Scorer workspace
 
 Accounts with the scorer grant open Live Matches at `/workspaces/scorer/live`. The account menu and scorer sign-in lead there. Access to a match still depends on the scorer assignment. Dictators open Live Matches from `/dictator`.
+
+## Referee workspace
+
+Accounts with the referee grant open their matches at `/workspaces/referee` (one match at `/workspaces/referee/:matchId`); the account menu and a referee's sign-in lead there. One phone screen holds the score (read only), the period and its clock with the next whistle, and Yellow and Red for each team: a tap on a card, then on the player, books it at the clock's minute, and Undo takes it back. Bookings can be corrected or removed with a reason. The screen asks the phone to stay awake, and with no connection it keeps bookings and whistles on the phone and sends them when the connection returns (the scorer's queue). At full time it stops: the scorer confirms the result. A dictator assigns referees under People → Referees, to a season or one match, optionally with an expiry. The server refuses a referee everything but the clock and cards (SL-003 amendment 2026-12-12).

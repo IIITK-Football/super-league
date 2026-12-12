@@ -52,11 +52,14 @@ END;
 $$;
 
 CREATE FUNCTION pg_temp.answers(p_extra jsonb DEFAULT '{}') RETURNS text LANGUAGE sql AS $$
-  SELECT quote_literal(($j${"phone":"9876543210","residence":"hostel","hostel":"c3e00000-0000-4000-8000-000000000001","foot":"left","custom":{"rank":"1204","shirt":"M"}}$j$::jsonb || p_extra)::text) || '::jsonb';
+  SELECT quote_literal(($j${"phone":"9876543210","residence":"hostel","hostel":"c3e00000-0000-4000-8000-000000000001","foot":"left","positions":["CM"],"jersey":8,"custom":{"rank":"1204","shirt":"M"}}$j$::jsonb || p_extra)::text) || '::jsonb';
 $$;
 CREATE FUNCTION pg_temp.submit(p_n integer, p_identity text, p_answers text, p_rules text DEFAULT 'c3c00000-0000-4000-8000-000000000001')
 RETURNS text LANGUAGE sql AS $$
-  SELECT pg_temp.as_user(p_n, format('SELECT public.submit_registration(%L, %L::jsonb, %s, %L)::text', 'c3b00000-0000-4000-8000-000000000001', p_identity, p_answers, p_rules));
+  SELECT pg_temp.as_user(p_n, format('SELECT public.submit_registration(%L, %L::jsonb, %s, %L, %L::jsonb)::text', 'c3b00000-0000-4000-8000-000000000001', p_identity, p_answers, p_rules,
+    -- Every applicant sends a complete card (20261231000006).
+    '{"rating": 70, "style": "Acrobatic", "stats": {"Pace": 70, "Shooting": 70, "Passing": 70, "Dribbling": 70, "Defending": 70, "Physicality": 70}}'::jsonb
+      || jsonb_build_object('portrait', 'https://media.example.org/players/pending/c3000000-0000-4000-8000-00000000000' || p_n || '.png')));
 $$;
 CREATE FUNCTION pg_temp.state(p_n integer) RETURNS text LANGUAGE sql AS $$
   SELECT status FROM public.player_applications WHERE user_id = ('c3000000-0000-4000-8000-00000000000' || p_n)::uuid;
@@ -114,7 +117,7 @@ SELECT is((SELECT custom::text FROM public.player_applications WHERE user_id = '
 ALTER TABLE public.player_applications DISABLE TRIGGER player_applications_submitted_at_fixed;
 UPDATE public.player_applications SET submitted_at = now() - interval '3 hours' WHERE user_id = 'c3000000-0000-4000-8000-000000000002';
 ALTER TABLE public.player_applications ENABLE TRIGGER player_applications_submitted_at_fixed;
-SELECT lives_ok($$SELECT pg_temp.as_user(2, $q$SELECT public.update_my_registration('c3b00000-0000-4000-8000-000000000001', '{"phone":"9123456789","residence":"day_scholar","foot":"right","custom":{"rank":"1"}}'::jsonb)::text$q$)$$, 'an applicant edits while registration is open');
+SELECT lives_ok($$SELECT pg_temp.as_user(2, $q$SELECT public.update_my_registration('c3b00000-0000-4000-8000-000000000001', '{"phone":"9123456789","residence":"day_scholar","foot":"right","positions":["CM"],"jersey":8,"custom":{"rank":"1"}}'::jsonb)::text$q$)$$, 'an applicant edits while registration is open');
 SELECT is((SELECT phone FROM public.player_applications WHERE user_id = 'c3000000-0000-4000-8000-000000000002'), '+919123456789', 'the edit is stored');
 SELECT ok((SELECT submitted_at < now() - interval '2 hours' FROM public.player_applications WHERE user_id = 'c3000000-0000-4000-8000-000000000002'), 'and the submission time is unchanged');
 SELECT throws_ok($$UPDATE public.player_applications SET submitted_at = now() WHERE user_id = 'c3000000-0000-4000-8000-000000000002'$$, '42501', NULL, 'no one can move the submission time');

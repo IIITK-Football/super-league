@@ -131,9 +131,9 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const vctx = await browser.newContext({ viewport: { width, height: 800 }, userAgent: `sl-lineups-visitor-${engine}-${run}` });
     await target.prepare(vctx);
     const vpage = await vctx.newPage();
-    await vpage.goto(`${site}/matches/${match.id}`, { waitUntil: 'load' });
-    await vpage.getByText(/shown once both teams have submitted, or at kickoff/).first().waitFor();
-    assert.equal(await vpage.getByRole('button', { name: /^Goalkeeper: / }).count(), 0, 'a draft is never shown to visitors');
+    await vpage.goto(`${site}/matches/${match.id}?tab=pitch`, { waitUntil: 'load' });
+    await vpage.getByText(/shown once both teams have submitted, or at kick-off/).first().waitFor();
+    assert.equal(await vpage.getByRole('region', { name: 'Line-ups on the pitch' }).count(), 0, 'a draft is never shown to visitors');
     await shot(vpage, `${label}-3-visitor-draft`);
     step(`${label}: the captain kept a private draft; a visitor sees no starting positions`);
 
@@ -148,13 +148,16 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await page.getByText('Lineup submitted.').waitFor();
     assert.equal((await lineupOf(match.id, entries[0].id, captains[0].token)).status, 'submitted');
     await vpage.reload({ waitUntil: 'load' });
-    assert.equal(await vpage.getByRole('button', { name: /^Goalkeeper: / }).count(), 0, 'one submission stays private before kickoff');
+    await vpage.getByText(/shown once both teams have submitted, or at kick-off/).first().waitFor();
+    assert.equal(await vpage.getByRole('region', { name: 'Line-ups on the pitch' }).count(), 0, 'one submission stays private before kickoff');
     const other = await worker(`/matches/${match.id}/lineups/${entries[1].id}`, captains[1].token, 'PUT', { formation: '1-2-2', slots: squads[1].slice(0, 5), submit: true });
     assert.equal(other.status, 200, `the other captain submitted: ${JSON.stringify(other.json)}`);
     await vpage.reload({ waitUntil: 'load' });
-    await vpage.getByRole('button', { name: /^Goalkeeper: / }).first().waitFor();
-    await vpage.getByRole('button', { name: /^Goalkeeper: / }).first().click();
-    await vpage.getByRole('dialog').waitFor();
+    const pitch = vpage.getByRole('region', { name: 'Line-ups on the pitch' });
+    await pitch.waitFor();
+    assert.equal(await pitch.getByRole('button', { name: /Open the card$/ }).count(), 10, 'both XIs of five are on the pitch');
+    await pitch.getByRole('button', { name: /Open the card$/ }).first().click();
+    await vpage.getByRole('figure', { name: /^FUT card: /, includeHidden: true }).waitFor({ state: 'attached' });
     await shot(vpage, `${label}-5-public-card`);
     assert.equal((await lineupOf(match.id, entries[0].id, captains[0].token)).state, 'published', 'both lineups are published together');
     step(`${label}: both lineups were submitted and published together; a visitor opened a player card`);

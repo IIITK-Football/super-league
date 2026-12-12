@@ -1,141 +1,190 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useEffect, useId, useRef, useState } from 'react';
-import { expandInPlace, expandKey } from '../../lib/expandInPlace';
+// The Timeline tab (owner's pick, 2026-12-12: the match bar with the halves as chapters). On top, the match bar: every
+// moment as a mark on the line from kick-off to full time, home above and away below; a mark jumps to its moment.
+// Under it, one chapter per half (and extra time), each headed with the score it ended on. Down the middle runs the
+// minute line; each moment sits on its team's side (home left, away right). The linked FUT cards carry the event
+// badges for the scorer, assist maker, players on and off, and booked player. While live, the current half and its newest
+// moment come first. The shoot-out follows, round by round.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { playerPath } from '../../lib/routes';
+import { CardChip } from '../ui/CardChip';
+import { PlayerLink } from '../ui/EntityLink';
+import { useMatchClock } from '../ui/LiveClock';
 import { cn } from '../../utils/cn';
-import PlayerStage from '../players/PlayerStage';
 import { KickMark } from './KickMark';
 import { goalTags, minuteText } from './matchStory';
 
-const HOW = { penalty: 'Penalty', free_kick: 'Free kick', header: 'Header' };
-const kindOf = (event) => {
-  if (event.isCard) return event.kind === 'red' ? 'Red card' : 'Yellow card';
-  if (event.kind === 'sub') return 'Substitution';
-  if (event.kind === 'penalty_miss') return 'Missed penalty';
-  if (event.is_own_goal || event.kind === 'own_goal') return 'Own goal';
-  return event.detail && HOW[event.detail] ? `Goal · ${HOW[event.detail]}` : 'Goal';
-};
-const scores = (event) => event.kind === 'goal' || event.kind === 'own_goal';
+const HOW = { penalty: 'pen', free_kick: 'free kick', header: 'header' };
+const isScoring = (e) => e.kind === 'goal' || e.kind === 'own_goal';
+export const eventWord = (e) => ({ yellow: 'Yellow card', red: 'Red card', sub: 'Substitution', penalty_miss: 'Missed penalty', own_goal: 'Own goal' }[e.kind] ?? 'Goal');
 
-// The shoot-out under its chapter: one row per team, its kicks in the order taken (scored or missed), and its count.
-function Shootout({ kicks, home, away }) {
+function cast(event) {
+  const minute = minuteText(event);
+  if (event.kind === 'sub') return [[event.assist_player_id, event.assistName, [{ kind: 'on', minute }]], [event.player_id, event.playerName, [{ kind: 'off', minute }]]];
+  const kind = event.kind === 'penalty_miss' ? 'miss' : event.kind;
+  return [[event.player_id, event.playerName, [{ kind, minute }]], ...(event.kind === 'goal' ? [[event.assist_player_id, event.assistName, [{ kind: 'assist' }]]] : [])];
+}
+
+function Row({ event, atHome, ctx, refFor, highlight }) {
+  const tags = ctx.tags.get(event.id) ?? [];
+  const what = [eventWord(event), event.kind === 'goal' && HOW[event.detail]].filter(Boolean).join(' · ');
+  const castMembers = cast(event);
+  const people = castMembers.filter(([id]) => id);
+  const unnamed = castMembers.filter(([id, name]) => !id && name);
+  const side = (
+    <div className={cn('grid min-w-0 content-start gap-1.5', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
+      <p className="m-0 text-label font-bold uppercase text-fg-secondary">{what}</p>
+      {tags.length > 0 && <p className="m-0 text-label font-bold uppercase text-accent">{tags.join(' · ')}</p>}
+      {unnamed.map(([, name], index) => (
+        <p key={index} className="m-0 text-cell [overflow-wrap:anywhere]">{name}</p>
+      ))}
+      {people.length > 0 && (
+        <div className={cn('flex flex-wrap gap-2 pt-1', atHome ? 'items-end justify-end' : 'items-start justify-start')}>
+          {people.map(([id, name, badges]) => {
+            const card = ctx.cards?.[id];
+            return (
+              <CardChip key={id} badges={badges} href={playerPath(ctx.scope?.division, ctx.scope?.season, event.team_id, id)}
+                player={{ name, overall_rating: card?.overall_rating, position: card?.position, jersey_number: card?.jersey_number ?? (id === event.player_id ? event.playerNumber : undefined), image_url: card?.image_url, attributes: card?.attributes }} />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
   return (
-    <li className="grid gap-3 border-b border-row-line px-2 pb-4 last:border-0" data-testid="timeline-shootout">
-      {[home, away].map((team) => {
-        const taken = kicks.filter((k) => k.team_id === team.id);
-        return (
-          <div key={team.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <div className="grid min-w-0 gap-1">
-              <p className="display m-0 min-w-0 truncate text-cell">{team.name}</p>
-              <ol aria-label={`${team.name} kicks`} className="m-0 flex list-none flex-wrap gap-1 p-0">
-                {taken.map((k, i) => (
-                  <li key={k.id ?? i} title={`${k.playerName}: ${k.kick_scored ? 'scored' : 'missed'}`}>
-                    <KickMark scored={k.kick_scored} />
-                    <span className="sr-only">{`Kick ${i + 1}, ${k.playerName}, ${k.kick_scored ? 'scored' : 'missed'}`}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <span className="display-italic text-xl tabular-nums text-accent">{taken.filter((k) => k.kick_scored).length}</span>
-          </div>
-        );
-      })}
+    <li ref={refFor} data-testid={isScoring(event) ? 'timeline-goal' : event.kind === 'yellow' || event.kind === 'red' ? 'timeline-card' : 'timeline-event'}
+      className={cn('relative scroll-mt-24 rounded-[10px] transition-colors duration-500', highlight && 'bg-accent/10')}>
+      <div className="grid grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-start gap-2 py-3">
+        {atHome ? side : <span />}
+        <span className="relative z-[1] grid justify-items-center gap-0.5 rounded-pill bg-surface-card py-1 ring-1 ring-rule">
+          <span className="display-italic whitespace-nowrap text-note tabular-nums text-fg-secondary">{minuteText(event)}</span>
+          {isScoring(event) && <span className="display-italic whitespace-nowrap text-cell tabular-nums text-accent">{event.runningHome}-{event.runningAway}</span>}
+        </span>
+        {atHome ? <span /> : side}
+      </div>
     </li>
   );
 }
 
-// A chapter line across the timeline: kick-off, full time with the score, the shoot-out, or live with the minute.
-function Chapter({ children, live = false }) {
+function LiveLabel({ match }) {
+  const clock = useMatchClock(match);
+  return <>Live · {match.period && match.period !== 'not_started' ? clock.label : `${String(match.minute ?? '').replace(/['′]$/, '')}′`}</>;
+}
+
+// The match bar: every moment at its minute, home above the line and away below.
+function MatchBar({ moments, home, away, half, length, onPick }) {
+  const x = (e) => `${Math.min(97, Math.max(3, ((Math.min(e.minute ?? 0, length) + (e.added_minute ? 0.6 : 0)) / length) * 100))}%`;
+  const dot = (e) => (isScoring(e) ? 'size-2.5 rounded-full bg-accent'
+    : e.kind === 'red' ? 'h-3 w-2 rounded-[2px] bg-danger' : e.kind === 'yellow' ? 'h-3 w-2 rounded-[2px] bg-card-yellow'
+      : e.kind === 'penalty_miss' ? 'size-2.5 rounded-full border-2 border-danger' : 'size-2 rounded-full bg-fg-muted');
   return (
-    <li role="none" className="flex items-center gap-3 px-2 py-3">
-      <span aria-hidden="true" className="h-px flex-1 bg-row-line" />
-      <span className={cn('display-italic whitespace-nowrap text-label uppercase', live ? 'text-accent' : 'text-fg-secondary')}>{children}</span>
-      <span aria-hidden="true" className="h-px flex-1 bg-row-line" />
-    </li>
+    <div aria-label="The match at a glance" role="group" className="grid gap-1 px-1">
+      <div className="relative h-16">
+        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-rule" />
+        <span aria-hidden="true" className="absolute top-1/2 h-2.5 w-px -translate-y-1/2 bg-fg-muted" style={{ left: `${(half / length) * 100}%` }} />
+        {length > 2 * half && <span aria-hidden="true" className="absolute top-1/2 h-2.5 w-px -translate-y-1/2 bg-fg-muted" style={{ left: `${((2 * half) / length) * 100}%` }} />}
+        {moments.map((e) => (
+          <button key={e.id} type="button" onClick={() => onPick(e)} style={{ left: x(e) }}
+            aria-label={`${minuteText(e)}, ${eventWord(e)}, ${e.kind === 'sub' ? e.assistName : e.playerName}`}
+            className={cn('press absolute grid size-7 -translate-x-1/2 place-items-center rounded-full', e.team_id === home.id ? 'top-0' : 'bottom-0')}>
+            <span aria-hidden="true" className={cn('block', dot(e))} />
+          </button>
+        ))}
+      </div>
+      <div aria-hidden="true" className="grid grid-cols-3 text-note font-bold uppercase text-fg-muted">
+        <span>{home.short || home.name} ↑</span>
+        <span className="text-center tabular-nums">{half}′</span>
+        <span className="text-right">{away.short || away.name} ↓</span>
+      </div>
+    </div>
   );
 }
 
-// The match as it happened: the home side on the left, the away side on the right, the minute and the score between
-// them, in chapters from kick-off to full time. Each goal says what it meant (Opener, Equaliser, Winner, Brace, Hat-trick).
-// While live the newest event is first and a new one fades in once. A named player opens in place into their card.
-export function Timeline({ events, kicks = [], home, away, seasonId, match = null }) {
-  const id = useId();
-  const [open, setOpen] = useState(null);
-  const [players, setPlayers] = useState({});
-  const live = match?.status === 'live';
-  const over = match?.status === 'completed';
-  const tags = goalTags(events, { home: home.id, away: away.id, over });
-  // Events already on screen: only ones that arrive later fade in.
-  const seen = useRef(null);
-  const fresh = seen.current ? new Set(events.map((e) => e.id).filter((key) => !seen.current.has(key))) : new Set();
-  useEffect(() => { seen.current = new Set(events.map((e) => e.id)); }, [events]);
-  const shown = live ? [...events].reverse() : events;
-  const shootout = match && match.home_penalties != null && match.away_penalties != null;
-  // The shoot-out count: the kicks when they were recorded one by one, otherwise the totals typed in.
-  const scoredBy = (team) => kicks.filter((k) => k.team_id === team.id && k.kick_scored).length;
-  const penalties = kicks.length ? `${scoredBy(home)} - ${scoredBy(away)}` : shootout ? `${match.home_penalties} - ${match.away_penalties}` : null;
-  const choose = (event, next) => {
-    const player = event.player_id;
-    if (next && players[player] === undefined) {
-      fetch(`/api/players/${player}?season_id=${seasonId}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-        .then((r) => setPlayers((all) => ({ ...all, [player]: r?.data ?? null })));
-    }
-    expandInPlace(expandKey(id, event.id), () => setOpen(next));
-  };
+// The shoot-out kick by kick: each round's two takers side by side, with the mark and the linked name.
+function Shootout({ kicks, home, away, scope }) {
+  const homeKicks = kicks.filter((k) => k.team_id === home.id);
+  const awayKicks = kicks.filter((k) => k.team_id === away.id);
+  const rounds = Math.max(homeKicks.length, awayKicks.length);
+  const scored = (list) => list.filter((k) => k.kick_scored).length;
+  const taker = (k, team, atHome) => (k ? (
+    <span className={cn('flex min-w-0 items-center gap-2', atHome && 'flex-row-reverse text-right')}>
+      <KickMark scored={k.kick_scored} className="size-6 shrink-0" />
+      <span className="min-w-0 text-cell [overflow-wrap:anywhere]">
+        <PlayerLink scope={scope} team={team.id} player={k.player_id}>{k.playerName}</PlayerLink>
+        <span className="sr-only">, {k.kick_scored ? 'scored' : 'missed'}</span>
+      </span>
+    </span>
+  ) : <span />);
   return (
-    <ol aria-label="Match events" className="m-0 list-none rounded-card bg-surface-card p-2">
-      {live && <Chapter live>{match.minute === 'HT' ? 'Live · half time' : `Live ${String(match.minute ?? '').replace(/['\u2032]$/, '')}\u2032`}</Chapter>}
-      {!live && match && <Chapter>Kick-off</Chapter>}
-      {shown.map((event, i) => {
-        if (event.kind === 'half_time') return <Chapter key={event.id ?? i}>Half time · {event.runningHome} - {event.runningAway}</Chapter>;
-        const atHome = event.team_id === home.id;
-        const team = atHome ? home : away;
-        const what = kindOf(event);
-        const key = event.id ?? i;
-        const body = (
-          <span className={cn('grid min-w-0 content-center', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
-            <span className={cn('flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary hyphens-auto [overflow-wrap:anywhere]', atHome && 'justify-end')}>
-              {event.isCard && <span aria-hidden="true" className={cn('inline-block h-4 w-3 rounded-[2px]', event.kind === 'red' ? 'bg-danger' : 'bg-card-yellow')} />}
-              {event.kind === 'sub' && <span aria-hidden="true" className="text-accent">⇅</span>}
-              {event.kind === 'penalty_miss' && <span aria-hidden="true" className="text-danger">✕</span>}
-              {what}<span className="sr-only"> · {team.name}</span>
-              {(tags.get(event.id) ?? []).map((tag) => <span key={tag} className="rounded-pill bg-accent/15 px-2 py-0.5 text-note normal-case tracking-normal text-accent">{tag}</span>)}
-            </span>
-            {event.kind === 'sub' && event.assistName && <b className="display max-w-full hyphens-auto [overflow-wrap:anywhere] text-cell sm:text-name"><span className="sr-only">On: </span><span aria-hidden="true" className="text-accent">↑ </span>{event.assistName}</b>}
-            <b className={cn('display max-w-full hyphens-auto [overflow-wrap:anywhere]', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
-              {event.kind === 'sub' && <><span className="sr-only">Off: </span><span aria-hidden="true" className="text-danger">↓ </span></>}
-              {event.playerName}{scores(event) && event.playerNumber !== '-' ? ` #${event.playerNumber}` : ''}
-            </b>
-            {event.assistName && event.kind !== 'sub' && <span className="max-w-full text-label text-fg-muted">Assist: {event.assistName}</span>}
-          </span>
-        );
-        const middle = (
-          <span className="grid content-center justify-items-center">
-            <span className="display-italic text-base text-fg-secondary">{minuteText(event)}</span>
-            {scores(event) && <span className="display-italic whitespace-nowrap text-xl text-accent">{event.runningHome} - {event.runningAway}</span>}
-          </span>
-        );
-        const row = 'grid min-h-[64px] w-full grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] gap-2 px-2 py-2';
-        const cells = <>{atHome ? body : <span />}{middle}{atHome ? <span /> : body}</>;
-        return (
-          <li key={key} data-testid={event.isCard ? 'timeline-card' : scores(event) ? 'timeline-goal' : 'timeline-event'} data-expands={expandKey(id, key)} className={cn('border-b border-row-line last:border-0', fresh.has(event.id) && 'motion-safe:animate-fade-in')}>
-            {open === key ? (
-              <PlayerStage player={players[event.player_id]} position={players[event.player_id]?.position} club={{ name: team.name, logoUrl: team.logo }}
-                label={`Close ${event.playerName}`} onClose={() => choose(event, null)}>
-                <p className="m-0 text-label font-bold uppercase text-fg-secondary">{minuteText(event)} · {what} · {team.name}{(tags.get(event.id) ?? []).map((tag) => ` · ${tag}`).join('')}</p>
-                <p className="display-italic m-0 break-words text-xl sm:text-h1">{event.playerName}</p>
-                {event.assistName && <p className="m-0 text-cell text-fg-muted">{event.kind === 'sub' ? 'On' : 'Assist'}: {event.assistName}</p>}
-                {scores(event) && <p className="display-italic m-0 text-stat text-accent">{event.runningHome} - {event.runningAway}</p>}
-              </PlayerStage>
-            ) : event.player_id ? (
-              <button type="button" aria-expanded="false" onClick={() => choose(event, key)} className={cn(row, 'row-hover text-fg')}>{cells}</button>
-            ) : <div className={row}>{cells}</div>}
+    <section aria-label="Shoot-out" data-testid="timeline-shootout" className="grid gap-1">
+      <Chapter title="Shoot-out" score={`${scored(homeKicks)} - ${scored(awayKicks)}`} />
+      <ol className="m-0 grid list-none p-0">
+        {Array.from({ length: rounds }, (_, i) => (
+          <li key={i} className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)] items-center gap-2 py-1.5">
+            {taker(homeKicks[i], home, true)}
+            <span className="display-italic text-center text-note tabular-nums text-fg-muted">{i + 1}</span>
+            {taker(awayKicks[i], away, false)}
           </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Chapter({ title, score, live = false }) {
+  return (
+    <h2 className="m-0 flex items-baseline justify-between gap-3 border-b border-row-line px-1 pb-2 pt-3">
+      <span className={cn('text-label font-bold uppercase', live ? 'text-accent' : 'text-fg-secondary')}>{title}</span>
+      {score && <span className="display-italic text-base tabular-nums text-fg">{score}</span>}
+    </h2>
+  );
+}
+
+// `cards`: the match's player cards by id. `scope`: { division, season } for the links.
+export function Timeline({ events, kicks = [], home, away, match, scope, cards = {} }) {
+  const live = match.status === 'live';
+  const over = match.status === 'completed';
+  const tags = useMemo(() => goalTags(events, { home: home.id, away: away.id, over }), [events, home.id, away.id, over]);
+  const [lit, setLit] = useState(null);
+  const rows = useRef(new Map());
+  useEffect(() => { if (!lit) return undefined; const t = setTimeout(() => setLit(null), 1600); return () => clearTimeout(t); }, [lit]);
+
+  const half = match.half_minutes || 45;
+  const moments = events.filter((e) => e.kind !== 'half_time');
+  const extra = moments.some((e) => (e.minute ?? 0) > 2 * half);
+  const length = 2 * half + (extra ? 2 * (match.extra_half_minutes || 15) : 0);
+  const chapters = [
+    { name: 'First half', test: (e) => (e.minute ?? 0) <= half },
+    { name: 'Second half', test: (e) => (e.minute ?? 0) > half && (e.minute ?? 0) <= 2 * half },
+    { name: 'Extra time', test: (e) => (e.minute ?? 0) > 2 * half },
+  ].map((c) => ({ ...c, events: moments.filter(c.test) })).filter((c) => c.events.length);
+  const shown = live ? [...chapters].reverse() : chapters;
+  const ctx = { scope, cards, tags };
+  const pick = (e) => {
+    setLit(e.id);
+    rows.current.get(e.id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  };
+
+  return (
+    <div className="grid gap-3 rounded-card bg-surface-card px-3 py-3 sm:px-5">
+      {moments.length > 0 && <MatchBar moments={moments} home={home} away={away} half={half} length={length} onPick={pick} />}
+      {shown.map((c, i) => {
+        const last = c.events[c.events.length - 1];
+        const current = live && i === 0;
+        const list = current ? [...c.events].reverse() : c.events;
+        return (
+          <section key={c.name} aria-label={c.name} className="grid">
+            <Chapter title={current ? <LiveLabel match={match} /> : c.name} score={current ? null : `${last.runningHome} - ${last.runningAway}`} live={current} />
+            <ol className="relative m-0 grid list-none p-0 before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-rule">
+              {list.map((e) => (
+                <Row key={e.id} event={e} atHome={e.team_id === home.id} ctx={ctx} highlight={lit === e.id}
+                  refFor={(el) => (el ? rows.current.set(e.id, el) : rows.current.delete(e.id))} />
+              ))}
+            </ol>
+          </section>
         );
       })}
-      {over && <Chapter>Full time · {match.home_score ?? 0} - {match.away_score ?? 0}</Chapter>}
-      {over && penalties && <Chapter>Penalties · {penalties}</Chapter>}
-      {over && kicks.length > 0 && <Shootout kicks={kicks} home={home} away={away} />}
-      {live && <Chapter>Kick-off</Chapter>}
-    </ol>
+      {kicks.length > 0 && <Shootout kicks={kicks} home={home} away={away} scope={scope} />}
+    </div>
   );
 }

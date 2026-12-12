@@ -1,0 +1,48 @@
+{
+  "head": "69523c11b98e990cd9577210fb3abc97cc0749ed",
+  "tree": "aa33c17a10deab6ef019beed1fd006590528375e",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-12T19:24:19.842Z",
+  "groups": [
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 26840
+        }
+      ]
+    },
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 993
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 48518
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "frontend-components",
+    "api-services"
+  ],
+  "commandChecks": {},
+  "id": "SL-127",
+  "base": "12c59fc7df12e64a33fc88732776d9385ec50b92"
+}

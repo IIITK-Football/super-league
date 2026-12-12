@@ -17,7 +17,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { walkTarget } from './target.mjs';
+import { syntheticPortrait, walkTarget } from './target.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
@@ -135,6 +135,27 @@ async function shot(page, label) {
 
 // The questions come one at a time. Answer whatever the current one asks from `values`; true once Register shows.
 const has = async (locator) => (await locator.count()) > 0;
+// The portrait must be a 500 x 500 PNG (owner, 2026-12-13): the server refuses any other size, and the page says so.
+const portraitPng = await syntheticPortrait(500);
+const wrongPng = await syntheticPortrait(400);
+let wrongSizeShown = false;
+async function answerPortrait(page) {
+  const input = page.getByLabel('Portrait photo');
+  if (!(await has(input)) || await has(page.getByAltText('Your portrait'))) return;
+  if (!wrongSizeShown) {
+    const refused = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
+    await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: wrongPng });
+    assert.equal((await refused).status(), 400, 'a 400 x 400 portrait is refused');
+    await page.getByText(/Your portrait did not upload: .*500 x 500/).waitFor();
+    await shot(page, 'portrait-wrong-size');
+    wrongSizeShown = true;
+  }
+  const uploaded = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
+  await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: portraitPng });
+  const answer = await uploaded;
+  assert.ok(answer.ok(), `the portrait upload answered ${answer.status()}: ${await answer.text()}`);
+  await page.getByAltText('Your portrait').waitFor();
+}
 async function answerShown(page, values) {
   const fill = async (label, value, exact = false) => { const f = page.getByLabel(label, { exact }); if (value != null && await has(f) && !(await f.inputValue())) await f.fill(value); };
   await fill('Player name', values.name);
@@ -144,7 +165,13 @@ async function answerShown(page, values) {
   await fill(/Entrance rank/, values.rank);
   await fill('Overall rating', values.rating);
   for (const stat of ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality']) await fill(stat, values.stat, true);
-  if (await has(page.getByLabel('Play style')) && !(await page.getByLabel('Play style').inputValue())) await page.getByLabel('Play style').selectOption({ index: 1 });
+  // The play style is the site's menu: its button reads "Play style: Choose a play style" until one is picked.
+  const style = page.getByRole('button', { name: /^Play style/ });
+  if (await has(style) && /Choose a play style/.test(await style.getAttribute('aria-label') ?? '')) {
+    await style.click();
+    await page.getByRole('menuitemradio', { name: 'Power Shot', exact: true }).click();
+  }
+  await answerPortrait(page);
   const hostel = page.getByRole('button', { name: /^Hostel/ });
   if (await has(hostel) && !/Kaveri Block/.test(await hostel.getAttribute('aria-label'))) {
     await hostel.click();
@@ -252,7 +279,8 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByRole('heading', { name: "You're registered." }).waitFor().catch(async (e) => { if (shots) await page.screenshot({ path: join(shots, `${label}-again-failed.png`), fullPage: true }); throw e; });
     await context.close();
     evidence.steps.push(`${label}: registered, edited`);
-    assert.deepEqual(problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource/.test(p)), [], `${label}: page problems`);
+    // The one refusal the run asks for on purpose (a 400 x 400 portrait) is not a page problem.
+    assert.deepEqual(problemsSeen.filter((p) => !/favicon|ResizeObserver|Failed to load resource|^400 \S+\/api\/registration\/portrait/.test(p)), [], `${label}: page problems`);
   }
   await browser.close();
 }
@@ -269,7 +297,7 @@ for (const engine of ['chromium', 'webkit']) {
     const { page, context, problemsSeen } = await device(browser, { width, height: 800 }, returning);
     await page.goto(`${site}${path}`, { waitUntil: 'load' });
     await page.getByRole('region', { name: 'Your registration' }).waitFor();
-    await answerUntilRegister(page, { name: 'Rina R', jersey: '7', rank: '4821' });
+    await answerUntilRegister(page, { name: 'Rina R', jersey: '7', rank: '4821', rating: '72', stat: '58' });
     assert.equal(await page.getByText('Saved to your account').count(), 0, 'known details are not shown');
     assert.equal(await page.getByLabel(/Hostel/).count(), 0, 'the saved hostel is not asked again');
     assert.equal(await page.getByLabel(/Mobile number/).count(), 0, 'the saved mobile number is not asked again');
@@ -437,6 +465,15 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   assert.equal(refused.status, 400);
   assert.equal(refused.message, 'Enter a 10-digit Indian mobile number');
   step('A bad mobile number sent to the Worker without the interface was refused with the form’s message');
+  // Every FUT detail is required: a submission without the card is refused, whatever the interface does.
+  const directHostel = (await worker(`/registration?division=${slug}&season=${tag}`, direct.token)).hostels[0].id;
+  const noCard = await workerRaw(`/registration/submit?division=${slug}&season=${tag}`, direct.token, 'POST', {
+    identity: { legal_name: 'Direct Dee', roll_number: `2030dr${short}` },
+    answers: { phone: '9876543210', hostel: directHostel, positions: ['CM'], foot: 'right', jersey: 8, custom: { entrance_rank: '1' } },
+  });
+  assert.equal(noCard.status, 400);
+  assert.equal(noCard.message, 'Your card is missing: portrait, play style, overall rating, Pace, Shooting, Passing, Dribbling, Defending, Physicality');
+  step('A submission sent to the Worker without the card was refused, naming every missing part');
 }
 
 // A returning player in a second season with published rules: asked nothing they gave before, must accept the rules,
@@ -511,6 +548,13 @@ evidence.database.applications = (await db.select("player_applications", `season
 evidence.database.rosterPlaces = (await db.select('roster_memberships', `season_id=eq.${season}&select=id`)).length;
 const players = await db.select('players', `user_id=in.(${ids.join(',')})&select=id`);
 evidence.database.players = players.length;
+// Every player this run registered holds a complete card: portrait, rating, play style, foot and all six stats.
+const cards = await db.select('players', `user_id=in.(${ids.join(',')})&select=id,image_url,overall_rating,attributes`);
+const incomplete = cards.filter((c) => !c.image_url || c.overall_rating == null || !c.attributes?.playStyle || !c.attributes?.bio?.preferredFoot
+  || ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].some((k) => c.attributes?.stats?.[k]?.total == null));
+evidence.database.incompleteCards = incomplete.length;
+assert.equal(incomplete.length, 0, `every registered player has a complete card: ${JSON.stringify(incomplete)}`);
+assert.ok(wrongSizeShown, 'the wrong-size portrait was refused on screen');
 evidence.database.roles = (await db.select('user_roles', `user_id=in.(${ids.filter((i) => i !== dictator.id).join(',')})&select=role`)).length;
 const expected = target.local ? 10 : 8; // eight applicants, plus the legacy player and the claimer locally
 assert.equal(evidence.database.applications, expected, 'one application per applicant');

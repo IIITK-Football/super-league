@@ -1,0 +1,11 @@
+{
+  "id": "SL-125",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-12T19:07:55.925Z",
+      "note": "Owner approved 2026-12-13 from the staging walkthrough in docs/walkthroughs/SL-125.md (Chromium 390, WebKit 320)"
+    }
+  ]
+}

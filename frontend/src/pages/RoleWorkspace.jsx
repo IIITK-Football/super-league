@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { AdminDashboard } from './AdminDashboard';
 import { ScorerWorkspace } from './ScorerWorkspace';
+import { RefereeWorkspace } from './RefereeWorkspace';
 import { CaptainWorkspace } from './CaptainWorkspace';
 import ManageNews from '../components/admin/ManageNews';
 import { WorkspaceShell } from '../components/site/WorkspaceShell';
@@ -11,6 +12,7 @@ import { PageSkeleton } from '../components/ui/states';
 const OPENS = {
     dictator: ['dictator'],
     scorer: ['scorer'],
+    referee: ['referee'],
     captain: ['captain', 'dictator'],
     editor: ['editor', 'dictator'],
 };
@@ -32,6 +34,7 @@ export function RoleWorkspace({ requiredRole }) {
 
     if (requiredRole === 'dictator') return <AdminDashboard key={user.id} homeLink />;
     if (requiredRole === 'scorer') return <ScorerWorkspace key={user.id} />;
+    if (requiredRole === 'referee') return <RefereeWorkspace key={user.id} />;
     if (requiredRole === 'editor') return <WorkspaceShell key={user.id} title="Newsroom"><ManageNews /></WorkspaceShell>;
     return <CaptainWorkspace key={user.id} />;
 }

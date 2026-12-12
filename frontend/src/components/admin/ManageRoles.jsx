@@ -6,12 +6,13 @@ import { fieldClass } from '../ui/controls';
 import { Skeleton } from '../ui/states';
 import { Switch } from '../ui/Switch';
 
-// Roles are independent grants: no role implies another and a normal user holds none. A captain or scorer grant only
-// acts together with an assignment (a team entry, or a season or match), which the dictator makes under Teams & Rosters
-// and Scorers; the hint below each account says when a grant has none.
+// Roles are independent grants: no role implies another and a normal user holds none. A captain, scorer or referee grant
+// only acts together with an assignment (a team entry, or a season or match), which the dictator makes under Teams &
+// Rosters, Scorers and Referees; the hint below each account says when a grant has none.
 const roleOptions = [
   { value: 'captain', label: 'Captain', assignment: 'captain' },
   { value: 'scorer', label: 'Scorer', assignment: 'scorer' },
+  { value: 'referee', label: 'Referee', assignment: 'referee' },
   { value: 'editor', label: 'Editor' },
   { value: 'dictator', label: 'Dictator' },
 ];
@@ -28,7 +29,7 @@ export default function ManageRoles({ currentUserId }) { // eslint-disable-line 
   const [savingUserId, setSavingUserId] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [assignments, setAssignments] = useState({ captain: {}, scorer: {} });
+  const [assignments, setAssignments] = useState({ captain: {}, scorer: {}, referee: {} });
   const search = useLatestSearch(
     (text) => supabase.rpc('account_directory', { p_query: text || null, p_limit: PAGE_LIMIT }),
     query,
@@ -38,8 +39,8 @@ export default function ManageRoles({ currentUserId }) { // eslint-disable-line 
   // Assignment counts per person, to say when a captain or scorer grant has nothing to act on.
   useEffect(() => {
     let live = true;
-    Promise.all([supabase.from('captain_assignments').select('user_id'), supabase.from('scorer_assignments').select('user_id')])
-      .then(([captain, scorer]) => { if (live) setAssignments({ captain: countBy(captain.data), scorer: countBy(scorer.data) }); })
+    Promise.all([supabase.from('captain_assignments').select('user_id'), supabase.from('scorer_assignments').select('user_id'), supabase.from('referee_assignments').select('user_id')])
+      .then(([captain, scorer, referee]) => { if (live) setAssignments({ captain: countBy(captain.data), scorer: countBy(scorer.data), referee: countBy(referee.data) }); })
       .catch(() => {});
     return () => { live = false; };
   }, []);
@@ -68,7 +69,7 @@ export default function ManageRoles({ currentUserId }) { // eslint-disable-line 
     : '';
 
   return <div className="space-y-6 p-6">
-    <div><h2 className="sr-only"><ShieldCheck size={21} /> Access control</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Find an account by name or college email, then grant or remove roles. Roles are independent; a captain or scorer also needs an assignment.</p></div>
+    <div><h2 className="sr-only"><ShieldCheck size={21} /> Access control</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Find an account by name or college email, then grant or remove roles. Roles are independent; a captain, scorer or referee also needs an assignment.</p></div>
     <label className="block text-note display tracking-normal text-fg-secondary">Search accounts
       <span className="mt-1 flex items-center gap-2 rounded-input border border-rule bg-surface-card px-3 focus-within:border-accent">
         <Search size={14} className="text-fg-secondary" aria-hidden="true" />

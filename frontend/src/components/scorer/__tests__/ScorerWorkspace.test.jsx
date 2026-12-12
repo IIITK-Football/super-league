@@ -83,7 +83,8 @@ describe('the match list', () => {
     expect(headings).toEqual(['Live', 'Upcoming', 'Recent']);
     expect(screen.getByRole('link', { name: 'Score Greens v Golds' }).getAttribute('href')).toBe('/workspaces/scorer/b');
     const live = screen.getByRole('region', { name: 'Live' });
-    expect(within(live).getByRole('link').getAttribute('href')).toBe('/workspaces/scorer/c');
+    expect(within(live).getByRole('link', { name: 'Score Reds v Blues' }).getAttribute('href')).toBe('/workspaces/scorer/c');
+    expect(within(live).getByRole('link', { name: 'View public match: Reds v Blues' }).getAttribute('href')).toBe('/matches/c');
     expect(within(live).getByText('1 to 0')).toBeTruthy();
   });
 

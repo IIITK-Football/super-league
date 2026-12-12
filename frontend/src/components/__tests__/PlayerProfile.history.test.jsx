@@ -3,6 +3,7 @@
 // asks for the season being browsed, shows one history line per season (team, number, position, goals, assists)
 // and a labelled career line that adds them up, and handles a player with no seasons.
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../context/LeagueContext', () => ({
@@ -26,6 +27,7 @@ beforeEach(() => {
   globalThis.fetch = vi.fn(async () => ({ json: async () => ({ success: true, data: player }) }));
 });
 afterEach(cleanup);
+const show = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('the opened player', () => {
   const one = { ...player, attributes: { stats: { Pace: { total: 81 } }, bio: { preferredFoot: 'Left' } }, seasons: [player.seasons[0]], career: { seasons: 1, goals: 1, assists: 0 } };
@@ -33,7 +35,7 @@ describe('the opened player', () => {
 
   it('shows the preferred foot, all six attributes and the career, even after one season', async () => {
     answer(one);
-    render(<PlayerProfile playerId="p1" />);
+    show(<PlayerProfile playerId="p1" />);
     const history = await screen.findByRole('region', { name: 'Season history' });
     expect(history.textContent).toContain('Career (1 season)');
     expect(screen.getByText('Preferred foot').nextSibling.textContent).toBe('Left');
@@ -43,7 +45,7 @@ describe('the opened player', () => {
 
   it('says what is not set rather than leaving it out', async () => {
     answer({ ...one, attributes: {} });
-    render(<PlayerProfile playerId="p1" />);
+    show(<PlayerProfile playerId="p1" />);
     await screen.findByRole('region', { name: 'Season history' });
     expect(screen.getByText('Preferred foot').nextSibling.textContent).toBe('Not set');
     expect(screen.getByRole('heading', { name: 'Play style' }).nextSibling.textContent).toBe('Not set');
@@ -51,7 +53,7 @@ describe('the opened player', () => {
 
   it('sets the details out under headed sections, like a player page', async () => {
     answer(one);
-    render(<PlayerProfile playerId="p1" />);
+    show(<PlayerProfile playerId="p1" />);
     await screen.findByRole('region', { name: 'Season history' });
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Core attributes', 'Play style', 'Season history']);
     expect(screen.getByText('Position').nextSibling.textContent).toBe('CF');
@@ -66,29 +68,31 @@ describe('the opened player', () => {
   });
 
   it('keeps every history column on a phone', () => {
-    const view = render(<SeasonHistory player={player} />);
+    const view = show(<SeasonHistory player={player} />);
     expect(view.container.querySelector('th.hidden, td.hidden')).toBeNull();
   });
 });
 
 describe('player season history', () => {
   it('asks for the season being browsed', async () => {
-    render(<PlayerProfile playerId="p1" />);
+    show(<PlayerProfile playerId="p1" />);
     await screen.findByRole('region', { name: 'Season history' });
     expect(globalThis.fetch.mock.calls[0][0]).toMatch(/\/players\/p1\?season_id=s-2027$/);
   });
 
   it('shows one line per season and a career line that adds them up', () => {
-    render(<SeasonHistory player={player} />);
+    show(<SeasonHistory player={player} />);
     const table = within(screen.getByRole('region', { name: 'Season history' }));
     const rows = table.getAllByRole('row').map((r) => r.textContent);
     expect(rows[1]).toBe('Freshers 2027Gamma10CF10');
     expect(rows[2]).toBe('WSL 2026Alpha9ST21');
     expect(rows[3]).toBe('Career (2 seasons)31');
+    expect(table.getByRole('link', { name: 'Alpha' }).getAttribute('href')).toBe('/wsl/2026/teams/t1');
+    expect(table.getByRole('link', { name: 'Gamma' }).getAttribute('href')).toBe('/freshers/2027/teams/t3');
   });
 
   it('says so when the player has not played a season', () => {
-    render(<SeasonHistory player={{ ...player, seasons: [], career: { seasons: 0, goals: 0, assists: 0 } }} />);
+    show(<SeasonHistory player={{ ...player, seasons: [], career: { seasons: 0, goals: 0, assists: 0 } }} />);
     expect(screen.getByText(/no seasons played yet/i)).toBeTruthy();
   });
 });

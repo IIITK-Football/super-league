@@ -24,8 +24,9 @@ function mount(signInWithIdToken = vi.fn().mockResolvedValue({ data: {}, error: 
   return sb;
 }
 
-beforeEach(() => { delete window.google; });
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); delete window.google; });
+// Sign-in access is one plain domain, so the Worker names it as Google's hint.
+beforeEach(() => { delete window.google; vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, data: { domain: 'iiitkottayam.ac.in' } })))); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); delete window.google; });
 
 it('shows only the redirect button, and loads nothing from Google, when no client id is configured', () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');

@@ -6,7 +6,8 @@
 // is only refreshed; the cached copy answers only when the network fails. The API is never cached: match data lives in the page's own store.
 const CACHE = 'sl-scorer-shell-v1';
 const SHELL = '/__scorer-shell';
-const SCORER = '/workspaces/scorer';
+// Scorer pages and the referee's (SL-125, registered with its own scope), both the same single-page app.
+const SCORER = /^\/workspaces\/(scorer|referee)(\/|$)/;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
@@ -41,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   if (!cacheable(url)) return;
   if (request.mode === 'navigate') {
     // Every scorer page is the same single-page app, kept once.
-    if (url.pathname.startsWith(SCORER)) event.respondWith(networkFirst(request, SHELL));
+    if (SCORER.test(url.pathname)) event.respondWith(networkFirst(request, SHELL));
     return;
   }
   event.respondWith(networkFirst(request));
@@ -57,7 +58,7 @@ self.addEventListener('message', (event) => {
       try {
         const url = new URL(raw, self.location.origin);
         if (!cacheable(url)) continue;
-        const key = url.pathname.startsWith(SCORER) ? SHELL : url.href;
+        const key = SCORER.test(url.pathname) ? SHELL : url.href;
         const response = await fetch(url.href, { credentials: 'same-origin' });
         if (response.ok) await cache.put(key, response);
       } catch { /* offline or gone: the next visit fills it */ }

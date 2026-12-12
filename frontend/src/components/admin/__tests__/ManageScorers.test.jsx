@@ -107,6 +107,24 @@ describe('ManageScorers', () => {
     expect(db.calls).toEqual([{ name: 'assign_scorer', p_user: 'u1', p_season: 's1', p_match: null, p_expires_at: null }]);
   });
 
+  it('assigns and revokes a referee through the referee functions, with no invitation link', async () => {
+    db.referee_assignments = [{ id: 'r1', user_id: 'u2', season_id: 's1', match_id: null, expires_at: null, season: { name: '2026', division: { name: 'Freshers' } }, match: null }];
+    render(<ConfirmProvider><ManageScorers kind="referee" /></ConfirmProvider>);
+    const list = await screen.findByRole('list', { name: 'Referee assignments' });
+    expect(within(list).getByText(/Cara Cap/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Find referee'), { target: { value: 'sam' } });
+    await pickLater('Referee', 'Sam Scorer');
+    await pickLater('Division', 'Freshers');
+    await pickLater('Season', '2026');
+    expect(screen.queryByRole('button', { name: /invite link/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /assign referee/i }));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/can now referee every match of the season/));
+    expect(db.calls).toEqual([{ name: 'assign_referee', p_user: 'u1', p_season: 's1', p_match: null, p_expires_at: null }]);
+    fireEvent.click(within(screen.getByRole('list', { name: 'Referee assignments' })).getByRole('button', { name: /Revoke/ }));
+    await answerConfirm('Revoke');
+    await waitFor(() => expect(db.calls.at(-1)).toEqual({ name: 'revoke_referee', p_assignment: 'r1' }));
+  });
+
   it('the form fits a 320px phone: its columns and the date-time field may shrink', async () => {
     render(<ConfirmProvider><ManageScorers /></ConfirmProvider>);
     await screen.findByRole('list', { name: 'Scorer assignments' });

@@ -1,6 +1,8 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { matchPath } from '../../lib/routes';
+import { EntityLink } from './EntityLink';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
@@ -21,10 +23,12 @@ function NowMatch({ match, href, className }) {
   const side = (key) => {
     const team = match[key];
     return (
-      <span className={cn('flex min-w-0 items-center gap-2', key === 'home' && 'flex-row-reverse')}>
+      // On a phone the crest sits above the name, so the name has the side's whole width (side by side it was cut to a
+      // letter or two at 320px).
+      <span className={cn('flex min-w-0 flex-col items-center gap-1 sm:flex-row sm:gap-2', key === 'home' && 'sm:flex-row-reverse')}>
         <Crest {...team} size={28} />
-        <span className={cn('grid min-w-0', key === 'home' && 'justify-items-end')}>
-          <b className={cn('display max-w-full truncate text-cell', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>{team.shortName || team.name}</b>
+        <span className={cn('grid min-w-0 max-w-full justify-items-center', key === 'home' ? 'sm:justify-items-end' : 'sm:justify-items-start')}>
+          <b className={cn('display max-w-full truncate text-label sm:text-cell', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>{team.shortName || team.name}</b>
           {goal?.[key] && <GoalLabel />}
         </span>
       </span>
@@ -32,22 +36,22 @@ function NowMatch({ match, href, className }) {
   };
   return (
     <li className={className}>
-      <Link to={href} aria-label={label} className="row-hover grid min-h-target grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card px-2 py-1 text-fg no-underline">
+      <EntityLink to={href} label={label} className="row-hover grid min-h-target grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card px-2 py-1 text-fg no-underline">
         {side('home')}
         <span className="grid justify-items-center">
           {scheduled ? <b className="display-italic text-lg text-fg">{time}</b>
-            : <MatchScore home={match.homeScore} away={match.awayScore} className="text-livescore leading-none" />}
+            : <MatchScore home={match.homeScore} away={match.awayScore} className="text-score leading-none min-[360px]:text-livescore" />}
           <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && (clock ? <LiveClock match={match.clock} /> : minute) : 'FT'}</small>
         </span>
         {side('away')}
-      </Link>
+      </EntityLink>
       {live && <span role="status" aria-atomic="true" className="sr-only">{goal?.text}</span>}
     </li>
   );
 }
 
 // The live, next or latest matches. Matches have the ResultCard shape. Hidden when there are none.
-export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSince, loading, refreshing, className }) {
+export function NowBar({ kind, matches, allHref, matchHref = (match) => matchPath(match.id), staleSince, loading, refreshing, className }) {
   const heading = useId();
   if (loading) return <Skeleton shape="nowbar" className={className} label="Loading matches" />;
   if (!kind || !matches?.length) return null;

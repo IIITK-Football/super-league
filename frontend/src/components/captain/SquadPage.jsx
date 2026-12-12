@@ -10,6 +10,7 @@ import { PLAY_STYLES } from '../../data/playStyles';
 import { POSITIONS, attributesForSave, fromMember, isChanged, loadRoster } from '../../lib/captainRoster';
 import { rosterPlayerRpcArgs } from '../../lib/rosterPlayerUpdate';
 import { Button, Choices, Field } from '../ui';
+import { PlayerLink } from '../ui/EntityLink';
 import { StatField } from '../ui/StatField';
 import { EmptyState, ErrorState, Skeleton } from '../ui/states';
 import { EditPanel, PageHeader, Section } from '../admin/kit';
@@ -73,7 +74,7 @@ function PlayerSheet({ player, readOnly, onClose, onSaved }) {
     const { error: failure } = await supabase.rpc('captain_update_roster_player', rosterPlayerRpcArgs(draft, attributes.value));
     setBusy('');
     if (failure) { setError(`${draft.fullName} was not saved: ${String(failure.message || 'the change was refused').replace(/\.$/, '')}.`); return; }
-    const saved = fromMember({ id: draft.id, name: draft.fullName, position: draft.position, jersey_number: draft.jerseyNumber, image_url: draft.imageUrl,
+    const saved = fromMember({ id: draft.id, player_id: draft.playerId, name: draft.fullName, position: draft.position, jersey_number: draft.jerseyNumber, image_url: draft.imageUrl,
       overall_rating: draft.overallRating === '' ? null : Number(draft.overallRating), attributes: attributes.value });
     setDraft(saved);
     setNotice(`${draft.fullName} is saved.`);
@@ -130,6 +131,7 @@ export default function SquadPage() {
     return () => { live = false; };
   }, [current, reload]);
 
+  const publicScope = { division: current?.season?.division?.slug, season: current?.season?.slug };
   const sheet = players?.find((p) => p.id === open);
   return (
     <div className="grid min-w-0 gap-6">
@@ -142,12 +144,12 @@ export default function SquadPage() {
               : (
                 <ul aria-label="Squad" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 p-0">
                   {players.map((p) => (
-                    <li key={p.id} className="min-w-0">
+                    <li key={p.id} className="grid min-w-0 justify-items-center rounded-card bg-surface-card-2">
                       <button type="button" aria-label={`${p.fullName}${p.jerseyNumber !== '' ? `, number ${p.jerseyNumber}` : ''}`} onClick={() => setOpen(p.id)}
                         className="group grid w-full justify-items-center gap-2 rounded-card bg-surface-card-2 p-3 text-left transition-colors hover:bg-surface-row-hover">
                         <span aria-hidden="true" className="block"><FutCard size={120} player={asCard(p)} position={p.position || undefined} /></span>
-                        <span className="w-full truncate text-center text-cell font-semibold">{p.fullName}</span>
                       </button>
+                      <PlayerLink scope={publicScope} team={current?.team_id} player={p.playerId} className="w-full truncate px-3 pb-3 text-center text-cell font-semibold">{p.fullName}</PlayerLink>
                     </li>
                   ))}
                 </ul>

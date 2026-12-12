@@ -140,6 +140,8 @@ function App() {
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />
             <Route path="/workspaces/scorer/:matchId" element={<RoleWorkspace requiredRole="scorer" />} />
+            <Route path="/workspaces/referee" element={<RoleWorkspace requiredRole="referee" />} />
+            <Route path="/workspaces/referee/:matchId" element={<RoleWorkspace requiredRole="referee" />} />
             <Route path="/dictator/*" element={<RoleWorkspace requiredRole="dictator" />} />
 
             {/* The addresses from before the season was in the path lead to the same pages. */}

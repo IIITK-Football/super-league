@@ -15,12 +15,14 @@ const Where = () => <p data-testid="where">{useLocation().pathname + useLocation
 const mount = (props = {}) => render(<MemoryRouter initialEntries={['/']}><OneTapPrompt {...props} /><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
 
 beforeEach(() => {
+  // Sign-in access is one plain domain, so the Worker names it as Google's hint.
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, data: { domain: 'iiitkottayam.ac.in' } }))));
   google = { initialize: vi.fn(), prompt: vi.fn(), cancel: vi.fn(), renderButton: vi.fn() };
   window.google = { accounts: { id: google } };
   Object.assign(auth, { user: null, loading: false });
   auth.signInWithGoogleToken = vi.fn().mockResolvedValue({ error: null });
 });
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); delete window.google; });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); delete window.google; });
 
 it('does nothing without a client id', async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
@@ -68,6 +70,28 @@ it('asks Google for One Tap, with the college hint and no button, and signs in w
   expect(google.renderButton).not.toHaveBeenCalled();
   await config.callback({ credential: 'id-token' });
   expect(auth.signInWithGoogleToken).toHaveBeenCalledWith('id-token', expect.stringMatching(/^[0-9a-f]{32}$/));
+});
+
+// With a * pattern such as *.ac.in the allowlist gives no hint: One Tap then offers the college domain that last signed in
+// on this device, or every account on a first visit.
+const freshOneTap = async (remembered) => {
+  vi.resetModules();
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, data: { domain: null } }))));
+  if (remembered) localStorage.setItem('sl.google.domain', remembered); else localStorage.removeItem('sl.google.domain');
+  const { OneTapPrompt: Fresh } = await import('../OneTapPrompt');
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client.apps.googleusercontent.com');
+  render(<MemoryRouter initialEntries={['/']}><Fresh /></MemoryRouter>);
+  await waitFor(() => expect(google.prompt).toHaveBeenCalledTimes(1));
+  localStorage.removeItem('sl.google.domain');
+  return google.initialize.mock.calls[0][0];
+};
+
+it('without an allowlist hint, offers the college domain last signed in on this device', async () => {
+  expect((await freshOneTap('iitm.ac.in')).hd).toBe('iitm.ac.in');
+});
+
+it('without an allowlist hint or a remembered domain, offers every account', async () => {
+  expect((await freshOneTap(null)).hd).toBeUndefined();
 });
 
 it('sends a refused account to the sign-in page, which says why', async () => {

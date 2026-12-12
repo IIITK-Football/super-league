@@ -2,7 +2,7 @@
 // dictator and works with the caller's own client, so the database functions check again and the audit records the
 // person. The Auth triggers read the same rules, so this is the only place they are managed.
 import { handleError } from './lib/errorHandler';
-import { requestClient } from './lib/supabase/clients';
+import { publicClient, requestClient } from './lib/supabase/clients';
 
 type Client = ReturnType<typeof requestClient>;
 type Run = (ctx: { supabase: Client; request: Request; id?: string }) => Promise<{ data: unknown; status?: number }>;
@@ -55,3 +55,16 @@ const remove = dictatorRoute('signin_access_remove', async ({ supabase, id }) =>
 
 export const signinAccess = { GET: list, POST: add };
 export const signinAccessRule = { DELETE: remove };
+
+// Google's account hint for the sign-in page, for anyone: the one allowed domain when Sign-in access is exactly one plain
+// domain, otherwise null (Google then offers every account and the Auth trigger decides). The list stays dictator-only.
+async function hint() {
+  try {
+    const { data, error } = await publicClient().rpc('signin_access_hint');
+    if (error) throw error;
+    return Response.json({ success: true, data: { domain: data ?? null } }, { headers: { 'Cache-Control': 'public, max-age=60' } });
+  } catch (error) {
+    return handleError(error, 'signin_access_hint');
+  }
+}
+export const signinHint = { GET: hint };

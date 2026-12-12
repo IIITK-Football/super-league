@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { walkTarget } from './target.mjs';
+import { registrationCard, walkTarget } from './target.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
@@ -99,6 +99,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const done = await rpc('submit_registration', {
       p_season: season, p_identity: { legal_name: `${who[0].toUpperCase()}${who.slice(1)} ${engine}`, roll_number: `${roll}${run}${engine[0]}${n}` },
       p_answers: { phone: '9876543210', foot: 'left', positions: ['CM'], jersey: 10 + n }, p_rules_version: null,
+      p_card: await registrationCard(target, account.token, tag),
     }, account.token);
     assert.equal(done.status, 'confirmed', `${who} is confirmed`);
     people[who] = account;

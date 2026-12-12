@@ -386,6 +386,45 @@ Pushes to `develop` applied each migration with the synthetic seed, and each ite
 3. Smoke check after the site deploys: on a phone, open a live match and see the clock tick in seconds; as a scorer, record a goal
    and a substitution from the one screen; on a season with teaming set to open early, see teaming open while registration is open.
 
+## Production release: phase 9 (the match page, the referee, other colleges, the full FUT card)
+
+What ships: the match page rebuild (timeline, line-ups on the pitch, table and head-to-head), the match card as the squad
+FUT card scaled down, a link on every player, club and match name, the referee role (clock and cards from one phone
+screen), sign-in access patterns such as `*.ac.in`, Google's account hint following the allowlist (One Tap also offers
+the college domain last signed in on the device), and the full FUT card required at registration (positions, foot,
+jersey, overall rating, play style, the six stats and a 500 × 500 PNG portrait), enforced by the server.
+
+### Migrations (forward-only; production applies whichever of these it has not recorded)
+| Migration | What it does |
+|---|---|
+| `20261231000005` | The referee role, referee assignments (a season or one match) and the referee's clock and card functions |
+| `20261231000006` | Sign-in access domain rules may use `*` (`*.ac.in`); plain rules still match exactly |
+| `20261231000007` | `signin_access_hint()`: the one plain allowed domain, or none, for Google's account hint |
+| `20261231000008` | Registration refuses an incomplete FUT card; positions, foot and jersey are always asked; the card is applied to the player, or kept on an application in review and applied when it is linked; a player cannot clear a card part |
+
+Existing players are not changed: one with an incomplete card is asked for the missing parts the next time they register.
+
+### Rehearsal on the production-shaped clone (2026-12-13)
+`/Users/kevinmathew/sl-prod-clone` (ports 563xx only) was at `20261231000004` (74 recorded). Applying the four above, each in one
+transaction with its history row, succeeded (78 recorded, last `20261231000008`). Row counts are unchanged: divisions 3,
+seasons 3, teams 18, team entries 18, players 201, roster places 200, matches 29, match events 113, season player stats 55,
+role grants 10, applications 0, sign-in rules 1; the sum of all scores is unchanged (113). Sign-in behaves as before:
+the one rule `iiitkottayam.ac.in` still allows that domain and refuses `iitm.ac.in` and `gmail.com`, and the hint is
+`iiitkottayam.ac.in`, so Google keeps offering only college accounts until a pattern is added.
+
+### Staging
+Pushes to `develop` applied each migration with the synthetic seed. SL-124 to SL-127 record their staging runs; the
+registration walkthrough (`scripts/ui-walkthrough/registration.mjs staging`) passed on staging at `dac18174` after
+`20261231000008` deployed: 8 applicants registered and every stored card is complete; a 400 × 400 portrait and a submit
+without a card were refused.
+
+### Release steps (the owner)
+1. Merge the `develop` into `main` pull request with a merge commit.
+2. Wait for the workflow's verified pre-migration backup, then approve `Database Production` (cancel any older waiting run).
+3. As a dictator, on **Sign-in access**, add `*.ac.in`.
+4. Smoke check: sign in with a non-IIITK `.ac.in` Google account; start a registration and see every card question,
+   including the portrait, asked before Register; as a referee on a phone, book a yellow.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not

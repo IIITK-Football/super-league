@@ -15,22 +15,29 @@ type Membership = {
   entry: { team_id: string } | null;
 };
 
+// Who may read here: the scorer's read checks can_score, the referee's (referee-match.ts) can_referee.
+export type WorkspaceAccess = { check: 'can_score' | 'can_referee'; refused: string; context: string };
+const SCORER: WorkspaceAccess = { check: 'can_score', refused: 'Forbidden: you are not assigned to score this match.', context: 'Scorer Match' };
+
 export async function GET(request: Request, { params }: { params: Promise<{ match_id: string }> }) {
+  return readWorkspaceMatch(request, (await params).match_id, SCORER);
+}
+
+export async function readWorkspaceMatch(request: Request, match_id: string, access: WorkspaceAccess) {
   try {
-    const { match_id } = await params;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(match_id ?? '')) throw { status: 404, message: 'Match not found.' };
 
     const supabase = await requestClient(request);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw { status: 401, message: 'Unauthorized: Please log in.' };
 
-    const { data: allowed, error: scoreError } = await supabase.rpc('can_score', { p_match: match_id });
+    const { data: allowed, error: scoreError } = await supabase.rpc(access.check, { p_match: match_id });
     if (scoreError) throw scoreError;
     if (!allowed) {
-      // can_score is false for a match that does not exist as well; say which.
+      // The check is false for a match that does not exist as well; say which.
       const { data: exists } = await supabase.from('matches').select('id').eq('id', match_id).maybeSingle();
       if (!exists) throw { status: 404, message: 'Match not found.' };
-      throw { status: 403, message: 'Forbidden: you are not assigned to score this match.' };
+      throw { status: 403, message: access.refused };
     }
 
     const [{ data: row, error }, { data: events, error: eventsError }] = await Promise.all([
@@ -68,6 +75,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
 
     return Response.json({ success: true, server_time: Date.now(), data: { match, events: events ?? [], players, suggested_half_minutes: last?.half_minutes ?? 45 } });
   } catch (error) {
-    return handleError(error, 'Scorer Match');
+    return handleError(error, access.context);
   }
 }

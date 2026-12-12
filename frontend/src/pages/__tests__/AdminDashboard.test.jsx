@@ -36,7 +36,7 @@ vi.mock('../../context/AuthContext', () => ({
 vi.mock('../../components/admin/matches/MatchesPage', () => ({ default: () => <p>matches page</p> }));
 vi.mock('../../components/admin/ManageNews', () => ({ default: () => null }));
 
-vi.mock('../../components/admin/ManageScorers', () => ({ default: () => <p>scorers panel</p> }));
+vi.mock('../../components/admin/ManageScorers', () => ({ default: ({ kind = 'scorer' }) => <p>{kind === 'referee' ? 'referees panel' : 'scorers panel'}</p> })); // eslint-disable-line react/prop-types
 vi.mock('../../components/admin/ManageRoles', () => ({ default: () => null }));
 vi.mock('../../components/admin/ManageDivisions', async (importOriginal) => ({ ...(await importOriginal()), default: () => <p>divisions panel</p> }));
 vi.mock('../../components/admin/teams/TeamsWorkspace', () => ({ default: () => <p>teams panel</p> }));
@@ -136,6 +136,7 @@ describe('the dictator dashboard', () => {
     expect(address()).toBe('/dictator/harbor-league/2026/teams');
     fireEvent.click(within(menu()).getByRole('link', { name: 'People' }));
     expect(await screen.findByText('scorers panel')).toBeTruthy();
+    expect(screen.getByText('referees panel')).toBeTruthy();
     expect(screen.getByText('account matches')).toBeTruthy();
     fireEvent.click(within(menu()).getByRole('link', { name: 'Divisions' }));
     expect(await screen.findByText('divisions panel')).toBeTruthy();
