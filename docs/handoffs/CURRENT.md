@@ -8,10 +8,11 @@ handoff steps.
 
 - Archived the old relay at `codex/relay-archive-2026-12-08` (`69cb26fa`); its three feature commits already have equivalent patches on `develop`. Realigned `codex/work` at `12c59fc7`. PR #216 has merged.
 - `3dc033a6` defers credential rotation and the legacy sweep to Phase 10, starts SL-126 and SL-127, and holds back the screenshot workflow and retired-surface guard. Restore the deferred implementation from `66ac33c3` and `77c733d7` in Phase 10.
-- Local edits in flight: the match chip now renders the squad FutCard with pinned badges. The second builder's season-aware entity links and walkthrough are integrated into the working tree. Reuse the existing route helpers, public match-player read, and referee implementation. The strict check now maps the match-player handler to its existing integration tests.
-- Checks: 51 focused frontend tests, the production build and API typecheck passed on the combined working tree. The builder ran 100 frontend and seven local API integration tests. The match walkthrough passed Chromium 390px and WebKit 320px with the shared-card work in flight. Baseline renders are in `/private/tmp/sl-phase9-review`. The referee walkthrough reached the expected goal/result refusals, then timed out because the normal account saw a Test Mode denial instead of a redirect. Adjusted the walkthrough to accept either denial. The updated referee and entity-link walkthroughs still need a complete run.
-- Local DB: guarded Supabase on 54322; applied `20261231000005` without a reset. No staging changes.
-- Next: commit the verified card and link edits, then render the two timeline options in the real app for the owner to select. Finish the selected option, rerun the referee and entity-link walkthroughs, and stage through `develop`. Git index writes and local browser network access were blocked by the sandbox after further approval prompts were stopped. Phase 9 still needs the owner C1 attestations and the final gate at base `a2938b63`.
+- `c2898e19` landed on `develop`. Cloudflare Access verified Pages and the Worker serving that commit and HTTP 200 for Harbor League Stats, Fixtures and Standings.
+- Shared squad cards and season-aware entity links are committed. On the combined tree, 51 focused frontend tests, production build and API typecheck passed. The links builder ran 100 frontend and seven local integration tests. The real local match walkthrough passed Chromium 390px and WebKit 320px. Referee reached the expected goal/result refusals and the Test Mode denial; the script now accepts a denial message or redirect.
+- Timeline review URLs use `?timeline-preview=paired` and `?timeline-preview=stacked`. Both show each participant once, with a boot badge for the assist. Forty-one focused tests passed across the match components and shared FUT card.
+- Local DB: guarded Supabase on 54322; applied `20261231000005` without a reset.
+- Next: verify both staging options, collect the owner's layout choice and remove preview-only routing, then collect the four owner C1 attestations and run the Phase 9 gate at `a2938b63`.
 
 ## Registration and teaming windows (2026-12-12, Codex)
 

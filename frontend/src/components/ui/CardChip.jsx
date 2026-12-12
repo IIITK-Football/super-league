@@ -16,6 +16,13 @@ export function BallGlyph({ className }) {
     </svg>
   );
 }
+function BootGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 3h5v4l4.5 2a2 2 0 0 1 1.5 2v1H2V9l1-6ZM4 12v2m4-2v2m4-2v2" />
+    </svg>
+  );
+}
 export function CardGlyph({ kind, className }) {
   return <span aria-hidden="true" className={cn('inline-block h-3.5 w-2.5 rounded-[2px] ring-1 ring-black/40', kind === 'red' ? 'bg-danger' : 'bg-card-yellow', className)} />;
 }
@@ -26,6 +33,7 @@ function Badges({ badges }) {
   const own = badges.filter((b) => b.kind === 'own_goal').length;
   const red = badges.some((b) => b.kind === 'red');
   const yellow = !red && badges.some((b) => b.kind === 'yellow');
+  const assist = badges.some((b) => b.kind === 'assist');
   const missed = badges.some((b) => b.kind === 'miss');
   const off = badges.find((b) => b.kind === 'off');
   const on = badges.find((b) => b.kind === 'on');
@@ -35,6 +43,11 @@ function Badges({ badges }) {
         <span aria-hidden="true" className="absolute -right-1 top-[6%] z-10 flex items-center gap-0.5 rounded-pill bg-surface-page px-1 py-0.5 text-fg shadow-[0_1px_3px_rgb(0_0_0/0.5)]">
           <BallGlyph className={own && !goals ? 'text-danger' : 'text-black'} />
           {goals + own > 1 && <span className="text-[11px] font-bold leading-none tabular-nums">{goals + own}</span>}
+        </span>
+      )}
+      {assist && (
+        <span aria-hidden="true" className="absolute -right-1 top-[6%] z-10 rounded-pill bg-surface-page p-0.5 text-fg">
+          <BootGlyph />
         </span>
       )}
       {(red || yellow) && <span aria-hidden="true" className="absolute -left-0.5 top-[6%] z-10"><CardGlyph kind={red ? 'red' : 'yellow'} /></span>}

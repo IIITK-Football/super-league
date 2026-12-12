@@ -1,4 +1,4 @@
-const BADGE_TEXT = { goal: 'scored', own_goal: 'own goal', yellow: 'yellow card', red: 'red card', off: 'came off', on: 'came on', miss: 'missed a penalty' };
+const BADGE_TEXT = { goal: 'scored', assist: 'assist', own_goal: 'own goal', yellow: 'yellow card', red: 'red card', off: 'came off', on: 'came on', miss: 'missed a penalty' };
 // What the badges say to a screen reader: "scored 12′ and 40′, yellow card 33′".
 export const badgesSpoken = (badges) => {
   const groups = new Map();

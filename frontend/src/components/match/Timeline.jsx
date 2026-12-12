@@ -28,27 +28,30 @@ function Glyph({ event, className }) {
 }
 
 // The players in a moment as cards, each with the badge for what they did in it. The assist maker has no badge.
-function cast(event) {
+function cast(event, preview) {
   const minute = minuteText(event);
   if (event.kind === 'sub') return [[event.assist_player_id, event.assistName, [{ kind: 'on', minute }]], [event.player_id, event.playerName, [{ kind: 'off', minute }]]];
   const kind = event.kind === 'penalty_miss' ? 'miss' : event.kind;
-  return [[event.player_id, event.playerName, [{ kind, minute }]], ...(event.kind === 'goal' ? [[event.assist_player_id, event.assistName, []]] : [])];
+  return [[event.player_id, event.playerName, [{ kind, minute }]], ...(event.kind === 'goal' ? [[event.assist_player_id, event.assistName, preview ? [{ kind: 'assist' }] : []]] : [])];
 }
 
 function Row({ event, atHome, ctx, refFor, highlight }) {
   const link = (id, name) => <PlayerLink scope={ctx.scope} team={event.team_id} player={id}>{name}</PlayerLink>;
   const tags = ctx.tags.get(event.id) ?? [];
   const what = [eventWord(event), event.kind === 'goal' && HOW[event.detail]].filter(Boolean).join(' · ');
-  const people = cast(event).filter(([id]) => id);
+  const preview = ctx.previewLayout;
+  const castMembers = cast(event, preview);
+  const people = castMembers.filter(([id]) => id);
+  const unnamed = castMembers.filter(([id, name]) => !id && name);
   const side = (
     <div className={cn('grid min-w-0 content-start gap-1.5', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
       <p className={cn('m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1', atHome && 'flex-row-reverse')}>
-        <Glyph event={event} className="shrink-0" />
-        {event.kind === 'sub' && <span aria-hidden="true" className="flex shrink-0 text-fg-secondary"><ArrowUp className="size-3.5 text-accent" strokeWidth={3} /><ArrowDown className="-ml-1 size-3.5 text-danger" strokeWidth={3} /></span>}
+        {!preview && <Glyph event={event} className="shrink-0" />}
+        {!preview && event.kind === 'sub' && <span aria-hidden="true" className="flex shrink-0 text-fg-secondary"><ArrowUp className="size-3.5 text-accent" strokeWidth={3} /><ArrowDown className="-ml-1 size-3.5 text-danger" strokeWidth={3} /></span>}
         <span className="text-label font-bold uppercase text-fg-secondary">{what}</span>
       </p>
       {tags.length > 0 && <p className="m-0 text-label font-bold uppercase text-accent">{tags.join(' · ')}</p>}
-      <p className="m-0 grid min-w-0 gap-0.5">
+      {!preview && <p className="m-0 grid min-w-0 gap-0.5">
         {event.kind === 'sub' ? (
           <>
             <span className="text-cell font-semibold text-fg [overflow-wrap:anywhere]"><span className="sr-only">On: </span>{link(event.assist_player_id, event.assistName)}</span>
@@ -60,9 +63,12 @@ function Row({ event, atHome, ctx, refFor, highlight }) {
             {event.kind === 'goal' && event.assistName && <span className="text-note text-fg-secondary [overflow-wrap:anywhere]">assist {link(event.assist_player_id, event.assistName)}</span>}
           </>
         )}
-      </p>
+      </p>}
+      {preview && unnamed.map(([, name], index) => (
+        <p key={index} className="m-0 text-cell [overflow-wrap:anywhere]">{name}</p>
+      ))}
       {people.length > 0 && (
-        <div className={cn('flex flex-wrap gap-2 pt-1', atHome ? 'justify-end' : 'justify-start')}>
+        <div className={cn('flex flex-wrap gap-2 pt-1', preview === 'stacked' && 'flex-col', atHome ? 'items-end justify-end' : 'items-start justify-start')}>
           {people.map(([id, name, badges]) => {
             const card = ctx.cards?.[id];
             return (
@@ -164,7 +170,7 @@ function Chapter({ title, score, live = false }) {
 }
 
 // `cards`: the match's player cards by id. `scope`: { division, season } for the links.
-export function Timeline({ events, kicks = [], home, away, match, scope, cards = {} }) {
+export function Timeline({ events, kicks = [], home, away, match, scope, cards = {}, previewLayout }) {
   const live = match.status === 'live';
   const over = match.status === 'completed';
   const tags = useMemo(() => goalTags(events, { home: home.id, away: away.id, over }), [events, home.id, away.id, over]);
@@ -182,14 +188,14 @@ export function Timeline({ events, kicks = [], home, away, match, scope, cards =
     { name: 'Extra time', test: (e) => (e.minute ?? 0) > 2 * half },
   ].map((c) => ({ ...c, events: moments.filter(c.test) })).filter((c) => c.events.length);
   const shown = live ? [...chapters].reverse() : chapters;
-  const ctx = { scope, cards, tags };
+  const ctx = { scope, cards, tags, previewLayout: ['paired', 'stacked'].includes(previewLayout) ? previewLayout : null };
   const pick = (e) => {
     setLit(e.id);
     rows.current.get(e.id)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   };
 
   return (
-    <div className="grid gap-3 rounded-card bg-surface-card px-3 py-3 sm:px-5">
+    <div data-timeline-preview={ctx.previewLayout ?? undefined} className="grid gap-3 rounded-card bg-surface-card px-3 py-3 sm:px-5">
       {moments.length > 0 && <MatchBar moments={moments} home={home} away={away} half={half} length={length} onPick={pick} />}
       {shown.map((c, i) => {
         const last = c.events[c.events.length - 1];

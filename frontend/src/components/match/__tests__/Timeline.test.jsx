@@ -68,6 +68,17 @@ describe('the timeline', () => {
     expect(screen.getAllByTestId('card-chip')).toHaveLength(8);
   });
 
+  it.each(['paired', 'stacked'])('shows each participant once with an assist badge in the %s preview', (previewLayout) => {
+    show({ previewLayout });
+    const goal = screen.getAllByTestId('timeline-goal')[0];
+    const links = within(goal).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Ada Lane, rated 88, scored 9′',
+      'Bo Vale, rated 71, assist',
+    ]);
+    expect(within(goal).getAllByText('Bo Vale')).toHaveLength(1);
+  });
+
   it('marks every moment on the match bar, and a mark lights its moment', () => {
     show();
     const bar = screen.getByRole('group', { name: 'The match at a glance' });

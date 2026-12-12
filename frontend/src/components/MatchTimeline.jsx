@@ -269,7 +269,7 @@ export default function MatchTimeline() {
         <div role={tabs.length > 1 ? 'tabpanel' : undefined} id={`match-panel-${tab}`} aria-labelledby={tabs.length > 1 ? `match-tab-${tab}` : undefined} className="grid min-w-0 gap-3">
           {tab === 'timeline' && (awarded && !goals.length && !kicks.length
             ? <EmptyState body={`Result awarded: ${matchData.result_reason || matchData.result_kind}`} />
-            : <Timeline events={goals} kicks={kicks} home={home} away={away} match={matchData} scope={scope} cards={cardsById} />)}
+            : <Timeline events={goals} kicks={kicks} home={home} away={away} match={matchData} scope={scope} cards={cardsById} previewLayout={query.get('timeline-preview')} />)}
           {tab === 'lineups' && squads.failed && <ErrorState thing="the line-ups" onRetry={squads.retry} />}
           {tab === 'lineups' && !squads.failed && (published
             ? (
