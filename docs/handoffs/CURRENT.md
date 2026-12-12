@@ -12,7 +12,9 @@ handoff steps.
 - Shared squad cards and season-aware entity links are committed. On the combined tree, 51 focused frontend tests, production build and API typecheck passed. The links builder ran 100 frontend and seven local integration tests. The real local match walkthrough passed Chromium 390px and WebKit 320px. Referee reached the expected goal/result refusals and the Test Mode denial; the script now accepts a denial message or redirect.
 - `749a086d` published paired and stacked timeline layouts for review. Both rendered in Chromium at 390px and WebKit at 320px. The owner chose paired cards that wrap when space is tight. The selected layout now removes duplicate player links and uses the boot badge for assists. The temporary preview URL switch was removed. The full frontend suite passed with 834 tests and 21 skipped.
 - Local DB: guarded Supabase on 54322; applied `20261231000005` without a reset.
-- Next: verify the selected layout and the link and referee walkthroughs on staging. Collect the four owner C1 attestations and run the Phase 9 gate at `a2938b63`.
+- `bec011d8` deployed the selected paired layout to Pages with Worker `c2898e19`. The staging match walkthrough passed in Chromium 390px and WebKit 320px, with both participant links, all four tabs, the squad landing, verified scores, and the shoot-out. `640cf4e2` updated the referee walkthrough selector. The referee walkthrough passed both engines through the public bookings and the scorer confirming the draw.
+- `3c86217e` records the match and shared-card staging walkthroughs and the passing entity link run. Chromium 390px and WebKit 320px each followed the public Stats centre player, Standings club and Fixtures match to the canonical destinations without overflow.
+- Next: owner attests C1 for SL-124, SL-125, SL-126 and SL-127. Then run `pnpm work phase 9 --base a2938b63`, commit the generated records, and hand the protected production release to the owner. Credential rotation and the legacy sweep remain Phase 10.
 
 ## Registration and teaming windows (2026-12-12, Codex)
 
