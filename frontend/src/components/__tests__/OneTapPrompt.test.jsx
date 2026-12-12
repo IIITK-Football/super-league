@@ -72,6 +72,28 @@ it('asks Google for One Tap, with the college hint and no button, and signs in w
   expect(auth.signInWithGoogleToken).toHaveBeenCalledWith('id-token', expect.stringMatching(/^[0-9a-f]{32}$/));
 });
 
+// With a * pattern such as *.ac.in the allowlist gives no hint: One Tap then offers the college domain that last signed in
+// on this device, or every account on a first visit.
+const freshOneTap = async (remembered) => {
+  vi.resetModules();
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, data: { domain: null } }))));
+  if (remembered) localStorage.setItem('sl.google.domain', remembered); else localStorage.removeItem('sl.google.domain');
+  const { OneTapPrompt: Fresh } = await import('../OneTapPrompt');
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client.apps.googleusercontent.com');
+  render(<MemoryRouter initialEntries={['/']}><Fresh /></MemoryRouter>);
+  await waitFor(() => expect(google.prompt).toHaveBeenCalledTimes(1));
+  localStorage.removeItem('sl.google.domain');
+  return google.initialize.mock.calls[0][0];
+};
+
+it('without an allowlist hint, offers the college domain last signed in on this device', async () => {
+  expect((await freshOneTap('iitm.ac.in')).hd).toBe('iitm.ac.in');
+});
+
+it('without an allowlist hint or a remembered domain, offers every account', async () => {
+  expect((await freshOneTap(null)).hd).toBeUndefined();
+});
+
 it('sends a refused account to the sign-in page, which says why', async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client.apps.googleusercontent.com');
   auth.signInWithGoogleToken = vi.fn().mockResolvedValue({ error: SIGNIN_REFUSED_MESSAGE });

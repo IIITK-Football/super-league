@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Group: auth-identity. Google's account hint follows Sign-in access: the one domain the Worker names is passed to Google;
 // no domain (a * pattern such as *.ac.in, several domains, a guest) or no answer means no hint at all.
 import { afterEach, expect, it, vi } from 'vitest';
@@ -27,4 +28,19 @@ it('gives Google no hint when the allowlist has a pattern or several entries', a
 it('gives no hint when the Worker cannot be reached', async () => {
   const { googleHintDomain } = await load(async () => { throw new Error('offline'); });
   expect(await googleHintDomain()).toBeNull();
+});
+
+it('remembers only the domain of the account that signed in, and nothing malformed', async () => {
+  const { rememberDomain, rememberedDomain } = await load(async () => new Response('{}'));
+  localStorage.removeItem('sl.google.domain');
+  expect(rememberedDomain()).toBeNull();
+  rememberDomain('Student@IITM.ac.in');
+  expect(localStorage.getItem('sl.google.domain')).toBe('iitm.ac.in');
+  expect(rememberedDomain()).toBe('iitm.ac.in');
+  rememberDomain('not-an-email');
+  rememberDomain(null);
+  expect(rememberedDomain()).toBe('iitm.ac.in');
+  localStorage.setItem('sl.google.domain', 'bad domain');
+  expect(rememberedDomain()).toBeNull();
+  localStorage.removeItem('sl.google.domain');
 });

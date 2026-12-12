@@ -20,6 +20,23 @@ export function googleHintDomain() {
   return hintPromise;
 }
 
+// The college domain of the last account that signed in on this device (only the domain, never the address). One Tap,
+// which opens by itself, offers that domain's accounts when the allowlist gives no hint (a * pattern such as *.ac.in);
+// the "Continue with Google" button never uses it, so someone else on a shared device can still pick their own account.
+const REMEMBERED_KEY = 'sl.google.domain';
+const DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+export function rememberDomain(email) {
+  const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+  if (!DOMAIN.test(domain)) return;
+  try { localStorage.setItem(REMEMBERED_KEY, domain); } catch { /* storage may be blocked */ }
+}
+export function rememberedDomain() {
+  try {
+    const domain = localStorage.getItem(REMEMBERED_KEY) || '';
+    return DOMAIN.test(domain) ? domain : null;
+  } catch { return null; }
+}
+
 // Google's initialize options: the hint only when there is one.
 export const hintOption = (domain) => (domain ? { hd: domain } : {});
 

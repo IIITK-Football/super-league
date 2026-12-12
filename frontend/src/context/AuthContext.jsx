@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { createAuthApi } from '../lib/authApi';
+import { rememberDomain } from '../lib/googleSignIn';
 
 // Roles are independent grants: captain, scorer, editor and dictator. A normal user holds none and no role implies
 // another. Only the agreed roles count; anything else in the list is ignored.
@@ -83,6 +84,7 @@ export function AuthProvider({ children }) {
         setRoles(null);
       }
       setUser(nextUser);
+      rememberDomain(nextUser.email);
       // Defer Supabase calls until the auth event callback has released its lock.
       timer = setTimeout(async () => {
         try {
