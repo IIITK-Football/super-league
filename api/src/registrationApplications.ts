@@ -2,6 +2,8 @@
 // caller's own client, so row-level security and the audit actor are the person; answers are checked in the database
 // against the form version the application keeps, and the server clock closes registration inside each write.
 import { handleError } from './lib/errorHandler';
+import { ImageError, readPortrait, uploadPortrait } from './lib/roster/playerImage';
+import { keys } from './lib/storage';
 import { registrationScopeFromUrl } from './lib/scope';
 import { publicClient, requestClient } from './lib/supabase/clients';
 
@@ -158,15 +160,35 @@ const saveDraft = applicantRoute('registration_draft', async ({ supabase, season
   return null;
 });
 
+// Every FUT detail is required (owner, 2026-12-13): the card goes with the submission and the database refuses one that
+// would leave the player's card incomplete.
 const submit = applicantRoute('registration_submit', async ({ supabase, season }, request) => {
   const body = await jsonBody(request);
-  if (!isObject(body.answers) || (body.identity != null && !isObject(body.identity))
+  if (!isObject(body.answers) || (body.identity != null && !isObject(body.identity)) || (body.card != null && !isObject(body.card))
     || (body.rulesVersion != null && (typeof body.rulesVersion !== 'string' || !UUID.test(body.rulesVersion)))) throw { status: 400 };
   const { data, error } = await supabase.rpc('submit_registration', {
-    p_season: season, p_identity: body.identity ?? {}, p_answers: body.answers, p_rules_version: body.rulesVersion ?? null,
+    p_season: season, p_identity: body.identity ?? {}, p_answers: body.answers, p_rules_version: body.rulesVersion ?? null, p_card: body.card ?? {},
   });
   if (error) throw error;
   return data;
+});
+
+// The applicant's card portrait, uploaded before they have a player (multipart { image }, a 500 x 500 PNG). It is stored
+// under the account and goes on the card only when the registration is submitted; registration must be open.
+const portrait = applicantRoute('registration_portrait', async ({ user, season }, request) => {
+  const { data: window, error } = await publicClient().rpc('season_registration_window', { p_season: season });
+  if (error) throw error;
+  // Thrown as the database's own refusals are, so the message reaches the applicant.
+  if (window?.phase !== 'open') throw { code: '22023', message: 'Registration is not open.' };
+  let image;
+  try {
+    image = await readPortrait(await request.formData());
+  } catch (problem) {
+    if (problem instanceof ImageError) throw { code: '22023', message: problem.message };
+    throw problem;
+  }
+  if (!image) throw { code: '22023', message: 'Choose a 500 x 500 PNG image.' };
+  return { imageUrl: await uploadPortrait(keys.registrationPortrait(user.id), image) };
 });
 
 const update = applicantRoute('registration_update', async ({ supabase, season }, request) => {
@@ -299,6 +321,7 @@ export const myRegistrationsRoute = { GET: myRegistrations };
 export const registrationPlayers = { GET: searchPlayers };
 export const registrationDraft = { PUT: saveDraft };
 export const registrationSubmit = { POST: submit };
+export const registrationPortrait = { POST: portrait };
 export const registrationIdentityChange = { POST: identityChange };
 export const registrationApplications = { GET: applications };
 export const registrationResolve = { POST: resolve };

@@ -37,7 +37,10 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 CREATE FUNCTION pg_temp.submit(p_n integer, p_identity text) RETURNS text LANGUAGE sql AS $$
-  SELECT pg_temp.as_user(p_n, format('SELECT public.submit_registration(%L, %L::jsonb, %L::jsonb)::text', 'c31b0000-0000-4000-8000-000000000001', p_identity, '{}'));
+  -- The FUT answers and a complete card are always required (20261231000006).
+  SELECT pg_temp.as_user(p_n, format('SELECT public.submit_registration(%L, %L::jsonb, %L::jsonb, NULL, %L::jsonb)::text', 'c31b0000-0000-4000-8000-000000000001', p_identity,
+    '{"foot": "right", "positions": ["CM"], "jersey": 8}', '{"rating": 70, "style": "Acrobatic", "stats": {"Pace": 70, "Shooting": 70, "Passing": 70, "Dribbling": 70, "Defending": 70, "Physicality": 70}}'::jsonb
+      || jsonb_build_object('portrait', 'https://media.example.org/players/pending/c3100000-0000-4000-8000-00000000000' || p_n || '.png')));
 $$;
 
 SELECT is(pg_temp.as_user(2, $$SELECT string_agg(name, ',') FROM public.search_unlinked_players('sunil')$$), 'Sunil Chhetri', 'the search finds unlinked players only');

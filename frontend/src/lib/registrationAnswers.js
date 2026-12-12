@@ -124,21 +124,35 @@ export function countdown(to, now = Date.now()) {
 }
 
 // What the player's card does not hold yet: only those fields are asked, so a card that is complete asks nothing here.
+// Every part is required (owner, 2026-12-13): someone without a player yet is asked the whole card (the form asks the foot).
 export const missingCard = (player) => {
-  if (!player) return { foot: false, rating: false, style: false, stats: [], any: false };
+  if (!player) return { foot: false, rating: true, style: true, portrait: true, stats: CARD_STATS, any: true };
   const foot = !player.attributes?.bio?.preferredFoot;
   const rating = player.overall_rating == null;
   const stats = CARD_STATS.filter(({ key }) => statValue(player.attributes, key) == null);
   const style = !player.attributes?.playStyle;
-  return { foot, rating, style, stats, any: foot || rating || style || stats.length > 0 };
+  const portrait = !player.image_url;
+  return { foot, rating, style, portrait, stats, any: foot || rating || style || portrait || stats.length > 0 };
 };
 
-export const blankFill = () => ({ foot: '', rating: '', style: '', stats: {} });
+export const blankFill = () => ({ foot: '', rating: '', style: '', portrait: '', portraitPreview: '', stats: {} });
 const whole = (text) => /^[0-9]{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 99;
+// The card sent with the submission: only what the card lacks, as the database expects it.
+export const cardBody = (fill, missing) => {
+  const body = {};
+  if (missing.foot && fill.foot) body.foot = fill.foot;
+  if (missing.style && fill.style) body.style = fill.style;
+  if (missing.rating && whole(fill.rating)) body.rating = Number(fill.rating);
+  if (missing.portrait && fill.portrait) body.portrait = fill.portrait;
+  const stats = Object.fromEntries(missing.stats.filter(({ key }) => whole(fill.stats[key] || '')).map(({ key }) => [key, Number(fill.stats[key])]));
+  if (Object.keys(stats).length) body.stats = stats;
+  return body;
+};
 export const fillProblems = (fill, missing) => {
   const found = {};
   if (missing.foot && !fill.foot) found.foot = 'Choose your preferred foot.';
   if (missing.style && !fill.style) found.style = 'Choose your play style.';
+  if (missing.portrait && !fill.portrait) found.portrait = 'Add your portrait.';
   if (missing.rating && !whole(fill.rating)) found.rating = 'Enter your overall rating, 1 to 99.';
   for (const { key } of missing.stats) if (!whole(fill.stats[key] || '')) found[key] = 'Enter 1 to 99.';
   return found;

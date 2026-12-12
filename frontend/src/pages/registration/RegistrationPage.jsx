@@ -7,12 +7,11 @@ import { useAuth } from '../../context/AuthContext';
 import { fetchApi, useApi } from '../../hooks/useApi';
 import { PageHead } from '../../components/site/PageHead';
 import { Button, EmptyState, ErrorState, Field, Skeleton } from '../../components/ui';
-import { CONTACT_KEYS, FIELD_KEYS, answerBody, POSITIONS, blankFill, fillProblems, missingCard, answersFromApplication, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
+import { CONTACT_KEYS, FIELD_KEYS, answerBody, POSITIONS, blankFill, cardBody, fillProblems, missingCard, answersFromApplication, emptyAnswers, problems, visibility } from '../../lib/registrationAnswers';
 import { DetailsForm } from './DetailsForm';
 import { PlayerMatch } from './PlayerMatch';
 import { MissingCard } from './MissingCard';
-import { supabase } from '../../lib/supabase';
-import { CARD_STATS, canonicalAttributes, statValue } from '../../lib/playerCard';
+import { canonicalAttributes } from '../../lib/playerCard';
 import { CardEditor } from '../../components/players/CardEditor';
 import { SigningMoment } from './SigningCard';
 import { CardStage } from './CardStage';
@@ -51,6 +50,7 @@ function RegistrationFor() {
   const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState('identity');
   const [fill, setFill] = useState(blankFill);
+  const [uploading, setUploading] = useState(false);
   const [fillErrors, setFillErrors] = useState({});
   const [again, setAgain] = useState(false); // registering again after a withdrawal or a refusal
   const [plan, setPlan] = useState(null); // which steps this person actually has to answer
@@ -172,7 +172,7 @@ function RegistrationFor() {
     } else if (from === 'details') {
       const found = problems(form, answers, roll, hostels);
       setErrors(found);
-      const fillFound = state?.player ? fillProblems(fill, missingCard(state.player)) : {};
+      const fillFound = fillProblems(fill, missingCard(state?.player));
       setFillErrors(fillFound);
       if (Object.keys(found).length || Object.keys(fillFound).length) {
         // An error on a field that is not on screen must never leave the button silent.
@@ -180,21 +180,6 @@ function RegistrationFor() {
         if (hiddenFound.length) setFailure(found[hiddenFound[0]]);
         jumpTo('details', [...Object.keys(fillFound), ...Object.keys(found)]);
         focusFirstError(); return;
-      }
-      const filled = fill.foot || fill.rating || fill.style || Object.values(fill.stats).some(Boolean);
-      if (state?.player && filled) {
-        setBusy(true); setFailure('');
-        const player = state.player;
-        const stats = Object.fromEntries(CARD_STATS.map(({ key }) => [key, fill.stats[key] ? Number(fill.stats[key]) : statValue(player.attributes, key)]));
-        const { error } = await supabase.rpc('update_my_player', {
-          p_image_url: player.image_url, p_display_name: player.display_name ?? null,
-          p_overall_rating: fill.rating ? Number(fill.rating) : player.overall_rating ?? null, p_stats: stats,
-          p_preferred_foot: fill.foot || player.attributes?.bio?.preferredFoot || null, p_play_style: fill.style || player.attributes?.playStyle || null,
-        });
-        setBusy(false);
-        if (error) { setFailure(`Your card was not saved: ${error.message}`); return; }
-        setFill(blankFill());
-        await me.refetch();
       }
       const v = visibility(form, answers, roll);
       if (CONTACT_KEYS.some((k) => v[k])) {
@@ -219,8 +204,13 @@ function RegistrationFor() {
     const found = problems(form, answers, roll, hostels);
     if ((!saved && !opts.identitySaved) || Object.keys(foundIdentity).length) { setIdentityErrors(foundIdentity); jumpTo('identity', Object.keys(foundIdentity), -1); focusFirstError(); return; }
     if (Object.keys(found).length) { setErrors(found); jumpTo('details', Object.keys(found), -1); setFailure(Object.values(found)[0]); focusFirstError(); return; }
+    // Every part of the card is required (owner, 2026-12-13); it goes with the submission.
+    const missing = missingCard(state?.player);
+    const foundCard = fillProblems(fill, missing);
+    if (Object.keys(foundCard).length) { setFillErrors(foundCard); jumpTo('details', Object.keys(foundCard), -1); setFailure(Object.values(foundCard)[0]); return; }
     if (state?.rules && !accepted) { setFailure('Agree to the rules to register.'); return; }
     const body = {
+      card: cardBody(fill, missing),
       identity: identity.played === 'yes' && eligibleToClaim
         ? { played_before: identity.claim ? { player_id: identity.claim.id } : { season: identity.played_season.trim(), team: identity.played_team.trim() } }
         : {},
@@ -228,6 +218,7 @@ function RegistrationFor() {
       rulesVersion: state?.rules?.id,
     };
     const result = await fetchApi(q('/registration/submit'), { method: 'POST', body: JSON.stringify(body) });
+    setFill(blankFill());
     await me.refetch();
     setAgain(false);
     setSigned(result.data.status === 'confirmed');
@@ -269,13 +260,14 @@ function RegistrationFor() {
   const cardPlayer = state?.player
     ? { ...state.player, attributes: state.player.attributes || {} }
     : { display_name: accountName, first_name: names.slice(0, -1).join(' ') || names[0] || '', last_name: names.length > 1 ? names.at(-1) : '', attributes: footText ? { bio: { preferredFoot: footText } } : {}, overall_rating: null };
-  if (state?.player) {
+  {
     // What the person is filling in shows on their card as they type it.
-    const base = canonicalAttributes(state.player.attributes);
+    const base = canonicalAttributes(cardPlayer.attributes);
     const stats = { ...(base.stats || {}) };
     for (const [key, v] of Object.entries(fill.stats)) if (/^[0-9]{1,2}$/.test(v) && Number(v) > 0) stats[key] = { ...(stats[key] || {}), total: Number(v) };
     cardPlayer.attributes = { ...base, stats, ...(fill.style ? { playStyle: fill.style } : {}), bio: { ...(base.bio || {}), ...(fill.foot ? { preferredFoot: fill.foot } : {}) } };
     if (/^[0-9]{1,2}$/.test(fill.rating) && Number(fill.rating) > 0) cardPlayer.overall_rating = Number(fill.rating);
+    if (fill.portraitPreview) cardPlayer.image_url = fill.portraitPreview;
   }
   const position = (application?.positions || answers.positions)?.[0];
   const cardFoot = cardPlayer.attributes?.bio?.preferredFoot || footText;
@@ -291,13 +283,13 @@ function RegistrationFor() {
     if (eligibleToClaim) questions.push({ id: 'played', step: 'identity', keys: ['played'], prompt: 'Played here before?' });
   }
   if (plan?.details && form) {
-    if (state?.player) {
-      const m = missingCard(state.player);
-      if (m.foot) questions.push({ id: 'card-foot', step: 'details', card: 'foot', keys: ['foot'], prompt: 'Stronger foot' });
-      if (m.style) questions.push({ id: 'card-style', step: 'details', card: 'style', keys: ['style'], prompt: 'Play style' });
-      if (m.rating) questions.push({ id: 'card-rating', step: 'details', card: 'rating', keys: ['rating'], prompt: 'Overall rating' });
-      if (m.stats.length) questions.push({ id: 'card-stats', step: 'details', card: 'stats', keys: m.stats.map(({ key }) => key), prompt: 'Rate your attributes' });
-    }
+    // The card, for everyone: only what it lacks (a first-time applicant's foot is asked by the form below).
+    const m = missingCard(state?.player);
+    if (m.foot) questions.push({ id: 'card-foot', step: 'details', card: 'foot', keys: ['foot'], prompt: 'Stronger foot' });
+    if (m.style) questions.push({ id: 'card-style', step: 'details', card: 'style', keys: ['style'], prompt: 'Play style' });
+    if (m.rating) questions.push({ id: 'card-rating', step: 'details', card: 'rating', keys: ['rating'], prompt: 'Overall rating' });
+    if (m.stats.length) questions.push({ id: 'card-stats', step: 'details', card: 'stats', keys: m.stats.map(({ key }) => key), prompt: 'Rate your attributes' });
+    if (m.portrait) questions.push({ id: 'card-portrait', step: 'details', card: 'portrait', keys: ['portrait'], prompt: 'Your portrait' });
     const v = visibility(form, answers, roll);
     const skip = ['residence', ...(plan?.hidden ?? []), ...(state?.player ? ['foot'] : [])];
     const PROMPTS = { phone: 'Mobile', residence: 'Where you stay', hostel: 'Hostel', positions: 'Position', foot: 'Stronger foot', jersey: 'Shirt number' };
@@ -442,6 +434,22 @@ function RegistrationFor() {
     const registers = !question || (lastOfStep && after(step) === 'review');
     // An answer that belongs on the card shows there at once; the card pulses where it stands.
     const land = () => setLanded((n) => n + 1);
+    // The portrait is uploaded as chosen, under the account; the server accepts only a 500 x 500 PNG, and the submission
+    // puts it on the card.
+    const choosePortrait = async (file) => {
+      setUploading(true); setFillErrors({}); setFailure('');
+      try {
+        const png = file;
+        const form = new FormData();
+        form.append('image', png, 'portrait.png');
+        const result = await fetchApi(q('/registration/portrait'), { method: 'POST', body: form });
+        if (fill.portraitPreview) URL.revokeObjectURL(fill.portraitPreview);
+        setFill((f) => ({ ...f, portrait: result.data.imageUrl, portraitPreview: URL.createObjectURL(png) }));
+        setLanded((n) => n + 1);
+      } catch (error) {
+        setFillErrors({ portrait: `Your portrait did not upload: ${String(error.message).replace(/\.$/, '')}. Try again.` });
+      } finally { setUploading(false); }
+    };
     const fillChange = (nextFill) => { setFill(nextFill); setFillErrors({}); setLanded((n) => n + 1); if (nextFill.foot) setAnswers((a) => ({ ...a, foot: nextFill.foot.toLowerCase() })); };
     const choiceChange = (nextAnswers) => {
       const picked = nextAnswers.positions?.[0];
@@ -504,7 +512,7 @@ function RegistrationFor() {
         </>
       );
     } else if (question?.card) {
-      field = <MissingCard player={state.player} fill={fill} errors={fillErrors} only={[question.card]} onChange={fillChange} />;
+      field = <MissingCard player={state.player} fill={fill} errors={fillErrors} only={[question.card]} onChange={fillChange} uploading={uploading} onPortrait={choosePortrait} />;
     } else if (question) {
       field = <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={choiceChange} only={question.keys} />;
     }

@@ -15,6 +15,11 @@ export const must = (r: { data: any; error: { message: string } | null }): any =
 };
 
 export const answers = { phone: '9876543210', foot: 'left', positions: ['CDM'], jersey: 10 };
+// Every applicant sends a complete card (owner, 2026-12-13), with a portrait uploaded for their own account.
+export const fullCard = (userId: string) => ({
+  rating: 70, style: 'Power Shot', stats: { Pace: 70, Shooting: 70, Passing: 70, Dribbling: 70, Defending: 70, Physicality: 70 },
+  portrait: `https://media.example/players/pending/${userId}.png`,
+});
 
 export async function startWorld(tag: string) {
   const f: Roles = startFixture();
@@ -45,7 +50,7 @@ export async function startWorld(tag: string) {
     roll += 1;
     const done = must(await p.db.rpc('submit_registration', {
       p_season: cur, p_identity: { legal_name: name, roll_number: `2030${stamp}${String(roll).padStart(3, '0')}` },
-      p_answers: answers, p_rules_version: null,
+      p_answers: answers, p_rules_version: null, p_card: fullCard(p.id),
     }));
     if (done.status !== 'confirmed') throw new Error(`${name} was not confirmed: ${JSON.stringify(done)}`);
     return must(await p.db.from('player_applications').select('player_id').eq('season_id', cur).eq('user_id', p.id).single()).player_id as string;

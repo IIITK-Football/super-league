@@ -42,6 +42,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/registration/players', () => import('./registrationApplications').then((module) => module.registrationPlayers)],
   ['/registration/draft', () => import('./registrationApplications').then((module) => module.registrationDraft)],
   ['/registration/submit', () => import('./registrationApplications').then((module) => module.registrationSubmit)],
+  ['/registration/portrait', () => import('./registrationApplications').then((module) => module.registrationPortrait)],
   ['/registration/identity-change', () => import('./registrationApplications').then((module) => module.registrationIdentityChange)],
   // Captain requests and teaming (season scope ?division=&season=, except an offer and a join link, named by id or token)
   ['/registration/captain', () => import('./captainRequests').then((module) => module.captainRequestMine)],

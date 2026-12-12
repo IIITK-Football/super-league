@@ -219,6 +219,8 @@ export async function readVideo(key: string, { method = 'GET', range }: { method
 export const IMAGE_EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 export const keys = {
   player: (playerId: string, ext = 'png') => `players/${playerId}.${ext}`,
+  // The portrait an applicant uploads before they have a player: one per account, put on the card at registration.
+  registrationPortrait: (userId: string) => `players/pending/${userId}.png`,
   teamLogo: (teamId: string, ext = 'png') => `teams/${teamId}/logo.${ext}`,
   // A division's logo: one new key per upload, so a replaced logo can be removed only after the new one is saved.
   divisionLogo: (divisionId: string, id: string) => `divisions/${divisionId}/${id}.png`,
