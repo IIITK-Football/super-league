@@ -132,15 +132,15 @@ export function Timeline({ events, kicks = [], home, away, seasonId, match = nul
         const chip = event.player_id ? <CardChip compact player={cardOf(event.player_id) ?? { name: event.playerName }} /> : null;
         const text = (
           <span className={cn('grid min-w-0 content-center', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
-            <span className={cn('flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary [overflow-wrap:break-word]', atHome && 'justify-end')}>
+            <span className={cn('flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary [overflow-wrap:anywhere]', atHome && 'justify-end')}>
               {event.isCard && <span aria-hidden="true" className={cn('inline-block h-4 w-3 rounded-[2px]', event.kind === 'red' ? 'bg-danger' : 'bg-card-yellow')} />}
               {event.kind === 'sub' && <ArrowLeftRight aria-hidden="true" className="size-4 text-accent" strokeWidth={2.5} />}
               {event.kind === 'penalty_miss' && <X aria-hidden="true" className="size-4 text-danger" strokeWidth={3} />}
               {event.kind === 'sub' ? <><span aria-hidden="true" className="sm:hidden">Sub</span><span className="sr-only sm:not-sr-only">{what}</span></> : what}<span className="sr-only"> · {team.name}</span>
               {(tags.get(event.id) ?? []).map((tag) => <span key={tag} className="rounded-pill bg-accent/15 px-2 py-0.5 text-note normal-case tracking-normal text-accent">{tag}</span>)}
             </span>
-            {event.kind === 'sub' && event.assistName && <b className="display max-w-full [overflow-wrap:break-word] text-cell sm:text-name"><span className="sr-only">On: </span><ArrowUp aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.1em] text-accent" strokeWidth={3} />{event.assistName}</b>}
-            <b className={cn('display max-w-full [overflow-wrap:break-word]', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
+            {event.kind === 'sub' && event.assistName && <b className="display max-w-full [overflow-wrap:anywhere] text-cell sm:text-name"><span className="sr-only">On: </span><ArrowUp aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.1em] text-accent" strokeWidth={3} />{event.assistName}</b>}
+            <b className={cn('display max-w-full [overflow-wrap:anywhere]', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
               {event.kind === 'sub' && <><span className="sr-only">Off: </span><ArrowDown aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.1em] text-danger" strokeWidth={3} /></>}
               {event.playerName}{scores(event) && event.playerNumber !== '-' ? ` #${event.playerNumber}` : ''}
             </b>
