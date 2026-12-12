@@ -42,6 +42,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
     if (!row) throw { status: 404, message: 'Match not found.' };
     const match = shapeMatch(row as any);
 
+    // The half length this season has been played at: the latest match of the season whose clock has started.
+    const { data: last } = await supabase.from('matches').select('half_minutes').eq('season_id', match.season_id)
+      .neq('period', 'not_started').neq('id', match_id).order('date', { ascending: false }).limit(1).maybeSingle();
+
     const { data: roster, error: rosterError } = await supabase.from('roster_memberships')
       .select('jersey_number, player:players ( id, first_name, last_name, display_name ), entry:team_entries!inner ( team_id )')
       .eq('season_id', match.season_id)
@@ -57,7 +61,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
       }))
       .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.name.localeCompare(b.name));
 
-    return Response.json({ success: true, data: { match, events: events ?? [], players } });
+    return Response.json({ success: true, server_time: Date.now(), data: { match, events: events ?? [], players, suggested_half_minutes: last?.half_minutes ?? 45 } });
   } catch (error) {
     return handleError(error, 'Scorer Match');
   }

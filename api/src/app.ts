@@ -84,6 +84,13 @@ export function createApp() {
     }
   });
 
+  // The server's time, for the match clock: a phone measures its offset from this NTP-style (several requests, the
+  // fastest round trip kept, half of it added), so every screen shows the same second. Never cached.
+  app.get('/time', (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ now: Date.now() });
+  });
+
   app.get('/health', (c) => c.json({
     ok: true,
     service: 'super-league-api',

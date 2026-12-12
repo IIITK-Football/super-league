@@ -21,7 +21,7 @@ async function live(token: string, body: Record<string, unknown>) {
   return { status: res.status, body: await res.json() };
 }
 const score = async () => { const { data } = await f.admin.from('matches').select('home_score, away_score').eq('id', M()).single(); return `${data!.home_score}-${data!.away_score}`; };
-const halfTimes = async () => (await f.admin.from('match_events').select('id, minute, team_id').eq('match_id', M()).eq('kind', 'half_time').is('voided_at', null)).data!;
+const halfTimes = async () => (await f.admin.from('match_events').select('id, minute, added_minute, team_id').eq('match_id', M()).eq('kind', 'half_time').is('voided_at', null)).data!;
 
 beforeAll(async () => {
   Object.assign(process.env, { SUPABASE_URL: f.keys.url, SUPABASE_PUBLISHABLE_KEY: f.keys.publishable, SUPABASE_SECRET_KEY: f.keys.secret });
@@ -57,12 +57,15 @@ describe('event details through the live route', () => {
   });
 
   it('half time writes one half_time event at the clock’s minute, and pressing it again keeps the first', async () => {
-    const first = await live(who.scorer.token, { action: 'half_time', minute: "45'", timer_calibration: 45 });
+    // Kicked off 46 minutes and a half ago: half time lands at 45+2.
+    const kickOff = new Date(Date.now() - 46.5 * 60000).toISOString();
+    expect((await live(who.scorer.token, { action: 'clock', step: 'start', args: { half_minutes: 45 }, at: kickOff })).status).toBe(200);
+    const first = await live(who.scorer.token, { action: 'half_time' });
     expect(first.status).toBe(200);
-    expect(await halfTimes()).toMatchObject([{ minute: 45, team_id: null }]);
-    const { data: m } = await f.admin.from('matches').select('minute, timer_start_time, timer_calibration').eq('id', M()).single();
-    expect(m).toMatchObject({ minute: 'HT', timer_start_time: null, timer_calibration: 45 });
-    await live(who.scorer.token, { action: 'half_time', minute: "47'" });
+    expect(await halfTimes()).toMatchObject([{ minute: 45, added_minute: 2, team_id: null }]);
+    const { data: m } = await f.admin.from('matches').select('minute, period, period_started_at').eq('id', M()).single();
+    expect(m).toMatchObject({ minute: 'HT', period: 'half_time', period_started_at: null });
+    expect((await live(who.scorer.token, { action: 'half_time' })).status).toBe(409);
     expect(await halfTimes()).toHaveLength(1);
     expect(await score()).toBe('1-0');
   });

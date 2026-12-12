@@ -66,7 +66,7 @@ describe('replaying queued actions', () => {
   });
 
   it('the clock is replayed without a second change', async () => {
-    const clock = { action_id: uuid(), action: 'update_time', minute: "30'", timer_start_time: null, timer_calibration: 30 };
+    const clock = { action_id: uuid(), action: 'clock', step: 'half_minutes', args: { minutes: 30 } };
     expect((await live(who.scorer.token, clock)).status).toBe(200);
     const again = await live(who.scorer.token, clock);
     expect(again.body.replayed).toBe(true);
