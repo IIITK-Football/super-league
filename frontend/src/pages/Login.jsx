@@ -137,7 +137,7 @@ export function Login() {
         <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-2" noValidate>
           {step === 'email' ? (
             <Field label="College email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email"
-              enterKeyHint="go" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@iiitkottayam.ac.in" required />
+              enterKeyHint="go" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@college.ac.in" required />
           ) : (
             <>
               <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
@@ -162,7 +162,7 @@ export function Login() {
         </div>
 
         <p className="m-0 border-t border-rule pt-4 text-note text-fg-secondary">
-          Only @iiitkottayam.ac.in accounts can sign in
+          Use your college email address.
         </p>
         <p className="m-0 flex flex-wrap gap-x-4 text-note text-fg-secondary">
           <span>Read the</span>
