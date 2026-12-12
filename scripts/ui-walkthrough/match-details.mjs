@@ -77,8 +77,8 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const page = await openPage(who.scorer);
     await page.goto(`${site}/workspaces/scorer/${match.id}`);
     await page.getByLabel('Score 0 to 0', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Start', exact: true }).tap();
-    await page.getByText('Clock running.').waitFor();
+    await page.getByRole('button', { name: 'Kick off', exact: true }).tap();
+    await page.getByText('Kick-off. The clock is running.').waitFor();
     await page.getByRole('button', { name: `Goal for ${home.name}`, exact: true }).tap();
     await page.getByLabel('Score 1 to 0', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Add scorer' }).tap();
@@ -117,6 +117,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     assert.equal((await events('half_time')).length, 1, 'half time is stored as one event');
     const [score] = await db.select('matches', `id=eq.${match.id}&select=home_score,away_score,minute`);
     assert.deepEqual(score, { home_score: 1, away_score: 0, minute: 'HT' }, 'only the goal counts');
+    await page.getByRole('tab', { name: /^Events/ }).tap();
     await page.getByRole('list').filter({ hasText: 'Half time' }).first().waitFor();
     await fit(page, 'scorer');
     step('Half time stores one half_time event; the score stays 1-0 (the miss and the substitution count for nothing).');

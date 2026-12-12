@@ -66,13 +66,20 @@ const dictator = await account('dictator', ['dictator']);
 const fan = await account('fan');
 must(await admin.from('scorer_assignments').insert({ user_id: scorer.id, match_id: match }));
 
+const SITE = `http://localhost:${process.env.SL_WALKTHROUGH_PORT || 5173}`;
+const pick = async (page, scope, label, player) => {
+  await scope.getByRole('button', { name: new RegExp(`^${label}`) }).click();
+  await page.getByRole('menuitemradio', { name: new RegExp(`${player.first_name} `) }).click();
+};
 const browser = await chromium.launch();
 try {
   const p = await page(browser, scorer);
-  await p.goto('http://localhost:5173/workspaces/scorer/live');
+  await p.goto(`${SITE}/workspaces/scorer/live`);
   await p.getByRole('heading', { name: 'Your matches' }).waitFor({ timeout: 20000 });
   await p.getByRole('link', { name: `Score ${tag} Reds v ${tag} Blues` }).click();
-  await p.getByText(/No goals or cards yet/).waitFor({ timeout: 15000 });
+  await p.getByRole('tab', { name: /^Events/ }).click();
+  await p.getByText(/Nothing recorded yet/).waitFor({ timeout: 15000 });
+  await p.getByRole('tab', { name: 'Live' }).click();
   ok('Scorer opens the assigned match and sees an empty event list', true);
 
   const homeGoal = p.getByRole('button', { name: `Goal for ${tag} Reds` });
@@ -80,7 +87,7 @@ try {
   const score = (home, away) => p.getByLabel(`Score ${home} to ${away}`, { exact: true }).waitFor();
   const edit = p.getByRole('dialog', { name: 'Correct the event' });
   const saveAttribution = async (player, minute) => {
-    await edit.getByLabel('Scorer', { exact: true }).selectOption(player.id);
+    await pick(p, edit, 'Scorer', player);
     await edit.getByLabel('Minute', { exact: true }).fill(String(minute));
     await edit.getByRole('button', { name: 'Save correction' }).click();
     await edit.waitFor({ state: 'hidden' });
@@ -88,7 +95,7 @@ try {
 
   await homeGoal.click();
   await score(1, 0);
-  await p.getByText('One goal needs its scorer.').waitFor();
+  await p.getByText(/One goal needs its scorer\./).waitFor();
   let m = await matchRow(match);
   ok('+1 Home records an unattributed goal, banner shown, score is 1-0 in the database', m.home_score === 1 && m.away_score === 0 && m.status === 'live', JSON.stringify(m));
   await shot(p, 'mev-1-unattributed');
@@ -100,7 +107,7 @@ try {
 
   await p.getByRole('button', { name: `Card for ${tag} Blues` }).click();
   const card = p.getByRole('dialog', { name: 'Add an event' });
-  await card.getByLabel('Player', { exact: true }).selectOption(players[2].id);
+  await pick(p, card, 'Player', players[2]);
   await card.getByLabel('Minute', { exact: true }).fill('30');
   await card.getByRole('button', { name: 'Record' }).click();
   await card.waitFor({ state: 'hidden' });
@@ -127,6 +134,7 @@ try {
   await score(1, 0);
   await p.getByRole('button', { name: 'Add scorer', exact: true }).click();
   await saveAttribution(players[1], 20);
+  await p.getByRole('tab', { name: 'Result' }).click();
   await p.getByRole('button', { name: 'Final whistle' }).click();
   await p.getByRole('dialog', { name: 'Final whistle' }).getByRole('button', { name: 'End the match' }).click();
   await p.getByRole('button', { name: 'Correct the result' }).waitFor();
@@ -134,7 +142,7 @@ try {
 
   // Public timeline: events in minute order, the voided one is hidden.
   const pub = await page(browser, fan);
-  await pub.goto(`http://localhost:5173/matches/${match}`);
+  await pub.goto(`${SITE}/matches/${match}`);
   await pub.getByText('Yellow card').first().waitFor({ timeout: 20000 });
   const body = await pub.locator('body').innerText();
   ok('The public timeline shows the scorer and the card and hides the voided goal', body.includes(`${tag}B Winger`.toUpperCase()) || body.toUpperCase().includes(`${tag}B`.toUpperCase()), '');
@@ -143,7 +151,7 @@ try {
   // Grading: a dictator grades from the dashboard; a later correction shows "needs regrade".
   must(await admin.from('predictions').insert({ user_id: fan.id, match_id: match, predicted_home_score: 1, predicted_away_score: 0, predicted_scorers: [players[1].id], predicted_assists: [] }));
   const pd = await page(browser, dictator);
-  await pd.goto(`http://localhost:5173/dictator/${tag}/2026/matches/grading`);
+  await pd.goto(`${SITE}/dictator/${tag}/2026/matches/grading`);
   await pd.getByText(`${tag} Reds`).first().waitFor({ timeout: 20000 });
   await pd.getByRole('button', { name: 'Grade', exact: true }).first().click();
   await pd.getByRole('alertdialog').getByRole('button', { name: 'Grade', exact: true }).click();
@@ -153,6 +161,7 @@ try {
   await shot(pd, 'mev-4-graded');
 
   // A correction after grading: the scorer moves the goal to the other player; the dictator sees "needs regrade".
+  await p.getByRole('tab', { name: /^Events/ }).click();
   await p.getByRole('button', { name: new RegExp(`${tag}B Winger, Goal`) }).click();
   await saveAttribution(players[0], 20);
   await pd.reload();

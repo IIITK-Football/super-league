@@ -67,7 +67,7 @@ export function ScorerMatch({ matchId, back }) {
   const [resultError, setResultError] = useState('');
   const [kickForm, setKickForm] = useState(null); // the shoot-out kick being recorded or corrected
   const [kickError, setKickError] = useState('');
-  const [tab, setTab] = useState(null); // null follows the match: a shoot-out to record opens Shoot-out, otherwise Live
+  const [tab, setTab] = useState(null); // null follows the match: a shoot-out to record opens Shoot-out, full time Result, otherwise Live
   const sheetOpen = Boolean(form || choose || result || kickForm);
   const teamNameRef = useRef(() => '');
   const m = useScorerMatch(matchId, { paused: sheetOpen, describe: (body) => labelOf(body, teamNameRef.current) });
@@ -239,7 +239,7 @@ export function ScorerMatch({ matchId, back }) {
     { key: 'shootout', label: 'Shoot-out', hidden: !showShootout },
     { key: 'result', label: 'Result' },
   ];
-  const shown = tab ?? (showShootout && (match.period === 'penalties' || done) ? 'shootout' : awarded ? 'result' : 'live');
+  const shown = tab ?? (showShootout && (match.period === 'penalties' || done) ? 'shootout' : awarded || done ? 'result' : 'live');
   const live = match.status === 'live';
   const periodText = done ? 'Full time' : awarded ? 'Awarded' : PERIOD_LABELS[match.period] ?? (live ? 'Live' : 'Not started');
   const eventRow = (e) => <EventRow key={e.id} e={e} match={match} name={name} teamName={teamName} disabled={Boolean(readOnly) || Boolean(busy)} onOpen={openEvent} />;
