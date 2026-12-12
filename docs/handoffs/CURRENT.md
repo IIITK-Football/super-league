@@ -4,6 +4,19 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Staging check fix and leftover cleanup (2026-12-12, Claude)
+
+- The staging deploy at `c2898e19` applied `20261231000005` but failed verification check 22 of
+  `scripts/sql/verify-captain-rpc.sql`: the check still allowed only four roles and the seed now grants `referee`.
+  `0a4e26b6` allows the five grants and adds the referee helpers to check 21.
+- Staging walkthrough leftovers were removed through the server API, respecting every history guard: 33 matches,
+  112 roster places, 110 players, 53 teams, 21 seasons, 20 `sl-check-*` divisions and 9 walkthrough accounts.
+  15 divisions stay hidden and archived because their seasons hold published rules or append-only applications.
+  Staging now holds exactly the seed (24 teams, 168 matches, a live match in each of the three divisions).
+  The same cleanup ran on local 54322 first; seed rows were identical before and after.
+- Production: the waiting `Database Production` job (PR #216) adds only `20261231000004`, verified on staging. The
+  owner approves it.
+
 ## Phase 9 handoff (2026-12-12, Codex)
 
 **Resume at owner acceptance.** The implementation and staging walkthroughs are complete. SL-124, SL-125, SL-126 and SL-127 are still in progress until the owner attests C1 on each item. The phase CLI stopped at those four missing attestations before running the full gate.
@@ -19,8 +32,8 @@ handoff steps.
 ### Repository and database state
 
 - The local relay was synchronized at `075ecd15` before this handoff edit. PR #216 merged. `develop` on GitHub was last pushed at `bec011d8`. The subsequent walkthrough fixes and evidence in `640cf4e2`, `3c86217e` and `075ecd15` are local, so the live preview continues to serve the verified build.
-- There are no implementation files in flight. The worktree has pre-existing untracked `.pnpm-store/` and `backend/` artifacts. The old relay is preserved at `codex/relay-archive-2026-12-08` (`69cb26fa`). Its three feature patches already exist on `develop`.
-- Local Supabase is the guarded stack on port 54322. Referee migration `20261231000005` was applied without a reset. The approved staging workflow deployed that migration. Temporary walkthrough data was cleaned up by the scripts. Production requires the owner's release steps.
+- There are no implementation files in flight. The worktree has a pre-existing untracked `.pnpm-store/`. The old relay is preserved at `codex/relay-archive-2026-12-08` (`69cb26fa`). Its three feature patches already exist on `develop`.
+- Local Supabase is the guarded stack on port 54322. Referee migration `20261231000005` was applied without a reset. The approved staging workflow deployed that migration. Walkthroughs archive their test divisions; leftovers were removed on 2026-12-12 (see above). Production requires the owner's release steps.
 
 ### Exact next steps
 
