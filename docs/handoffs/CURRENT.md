@@ -4,6 +4,19 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Update 2026-12-12 (evening): SL-122 waits on attestation; referee role planned (Claude)
+
+- **SL-121** done (`74980dd`).
+- **SL-122** (the match clock in seconds) is built and pushed, `080c59a` to `b6c5bae`:
+  - migration `20261231000003`, adding periods, the half length, extra time, `match_clock` as the one writer, and the minute cache trigger;
+  - pgTAP `098`, `/api/time`, the live route's `clock` action, and the clock fields in the public reads;
+  - `frontend/src/lib/matchClock.js` (NTP-style sync, timing, the offline mirror), `LiveClock` / `useMatchClock` in the feed cards and the match header, and `ScorerClock` for the scorer.
+- **SL-122 walkthrough:** `scripts/ui-walkthrough/match-clock.mjs` passes locally (`0eff759`) and on staging (`0ebb64e`), and `docs/walkthroughs/SL-122.md` is written. Waiting on the owner: `pnpm work attest SL-122 C1`, then `pnpm work done SL-122`.
+- **Match page structure (Impeccable decision round):** the owner locked **Pitch first**. Its surface brief is `frontend/.impeccable/surfaces/src-components-matchtimeline-jsx.md`.
+- **Referee role (owner decision, 2026-12-12):** a sixth role for the clock and cards only, on one phone screen. This is SL-125, after SL-123; plan in `~/.claude/plans/resume-after-going-through-valiant-emerson-of-9836ed41-d175-42a5-aa17-c783eb0093d1.md`.
+- **Next:** SL-123 (one-screen scorer, pulling out a `useScorerMatch` hook), then SL-124 (the pitch-first match page; also fix the "Live now" bar's name truncation at 320px), then SL-125.
+- **Local database:** pgTAP files `001`, `006` and `064` fail on local seed drift; `local-db.sh reset --yes` plus `node scripts/test-accounts.mjs local` clears it.
+
 ## Update 2026-12-12 (later): SL-121 waits on attestation; match centre redesign planned (Claude)
 
 - **SL-121** (shoot-out kick by kick) is built and pushed (`f655da5` to `7f4bb5c`): migration `20261231000002`, pgTAP `097`, the live route, the scorer's Shoot-out panel (offline too), the public marks and the export. The walkthrough `scripts/ui-walkthrough/shootout.mjs` passes locally (`4fd06f2`) and on staging (`7f4bb5c`). `docs/walkthroughs/SL-121.md` is written. Waiting on the owner: `pnpm work attest SL-121 C1`, then `pnpm work done SL-121`.
