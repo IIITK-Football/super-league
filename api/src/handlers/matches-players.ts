@@ -14,10 +14,10 @@ type Place = {
 // with the card's public fields (name, portrait, rating, attributes and play style), the number and position this
 // season, and the season's goals and assists. Read through the public client; a match in a hidden division or season
 // is not found. Private details (the account link, contact details) are never selected.
-export async function GET(_request: Request, { params }: { params: Promise<{ match_id: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const supabase = publicClient();
   try {
-    const { match_id } = await params;
+    const { id: match_id } = await params;
     if (!UUID.test(match_id ?? '')) return Response.json({ success: false, error: 'Match not found' }, { status: 404 });
     const { data: match, error } = await supabase.from('matches').select('id, season_id, home_team_id, away_team_id, season:seasons ( visibility, division:divisions ( visibility ) )').eq('id', match_id).maybeSingle();
     if (error) throw error;

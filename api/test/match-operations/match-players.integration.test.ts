@@ -12,7 +12,7 @@ const tag = `mpl${Date.now().toString(36)}`;
 
 async function read(matchId: string) {
   const { GET } = await import('../../src/handlers/matches-players');
-  const res = await GET(new Request(`http://localhost/api/matches/${matchId}/players`), { params: Promise.resolve({ match_id: matchId }) });
+  const res = await GET(new Request(`http://localhost/api/matches/${matchId}/players`), { params: Promise.resolve({ id: matchId }) });
   return { status: res.status, body: await res.json(), cache: res.headers.get('Cache-Control') };
 }
 
