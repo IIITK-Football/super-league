@@ -2,6 +2,7 @@
 // Start the stack first (docs/local-development.md); SL_STREAM=a|b|c picks a stream's ports, otherwise the integration
 // stack is used. SL_E2E_BASE_URL overrides the site address. Accounts are throwaway and removed afterwards.
 //
+//   node e2e/support/run.mjs   starts the Worker and Vite first when the app is not answering (as on CI)
 //   SL_STREAM=a pnpm --dir frontend e2e                 both engines
 //   SL_STREAM=a pnpm --dir frontend e2e --project=webkit
 import { defineConfig, devices } from '@playwright/test';

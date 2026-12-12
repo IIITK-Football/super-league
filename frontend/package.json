@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "e2e": "playwright test"
+    "e2e": "node e2e/support/run.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

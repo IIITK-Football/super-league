@@ -781,10 +781,8 @@
         {
           "cwd": "frontend",
           "cmd": [
-            "pnpm",
-            "exec",
-            "playwright",
-            "test"
+            "node",
+            "e2e/support/run.mjs"
           ]
         }
       ],
