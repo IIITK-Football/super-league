@@ -271,7 +271,7 @@ export function ScorerMatch({ matchId, back }) {
             </div>
           ) : (
             <div key={team.id} className={`flex min-w-0 items-center gap-2 ${team.side === 'away' ? 'flex-row-reverse text-right' : ''}`}>
-              <Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={28} />
+              <span className="shrink-0 max-[359px]:hidden"><Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={28} /></span>
               <p title={team.name} className="display m-0 min-w-0 truncate text-cell">{team.short}</p>
             </div>
           )))}
@@ -418,7 +418,7 @@ function EventRow({ e, match, name, teamName, disabled, onOpen }) {
         className="row-hover grid min-h-[56px] w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 border-b border-row-line px-2 py-2 text-left text-fg disabled:opacity-55">
         <span className="display-italic text-lg tabular-nums">{minuteText(e)}</span>
         <span className="min-w-0">
-          <b className="flex items-center gap-2 text-name"><EventGlyph kind={e.kind} /><span className="truncate">{title}</span></b>
+          <b className="flex items-start gap-2 text-name"><span className="mt-1 shrink-0"><EventGlyph kind={e.kind} /></span><span className="min-w-0 break-words">{title}</span></b>
           <span className="block text-label text-fg-secondary">{detail}</span>
         </span>
         <span className={`text-label font-bold uppercase ${unknown ? 'text-accent' : 'text-fg-secondary'}`}>{unknown ? 'Add scorer' : 'Edit'}</span>

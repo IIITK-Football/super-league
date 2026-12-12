@@ -27,9 +27,11 @@ export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFi
     <section aria-label="Clock" className="grid gap-3 rounded-card bg-surface-card p-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid">
-          <p className="m-0 text-label font-bold uppercase text-fg-secondary">
-            {clock.label}{clock.playing && !clock.running && ' · stopped'}
-          </p>
+          {compact ? (clock.playing && !clock.running && <p className="m-0 text-label font-bold uppercase text-accent">Clock stopped</p>) : (
+            <p className="m-0 text-label font-bold uppercase text-fg-secondary">
+              {clock.label}{clock.playing && !clock.running && ' · stopped'}
+            </p>
+          )}
           {!compact && (
             <p className="display-italic m-0 text-stat leading-none">
               <span className="sr-only">{clockSpoken(clock)}</span>
