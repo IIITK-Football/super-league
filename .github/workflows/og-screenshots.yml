@@ -20,17 +20,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: 🔑 Check the screenshot credentials are configured
-        env:
-          KEY: ${{ secrets.SCREENSHOT_R2_ACCESS_KEY_ID }}
-          SECRET: ${{ secrets.SCREENSHOT_R2_SECRET_ACCESS_KEY }}
-          BUCKET: ${{ secrets.SCREENSHOT_R2_BUCKET }}
-          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          for v in KEY SECRET BUCKET ACCOUNT; do
-            [ -n "${!v}" ] || { echo "Missing screenshot credential ($v): see docs/storage.md, Credentials."; exit 1; }
-          done
-
       - name: 📥 Checkout Code
         uses: actions/checkout@v7
 
@@ -68,13 +57,10 @@ jobs:
 
       - name: ☁️ Upload to R2
         working-directory: ./frontend
-        # A token limited to object read and write on the screenshot bucket; the Worker reads screenshots/<page>.png.
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.SCREENSHOT_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.SCREENSHOT_R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
-          BUCKET: ${{ secrets.SCREENSHOT_R2_BUCKET }}
-          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          aws s3 sync ./screenshots "s3://$BUCKET/screenshots" \
-            --endpoint-url "https://$ACCOUNT.r2.cloudflarestorage.com"
+          aws s3 sync ./screenshots s3://${{ secrets.R2_BUCKET_NAME }} \
+            --endpoint-url https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
