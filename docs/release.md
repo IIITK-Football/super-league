@@ -414,7 +414,9 @@ the one rule `iiitkottayam.ac.in` still allows that domain and refuses `iitm.ac.
 
 ### Staging
 Pushes to `develop` applied each migration with the synthetic seed. SL-124 to SL-127 record their staging runs; the
-registration walkthrough (`scripts/ui-walkthrough/registration.mjs`) ran on staging after `20261231000008`.
+registration walkthrough (`scripts/ui-walkthrough/registration.mjs staging`) passed on staging at `dac18174` after
+`20261231000008` deployed: 8 applicants registered and every stored card is complete; a 400 × 400 portrait and a submit
+without a card were refused.
 
 ### Release steps (the owner)
 1. Merge the `develop` into `main` pull request with a merge commit.
