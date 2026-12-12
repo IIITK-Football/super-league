@@ -249,9 +249,8 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await browser.close();
     await rpc('update_division', { p_division: division, p_fields: { visibility: 'hidden' } }).catch(() => {});
     await rpc('update_division', { p_division: division, p_fields: { archived: true } }).catch(() => {});
+    await target.cleanup();
   }
 }
 
-// The accounts this run made are deleted (staging's seed refuses to run past 20 non-fixture accounts).
-await target.cleanup();
 process.stdout.write(`${JSON.stringify(evidence, null, 2)}\n`);

@@ -4,6 +4,16 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Registration and teaming windows (2026-12-12, Codex)
+
+- `d7e2c3a` adds **Teaming opens** under Registration → Window & hostels → Window and limits.
+  An explicit date permits registration and teaming to overlap. A blank date keeps the existing
+  registration-close default. Confirmed players can manage offers during an overlapping window.
+- Migration `20261231000004` applied on local port 54322 without a reset. Six pgTAP assertions, 21 API
+  integration tests, 12 dashboard tests and API typecheck passed. The real teaming walkthrough passed
+  locally in Chromium 390 px and WebKit 320 px, with a captain invite and a join link used while
+  registration was still open. Next: deploy through `develop` and run the Cloudflare Access walkthrough.
+
 ## Scorer workspace verified on staging (2026-12-12, Codex)
 
 - PR #215 passed its gate and landed on `develop` at `26646fb`. The one-screen scorer follows the match
