@@ -15,7 +15,7 @@ beforeAll(() => {
 afterAll(() => vi.unstubAllEnvs());
 
 it('opens a real session with each fixture’s database grants', async () => {
-  const roles = { normal: [], player: [], captain: ['captain'], scorer: ['scorer'], editor: ['editor'], dictator: ['dictator'] };
+  const roles = { normal: [], player: [], captain: ['captain'], scorer: ['scorer'], referee: ['referee'], editor: ['editor'], dictator: ['dictator'] };
   const list = await app.request('/api/dev/personas');
   expect(list.status).toBe(200);
   expect(await list.clone().text()).not.toMatch(/@iiitkottayam|token/);
@@ -41,8 +41,8 @@ it('opens a real session with each fixture’s database grants', async () => {
       if (persona === 'player') expect(linked.data).toEqual(expect.objectContaining({ id: expect.any(String) }));
       else expect(linked.data).toBeNull();
     }
-    if (persona === 'scorer') {
-      const assignments = await client.from('scorer_assignments').select('season_id');
+    if (persona === 'scorer' || persona === 'referee') {
+      const assignments = await client.from(`${persona}_assignments`).select('season_id');
       expect(assignments.error).toBeNull();
       expect(assignments.data).toEqual([expect.objectContaining({ season_id: expect.any(String) })]);
     }

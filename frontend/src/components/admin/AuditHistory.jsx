@@ -18,6 +18,7 @@ export const AUDITED_TABLES = [
   { value: 'signin_access_rules', label: 'Sign-in access' },
   { value: 'captain_assignments', label: 'Captain assignments' },
   { value: 'scorer_assignments', label: 'Scorer assignments' },
+  { value: 'referee_assignments', label: 'Referee assignments' },
   { value: 'team_registrations', label: 'Captains (earlier registrations)' },
   { value: 'matches', label: 'Matches' },
   { value: 'goals', label: 'Goals' },

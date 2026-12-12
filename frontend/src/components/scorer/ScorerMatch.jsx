@@ -49,7 +49,7 @@ const EventGlyph = ({ kind }) => {
   return null;
 };
 
-function Notice({ notice, area, children }) {
+export function Notice({ notice, area, children }) {
   if (!notice || notice.area !== area) return null;
   return notice.ok
     ? <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-cell text-fg">{notice.text}{children}</div>
@@ -432,7 +432,7 @@ function EventRow({ e, match, name, teamName, disabled, onOpen }) {
 
 // What waits on this phone: changes not sent yet, conflicts to settle, refusals, and, once the scorer is no longer
 // assigned, the read-only list of what was never sent.
-function SyncPanel({ store, waiting, syncing, clashes, refused, readOnly, match, describe, onSend, onDiscard, onResubmit, onClear }) {
+export function SyncPanel({ store, waiting, syncing, clashes, refused, readOnly, match, describe, onSend, onDiscard, onResubmit, onClear }) {
   const [copied, setCopied] = useState(false);
   if (!waiting && !clashes.length && !refused.length && !readOnly) return null;
   const copy = async () => {

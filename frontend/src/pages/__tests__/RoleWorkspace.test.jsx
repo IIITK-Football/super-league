@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Group: frontend-components. Verify independent grants and access feedback across the four workspaces.
+// Group: frontend-components. Verify independent grants and access feedback across the five workspaces.
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ const auth = { user: { id: 'u1' }, roles: [], loading: false };
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../AdminDashboard', () => ({ AdminDashboard: () => <p>dashboard</p> }));
 vi.mock('../ScorerWorkspace', () => ({ ScorerWorkspace: () => <p>scorer workspace</p> }));
+vi.mock('../RefereeWorkspace', () => ({ RefereeWorkspace: () => <p>referee workspace</p> }));
 vi.mock('../CaptainWorkspace', () => ({ CaptainWorkspace: () => <p>captain workspace</p> }));
 vi.mock('../../components/admin/ManageNews', () => ({ default: () => <p>newsletter</p> }));
 
@@ -41,11 +42,12 @@ describe('RoleWorkspace', () => {
   it('opens the scorer workspace for a scorer, the captain workspace for a captain and the newsletter for an editor', () => {
     open('scorer', ['scorer']); expect(screen.getByText('scorer workspace')).toBeTruthy(); cleanup();
     open('captain', ['captain']); expect(screen.getByText('captain workspace')).toBeTruthy(); cleanup();
-    open('editor', ['editor']); expect(screen.getByText('newsletter')).toBeTruthy();
+    open('editor', ['editor']); expect(screen.getByText('newsletter')).toBeTruthy(); cleanup();
+    open('referee', ['referee']); expect(screen.getByText('referee workspace')).toBeTruthy();
   });
 
   it('sends everyone else home: no role implies another', () => {
-    for (const [workspace, roles] of [['dictator', ['scorer']], ['scorer', ['dictator']], ['dictator', ['captain', 'editor']], ['captain', ['scorer', 'editor']], ['editor', ['captain', 'scorer']], ['dictator', []], ['captain', []]]) {
+    for (const [workspace, roles] of [['dictator', ['scorer']], ['scorer', ['dictator']], ['dictator', ['captain', 'editor']], ['captain', ['scorer', 'editor']], ['editor', ['captain', 'scorer']], ['dictator', []], ['captain', []], ['referee', ['scorer']], ['referee', ['dictator']], ['scorer', ['referee']], ['dictator', ['referee']]]) {
       open(workspace, roles);
       expect(screen.getByText('home'), `${workspace} with ${roles.join() || 'no grants'}`).toBeTruthy();
       cleanup();

@@ -18,6 +18,7 @@ const accounts = [
   { key: 'player', label: 'Player', description: 'Open your linked player card.', id: 'cf404ab2-7c3d-9b88-d360-590a9c52aa2d', name: 'fan01' },
   { key: 'captain', label: 'Captain', description: 'Edit your assigned team.', id: '60000000-0000-4000-8000-000000000004', name: 'sydney' },
   { key: 'scorer', label: 'Scorer', description: 'Score assigned matches.', id: '60000000-0000-4000-8000-000000000006', name: 'victor' },
+  { key: 'referee', label: 'Referee', description: 'Run the clock and book players.', id: 'fa9d8c61-4549-ef45-8e90-f4d3f9c13f0e', name: 'fan41' },
   { key: 'editor', label: 'Editor', description: 'Manage news in the newsroom.', id: '60000000-0000-4000-8000-000000000005', name: 'catherine' },
   { key: 'dictator', label: 'Dictator', description: 'Open the configuration dashboard.', id: '60000000-0000-4000-8000-000000000001', name: 'lamb' },
 ];

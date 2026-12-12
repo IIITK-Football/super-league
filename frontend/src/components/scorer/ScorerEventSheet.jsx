@@ -7,7 +7,8 @@ import { Button, Field, Sheet } from '../ui';
 import { playerOption } from './playerOption';
 import { DETAILS, KINDS, KIND_NAMES, formProblem, isCard, otherTeam } from './scorerModel';
 
-export function ScorerEventSheet({ form, match, teams, squad, busy, error, onChange, onSave, onRemove, onClose }) {
+// `kinds`: the types that can be chosen (the referee's sheet offers the two cards only, SL-125).
+export function ScorerEventSheet({ form, match, teams, squad, busy, error, onChange, onSave, onRemove, onClose, kinds = KINDS }) {
   const [reason, setReason] = useState(null);
   const close = () => { setReason(null); onClose(); };
   const open = Boolean(form);
@@ -24,8 +25,9 @@ export function ScorerEventSheet({ form, match, teams, squad, busy, error, onCha
   const players = squad(ownGoal ? otherTeam(match, form.side) : form.side);
   const options = (list, none) => [{ value: '', label: none }, ...list.map(playerOption)];
   const problem = formProblem(form);
-  // Changing the type or the team changes whose names can be chosen.
-  const set = (patch) => onChange({ ...form, ...patch, ...('kind' in patch || 'side' in patch ? { player_id: '', assist_id: '', detail: '' } : {}) });
+  // Changing the type or the team changes whose names can be chosen; a yellow turned red keeps its player.
+  const keepsPlayer = (patch) => 'kind' in patch && !('side' in patch) && isCard(form.kind) && isCard(patch.kind);
+  const set = (patch) => onChange({ ...form, ...patch, ...(('kind' in patch || 'side' in patch) && !keepsPlayer(patch) ? { player_id: '', assist_id: '', detail: '' } : {}) });
   const playerLabel = ownGoal ? 'Own goal by' : card ? 'Player' : sub ? 'Going off' : miss ? 'Taken by' : 'Scorer';
 
   return (
@@ -34,7 +36,7 @@ export function ScorerEventSheet({ form, match, teams, squad, busy, error, onCha
         <h2 data-sheet-grab className="display-italic m-0 text-h1">{editing ? `Correct: ${KIND_NAMES[form.kind]}` : KIND_NAMES[form.kind]}</h2>
         {!halfTime && (
           <>
-            <Field label="Type" value={form.kind} onChange={(e) => set({ kind: e.target.value })} options={Object.entries(KINDS).map(([value, text]) => ({ value, label: text }))} />
+            <Field label="Type" value={form.kind} onChange={(e) => set({ kind: e.target.value })} options={Object.entries(kinds).map(([value, text]) => ({ value, label: text }))} />
             <Field label={form.kind === 'goal' || ownGoal ? 'Goal for' : 'Team'} value={form.side} onChange={(e) => set({ side: e.target.value })} options={teams.map((t) => ({ value: t.id, label: t.name }))} />
             <Field label={playerLabel} value={form.player_id}
               onChange={(e) => onChange({ ...form, player_id: e.target.value, assist_id: e.target.value === form.assist_id ? '' : form.assist_id })}

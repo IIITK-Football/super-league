@@ -3,11 +3,13 @@
 // workers are unavailable (an insecure origin, an old browser); the queue on the phone still works there, only a reload
 // offline does not.
 export const SHELL_SCOPE = '/workspaces/scorer/';
+// The referee's screen (SL-125) uses the same worker with its own scope.
+export const REFEREE_SCOPE = '/workspaces/referee/';
 
-export async function keepScorerOffline({ nav = globalThis.navigator, win = globalThis.window } = {}) {
+export async function keepScorerOffline({ nav = globalThis.navigator, win = globalThis.window, scope = SHELL_SCOPE } = {}) {
   if (!nav?.serviceWorker || !win?.isSecureContext) return false;
   try {
-    const registration = await nav.serviceWorker.register('/scorer-sw.js', { scope: SHELL_SCOPE });
+    const registration = await nav.serviceWorker.register('/scorer-sw.js', { scope });
     const urls = [win.location.href, ...(win.performance?.getEntriesByType?.('resource') ?? []).map((entry) => entry.name)];
     const warm = (worker) => worker.postMessage({ type: 'warm', urls });
     if (registration.active) warm(registration.active);

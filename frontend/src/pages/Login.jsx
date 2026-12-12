@@ -46,11 +46,12 @@ export function Login() {
   // 3. When the user comes back and is authenticated, send them to the saved route
   useEffect(() => {
     if (user && roles) {
-      // The first workspace the person's grants open: dictator, then captain, editor and scorer. A normal user goes home.
+      // The first workspace the person's grants open: dictator, then captain, editor, scorer and referee. A normal user goes home.
       const destination = roles.includes('dictator') ? '/dictator'
         : roles.includes('captain') ? '/captain'
         : roles.includes('editor') ? '/editor'
         : roles.includes('scorer') ? '/workspaces/scorer/live'
+        : roles.includes('referee') ? '/workspaces/referee'
         : '/';
       sessionStorage.removeItem('authRedirect'); 
       navigate(destination, { replace: true });

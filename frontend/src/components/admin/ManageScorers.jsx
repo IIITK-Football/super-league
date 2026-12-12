@@ -25,7 +25,22 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'No expiry');
 const named = (m) => `${m.home?.name ?? 'Home'} vs ${m.away?.name ?? 'Away'}`;
 const inviteState = (i) => (i.consumed_at ? 'Accepted' : i.revoked_at ? 'Withdrawn' : new Date(i.expires_at) <= new Date() ? 'Expired' : `Open until ${new Date(i.expires_at).toLocaleString()}`);
 
-export default function ManageScorers() {
+// The same page assigns referees (SL-125) with `kind="referee"`: a referee runs the clock and books cards only, through
+// assign_referee and revoke_referee. Invitation links are for scorers only.
+const WORDS = {
+  scorer: {
+    one: 'scorer', title: 'Scorer', can: 'score', none: 'No scorers are assigned yet.', list: 'Scorer assignments',
+    intro: 'Assign a scorer to a season or to one match. Scorers use Live Matches only; they cannot change fixtures, teams, rosters, roles or news.',
+  },
+  referee: {
+    one: 'referee', title: 'Referee', can: 'referee', none: 'No referees are assigned yet.', list: 'Referee assignments',
+    intro: 'Assign a referee to a season or to one match. A referee runs the clock and books yellow and red cards on one phone screen; the scorer records goals and the result.',
+  },
+};
+
+export default function ManageScorers({ kind = 'scorer' }) { // eslint-disable-line react/prop-types
+  const w = WORDS[kind];
+  const scorer = kind === 'scorer';
   const confirm = useConfirm();
   const [state, setState] = useState({ status: 'loading', rows: [], labels: {}, error: '' });
   const [divisions, setDivisions] = useState([]);
@@ -50,7 +65,7 @@ export default function ManageScorers() {
     const n = ++latest.current.list;
     setState((s) => ({ ...s, status: 'loading', error: '' }));
     const { data, error: err } = await supabase
-      .from('scorer_assignments')
+      .from(`${kind}_assignments`)
       .select('id, user_id, season_id, match_id, expires_at, season:seasons(name, division:divisions(name)), match:matches(id, date, home:teams!home_team_id(name), away:teams!away_team_id(name), season:seasons(name))')
       .order('assigned_at', { ascending: false });
     if (n !== latest.current.list) return;
@@ -94,7 +109,7 @@ export default function ManageScorers() {
   useEffect(() => {
     const n = ++latest.current.warning;
     setCaptainWarning('');
-    if (!picked.id || !seasonId) return;
+    if (!scorer || !picked.id || !seasonId) return;
     (async () => {
       const { data } = await supabase.from('captain_assignments').select('team_entry:team_entries!inner(team_id, season_id, team:teams(name))').eq('user_id', picked.id);
       if (n !== latest.current.warning) return;
@@ -103,27 +118,27 @@ export default function ManageScorers() {
         && (!match || e.team_id === match.home?.id || e.team_id === match.away?.id));
       if (hits.length) setCaptainWarning(`${picked.label} captains ${hits.map((h) => h.team?.name || 'a team').join(', ')} in ${match ? 'this match' : 'this season'}. A captain scores their own team's match only with an explicit assignment like this one.`);
     })();
-  }, [picked.id, picked.label, seasonId, matchId, matches]);
+  }, [scorer, picked.id, picked.label, seasonId, matchId, matches]);
 
   const assign = async () => {
-    if (!picked.id) { setError('Find and choose the scorer’s account first.'); return; }
+    if (!picked.id) { setError(`Find and choose the ${w.one}’s account first.`); return; }
     if (!seasonId) { setError('Choose a season; add a match to limit the assignment to one match.'); return; }
     setBusy('assign'); setError(''); setMessage('');
-    const { error: err } = await supabase.rpc('assign_scorer', {
+    const { error: err } = await supabase.rpc(`assign_${kind}`, {
       p_user: picked.id,
       p_season: matchId ? null : seasonId,
       p_match: matchId || null,
       p_expires_at: expires ? new Date(expires).toISOString() : null,
     });
     setBusy('');
-    if (err) setError(err.code === '23505' ? 'This scorer already has that assignment.' : err.message || 'Could not assign the scorer.');
-    else { setMessage(`${picked.label} can now score ${matchId ? 'that match' : 'every match of the season'}.`); setPicked({ id: '', label: '' }); setExpires(''); }
+    if (err) setError(err.code === '23505' ? `This ${w.one} already has that assignment.` : err.message || `Could not assign the ${w.one}.`);
+    else { setMessage(`${picked.label} can now ${w.can} ${matchId ? 'that match' : 'every match of the season'}.`); setPicked({ id: '', label: '' }); setExpires(''); }
     load();
   };
 
   const loadInvites = async (season = seasonId) => {
     const n = ++latest.current.invites;
-    if (!season) { setInvites({ status: 'idle', rows: [], labels: {} }); return; }
+    if (!season || !scorer) { setInvites({ status: 'idle', rows: [], labels: {} }); return; }
     setInvites((i) => ({ ...i, status: 'loading' }));
     try {
       const { data } = await fetchApi(`/admin/scorer-invitations?season=${season}`);
@@ -176,27 +191,27 @@ export default function ManageScorers() {
   const matchName = (id) => { const m = matches.find((x) => x.id === id); return m ? named(m) : 'One match'; };
 
   const revoke = async (row) => {
-    const who = state.labels[row.user_id] || 'this scorer';
+    const who = state.labels[row.user_id] || `this ${w.one}`;
     if (!(await confirm({ title: `Revoke ${who}?`, body: 'Matches already scored keep their data.', confirmLabel: 'Revoke', danger: true }))) return;
     setBusy(row.id); setError(''); setMessage('');
-    const { error: err } = await supabase.rpc('revoke_scorer', { p_assignment: row.id });
+    const { error: err } = await supabase.rpc(`revoke_${kind}`, { p_assignment: row.id });
     setBusy('');
     if (err) setError(err.message);
-    else setMessage(`${who} no longer scores that assignment.`);
+    else setMessage(`${who} no longer ${scorer ? 'scores' : 'referees'} that assignment.`);
     load();
   };
 
   const options = search.results;
   return <div className="space-y-6 p-6">
-    <div><h2 className="sr-only"><Activity size={20} /> Scorers</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">Assign a scorer to a season or to one match. Scorers use Live Matches only; they cannot change fixtures, teams, rosters, roles or news.</p></div>
+    <div><h2 className="sr-only"><Activity size={20} /> {w.title}s</h2><p className="mt-1 text-xs uppercase tracking-normal text-fg-secondary">{w.intro}</p></div>
     {error && <p role="alert" className="rounded-input border border-danger bg-surface-card p-3 text-sm text-danger">{error}</p>}
     {message && <p role="status" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-fg">{message}</p>}
 
     <section aria-label="Assignments" className="space-y-3">
       {state.status === 'loading' && <Skeleton shape="row" count={2} label="Loading assignments" />}
       {state.status === 'error' && <p role="alert" className="text-sm text-danger">Assignments could not be loaded ({state.error}). <button type="button" onClick={load} className="underline">Try again</button></p>}
-      {state.status === 'ready' && !state.rows.length && <p className="text-fg-secondary">No scorers are assigned yet.</p>}
-      {state.status === 'ready' && state.rows.length > 0 && <ul aria-label="Scorer assignments" className="divide-y divide-rule overflow-hidden rounded-card border border-rule">
+      {state.status === 'ready' && !state.rows.length && <p className="text-fg-secondary">{w.none}</p>}
+      {state.status === 'ready' && state.rows.length > 0 && <ul aria-label={w.list} className="divide-y divide-rule overflow-hidden rounded-card border border-rule">
         {state.rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 bg-surface-card p-4">
           <div className="min-w-0">
             <p className="break-words font-bold text-fg">{state.labels[row.user_id] || 'An account that is no longer available'}</p>
@@ -210,13 +225,13 @@ export default function ManageScorers() {
       </ul>}
     </section>
 
-    <section aria-label="Assign a scorer" className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
-      <h3 className="display m-0 text-card-title">Assign a scorer</h3>
+    <section aria-label={`Assign a ${w.one}`} className="space-y-4 rounded-card border border-rule bg-surface-card p-5">
+      <h3 className="display m-0 text-card-title">Assign a {w.one}</h3>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 [&>*]:min-w-0">
         <label className={labelClass}>Find an account
-          <input type="search" aria-label="Find scorer" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email" className={`${inputClass} mt-1 normal-case tracking-normal`} />
+          <input type="search" aria-label={`Find ${w.one}`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or college email" className={`${inputClass} mt-1 normal-case tracking-normal`} />
         </label>
-        <Field label="Scorer" value={picked.id} onChange={(e) => setPicked({ id: e.target.value, label: options.find((a) => a.user_id === e.target.value)?.label || '' })}
+        <Field label={w.title} value={picked.id} onChange={(e) => setPicked({ id: e.target.value, label: options.find((a) => a.user_id === e.target.value)?.label || '' })}
           options={[{ value: '', label: options.length ? 'Choose from the search results' : 'Search to choose an account' }, ...options.map((a) => ({ value: a.user_id, label: a.label }))]} />
         <p aria-live="polite" className="text-xs text-fg-secondary md:col-span-2">
           {search.status === 'idle' && query.trim() && 'Type at least two letters.'}
@@ -240,11 +255,11 @@ export default function ManageScorers() {
       {captainWarning && <p role="note" className="rounded-input border border-accent bg-surface-card p-3 text-sm text-accent">{captainWarning}</p>}
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={assign} disabled={busy !== '' || !picked.id || !seasonId} className={primaryClass}>
-          {busy === 'assign' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Assign scorer
+          {busy === 'assign' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Assign {w.one}
         </button>
-        <button type="button" onClick={invite} disabled={busy !== '' || !picked.id || !seasonId} className="flex items-center gap-2 rounded-input border border-rule px-4 py-2 text-note display tracking-wider text-fg disabled:opacity-40">
+        {scorer && <button type="button" onClick={invite} disabled={busy !== '' || !picked.id || !seasonId} className="flex items-center gap-2 rounded-input border border-rule px-4 py-2 text-note display tracking-wider text-fg disabled:opacity-40">
           {busy === 'invite' ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />} Copy invite link
-        </button>
+        </button>}
       </div>
       {link.url && <div className="grid gap-2">
         <label className={labelClass}>Invitation link
@@ -257,7 +272,7 @@ export default function ManageScorers() {
       </div>}
     </section>
 
-    {seasonId && <section aria-label="Invitations" className="space-y-3">
+    {scorer && seasonId && <section aria-label="Invitations" className="space-y-3">
       <h3 className="display m-0 text-card-title">Invitations this season</h3>
       {invites.status === 'loading' && <Skeleton shape="row" count={1} label="Loading invitations" />}
       {invites.status === 'error' && <p role="alert" className="text-sm text-danger">Invitations could not be loaded ({invites.error}). <button type="button" onClick={() => loadInvites()} className="underline">Try again</button></p>}

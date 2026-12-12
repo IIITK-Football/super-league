@@ -4,7 +4,7 @@ import { createAuthApi } from '../lib/authApi';
 
 // Roles are independent grants: captain, scorer, editor and dictator. A normal user holds none and no role implies
 // another. Only the agreed roles count; anything else in the list is ignored.
-const KNOWN_ROLES = ['captain', 'scorer', 'editor', 'dictator'];
+const KNOWN_ROLES = ['captain', 'scorer', 'referee', 'editor', 'dictator'];
 export function appRoles(stored) {
   return Array.isArray(stored) ? KNOWN_ROLES.filter((r) => stored.includes(r)) : [];
 }
