@@ -4,6 +4,31 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Registration and teaming windows (2026-12-12, Codex)
+
+- `d7e2c3a` adds **Teaming opens** under Registration → Window & hostels → Window and limits.
+  An explicit date permits registration and teaming to overlap. A blank date keeps the existing
+  registration-close default. Confirmed players can manage offers during an overlapping window.
+- Migration `20261231000004` applied on local port 54322 without a reset. Six pgTAP assertions, 21 API
+  integration tests, 12 dashboard tests and API typecheck passed. The real teaming walkthrough passed
+  locally in Chromium 390 px and WebKit 320 px, with a captain invite and a join link used while
+  registration was still open.
+- Staging Pages and Worker served `f47ad57`, and the Database Preview workflow applied the migration.
+  The Cloudflare Access walkthrough passed in Chromium 390 px and WebKit 320 px. The organiser saved
+  the overlapping windows in the dashboard, and an invite and a join link placed players while
+  registration stayed open. Production release and live-season configuration are pending.
+
+## Scorer workspace verified on staging (2026-12-12, Codex)
+
+- PR #215 passed its gate and landed on `develop` at `26646fb`. The one-screen scorer follows the match
+  into Shoot-out or Result after a manual tab selection. All 62 scorer tests and API typecheck pass.
+- The full scorer walkthrough passed locally and on staging in Chromium at 390 px and WebKit at 320 px.
+  Cloudflare Access authenticated against staging, where both Pages and the Worker served `26646fb`.
+  Both devices verified the player picker, substitution and Undo, both halves and a scored shoot-out kick.
+  The clock, shoot-out and offline regressions also passed locally in both engines.
+- Evidence is in [the SL-123 walkthrough](../walkthroughs/SL-123.md). No schema changes, local reset or
+  files in flight. Next: owner runs `pnpm work attest SL-123 C1`, then complete SL-123 through the work CLI.
+
 ## PR #214 release gate (2026-12-12, Codex)
 
 - `30a7da5` keeps the requested division when the default lookup resolves before the explicit choice commits.

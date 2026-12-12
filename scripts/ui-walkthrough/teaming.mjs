@@ -4,7 +4,7 @@
 //   [SL_WALKTHROUGH_PORT=5173] node scripts/ui-walkthrough/teaming.mjs local|staging [--shots <folder>]
 // For each of Chromium at 390 px and WebKit at 320 px, a throwaway division and season are set up through the real Worker
 // and four applicants register (as the registration page does, through submit_registration). Then, on screen: one asks
-// to captain a new team; the dictator approves the short list; registration closes and teaming opens; the captain
+// to captain a new team; the dictator approves the short list and opens teaming during registration; the captain
 // invites a free agent, who accepts from their registration page; the captain makes a join link, which another player
 // uses; and the dictator places the last player by hand from Unplaced. The database is checked after each step, and the
 // captain's free-agent list is checked for private answers. Prints one JSON document.
@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { walkTarget } from './target.mjs';
+import { toLocalInput } from '../../frontend/src/components/admin/registrationForm.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
@@ -88,13 +89,11 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   const config = await worker(base, dictator.token);
   await worker(`${base}/form/draft`, dictator.token, 'PUT', { fields: { ...config.defaults.fields, hostel: { ...config.defaults.fields.hostel, mode: 'optional' } }, questions: [] });
   await worker(`${base}/form/publish`, dictator.token, 'POST');
-  const window = (closed) => ({
+  await worker(`${base}/settings`, dictator.token, 'PUT', {
     opens_at: new Date(Date.now() - 2 * 86400000).toISOString(),
-    closes_at: new Date(Date.now() + (closed ? -60000 : 86400000)).toISOString(),
-    teaming_closes_at: closed ? new Date(Date.now() + 2 * 86400000).toISOString() : null,
+    closes_at: new Date(Date.now() + 86400000).toISOString(),
     squad_min: 2, squad_max: 4, captain_applications: true,
   });
-  await worker(`${base}/settings`, dictator.token, 'PUT', window(false));
 
   // Four applicants register; each is confirmed with a linked player.
   const people = {};
@@ -156,8 +155,22 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   assert.equal(captainPlaces.length, 1, 'the captain is on the roster');
   step(`${label}: the dictator approved the short list; one team, one captain assignment, the captain on its roster`);
 
-  // 3. Registration closes and teaming opens.
-  await worker(`${base}/settings`, dictator.token, 'PUT', window(true));
+  // 3. Open teaming in the registration dashboard without closing registration.
+  {
+    const { page, context } = await device(browser, viewport, dictator);
+    await page.goto(`${site}${scopePath}/registration#window`);
+    await page.locator('#window').getByRole('button', { name: 'Edit', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Window and limits' });
+    await editor.getByLabel('Teaming opens').fill(toLocalInput(Date.now() - 60000));
+    await editor.getByLabel('Teaming closes').fill(toLocalInput(Date.now() + 3600000));
+    await editor.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByText('Settings saved.').waitFor();
+    await context.close();
+  }
+  const currentWindow = await rpc('season_registration_window', { p_season: season });
+  assert.equal(currentWindow.phase, 'open', 'registration stays open');
+  assert.equal(currentWindow.teaming_open, true, 'teaming is open at the same time');
+  step(`${label}: the dictator opens teaming in Window & hostels while registration remains open`);
 
   // 4. The captain invites a free agent; the free-agent list carries no private answers.
   const pool = await worker(`/captain/squads/${entry.id}/pool`, people.cap.token);
@@ -236,9 +249,8 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await browser.close();
     await rpc('update_division', { p_division: division, p_fields: { visibility: 'hidden' } }).catch(() => {});
     await rpc('update_division', { p_division: division, p_fields: { archived: true } }).catch(() => {});
+    await target.cleanup();
   }
 }
 
-// The accounts this run made are deleted (staging's seed refuses to run past 20 non-fixture accounts).
-await target.cleanup();
 process.stdout.write(`${JSON.stringify(evidence, null, 2)}\n`);

@@ -18,3 +18,14 @@ it('returns a neutral preview for a malformed invite and requires a session to u
   const refused = await handler.POST!(new Request('http://localhost/api/join/malformed', { method: 'POST' }), params({ token: 'malformed' }));
   expect(refused.status).toBe(401);
 });
+
+it('requires authentication to schedule teaming during registration', async () => {
+  const path = '/admin/seasons/:id/registration/settings';
+  const handler = await routes.find(([route]) => route === path)![1]();
+  const id = 'c9900000-0000-4000-8000-000000000002';
+  const response = await handler.PUT!(new Request(`http://localhost/api/admin/seasons/${id}/registration/settings`, {
+    method: 'PUT',
+    body: JSON.stringify({ teaming_opens_at: '2030-01-10T00:00:00Z' }),
+  }), params({ id }));
+  expect(response.status).toBe(401);
+});

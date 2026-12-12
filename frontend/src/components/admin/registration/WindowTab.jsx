@@ -13,7 +13,8 @@ import { fromLocalInput, patternProblem, toLocalInput } from '../registrationFor
 
 const when = (value) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : null);
 export const settingsFrom = (s) => ({
-  opens_at: toLocalInput(s?.opens_at), closes_at: toLocalInput(s?.closes_at), teaming_closes_at: toLocalInput(s?.teaming_closes_at),
+  opens_at: toLocalInput(s?.opens_at), closes_at: toLocalInput(s?.closes_at),
+  teaming_opens_at: toLocalInput(s?.teaming_opens_at), teaming_closes_at: toLocalInput(s?.teaming_closes_at),
   squad_min: String(s?.squad_min ?? 7), squad_max: String(s?.squad_max ?? 12), max_teams: s?.max_teams == null ? '' : String(s.max_teams),
   captain_applications: !!s?.captain_applications, roll_patterns: (s?.roll_patterns || []).join('\n'),
 });
@@ -25,7 +26,8 @@ export function settingsProblem(s) {
   if (min > max) return 'The minimum squad is above the maximum.';
   if (s.max_teams && !(Number.isInteger(Number(s.max_teams)) && Number(s.max_teams) >= 1)) return 'The team limit is a whole number, or empty.';
   if (s.opens_at && s.closes_at && new Date(s.closes_at) <= new Date(s.opens_at)) return 'Registration must close after it opens.';
-  if (s.closes_at && s.teaming_closes_at && new Date(s.teaming_closes_at) < new Date(s.closes_at)) return 'Teaming cannot close before registration does.';
+  const teamingStart = s.teaming_opens_at || s.closes_at;
+  if (teamingStart && s.teaming_closes_at && new Date(s.teaming_closes_at) < new Date(teamingStart)) return 'Teaming cannot close before it opens.';
   const bad = rollPatterns(s.roll_patterns).map((p) => [p, patternProblem(p)]).find(([, problem]) => problem);
   return bad ? `Roll-number pattern "${bad[0]}": ${bad[1]}` : null;
 }
@@ -58,7 +60,8 @@ export function WindowTab({ season, data, reload }) {
     setState({ ...state, busy: true }); setPanelError('');
     try {
       await fetchApi(`${base}/settings`, { method: 'PUT', body: JSON.stringify({
-        opens_at: fromLocalInput(draft.opens_at), closes_at: fromLocalInput(draft.closes_at), teaming_closes_at: fromLocalInput(draft.teaming_closes_at),
+        opens_at: fromLocalInput(draft.opens_at), closes_at: fromLocalInput(draft.closes_at),
+        teaming_opens_at: fromLocalInput(draft.teaming_opens_at), teaming_closes_at: fromLocalInput(draft.teaming_closes_at),
         squad_min: Number(draft.squad_min), squad_max: Number(draft.squad_max), max_teams: draft.max_teams ? Number(draft.max_teams) : null,
         captain_applications: draft.captain_applications, roll_patterns: rollPatterns(draft.roll_patterns),
       }) });
@@ -100,6 +103,7 @@ export function WindowTab({ season, data, reload }) {
           ['Registration', <Badge key="p" tone={tone}>{phase}</Badge>],
           ['Opens', when(s?.opens_at) ?? 'Not set'],
           ['Closes', when(s?.closes_at) ?? 'Not set'],
+          ['Teaming opens', when(s?.teaming_opens_at) ?? 'When registration closes'],
           ['Teaming closes', when(s?.teaming_closes_at) ?? 'Not set'],
           ['Squad size', `${s?.squad_min ?? 7} to ${s?.squad_max ?? 12} players`],
           ['Team limit', s?.max_teams ? `${s.max_teams} teams` : 'None'],
@@ -122,10 +126,13 @@ export function WindowTab({ season, data, reload }) {
       <EditPanel id="window-editor" open={editing} title="Window and limits" onClose={() => setEditing(false)} dirty={dirty} error={panelError}
         footer={<Button variant="primary" type="submit" form="window-form" loading={state.busy} disabled={!dirty}>Save</Button>}>
         <form id="window-form" onSubmit={save} className="grid grid-cols-1 gap-4">
-          {[['opens_at', 'Registration opens'], ['closes_at', 'Registration closes'], ['teaming_closes_at', 'Teaming closes']].map(([key, text]) => (
+          {[['opens_at', 'Registration opens'], ['closes_at', 'Registration closes']].map(([key, text]) => (
             <label key={key} className={label}>{text}<input type="datetime-local" value={draft[key]} onChange={set(key)} className={`${fieldClass} min-w-0`} /></label>
           ))}
           <p className="m-0 text-note text-fg-secondary">After the close the server refuses new registrations and edits.</p>
+          <label className={label}>Teaming opens<input type="datetime-local" value={draft.teaming_opens_at} onChange={set('teaming_opens_at')} aria-describedby="teaming-start-help" className={`${fieldClass} min-w-0`} /></label>
+          <p id="teaming-start-help" className="m-0 text-note text-fg-secondary">Leave blank to open teaming when registration closes.</p>
+          <label className={label}>Teaming closes<input type="datetime-local" value={draft.teaming_closes_at} onChange={set('teaming_closes_at')} className={`${fieldClass} min-w-0`} /></label>
           <div className="grid grid-cols-2 gap-4">
             <label className={label}>Minimum squad<input inputMode="numeric" value={draft.squad_min} onChange={set('squad_min')} className={fieldClass} /></label>
             <label className={label}>Maximum squad<input inputMode="numeric" value={draft.squad_max} onChange={set('squad_max')} className={fieldClass} /></label>

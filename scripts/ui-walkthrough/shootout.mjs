@@ -85,6 +85,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const { page, context } = await openPage(who.scorer);
     await page.goto(`${site}/workspaces/scorer/${match.id}`);
     await page.getByLabel('Score 0 to 0', { exact: true }).waitFor();
+    await page.getByRole('tab', { name: 'Result' }).tap();
     await page.getByRole('button', { name: 'Final whistle' }).tap();
     let sheet = page.getByRole('dialog', { name: 'Final whistle' });
     await sheet.getByText(/record a shoot-out kick by kick/).waitFor();

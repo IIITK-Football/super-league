@@ -10,7 +10,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 type Client = ReturnType<typeof requestClient>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SETTINGS_FIELDS = 'opens_at, closes_at, teaming_closes_at, squad_min, squad_max, max_teams, captain_applications, roll_patterns, updated_at';
+const SETTINGS_FIELDS = 'opens_at, closes_at, teaming_opens_at, teaming_closes_at, squad_min, squad_max, max_teams, captain_applications, roll_patterns, updated_at';
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 async function publicRegistration(request: Request) {

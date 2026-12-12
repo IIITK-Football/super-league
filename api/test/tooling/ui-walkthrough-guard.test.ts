@@ -106,6 +106,17 @@ describe('division lifecycle walkthrough', () => {
   });
 });
 
+describe('teaming walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/teaming.mjs');
+
+  it('refuses a production target and cleans up staged accounts when a browser step fails', () => {
+    const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('local|staging');
+    expect(readFileSync(runner, 'utf8')).toMatch(/finally \{[\s\S]*await target\.cleanup\(\)/);
+  });
+});
+
 describe('versioned rules walkthrough', () => {
   const rules = readFileSync(join(__dirname, '../../../scripts/ui-walkthrough/rules.mjs'), 'utf8');
 

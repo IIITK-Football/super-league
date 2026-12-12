@@ -46,8 +46,8 @@ beforeAll(async () => {
   must(await w.dictator.db.rpc('assign_captain', { p_entry: entries.threes, p_user: people.capNoGrant.id }));
   // An assignment without the captain grant grants nothing.
   must(await w.admin.from('user_roles').delete().eq('user_id', people.capNoGrant.id).eq('role', 'captain'));
-  // Registration closes and teaming opens.
-  await w.settings({ closes_at: new Date(Date.now() - 1000).toISOString(), teaming_closes_at: new Date(Date.now() + 86400000).toISOString(), squad_min: 2, squad_max: 4 });
+  // Start teaming without ending registration.
+  await w.settings({ teaming_opens_at: new Date(Date.now() - 60000).toISOString(), teaming_closes_at: new Date(Date.now() + 86400000).toISOString(), squad_min: 2, squad_max: 4 });
 }, 240000);
 
 afterAll(async () => {
@@ -82,6 +82,7 @@ describe('the free-agent pool', () => {
 
 describe('forming a squad', () => {
   it('by invite: the player accepts and the place is created; other offers are cancelled', async () => {
+    expect(must(await w.admin.rpc('season_registration_window', { p_season: w.seasons.cur }))).toMatchObject({ phase: 'open', teaming_open: true });
     expect((await byId('captainInvites', 'POST', people.capA, entries.ones, { player_id: players.p1 })).status).toBe(200);
     expect((await byId('captainInvites', 'POST', people.capB, entries.twos, { player_id: players.p1 })).status).toBe(200);
     expect((await byId('captainInvites', 'POST', people.capA, entries.ones, { player_id: players.p1 })).status).toBe(409);
@@ -96,6 +97,8 @@ describe('forming a squad', () => {
     const r = await asPlayer('teamingOffer', 'POST', people.p1, { id: offer, body: { action: 'accept' } });
     expect(r.data).toMatchObject({ status: 'accepted', team_entry_id: entries.ones });
     expect(await placeOf(players.p1)).toMatchObject({ team_entry_id: entries.ones, joined_via: 'offer' });
+    expect((await people.p1.db.rpc('withdraw_registration', { p_season: w.seasons.cur })).error?.message)
+      .toBe('Leave your team before withdrawing your registration');
     const others = must(await w.admin.from('team_offers').select('status').eq('player_id', players.p1).eq('team_entry_id', entries.twos));
     expect(others).toEqual([{ status: 'cancelled' }]);
     expect((await byId('captainInvites', 'POST', people.capB, entries.twos, { player_id: players.p1 })).status).toBe(400);

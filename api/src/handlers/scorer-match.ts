@@ -10,7 +10,8 @@ export const EVENT_COLUMNS = 'id, team_id, kind, player_id, assist_player_id, de
 
 type Membership = {
   jersey_number: number | null;
-  player: { id: string; first_name: string; last_name: string; display_name: string | null } | null;
+  position: string | null;
+  player: { id: string; first_name: string; last_name: string; display_name: string | null; image_url: string | null; overall_rating: number | null } | null;
   entry: { team_id: string } | null;
 };
 
@@ -47,7 +48,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
       .neq('period', 'not_started').neq('id', match_id).order('date', { ascending: false }).limit(1).maybeSingle();
 
     const { data: roster, error: rosterError } = await supabase.from('roster_memberships')
-      .select('jersey_number, player:players ( id, first_name, last_name, display_name ), entry:team_entries!inner ( team_id )')
+      .select('jersey_number, position, player:players ( id, first_name, last_name, display_name, image_url, overall_rating ), entry:team_entries!inner ( team_id )')
       .eq('season_id', match.season_id)
       .in('entry.team_id', [match.home_team_id, match.away_team_id]);
     if (rosterError) throw rosterError;
@@ -57,6 +58,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
         id: m.player!.id,
         name: m.player!.display_name?.trim() || `${m.player!.first_name} ${m.player!.last_name}`.trim(),
         jersey_number: m.jersey_number,
+        // The FUT card's face in the pickers: position this season, the card's rating and portrait.
+        position: m.position ?? null,
+        overall_rating: m.player!.overall_rating ?? null,
+        image_url: m.player!.image_url ?? null,
         team_id: m.entry!.team_id,
       }))
       .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.name.localeCompare(b.name));
