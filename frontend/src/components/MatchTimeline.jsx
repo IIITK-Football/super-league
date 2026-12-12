@@ -127,9 +127,16 @@ function useMatchSquads(matchId, status) {
   useEffect(() => {
     if (!matchId) return undefined;
     const controller = new AbortController();
-    Promise.all([fetchApi(`/matches/${matchId}/lineups`, { signal: controller.signal }), fetchApi(`/matches/${matchId}/players`, { signal: controller.signal })])
-      .then(([lineups, players]) => { if (!controller.signal.aborted) setSquads({ lineups: lineups?.data ?? null, players: players?.data?.players ?? [], failed: false }); })
-      .catch(() => { if (!controller.signal.aborted) setSquads((s) => ({ ...s, failed: true })); });
+    // Each read stands alone: the cards failing still shows the line-ups (named, without portraits), and the other way round.
+    Promise.allSettled([fetchApi(`/matches/${matchId}/lineups`, { signal: controller.signal }), fetchApi(`/matches/${matchId}/players`, { signal: controller.signal })])
+      .then(([lineups, players]) => {
+        if (controller.signal.aborted) return;
+        setSquads((s) => ({
+          lineups: lineups.status === 'fulfilled' ? lineups.value?.data ?? null : s.lineups,
+          players: players.status === 'fulfilled' ? players.value?.data?.players ?? [] : s.players,
+          failed: lineups.status === 'rejected',
+        }));
+      });
     return () => controller.abort();
   }, [matchId, status, retry]);
   return { ...squads, retry: () => setRetry((n) => n + 1) };
@@ -182,11 +189,14 @@ export default function MatchTimeline() {
   const side = (team) => (
     <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline [container-type:inline-size]">
       <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={56} className="sm:size-[72px]!" /></span>
-      <h2 lang="en" className={`display m-0 min-w-0 max-w-full break-words text-[clamp(0.75rem,15cqi,0.8125rem)] leading-tight sm:text-[clamp(0.8125rem,13cqi,1.15rem)] laptop:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
+      <h2 lang="en" className={`display m-0 min-w-0 max-w-full break-words hyphens-auto text-[clamp(0.75rem,15cqi,0.8125rem)] leading-tight sm:text-[clamp(0.8125rem,13cqi,1.15rem)] laptop:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>
+        {/* A phone shows the club's short name, as the live bar does: a full name broke mid-word in the narrow column. */}
+        {team.short ? <><span className="sr-only sm:not-sr-only">{team.name}</span><span aria-hidden="true" className="sm:hidden">{team.short}</span></> : team.name}
+      </h2>
     </Link>
   );
-  const home = { id: matchData.home_team_id, name: matchData.home?.name, logo: matchData.home?.logo_url };
-  const away = { id: matchData.away_team_id, name: matchData.away?.name, logo: matchData.away?.logo_url };
+  const home = { id: matchData.home_team_id, name: matchData.home?.name, short: matchData.home?.short_name, logo: matchData.home?.logo_url };
+  const away = { id: matchData.away_team_id, name: matchData.away?.name, short: matchData.away?.short_name, logo: matchData.away?.logo_url };
   // Under each side: who scored and when, and the cards its players were shown.
   const summary = (team) => {
     const scorers = scorersFor(goals, team.id, { home: home.id, away: away.id });

@@ -35,7 +35,7 @@ export function HeadToHead({ matchId, home, away }) {
         {state.meetings.map((m) => (
           <li key={m.id} className="grid gap-1">
             <span className="text-note text-fg-secondary">{[m.season?.division?.name, m.season?.name].filter(Boolean).join(' · ')}</span>
-            <ResultCard match={{ ...m, home: SIDE(m.home), away: SIDE(m.away) }} href={`/matches/${m.id}`} announceGoals={false} />
+            <ResultCard match={{ ...m, homeScore: m.home_score ?? 0, awayScore: m.away_score ?? 0, homePenalties: m.home_penalties, awayPenalties: m.away_penalties, home: SIDE(m.home), away: SIDE(m.away) }} href={`/matches/${m.id}`} announceGoals={false} />
           </li>
         ))}
       </ul>
