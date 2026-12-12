@@ -4,6 +4,7 @@
 // or refused save is said here, beside Save, and the sheet stays open; a stale version shows the saved event instead.
 import { useState } from 'react';
 import { Button, Field, Sheet } from '../ui';
+import { playerOption } from './playerOption';
 import { DETAILS, KINDS, KIND_NAMES, formProblem, isCard, otherTeam } from './scorerModel';
 
 export function ScorerEventSheet({ form, match, teams, squad, busy, error, onChange, onSave, onRemove, onClose }) {
@@ -21,7 +22,7 @@ export function ScorerEventSheet({ form, match, teams, squad, busy, error, onCha
   const halfTime = form.kind === 'half_time';
   // An own goal is scored by a player of the other team; everything else by the side the sheet is about.
   const players = squad(ownGoal ? otherTeam(match, form.side) : form.side);
-  const options = (list, none) => [{ value: '', label: none }, ...list.map((p) => ({ value: p.id, label: p.jersey_number === null || p.jersey_number === undefined ? p.name : `${p.jersey_number} · ${p.name}` }))];
+  const options = (list, none) => [{ value: '', label: none }, ...list.map(playerOption)];
   const problem = formProblem(form);
   // Changing the type or the team changes whose names can be chosen.
   const set = (patch) => onChange({ ...form, ...patch, ...('kind' in patch || 'side' in patch ? { player_id: '', assist_id: '', detail: '' } : {}) });

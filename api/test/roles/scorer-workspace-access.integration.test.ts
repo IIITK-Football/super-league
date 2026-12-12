@@ -85,6 +85,8 @@ describe('one match in the workspace', () => {
     expect(body.data.events[0]).toMatchObject({ kind: 'goal', team_id: w.teams[0], player_id: null, version: 1 });
     expect(body.data.players.map((p: { id: string }) => p.id).sort()).toEqual([...ps.home, ...ps.away].sort());
     expect(body.data.players.find((p: { id: string }) => p.id === ps.home[0])).toMatchObject({ team_id: w.teams[0], jersey_number: 1 });
+    // The pickers show each player's card face: position, rating and portrait (null when not set).
+    expect(Object.keys(body.data.players[0])).toEqual(expect.arrayContaining(['position', 'overall_rating', 'image_url']));
   });
 
   it('refuses another match, an expired or removed assignment, a captain and a normal account; signed out is a 401', async () => {

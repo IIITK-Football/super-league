@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Button, Choices, Field, Sheet } from '../ui';
 import { KickMark } from '../match/KickMark';
+import { playerOption } from './playerOption';
 
 export function ScorerShootout({ teams, shootout, name, blocked, onNew, onOpen, children }) {
   const rows = [{ team: teams[0], kicks: shootout.home, scored: shootout.homeScored }, { team: teams[1], kicks: shootout.away, scored: shootout.awayScored }];
@@ -63,7 +64,7 @@ export function ScorerKickSheet({ form, team, squad, busy, error, onChange, onSa
         <h2 data-sheet-grab className="display-italic m-0 text-h1">{editing ? `Correct kick ${form.number}` : `Kick ${form.number}`}</h2>
         <p className="m-0 text-cell text-fg-secondary">{team?.name}</p>
         <Field label="Taken by" value={form.player_id} onChange={(e) => onChange({ ...form, player_id: e.target.value })}
-          options={[{ value: '', label: 'Choose a player' }, ...players.map((p) => ({ value: p.id, label: p.jersey_number === null || p.jersey_number === undefined ? p.name : `${p.jersey_number} · ${p.name}` }))]} />
+          options={[{ value: '', label: 'Choose a player' }, ...players.map(playerOption)]} />
         <Choices label="Kick" required value={form.scored} onChange={(scored) => onChange({ ...form, scored })}
           choices={[{ value: 'scored', label: 'Scored' }, { value: 'missed', label: 'Missed' }]} />
         {error && <p role="alert" className="m-0 flex items-start gap-2 text-cell text-fg"><span aria-hidden="true" className="mt-[0.45em] size-2 shrink-0 rounded-full bg-danger" />{error}</p>}
