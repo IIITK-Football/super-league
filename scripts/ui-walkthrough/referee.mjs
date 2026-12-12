@@ -181,10 +181,9 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     // 7. A visitor sees both cards; the scorer ends the match.
     const visitor = await openPage(null, 'visitor');
     await visitor.goto(`${site}/matches/${match.id}`);
-    const timeline = visitor.getByRole('list', { name: 'Match events' });
-    await timeline.waitFor();
-    const text = (await timeline.innerText()).toLowerCase();
-    assert.ok(text.includes('yellow') && text.includes('red'), `the public timeline shows both cards: ${text.slice(0, 200)}`);
+    const bookings = visitor.getByTestId('timeline-card');
+    await bookings.getByRole('link', { name: /yellow card/i }).waitFor();
+    await bookings.getByRole('link', { name: /red card/i }).waitFor();
     await fit(visitor, 'public');
     const scorer = await openPage(who.scorer, 'scorer');
     await scorer.goto(`${site}/workspaces/scorer/${match.id}`);
