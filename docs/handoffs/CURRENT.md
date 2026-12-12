@@ -4,6 +4,18 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## PR #214 release gate (2026-12-12, Codex)
+
+- `30a7da5` keeps the requested division when the default lookup resolves before the explicit choice commits.
+  The new regression failed before the fix. Both targeted frontend test files pass (13 tests), and 30 local
+  Chromium and WebKit browser checks pass for direct division URLs and the division picker. The isolated WebKit
+  case passed 10 times before the fix, so the CI timeout itself was not reproduced on this machine.
+- No database migrations, resets, or persistent test fixtures were needed. The browser runs used local Supabase
+  on 54322 with temporary Worker and Vite servers. No files in flight.
+- Next: push the release fix through `develop` and verify PR #214's full `gate`. GitHub reported `behind`, and
+  the live `main` rules require an up-to-date PR branch. The owner handles branch policy and the production merge,
+  backup, and deployment approval.
+
 ## Update 2026-12-12 (evening): SL-122 waits on attestation; referee role planned (Claude)
 
 - **SL-121** done (`74980dd`).
