@@ -63,6 +63,7 @@ function open(path) {
   );
 }
 const openMatch = async () => { open('/workspaces/scorer/m1'); await screen.findByRole('heading', { name: 'Reds v Blues' }); };
+const openTab = (name) => fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${name}`) }));
 const posted = () => api.posts.map((body) => Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'match_id' && key !== 'action_id')));
 
 describe('the match list', () => {
@@ -100,6 +101,7 @@ describe('one match', () => {
     expect(fetch.mock.calls[0][0]).toBe('http://api.test/scorer/matches/m1');
     expect(screen.getByText('Summit Trophy · 2026')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Clock' })).getByText('1st half · stopped')).toBeTruthy();
+    openTab('Events');
     expect(screen.getByText(/Nothing recorded yet/)).toBeTruthy();
   });
 
@@ -119,7 +121,7 @@ describe('one match', () => {
     expect(posted()).toEqual([{ action: 'add_event', event: { id: expect.any(String), kind: 'goal', team_id: 't1', minute: 20 } }]);
     expect(api.posts[0].action_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.getByLabelText('Score 1 to 0')).toBeTruthy();
-    expect(screen.getByText('One goal needs its scorer.')).toBeTruthy();
+    expect(screen.getByText(/One goal needs its scorer\./)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(posted()[1]).toEqual({ action: 'void_event', event_id: 'e1', version: 1, reason: 'Undone straight after it was recorded' }));
   });
@@ -165,6 +167,7 @@ describe('one match', () => {
 
   it('records an own goal for the other side with the conceding player', async () => {
     await openMatch();
+    openTab('Events');
     fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
     const sheet = await screen.findByRole('dialog', { name: 'Add an event' });
     pick('Type', 'Own goal');
@@ -208,6 +211,7 @@ describe('one match', () => {
     api.detail.match = baseMatch({ home_score: 1, away_score: 1 });
     await openMatch();
     expect(screen.queryByRole('heading', { name: 'Shoot-out' })).toBeNull();
+    openTab('Result');
     fireEvent.click(screen.getByRole('button', { name: 'Final whistle' }));
     const sheet = await screen.findByRole('dialog', { name: 'Final whistle' });
     expect(within(sheet).queryByRole('switch', { name: /penalty shootout/ })).toBeNull();
@@ -244,6 +248,7 @@ describe('one match', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
     await waitFor(() => expect(posted()).toEqual([{ action: 'edit_event', event_id: 'k3', version: 2, changes: { player_id: 'p2', kick_scored: false } }]));
     api.posts.length = 0;
+    openTab('Result');
     fireEvent.click(screen.getByRole('button', { name: 'Correct the result' }));
     const result = await screen.findByRole('dialog', { name: 'Correct the result' });
     expect(within(result).getByText(/from the kicks/)).toBeTruthy();
@@ -253,6 +258,7 @@ describe('one match', () => {
   it('awards a walkover after full time once no goal stands, with a reason', async () => {
     api.detail.match = baseMatch({ status: 'completed', minute: 'FT' });
     await openMatch();
+    openTab('Result');
     fireEvent.click(screen.getByRole('button', { name: 'Correct the result' }));
     const sheet = await screen.findByRole('dialog', { name: 'Correct the result' });
     fireEvent.click(within(sheet).getByRole('radio', { name: 'Walkover' }));
@@ -270,7 +276,7 @@ describe('a save that does not go through', () => {
     await openMatch();
     api.answers.push({ throws: true });
     fireEvent.click(screen.getByRole('button', { name: 'Goal for Blues' }));
-    expect(await within(screen.getByRole('region', { name: 'Score' })).findByText(/Saved on this phone/)).toBeTruthy();
+    expect(await within(screen.getByRole('region', { name: 'Record' })).findByText(/Saved on this phone/)).toBeTruthy();
     expect(screen.getByText('One change waiting to send.')).toBeTruthy();
     expect(screen.getByLabelText('Score 0 to 1')).toBeTruthy();
     window.dispatchEvent(new Event('online'));
@@ -366,5 +372,37 @@ describe('a save that does not go through', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save correction' }));
     await waitFor(() => expect(api.posts).toHaveLength(2));
     expect(posted()[1]).toMatchObject({ action: 'edit_event', event_id: 'e1', version: 2 });
+  });
+});
+
+describe('one screen', () => {
+  it('keeps the score, period and clock in the bar, with the tabs a match needs', async () => {
+    await openMatch();
+    const bar = screen.getByRole('region', { name: 'Score' });
+    expect(within(bar).getByText('1st half')).toBeTruthy();
+    expect(within(bar).getByTestId('scorer-clock').textContent).toBe('19:30');
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Live', 'Events', 'Result']);
+    expect(screen.queryByRole('button', { name: 'Final whistle' })).toBeNull();
+  });
+
+  it('opens on the shoot-out once penalties are on, and counts the events', async () => {
+    api.detail.match = baseMatch({ period: 'penalties', period_elapsed_seconds: null });
+    api.detail.events = [goal({ player_id: 'p1' }), goal({ id: 'e2', team_id: 't2', player_id: 'p3' })];
+    await openMatch();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Live', 'Events · 2', 'Shoot-out', 'Result']);
+    expect(screen.getByRole('tab', { name: 'Shoot-out' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('undoes a card booked from Live, not only a goal', async () => {
+    await openMatch();
+    fireEvent.click(screen.getByRole('button', { name: 'Card for Blues' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add an event' });
+    pick('Player', '1 · Cy Keeper');
+    api.answers.push({ status: 200, body: { success: true, message: 'Yellow card added.', event: { ...goal({ id: 'c1', kind: 'yellow', team_id: 't2', player_id: 'p3' }) } } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Record' }));
+    await waitFor(() => expect(api.posts).toHaveLength(1));
+    expect(posted()[0].event).toMatchObject({ kind: 'yellow', team_id: 't2', player_id: 'p3' });
+    fireEvent.click(await within(screen.getByRole('region', { name: 'Record' })).findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(posted()[1]).toEqual({ action: 'void_event', event_id: 'c1', version: 1, reason: 'Undone straight after it was recorded' }));
   });
 });
