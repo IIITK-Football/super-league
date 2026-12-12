@@ -22,7 +22,7 @@ const write = (rel: string, content: string) => {
 };
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
 
-function item(id: string, o: { status?: string; phase?: number; legacy?: boolean; manual?: boolean; plan?: boolean } = {}) {
+function item(id: string, o: { status?: string; phase?: number; legacy?: boolean; manual?: boolean; plan?: boolean; startCommit?: string } = {}) {
   const checks = [
     '  - id: C1',
     '    text: "It works"',
@@ -31,7 +31,7 @@ function item(id: string, o: { status?: string; phase?: number; legacy?: boolean
   ];
   write(
     `backlog/items/${id}.md`,
-    ['---', `id: ${id}`, `title: "Title ${id}"`, `phase: ${o.phase ?? 1}`, `status: ${o.status ?? 'not-started'}`, ...(o.legacy ? ['legacy: true'] : []),
+    ['---', `id: ${id}`, `title: "Title ${id}"`, `phase: ${o.phase ?? 1}`, `status: ${o.status ?? 'not-started'}`, ...(o.startCommit ? [`startCommit: ${o.startCommit}`] : []), ...(o.legacy ? ['legacy: true'] : []),
       'dependsOn: []', 'decisions: []', 'groups: [tooling]', ...(o.plan === false ? [] : [`plan: docs/plans/${id}.md`]), 'checks:', ...checks, '---', 'body', ''].join('\n'),
   );
 }
@@ -225,6 +225,31 @@ describe('check', () => {
     expect(text).not.toMatch(/SL-102: new item cannot start/);
     // SL-101 skipped in-progress in a single commit: refused, as before.
     expect(text).toMatch(/SL-101: status cannot change from not-started to done/);
+  });
+
+  it('accepts a done item whose start was not committed on its own when its recorded start commit is in the history', () => {
+    git('init', '-q', '-b', 'develop');
+    item('SL-100', { status: 'not-started', legacy: true });
+    commit('feat: backlog');
+    const base = git('rev-parse', 'HEAD');
+    // SL-100 started (recorded) but only committed when done; SL-101 is new and first committed in progress.
+    item('SL-100', { status: 'done', legacy: true, startCommit: base });
+    item('SL-101', { status: 'in-progress', legacy: true, startCommit: base });
+    commit('feat: work');
+    item('SL-101', { status: 'done', legacy: true, startCommit: base });
+    // SL-102: new and done at once, but its start commit is not in this history; SL-103: no start commit at all.
+    item('SL-102', { status: 'done', legacy: true, startCommit: 'abcdef1234567' });
+    item('SL-103', { status: 'done', legacy: true });
+    commit('feat: finish');
+    out = [];
+    err = [];
+    expect(cli('check', '--base', base)).toBe(1); // the done items still lack their walkthrough and evidence
+    const text = said();
+    expect(text).not.toMatch(/SL-100: status cannot change/);
+    expect(text).not.toMatch(/SL-101: new item cannot start/);
+    expect(text).toMatch(/SL-102: new item cannot start as done/);
+    expect(text).toMatch(/SL-103: new item cannot start as done/);
+    expect(text).toMatch(/SL-100: .*evidence backlog\/evidence\/SL-100\.json, which is missing/);
   });
 
   it('rejects a change to ready that has no approval, and a done item without its walkthrough and evidence', () => {
