@@ -1,7 +1,8 @@
 // Pure helpers for the live scoring route: validating an event from a request, parsing minutes, and planning the
 // "+1" / "-1" score steps as event changes (D-08). Nothing here touches the network or the database.
-// half_time is written by the half_time action only, never sent as an event.
-export const EVENT_KINDS = ['goal', 'own_goal', 'yellow', 'red', 'penalty_miss', 'sub'] as const;
+// half_time is written by the half_time action only, never sent as an event. A shootout_kick is one kick of a penalty
+// shoot-out: the taker, the team's turn (kick_order) and whether it went in (kick_scored); it is never a goal.
+export const EVENT_KINDS = ['goal', 'own_goal', 'yellow', 'red', 'penalty_miss', 'sub', 'shootout_kick'] as const;
 export type EventKind = (typeof EVENT_KINDS)[number] | 'half_time';
 export const GOAL_DETAILS = ['penalty', 'free_kick', 'header'] as const;
 
@@ -13,6 +14,8 @@ export type EventRow = {
   player_id?: string | null;
   assist_player_id?: string | null;
   detail?: string | null;
+  kick_order?: number | null;
+  kick_scored?: boolean | null;
   minute?: number | null;
   added_minute?: number | null;
   voided_at?: string | null;
@@ -61,6 +64,15 @@ export function parseEventInput(input: any, match: MatchTeams, opts: { partial?:
     if (input.detail !== null && !(GOAL_DETAILS as readonly string[]).includes(input.detail)) return { ok: false, message: `A goal's detail is ${GOAL_DETAILS.join(', ')} or none.` };
     out.detail = input.detail;
   }
+  if (has('kick_order')) {
+    const n = input.kick_order === null ? null : Number(input.kick_order);
+    if (n !== null && (!Number.isInteger(n) || n < 1 || n > 30)) return { ok: false, message: 'A kick\'s turn is a whole number from 1 to 30.' };
+    out.kick_order = n;
+  }
+  if (has('kick_scored')) {
+    if (input.kick_scored !== null && typeof input.kick_scored !== 'boolean') return { ok: false, message: 'Say whether the kick was scored (true) or missed (false).' };
+    out.kick_scored = input.kick_scored;
+  }
   if (has('minute')) {
     const { minute, added } = parseMinute(input.minute);
     out.minute = minute;
@@ -80,6 +92,17 @@ export function parseEventInput(input: any, match: MatchTeams, opts: { partial?:
   }
   if (out.assist_player_id && kind && kind !== 'goal' && kind !== 'sub') return { ok: false, message: 'Only a goal has an assist.' };
   if (out.detail && kind && kind !== 'goal') return { ok: false, message: 'Only a goal says how it was scored.' };
+  if (kind === 'shootout_kick') {
+    if (!opts.partial && !out.player_id) return { ok: false, message: 'A shoot-out kick needs the player who took it.' };
+    if (!opts.partial && typeof out.kick_scored !== 'boolean') return { ok: false, message: 'Say whether the kick was scored or missed.' };
+    if (out.player_id === null || out.kick_scored === null || out.kick_order === null) return { ok: false, message: 'A shoot-out kick keeps its taker, its turn and whether it went in.' };
+    if (out.assist_player_id || out.detail) return { ok: false, message: 'A shoot-out kick has no assist or detail.' };
+    // A kick has no minute: the shoot-out comes after the match.
+    delete out.minute;
+    delete out.added_minute;
+  } else if (kind && ((out.kick_order ?? null) !== null || (out.kick_scored ?? null) !== null)) {
+    return { ok: false, message: 'Only a shoot-out kick has a turn and a scored or missed mark.' };
+  }
   return { ok: true, event: out };
 }
 

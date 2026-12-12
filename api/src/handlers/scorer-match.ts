@@ -6,7 +6,7 @@ import { MATCH_COLUMNS, shapeMatch } from './scorer-matches';
 // ones are corrections and stay out) and both teams' players on the season roster. Only someone who may score it
 // (can_score: a dictator, or a scorer with a live assignment to the match or its season) reads it here: 401 signed
 // out, 403 otherwise, 404 for no such match. Writes go through POST /admin/matches/live.
-export const EVENT_COLUMNS = 'id, team_id, kind, player_id, assist_player_id, detail, minute, added_minute, version, created_at';
+export const EVENT_COLUMNS = 'id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, version, created_at';
 
 type Membership = {
   jersey_number: number | null;
