@@ -1,0 +1,28 @@
+{
+  "head": "8894f0dcc65387a2ab93994b6ac9ab632b6d7e4c",
+  "tree": "cfd115420f3e88c9160db6a71de4ea16ecaa1058",
+  "clean": false,
+  "dryRun": false,
+  "at": "2026-12-12T19:09:40.134Z",
+  "groups": [
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 27501
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "frontend-components"
+  ],
+  "commandChecks": {},
+  "id": "SL-126",
+  "base": "12c59fc7df12e64a33fc88732776d9385ec50b92"
+}
