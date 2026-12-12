@@ -19,7 +19,7 @@ The league's own platform, run by the people who run the league: canonical match
 Outdoor phone use in daylight and at night matches; quick glances between plays; sharing scores and cards with friends. Divisions and seasons are data, each with its own sections and rules. A legacy World Cup archive lives separately at /wc.
 
 ## Capabilities and Constraints
-React/Vite frontend on Cloudflare Pages, Tailwind v4, Supabase auth and data. Five roles: normal user, captain, scorer, editor, dictator. Vocabulary: division, season. Labels, sections and divisions come from the backend and are never hardcoded.
+React/Vite frontend on Cloudflare Pages, Tailwind v4, Supabase auth and data. Six roles: normal user, captain, scorer, referee, editor, dictator. Vocabulary: division, season. Labels, sections and divisions come from the backend and are never hardcoded.
 
 ## Brand Commitments
 Name: Super League. Voice: serious, official, like a real broadcaster or federation. The crest, colours and type may all be redesigned. Each team has its own colour and logo. The identity is Super League's own, never a copy of another organisation's.

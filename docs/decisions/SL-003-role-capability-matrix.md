@@ -2,7 +2,7 @@
 
 **Status:** Approved by owner 2026-11-16 (Phase 0 decision record). Source for API authorization, RLS, and dashboard access tests (SL-024/025, SL-092).
 
-> Five distinct roles — **user**, **captain**, **scorer**, **editor**, **dictator** — as approved by the owner. `CLAUDE.md` has been updated to match (it is git-ignored).
+> Six distinct roles — **user**, **captain**, **scorer**, **referee** (amendment 2026-12-12), **editor**, **dictator** — as approved by the owner. `CLAUDE.md` has been updated to match (it is git-ignored).
 
 ## Roles
 
@@ -11,6 +11,7 @@
 | **user** | Public features and own account/predictions. |
 | **captain** | Edits their assigned team's details/branding and permitted presentation fields of *existing* players; submits lineups. |
 | **scorer** | Changes all match data and match events. Nothing else. |
+| **referee** | Runs an assigned match's clock and books yellow and red cards (and corrects or removes them). Nothing else (amendment 2026-12-12). |
 | **editor** | Creates, edits, and publishes newsletter content. Nothing else. |
 | **dictator** | Manages everything, including divisions, seasons, teams, players, assignments, config, and roles. |
 
@@ -21,6 +22,7 @@
 - Only a dictator changes roles and assignments.
 - **Captain** is scoped to a team entry (team + season) and acts only there.
 - **Scorer** is scoped to assignments (division/season, optionally matches). Dictators are unscoped.
+- **Referee** is scoped the same way, through `referee_assignments` (a season or one match, optional expiry).
 - **Editor** is global to newsletter content (no division scope required).
 - A person may hold several roles at once; each is an independent grant and none implies another (D-03). Captain and scorer powers need an assignment on top of the grant, and a captain assignment is writable while its season is current or upcoming (D-03 addendum, 2026-11-20).
 - **Implemented (SL-024):** `user_roles` holds the grants, `captain_assignments` and `scorer_assignments` hold the scopes, and the database helpers `has_role`, `is_captain_of` and `can_score` decide. Row level security, the API routes and the dashboard use the same helpers. See `docs/decisions/D-03-roles-and-assignments.md`.
@@ -104,6 +106,22 @@ the teaming window may create the roster place (the function checks the squad ma
 application and that the player has no other place that season), and a captain may release a player who joined by that
 route. The player always consents. Application answers are never readable by a captain. See
 `D-12-registration-and-teaming.md`.
+
+## Amendment 2026-12-12 (SL-125, the referee role)
+
+Owner decision, 2026-12-12: a sixth role, **referee**, so a referee lands on one minimal phone screen and the server lets them do only the clock and cards. It is chosen over a view of the scorer's screen because it keeps a referee from touching goals or the result even by accident.
+
+- **Allowed, on an assigned match only:** every step of the match clock (`match_clock`: kick-off, stop and restart, the half length, half time, full time, the board's added time, corrections), and yellow and red cards: book, correct (card or player) and remove with a reason. Reading the match.
+- **Refused:** goals, own goals, assists, substitutions, missed penalties, shoot-out kicks, the score step, closing the match, shoot-out totals, awarded results, rosters, and anything outside the match. At full time the clock waits; a scorer or a dictator confirms the result (or chooses extra time or penalties, which the referee then runs).
+- **Assignment:** like a scorer. A dictator grants the role through `assign_referee` (a season or one match, optional expiry) and removes it through `revoke_referee`; the grant goes with the last live assignment. A role without an assignment grants nothing. No role implies another; a person may be both scorer and referee.
+- **Enforcement:** `can_referee(match)`; `match_clock` and `claim_match_action` accept `can_score OR can_referee`; two `match_events` policies let a referee insert and update rows whose kind is, and stays, `yellow` or `red`; there is no `matches` policy for a referee. The live route answers 403 "a referee records the clock and cards only" for anything else before it writes. The workspace is `/workspaces/referee`.
+
+| Entity / action | Referee |
+|---|---|
+| Match clock (period, timer, added time) | **U assigned** (through `match_clock`) |
+| Match events: yellow and red cards | **C / U / void assigned** |
+| Match events: every other kind; score; result; penalties | — |
+| Everything else | as a user |
 
 ## Owner clarifications (2026-11-16)
 
