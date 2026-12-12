@@ -142,6 +142,18 @@ LeagueTable, ResultCard, Leaderboard, LeaderRow, Spotlight, NewsSlider, Showcase
 Field, SeasonSelect, Crest, LiveDot, Skeleton, EmptyState, ErrorState, StaleNote. The player card is the existing
 `FutCard`, with a `size`.
 
+**CardChip** (`ui/CardChip.jsx`) is a player wherever they appear in a match: the tier art at its own 516:716
+proportions, the rating and position inside the card's top-left corner, the portrait (or initials) in its middle, the
+number and surname under it. What the player did is pinned on the card's edges: the ball (with a count), the card
+glyph, a missed penalty, and off or on with the minute. `compact` is the face alone for rows that already name the
+player (the timeline). An unrated player is a plain dark card of the same size.
+
+**The match page** (`/matches/:id`) is pitch first: the black score stage (period and seconds clock, crests, the score,
+scorers under each side), then tabs Pitch, Timeline, Table and H2H kept in `?tab=`. Pitch draws both XIs on grey
+hairline markings, away at the top, each side's XI rating in its corner; a chip opens PlayerStage under the pitch.
+Without a published line-up the page opens on Timeline. On phones the score stage, the live bar and result cards name
+a club by its short name, with the crest above the name, so no name is cut at 320px.
+
 ## States
 
 - Loading, empty, error and stale appear inside the frame of what they stand for; one failed request never blanks a
