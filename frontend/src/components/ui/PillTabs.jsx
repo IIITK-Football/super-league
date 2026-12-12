@@ -33,7 +33,7 @@ export function PillTabs({ tabs, value, onChange, label, idPrefix = 'tabs', clas
           <button key={tab.key} type="button" role="tab" data-key={tab.key} id={`${idPrefix}-tab-${tab.key}`}
             aria-selected={on} aria-controls={`${idPrefix}-panel-${tab.key}`} tabIndex={on ? 0 : -1} onClick={() => onChange(tab.key)}
             className={cn('display press relative isolate min-h-target rounded-pill border text-pill laptop:text-base',
-              fit ? 'min-w-0 flex-auto whitespace-nowrap px-2 sm:flex-none sm:px-4' : 'shrink-0 px-4',
+              fit ? 'min-w-0 flex-auto whitespace-nowrap px-2 max-[359px]:px-1.5 max-[359px]:text-note sm:flex-none sm:px-4' : 'shrink-0 px-4',
               on ? 'border-accent text-fg-on-accent' : 'border-rule bg-transparent text-fg-secondary hover:text-fg')}>
             {on && <motion.span aria-hidden="true" {...fill} className="absolute inset-0 -z-10 rounded-pill bg-accent" />}
             {tab.label}

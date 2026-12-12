@@ -1,13 +1,13 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // Both starting XIs on one pitch (SL-124): the away side in the top half with its goalkeeper at the top, the home side
 // in the bottom half with its goalkeeper at the bottom, each player a FUT chip with what they did pinned on it. Each
-// side's rating (the XI's average) sits in its corner. A chip opens the player's card. The pitch is drawn in grey
+// side's rating (the XI's average) sits in its corner. A chip links to the player. The pitch is drawn in grey
 // hairlines on the page's dark ground; nothing scrolls sideways at 320px.
 import { pitchRows } from '../lineup/formation';
 import { CardChip } from '../ui/CardChip';
 import { xiRating } from './badges';
 
-function Half({ team, formation, slots, badges, onOpen, flip }) {
+function Half({ team, formation, slots, badges, href, flip }) {
   const bySlot = new Map((slots ?? []).map((s) => [s.slot, s]));
   const rows = pitchRows(formation);
   const ordered = flip ? [...rows].reverse() : rows;
@@ -19,7 +19,7 @@ function Half({ team, formation, slots, badges, onOpen, flip }) {
             const s = bySlot.get(slot);
             if (!s) return <span key={slot} aria-hidden="true" className="w-[3.75rem] sm:w-[4.5rem]" />;
             const player = { id: s.player_id, name: s.name, overall_rating: s.overall_rating, position: s.position, jersey_number: s.jersey_number, image_url: s.image_url, attributes: s.attributes };
-            return <CardChip key={slot} player={player} badges={badges.get(s.player_id) ?? []} onOpen={onOpen} />;
+            return <CardChip key={slot} player={player} badges={badges.get(s.player_id) ?? []} href={href?.(team.id, s.player_id) ?? undefined} />;
           })}
         </div>
       ))}
@@ -38,7 +38,8 @@ function Rating({ team, value, className }) {
 }
 
 // `sides`: { home, away }, each { team: { name, short }, formation, slots } with slots from the line-ups read.
-export function MatchPitch({ sides, badges, onOpen }) {
+// `href(teamId, playerId)`: the player's page.
+export function MatchPitch({ sides, badges, href }) {
   const { home, away } = sides;
   return (
     <section aria-label="Line-ups on the pitch" className="relative overflow-hidden rounded-card border border-rule bg-surface-card">
@@ -57,8 +58,8 @@ export function MatchPitch({ sides, badges, onOpen }) {
       <Rating team={away.team} value={xiRating(away.slots)} className="right-3 top-3" />
       <Rating team={home.team} value={xiRating(home.slots)} className="bottom-3 left-3" />
       <div className="relative grid min-h-[34rem] content-between sm:min-h-[40rem]">
-        <Half team={away.team} formation={away.formation} slots={away.slots} badges={badges} onOpen={onOpen} flip />
-        <Half team={home.team} formation={home.formation} slots={home.slots} badges={badges} onOpen={onOpen} />
+        <Half team={away.team} formation={away.formation} slots={away.slots} badges={badges} href={href} flip />
+        <Half team={home.team} formation={home.formation} slots={home.slots} badges={badges} href={href} />
       </div>
     </section>
   );

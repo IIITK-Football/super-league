@@ -2,13 +2,14 @@
 // SL-124 R10. The match page on the pitch, with tabs and FUT cards, driven through the real app as a visitor:
 //   [SL_STREAM=a] node scripts/ui-walkthrough/match-pitch.mjs local|staging [--shots <folder>]
 // For each of Chromium at 390 px and WebKit at 320 px, against a fresh synthetic division:
-//   1. A live match with both line-ups submitted by the captains (through the Worker) opens on Pitch: the score header
-//      has the period and its ticking clock and the scorer under the home side; both XIs are FUT chips with the goal,
-//      the yellow card and the substitution pinned on the right players and each side's rating.
-//   2. A chip opens that player's card in place.
-//   3. Timeline: the tab is kept in the address, each row carries its player's chip, and a row opens the card.
+//   1. A live match with both line-ups submitted by the captains (through the Worker) opens on Timeline: the score
+//      header has the period, its ticking clock, and the scorer and the booked player named as links; the live half
+//      comes first, and the cards appear only when a moment is opened (scorer and assist maker).
+//   2. Line-ups: both XIs as FUT chips with the goal, the yellow card and the substitution pinned on the right players,
+//      each side's rating, and the changes under the pitch.
+//   3. A chip goes to that player's card in their club's squad.
 //   4. Table: the season table with both teams marked. H2H: the earlier meeting from last season and the record.
-//   5. A finished match with no line-up opens on Timeline, and a shoot-out mark opens the taker's card.
+//   5. A finished match with no line-up has no Line-ups tab, and a shoot-out taker's name goes to their card.
 //   6. The division page's "Live now" bar shows both names whole.
 // No page scrolls sideways. Everything made is archived or deleted afterwards.
 import assert from 'node:assert/strict';
@@ -144,8 +145,6 @@ async function plant(w) {
   return { earlier, live, done };
 }
 
-const chipNames = (page) => page.getByRole('region', { name: 'Line-ups on the pitch' }).getByRole('button').allInnerTexts();
-
 for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   const label = `${engine}-${width}`;
   const w = await world(engine);
@@ -167,11 +166,15 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
   page.on('pageerror', (e) => seen.push(`pageerror: ${e.message}`));
   page.on('response', (r) => { if (r.status() >= 500 && r.url().startsWith(site)) seen.push(`${r.status()} ${r.url()}`); });
   try {
-    // 1. The live match opens on the pitch.
+    // 1. The live match opens on Timeline: the live half first, compact rows, names as links, cards only when opened.
     await page.goto(`${site}/matches/${matches.live.id}`, { waitUntil: 'load' });
-    const pitch = page.getByRole('region', { name: 'Line-ups on the pitch' });
-    await pitch.waitFor();
-    assert.equal(await page.getByRole('tab', { name: 'Pitch' }).getAttribute('aria-selected'), 'true', 'a match with line-ups opens on Pitch');
+    const liveHalf = page.getByRole('region', { name: 'Second half' });
+    await liveHalf.waitFor();
+    await page.getByRole('tab', { name: 'H2H' }).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(800); // the selected pill settles after the later tabs arrive
+    assert.equal(await page.getByRole('tab', { name: 'Timeline' }).getAttribute('aria-selected'), 'true', 'a match opens on Timeline');
+    assert.deepEqual(await page.getByRole('tab').allInnerTexts().then((t) => t.map((x) => x.trim().toLowerCase())), ['timeline', 'line-ups', 'table', 'h2h']);
     // The four tabs share one row: none overlaps the next, none is cut, and they sit on the same line.
     const tabBoxes = await page.getByRole('tab').evaluateAll((els) => els.map((e) => {
       const r = e.getBoundingClientRect();
@@ -186,36 +189,43 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await score.getByTestId('match-clock').waitFor();
     assert.match(await score.innerText(), /2nd half/i);
     assert.match(await score.innerText(), /Esme Walker04 12′/);
-    const chips = await chipNames(page);
-    assert.equal(chips.length, 10, 'both XIs of five are on the pitch');
-    await pitch.getByRole('button', { name: /^5, Esme Walker04, rated 74, scored 12′\. Open the card$/ }).waitFor();
-    await pitch.getByRole('button', { name: /^3, Ivo Walker12, rated 78, yellow card 30′\. Open the card$/ }).waitFor();
-    await pitch.getByRole('button', { name: /^2, Bram Walker01, rated 65, came off 55′\. Open the card$/ }).waitFor();
+    assert.match(await score.innerText(), /Ivo Walker12 30′/, 'the booking is named in the score');
+    assert.equal(await score.getByRole('link', { name: 'Ivo Walker12' }).getAttribute('href'), `/${w.division.slug}/now/teams/${away.id}/${w.squads[1][2]}`);
+    assert.match(await liveHalf.getByRole('heading').innerText(), /^Live/i);
+    await page.getByRole('group', { name: 'The match at a glance' }).waitFor();
+    const goalRow = page.getByTestId('timeline-goal');
+    assert.deepEqual(await goalRow.getByTestId('card-chip').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
+      ['5, Esme Walker04, rated 74, scored 12′', '4, Dev Walker03, rated 71'], 'the scorer and the assist maker each have their full card');
+    const subRow = page.getByTestId('timeline-event').filter({ hasText: 'Substitution' });
+    assert.equal(await subRow.getByTestId('card-chip').count(), 2, 'the player on and the player off each have their card');
+    await shot(page, `${label}-1-timeline`);
+    step(`${label}: the live match opens on Timeline (Timeline, Line-ups, Table, H2H on one row); the header shows "2nd half" with the ticking clock, "Esme Walker04 12′" and "Ivo Walker12 30′" as player links; the live half comes first; each moment sits on its side of the minute line with its players' full-size cards and badges: Esme (scored 12′) and Dev (assist) on the goal, Finn and Bram on the substitution`);
+
+    // 2. Line-ups: both XIs on the pitch, the changes underneath, each chip a link to its player.
+    await page.getByRole('tab', { name: 'Line-ups' }).click();
+    await page.waitForURL(/[?&]tab=lineups/);
+    const pitch = page.getByRole('region', { name: 'Line-ups on the pitch' });
+    await pitch.waitFor();
+    assert.equal(await pitch.getByRole('link').count(), 10, 'both XIs of five are on the pitch, each chip a link');
+    await pitch.getByRole('link', { name: /^5, Esme Walker04, rated 74, scored 12′$/ }).waitFor();
+    await pitch.getByRole('link', { name: /^3, Ivo Walker12, rated 78, yellow card 30′$/ }).waitFor();
+    await pitch.getByRole('link', { name: /^2, Bram Walker01, rated 65, came off 55′$/ }).waitFor();
     await pitch.getByLabel(`${home.name} rating 68`).waitFor();
     await pitch.getByLabel(`${away.name} rating 78`).waitFor();
-    await shot(page, `${label}-1-pitch`);
-    step(`${label}: the live match opens on Pitch; the header shows "2nd half" with the ticking clock and "Esme Walker04 12′" under the home side; ten FUT chips, the goal on Esme, the yellow card on Ivo and "came off 55′" on Bram, ratings 68 and 78`);
+    const subs = page.getByRole('region', { name: 'Substitutions' });
+    await subs.getByRole('link', { name: /Finn Walker05, rated \d+, came on 55′/ }).waitFor();
+    assert.match(await subs.innerText(), /for Bram Walker01/);
+    await shot(page, `${label}-2-lineups`);
+    step(`${label}: Line-ups puts ?tab=lineups in the address; ten FUT chips, each a link, the goal on Esme, the yellow card on Ivo and "came off 55′" on Bram, ratings 68 and 78; under the pitch, Finn Walker05's full card with ↑55′ and "for Bram Walker01"`);
 
-    // 2. A chip opens its player's card in place.
-    await pitch.getByRole('button', { name: /Esme Walker04/ }).click();
-    const card = page.getByRole('figure', { name: /FUT card: Esme Walker04/i, includeHidden: true });
-    await card.waitFor({ state: 'attached' });
-    await page.getByText('Scored 12′').waitFor();
-    await shot(page, `${label}-2-card`);
-    await page.getByRole('button', { name: 'Esme Walker04: close the card' }).click();
-    await card.waitFor({ state: 'detached' });
-    step(`${label}: tapping Esme's chip opens her FUT card in place with "Scored 12′"; closing it returns to the pitch`);
-
-    // 3. Timeline, kept in the address, with a chip on each player's row.
-    await page.getByRole('tab', { name: 'Timeline' }).click();
-    await page.waitForURL(/[?&]tab=timeline/);
-    const timeline = page.getByRole('list', { name: 'Match events' });
-    await timeline.waitFor();
-    assert.equal(await timeline.getByTestId('card-chip').count(), 3, 'each of the three events carries its player’s chip');
-    await timeline.getByRole('button', { name: /Esme Walker04/ }).click();
-    await page.getByRole('figure', { name: /FUT card: Esme Walker04/i, includeHidden: true }).waitFor({ state: 'attached' });
-    await shot(page, `${label}-3-timeline`);
-    step(`${label}: Timeline puts ?tab=timeline in the address; the goal, the card and the substitution each carry the player's chip, and the goal row opens Esme's card`);
+    // 3. A chip goes to the player in their club's squad.
+    await pitch.getByRole('link', { name: /Esme Walker04/ }).click();
+    await page.waitForURL(new RegExp(`/${w.division.slug}/now/teams/${home.id}/${w.squads[0][4]}$`));
+    await page.getByText('Esme Walker04').first().waitFor();
+    await shot(page, `${label}-3-player`);
+    await page.goBack({ waitUntil: 'load' });
+    await page.getByRole('region', { name: 'Line-ups on the pitch' }).waitFor();
+    step(`${label}: tapping Esme's chip goes to /${w.division.slug}/now/teams/<club>/<player>, her card in the club squad; Back returns to Line-ups`);
 
     // 4. Table with both teams marked; H2H with last season's meeting.
     await page.getByRole('tab', { name: 'Table' }).click();
@@ -235,17 +245,18 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await shot(page, `${label}-5-h2h`);
     step(`${label}: Table shows the season table with both teams marked; H2H lists last season's 2-0 and this season's shoot-out with the record, and a reload of ?tab=h2h opens H2H again`);
 
-    // 5. The finished match without a line-up opens on Timeline; a shoot-out mark opens the taker's card.
-    await page.goto(`${site}/matches/${matches.done.id}`, { waitUntil: 'load' });
-    await page.getByRole('list', { name: 'Match events' }).waitFor();
-    assert.equal(await page.getByRole('tab', { name: 'Timeline' }).getAttribute('aria-selected'), 'true', 'no line-up: Timeline first');
+    // 5. The finished match without a line-up has no Line-ups tab; the shoot-out names each taker as a link.
+    await page.goto(`${site}/matches/${matches.done.id}?tab=lineups`, { waitUntil: 'load' });
+    const shootout = page.getByTestId('timeline-shootout');
+    await shootout.waitFor();
+    assert.equal(await page.getByRole('tab', { name: 'Line-ups' }).count(), 0, 'no line-up: no Line-ups tab');
+    assert.equal(await page.getByRole('tab', { name: 'Timeline' }).getAttribute('aria-selected'), 'true', 'an address asking for a hidden tab opens the first');
     await page.getByText(/2 - 0 on penalties/).waitFor();
-    await page.getByRole('list', { name: `${away.name} kicks` }).getByRole('button', { name: /Kick 1, Gus Walker10, scored/ }).click();
-    await page.getByRole('figure', { name: /FUT card: Gus Walker10/i, includeHidden: true }).waitFor({ state: 'attached' });
+    assert.match(await shootout.getByRole('heading').innerText(), /2 - 0/);
     await shot(page, `${label}-6-shootout`);
-    await page.getByRole('tab', { name: 'Pitch' }).click();
-    await page.getByText(/No line-up was submitted for this match/).first().waitFor();
-    step(`${label}: the finished match (no line-up) opens on Timeline; "2 - 0 on penalties"; tapping Gus's kick opens his card; Pitch says no line-up was submitted`);
+    await shootout.getByRole('link', { name: 'Gus Walker10' }).click();
+    await page.waitForURL(new RegExp(`/teams/${away.id}/${w.squads[1][0]}$`));
+    step(`${label}: the finished match (no line-up) shows Timeline, Table and H2H only, and ?tab=lineups falls back to Timeline; "2 - 0 on penalties" and the shoot-out round by round; Gus's name goes to his card in his club's squad`);
 
     // 6. The division page's live bar names both teams in full.
     await page.goto(`${site}/${w.division.slug}`, { waitUntil: 'load' });

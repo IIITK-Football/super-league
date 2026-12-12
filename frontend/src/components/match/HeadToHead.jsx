@@ -7,17 +7,23 @@ import { EmptyState, ErrorState, ResultCard, Skeleton } from '../ui';
 
 const SIDE = (team) => ({ id: team?.id, name: team?.name ?? 'TBD', shortName: team?.short_name || null, logoUrl: team?.logo_url });
 
-export function HeadToHead({ matchId, home, away }) {
+// The earlier meetings, read once by the page so it knows whether the tab has anything to show.
+export function useMeetings(matchId, homeId, awayId) {
   const [state, setState] = useState({ meetings: null, failed: false });
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (!matchId || !homeId || !awayId) return undefined;
     const controller = new AbortController();
-    readMeetings(matchId, home.id, away.id, controller.signal)
+    readMeetings(matchId, homeId, awayId, controller.signal)
       .then((meetings) => { if (!controller.signal.aborted) setState({ meetings, failed: false }); })
       .catch(() => { if (!controller.signal.aborted) setState((s) => ({ ...s, failed: true })); });
     return () => controller.abort();
-  }, [matchId, home.id, away.id, retry]);
-  if (state.failed && !state.meetings) return <ErrorState thing="the earlier meetings" onRetry={() => setRetry((n) => n + 1)} />;
+  }, [matchId, homeId, awayId, retry]);
+  return { ...state, retry: () => setRetry((n) => n + 1) };
+}
+
+export function HeadToHead({ home, away, state }) {
+  if (state.failed && !state.meetings) return <ErrorState thing="the earlier meetings" onRetry={state.retry} />;
   if (!state.meetings) return <Skeleton shape="row" label="Loading the earlier meetings" />;
   if (!state.meetings.length) return <EmptyState body={`${home.name} and ${away.name} have not met before.`} />;
   const r = record(state.meetings, home.id);

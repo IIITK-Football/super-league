@@ -14,14 +14,14 @@ Constraints: DESIGN.md (tokens only, Archivo, ice blue, no slants or wipes, no g
 
 ## Direction contract
 
-THESIS: the match told on the pitch. Line-ups are FUT chips, and every goal, card and sub is pinned on the player who did it. This refuses the category default of a header over a plain text event list.
+THESIS: the match told as a timeline, with the people in it. A centre minute line runs down each half; every moment sits on its side of the line (home left, away right) with the players in it as full-size FUT cards carrying the same pinned event badges as the pitch. Owner decisions 2026-12-12: tabs Timeline · Line-ups · Table · H2H, each only with content; the FUT card is never redesigned, shrunk or hidden; every name links to the player's card in the club squad; no reference app copied, judgement within our own world.
 
-OWN-WORLD: the existing Super League world. Near-black ground, black header stage, ice-blue score and selection, a red live dot, card yellow only for the card glyph. Display Archivo wide italic for the score, clock and ratings. FUT chips use the cardBackground tiers, on a dark pitch drawn with grey hairlines.
+OWN-WORLD: the existing Super League world (DESIGN.md). Near-black ground, black score stage, ice-blue score and selection, red live dot, card yellow only for the card glyph, Archivo wide italic for minutes, scores and ratings, FUT chips on their cardBackground tiers.
 
-STORY: at a glance the fan sees the score, the period and the ticking clock, and who scored. On the Pitch they see each side's XI with its rating, and which players scored, were carded or came off. A tap opens that player's card in place. Timeline, Table and H2H answer the rest.
+STORY: the score stage names every scorer and booking under its side. Timeline opens with the match bar (every moment as a mark on the 0 to full-time line, home above, away below; a mark jumps to its moment), then the halves as chapters headed with the score they ended on. On each row: the minute on the line (with the running score on goals), the kind and its meaning (Opener, Equaliser, Brace), the full names as links, and the full-size cards with their badges. Live: the current half and its newest moment first. The shoot-out follows round by round. Line-ups: both XIs on the pitch with badges; under it, the bench row: each player who came on as a full-size card (↑ minute badge) and "for <player>" linked.
 
-FIRST VIEWPORT (390px): the light SiteBar; a black score stage (live dot, period label and the `67:12` clock in one line, crests, the 48px ice-blue score, the scorers under each side); pill tabs Pitch · Timeline · Table · H2H; the pitch with both XIs (away top, home bottom), badge-pinned events and team ratings in the corners; a one-line legend. Opening a chip is the primary action.
+FIRST VIEWPORT (390px): SiteBar; score stage with the named events; the tab row on one line; the match bar and the first moments of the current chapter.
 
-FORM: pitch-first composition, position 5 on the ranked list (dealt lead). seed:d75e0542f22d6cfc. The signature move is the event badges pinned on FUT chips. When no line-up was submitted, the page opens on Timeline.
+FORM: centre-line timeline with cards either side; the signature move stays the event badges pinned on FUT chips, now shared by the pitch and the timeline. At 320px a two-player moment wraps its second card under the first rather than shrinking either.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review and renders at 320 and 390 in Chromium and WebKit.
