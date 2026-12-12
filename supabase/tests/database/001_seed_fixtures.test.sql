@@ -1,7 +1,7 @@
 -- Group: database. Verifies the deterministic local seed (supabase/seed.sql).
 -- Run: pnpm exec supabase test db --local   (from the repository root, local stack only)
 BEGIN;
-SELECT plan(36);
+SELECT plan(37);
 
 -- Row volumes (documented in docs/local-seed.md)
 SELECT is((SELECT count(*) FROM public.teams)::int, 24, 'teams: 8 per division x 3');
@@ -44,7 +44,7 @@ SELECT results_eq(
 -- Roles are independent grants; a plain account has none (the editor also scores, the Beef's captain also scores one match)
 SELECT results_eq(
   $$SELECT r.role, count(*)::int FROM public.user_roles r JOIN seed_users s ON s.id = r.user_id GROUP BY r.role ORDER BY r.role$$,
-  $$VALUES ('captain', 2), ('dictator', 1), ('editor', 2), ('scorer', 3)$$,
+  $$VALUES ('captain', 2), ('dictator', 1), ('editor', 2), ('referee', 1), ('scorer', 3)$$,
   'role distribution, and no legacy admin in seed');
 
 SELECT results_eq(
@@ -64,6 +64,10 @@ SELECT is((SELECT count(*) FROM public.captain_assignments ca
 SELECT is((SELECT count(*) FROM public.scorer_assignments sa
            WHERE NOT EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = sa.user_id AND ur.role = 'scorer'))::int, 0,
           'seed scorer assignments all belong to people holding the scorer grant');
+SELECT results_eq(
+  $$SELECT u.email::text, d.slug::text FROM public.referee_assignments a JOIN auth.users u ON u.id = a.user_id
+    JOIN public.seasons s ON s.id = a.season_id JOIN public.divisions d ON d.id = s.division_id$$,
+  $$VALUES ('fan41@iiitkottayam.ac.in'::text, 'harbor-league'::text)$$, 'the seed referee is assigned to Harbor League');
 SELECT is((SELECT count(*) FROM public.user_roles WHERE role = 'default')::int, 0, 'no stored default role');
 
 -- Fixture accounts cannot sign in (no password); seeded ids are stable

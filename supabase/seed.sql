@@ -617,6 +617,16 @@ INSERT INTO public.scorer_assignments (user_id, match_id)
 SELECT '60000000-0000-4000-8000-000000000002'::uuid, (SELECT id FROM public.matches m WHERE m.status = 'scheduled' ORDER BY m.date, m.id LIMIT 1)
 ON CONFLICT DO NOTHING;
 
+-- Referee: fan41 runs the clock and books cards in every match of the same season (and holds no other grant).
+INSERT INTO public.user_roles (user_id, role)
+SELECT id, 'referee' FROM auth.users WHERE email = 'fan41@iiitkottayam.ac.in'
+ON CONFLICT (user_id, role) DO NOTHING;
+INSERT INTO public.referee_assignments (user_id, season_id)
+SELECT u.id, s.season_id
+FROM auth.users u CROSS JOIN _mega_seasons s
+WHERE u.email = 'fan41@iiitkottayam.ac.in' AND s.division = 'mens'
+ON CONFLICT DO NOTHING;
+
 -- The Summit Trophy team-builder rosters are the season rosters above (no separate member table).
 -- History fixture: the first Harbor League team's slot-1 player also plays the Summit Trophy 2026 season for The Beef,
 -- so one identity has roster places in two divisions' seasons.
