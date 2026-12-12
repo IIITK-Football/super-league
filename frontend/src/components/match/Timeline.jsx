@@ -58,7 +58,7 @@ function Shootout({ kicks, home, away, cardOf }) {
               <PlayerStage player={cardOf(opened.player_id)} position={cardOf(opened.player_id)?.position} club={{ name: team.name, logoUrl: team.logo }}
                 label={`Close ${opened.playerName}`} onClose={() => setOpen(null)} fallback={<span className="text-note text-fg-secondary">No card yet</span>}>
                 <p className="m-0 text-label font-bold uppercase text-fg-secondary">Shoot-out · {opened.kick_scored ? 'Scored' : 'Missed'} · {team.name}</p>
-                <p className="display-italic m-0 break-words text-xl sm:text-h1">{opened.playerName}</p>
+                <p className="display-italic m-0 break-words text-card-title sm:text-h1">{opened.playerName}</p>
               </PlayerStage>
             )}
           </div>
@@ -132,15 +132,15 @@ export function Timeline({ events, kicks = [], home, away, seasonId, match = nul
         const chip = event.player_id ? <CardChip compact player={cardOf(event.player_id) ?? { name: event.playerName }} /> : null;
         const text = (
           <span className={cn('grid min-w-0 content-center', atHome ? 'justify-items-end text-right' : 'justify-items-start text-left')}>
-            <span className={cn('flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary hyphens-auto [overflow-wrap:anywhere]', atHome && 'justify-end')}>
+            <span className={cn('flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary [overflow-wrap:break-word]', atHome && 'justify-end')}>
               {event.isCard && <span aria-hidden="true" className={cn('inline-block h-4 w-3 rounded-[2px]', event.kind === 'red' ? 'bg-danger' : 'bg-card-yellow')} />}
               {event.kind === 'sub' && <ArrowLeftRight aria-hidden="true" className="size-4 text-accent" strokeWidth={2.5} />}
               {event.kind === 'penalty_miss' && <X aria-hidden="true" className="size-4 text-danger" strokeWidth={3} />}
-              {what}<span className="sr-only"> · {team.name}</span>
+              {event.kind === 'sub' ? <><span aria-hidden="true" className="sm:hidden">Sub</span><span className="sr-only sm:not-sr-only">{what}</span></> : what}<span className="sr-only"> · {team.name}</span>
               {(tags.get(event.id) ?? []).map((tag) => <span key={tag} className="rounded-pill bg-accent/15 px-2 py-0.5 text-note normal-case tracking-normal text-accent">{tag}</span>)}
             </span>
-            {event.kind === 'sub' && event.assistName && <b className="display max-w-full hyphens-auto [overflow-wrap:anywhere] text-cell sm:text-name"><span className="sr-only">On: </span><ArrowUp aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.1em] text-accent" strokeWidth={3} />{event.assistName}</b>}
-            <b className={cn('display max-w-full hyphens-auto [overflow-wrap:anywhere]', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
+            {event.kind === 'sub' && event.assistName && <b className="display max-w-full [overflow-wrap:break-word] text-cell sm:text-name"><span className="sr-only">On: </span><ArrowUp aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.1em] text-accent" strokeWidth={3} />{event.assistName}</b>}
+            <b className={cn('display max-w-full [overflow-wrap:break-word]', event.kind === 'sub' ? 'text-label text-fg-muted' : 'text-cell sm:text-name')}>
               {event.kind === 'sub' && <><span className="sr-only">Off: </span><ArrowDown aria-hidden="true" className="mr-1 inline size-3.5 align-[-0.1em] text-danger" strokeWidth={3} /></>}
               {event.playerName}{scores(event) && event.playerNumber !== '-' ? ` #${event.playerNumber}` : ''}
             </b>
@@ -159,7 +159,7 @@ export function Timeline({ events, kicks = [], home, away, seasonId, match = nul
             {scores(event) && <span className="display-italic whitespace-nowrap text-xl text-accent">{event.runningHome} - {event.runningAway}</span>}
           </span>
         );
-        const row = 'grid min-h-[64px] w-full grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] gap-2 px-2 py-2';
+        const row = 'grid min-h-[64px] w-full grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] gap-1.5 px-1 py-2 sm:grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] sm:gap-2 sm:px-2';
         const cells = <>{atHome ? body : <span />}{middle}{atHome ? <span /> : body}</>;
         return (
           <li key={key} data-testid={event.isCard ? 'timeline-card' : scores(event) ? 'timeline-goal' : 'timeline-event'} data-expands={expandKey(id, key)} className={cn('border-b border-row-line last:border-0', fresh.has(event.id) && 'motion-safe:animate-fade-in')}>
@@ -167,7 +167,7 @@ export function Timeline({ events, kicks = [], home, away, seasonId, match = nul
               <PlayerStage player={players[event.player_id]} position={players[event.player_id]?.position} club={{ name: team.name, logoUrl: team.logo }}
                 label={`Close ${event.playerName}`} onClose={() => choose(event, null)}>
                 <p className="m-0 text-label font-bold uppercase text-fg-secondary">{minuteText(event)} · {what} · {team.name}{(tags.get(event.id) ?? []).map((tag) => ` · ${tag}`).join('')}</p>
-                <p className="display-italic m-0 break-words text-xl sm:text-h1">{event.playerName}</p>
+                <p className="display-italic m-0 break-words text-card-title sm:text-h1">{event.playerName}</p>
                 {event.assistName && <p className="m-0 text-cell text-fg-muted">{event.kind === 'sub' ? 'On' : 'Assist'}: {event.assistName}</p>}
                 {scores(event) && <p className="display-italic m-0 text-stat text-accent">{event.runningHome} - {event.runningAway}</p>}
               </PlayerStage>
