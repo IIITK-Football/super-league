@@ -350,6 +350,42 @@ colour on **Club, Divisions**. Seeded divisions get synthetic emblems, but that 
    shows the division's logo and the loading line before the video. Renaming a slug moves the division's pages, and links
    shared with the old address stop working, so change one only when you mean it.
 
+## Production release: phase 8 (the match centre)
+
+What ships: the match story (goal detail, missed penalties, substitutions, half time, the timeline in chapters), the
+shoot-out kick by kick, the match clock in seconds with periods, injury and extra time, the scorer recording a match from
+one phone screen (offline queue and replay, account-bound scorer invitations), the quality sweep, registration link mode
+turning the Registration section on, and teaming that can open while registration is still open.
+
+Held back to phase 9 (owner, 2026-12-12), and not in this release: the match page rebuild with line-ups on the pitch
+(SL-124), the match card as the squad FUT card (SL-126), links on every name (SL-127), the referee role (SL-125), the
+screenshot credential rotation (SL-074) and the final legacy sweep (SL-102).
+
+### Migrations (forward-only; production applies whichever of these it has not recorded)
+| Migration | What it does |
+|---|---|
+| `20261230000000` | Offline scoring receipts (a queued action is applied once) and account-bound scorer invitations |
+| `20261231000000` | Match events carry goal detail (penalty, free kick, header), missed penalties, substitutions and half time |
+| `20261231000001` | Registration link mode turns the season's Registration section on |
+| `20261231000002` | Shoot-out kicks are match events; the stored shoot-out totals follow them |
+| `20261231000003` | The match clock: period, the instant it last started and the seconds played, injury and extra time |
+| `20261231000004` | A season may open teaming at its own time (`teaming_opens_at`), blank meaning when registration closes |
+
+### Rehearsal on the production-shaped clone (2026-12-12)
+`/Users/kevinmathew/sl-prod-clone` (ports 563xx only) was at `20261228000000` (67 recorded). Applying `20261229000000` and the six above, each in one
+transaction with its history row, succeeded (74 recorded, last `20261231000004`). Row counts are unchanged from the phase 7 rehearsal:
+divisions 3, seasons 3, teams 18, team entries 18, players 201, roster places 200, matches 29, match events 113,
+season player stats 55, role grants 10; every match keeps its score.
+
+### Staging
+Pushes to `develop` applied each migration with the synthetic seed, and each item's walkthrough records its staging run on the served commit.
+
+### Release steps (the owner)
+1. Merge the `develop` into `main` pull request with a merge commit.
+2. Wait for the workflow's verified pre-migration backup, then approve `Database Production` (cancel any older waiting run).
+3. Smoke check after the site deploys: on a phone, open a live match and see the clock tick in seconds; as a scorer, record a goal
+   and a substitution from the one screen; on a season with teaming set to open early, see teaming open while registration is open.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
