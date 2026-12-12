@@ -6,6 +6,7 @@
 //
 // Storage is localStorage, one entry per account and match: { snapshot, actions, readOnly }. The snapshot is the last
 // match read from the server ({ match, events, players }).
+import { applyClockStep } from '../../lib/matchClock';
 import { countsFor, isGoal, isKick, otherTeam, storedTotals } from './scorerModel';
 
 const KEY = (user, match) => `sl-scorer:${user}:${match}`;
@@ -47,8 +48,9 @@ export function takeBackOffline(snapshot, side) {
 }
 
 // The +1 button offline: a goal with no scorer yet, recorded as an event with its own id.
-export const goalOffline = (match, side, minute) => ({
-  action: 'add_event', event: { id: newId(), kind: 'goal', team_id: side === 'home' ? match.home_team_id : match.away_team_id, minute },
+export const goalOffline = (match, side, minute, added = null) => ({
+  action: 'add_event', event: { id: newId(), kind: 'goal', team_id: side === 'home' ? match.home_team_id : match.away_team_id, minute,
+    ...(added ? { added_minute: added } : {}) },
 });
 
 const scoreOf = (match, events) => {
@@ -91,23 +93,22 @@ export function applyLocally(snapshot, body) {
     case 'void_event':
       events = events.filter((x) => x.id !== body.event_id);
       break;
-    case 'update_time':
-      Object.assign(match, { status: 'live' },
-        body.minute !== undefined ? { minute: body.minute } : {},
-        body.timer_start_time !== undefined ? { timer_start_time: body.timer_start_time } : {},
-        body.timer_calibration !== undefined ? { timer_calibration: body.timer_calibration } : {});
-      break;
+    case 'clock':
     case 'half_time': {
+      const level = scoreOf(match, events);
+      const applied = applyClockStep(match, body.action === 'half_time' ? 'end' : body.step, body.args, body.at,
+        level.home_score === level.away_score);
+      if (!applied) break;
+      Object.assign(match, applied.fields);
       // The break shows in the timeline at once; the server records it as its own event when this is sent.
-      const at = minuteOf(body.minute);
-      Object.assign(match, { status: 'live', minute: 'HT', timer_start_time: null }, Number.isInteger(body.timer_calibration) ? { timer_calibration: body.timer_calibration } : {});
-      if (!events.some((x) => x.kind === 'half_time')) {
-        events = [...events, { id: `half-time-${match.id}`, kind: 'half_time', team_id: null, player_id: null, assist_player_id: null, minute: at, added_minute: null, version: 1, created_at: new Date().toISOString(), pending: true }];
+      if (applied.halfTime && !events.some((x) => x.kind === 'half_time')) {
+        events = [...events, { id: `half-time-${match.id}`, kind: 'half_time', team_id: null, player_id: null, assist_player_id: null,
+          minute: applied.halfTime.minute, added_minute: applied.halfTime.added, version: 1, created_at: new Date().toISOString(), pending: true }];
       }
       break;
     }
     case 'close_match':
-      Object.assign(match, { status: 'completed', minute: 'FT', timer_start_time: null },
+      Object.assign(match, { status: 'completed', minute: 'FT', period: 'finished', period_started_at: null },
         body.home_penalties !== undefined ? { home_penalties: body.home_penalties, away_penalties: body.away_penalties } : {});
       break;
     case 'set_penalties':

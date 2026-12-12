@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
+import { LiveClock } from './LiveClock';
 import { LiveDot } from './LiveDot';
 import { StaleNote, Skeleton } from './states';
 import { dayLabel } from './matchDays';
@@ -15,7 +16,7 @@ import { staleClass } from './useStaleWhileLoading';
 const HEADINGS = { live: () => 'Live now', next: (day) => `Up next · ${day}`, latest: (day) => `Latest result · ${day}` };
 
 function NowMatch({ match, href, className }) {
-  const { live, scheduled, minute, time, label, winner } = matchSummary(match);
+  const { live, scheduled, minute, time, label, winner, clock } = matchSummary(match);
   const goal = useMatchGoal(match);
   const side = (key) => {
     const team = match[key];
@@ -36,7 +37,7 @@ function NowMatch({ match, href, className }) {
         <span className="grid justify-items-center">
           {scheduled ? <b className="display-italic text-lg text-fg">{time}</b>
             : <MatchScore home={match.homeScore} away={match.awayScore} className="text-livescore leading-none" />}
-          <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && minute : 'FT'}</small>
+          <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && (clock ? <LiveClock match={match.clock} /> : minute) : 'FT'}</small>
         </span>
         {side('away')}
       </Link>

@@ -73,32 +73,25 @@ export function groupMatches(matches) {
   ].filter((group) => group.matches.length);
 }
 
-// The clock, as the live route stores it: while it runs, timer_start_time is when it was last started and
-// timer_calibration the minute it was started at; paused, `minute` holds the figure ("23'", "HT", "FT").
-export function clockOf(match, now = Date.now()) {
-  const text = String(match.minute ?? '');
-  const stored = Number.parseInt(text, 10);
-  const base = Number.isInteger(match.timer_calibration) ? match.timer_calibration : (Number.isNaN(stored) ? 0 : stored);
-  if (match.status === 'completed') return { minute: Number.isNaN(stored) ? base : stored, running: false, state: 'Full time', base };
-  if (text === 'HT') return { minute: base, running: false, state: 'Half time', base };
-  if (match.status !== 'live') return { minute: Number.isNaN(stored) ? 0 : stored, running: false, state: 'Not started', base };
-  if (match.timer_start_time) {
-    const elapsed = Math.max(0, Math.floor((now - new Date(match.timer_start_time).getTime()) / 60000));
-    return { minute: Math.min(150, base + elapsed), running: true, state: 'Running', base };
+// The scorer's next whistle for the clock's period (SL-122): one primary step at a time. At a level full time the
+// scorer chooses what follows (extra time, extra time then penalties, or penalties); otherwise full time is finished
+// through the result sheet. Penalties and a finished match have no clock step.
+export function nextStep(clock, { level, afterLevel } = {}) {
+  switch (clock.period) {
+    case 'not_started': return { step: 'start', label: 'Kick off' };
+    case 'first_half': return { step: 'end', label: 'Half time' };
+    case 'half_time': return { step: 'start', label: 'Start the 2nd half' };
+    case 'second_half': return { step: 'end', label: 'Full time' };
+    case 'full_time_pending': {
+      const extraPlayed = afterLevel === 'extra_time' || afterLevel === 'extra_time_then_penalties';
+      if (!level) return { finish: true, label: 'Finish the match' };
+      return { choose: true, extraPlayed, label: extraPlayed ? 'Level after extra time' : 'Level at full time' };
+    }
+    case 'extra_first': return clock.running || clock.elapsed > 0 ? { step: 'end', label: 'Half time in extra time' } : { step: 'resume', label: 'Kick off extra time' };
+    case 'extra_break': return { step: 'start', label: 'Start the 2nd half of extra time' };
+    case 'extra_second': return { step: 'end', label: 'End of extra time' };
+    default: return null;
   }
-  return { minute: Number.isNaN(stored) ? base : stored, running: false, state: 'Paused', base };
-}
-
-// The clock requests. Starting keeps the minute shown; pausing and half time stop at the minute reached.
-export const startClock = (clock, now = new Date()) => ({ action: 'update_time', minute: `${clock.minute}'`, timer_start_time: now.toISOString(), timer_calibration: clock.minute });
-export const pauseClock = (clock) => ({ action: 'update_time', minute: `${clock.minute}'`, timer_start_time: null, timer_calibration: clock.minute });
-// Half time stops the clock at the minute reached and records the break as an event at that minute.
-export const halfTime = (clock) => ({ action: 'half_time', minute: `${clock.minute}'`, timer_calibration: clock.minute });
-export function nudgeClock(clock, delta, now = new Date()) {
-  const minute = Math.max(0, Math.min(150, clock.minute + delta));
-  return clock.running
-    ? { action: 'update_time', minute: `${minute}'`, timer_start_time: now.toISOString(), timer_calibration: minute }
-    : { action: 'update_time', minute: `${minute}'`, timer_start_time: null, timer_calibration: minute };
 }
 
 // The event sheet's form as request fields. `side` is the team the sheet is about: the scoring side for a goal or an

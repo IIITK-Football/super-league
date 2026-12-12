@@ -1,29 +1,25 @@
-// Group: match-operations. The scorer workspace's pure helpers: the clock read from the stored fields (running, paused,
-// half time, full time) and the requests that move it, the list grouping, own goals counting for the other side, and
+// Group: match-operations. The scorer workspace's pure helpers: the next whistle for each clock period, the list grouping, own goals counting for the other side, and
 // the event form's checks.
 import { describe, expect, it } from 'vitest';
-import { clockOf, countsFor, eventFields, formProblem, groupMatches, halfTime, newestFirst, nudgeClock, pauseClock, resultRequests, startClock, kickRequest, nextKickOrder, shootoutOf, storedTotals } from '../scorerModel';
+import { countsFor, eventFields, formProblem, groupMatches, newestFirst, nextStep, resultRequests, kickRequest, nextKickOrder, shootoutOf, storedTotals } from '../scorerModel';
 
 const match = { home_team_id: 'h', away_team_id: 'a' };
-const at = '2026-12-08T10:00:00.000Z';
 
-describe('the clock', () => {
-  it('reads running, paused, half time, full time and not started', () => {
-    const start = new Date(at).getTime();
-    expect(clockOf({ status: 'live', minute: "20'", timer_start_time: at, timer_calibration: 20 }, start + 7 * 60000 + 5000)).toMatchObject({ minute: 27, running: true, state: 'Running' });
-    expect(clockOf({ status: 'live', minute: "33'", timer_start_time: null, timer_calibration: 33 })).toMatchObject({ minute: 33, running: false, state: 'Paused' });
-    expect(clockOf({ status: 'live', minute: 'HT', timer_start_time: null, timer_calibration: 45 })).toMatchObject({ minute: 45, state: 'Half time' });
-    expect(clockOf({ status: 'completed', minute: 'FT', timer_calibration: 90 })).toMatchObject({ minute: 90, state: 'Full time' });
-    expect(clockOf({ status: 'scheduled', minute: "0'" })).toMatchObject({ minute: 0, state: 'Not started' });
-  });
-
-  it('starts from the minute shown and stops at the minute reached', () => {
-    const now = new Date(at);
-    expect(startClock({ minute: 45 }, now)).toEqual({ action: 'update_time', minute: "45'", timer_start_time: at, timer_calibration: 45 });
-    expect(pauseClock({ minute: 61 })).toEqual({ action: 'update_time', minute: "61'", timer_start_time: null, timer_calibration: 61 });
-    expect(halfTime({ minute: 46 })).toEqual({ action: 'half_time', minute: "46'", timer_calibration: 46 });
-    expect(nudgeClock({ minute: 0, running: false }, -1)).toMatchObject({ minute: "0'", timer_calibration: 0 });
-    expect(nudgeClock({ minute: 30, running: true }, 1, now)).toEqual({ action: 'update_time', minute: "31'", timer_start_time: at, timer_calibration: 31 });
+describe('the next whistle', () => {
+  it('names one step for each period, and the choice at a level full time', () => {
+    expect(nextStep({ period: 'not_started' })).toEqual({ step: 'start', label: 'Kick off' });
+    expect(nextStep({ period: 'first_half' })).toEqual({ step: 'end', label: 'Half time' });
+    expect(nextStep({ period: 'half_time' })).toEqual({ step: 'start', label: 'Start the 2nd half' });
+    expect(nextStep({ period: 'second_half' })).toEqual({ step: 'end', label: 'Full time' });
+    expect(nextStep({ period: 'full_time_pending' }, { level: false })).toEqual({ finish: true, label: 'Finish the match' });
+    expect(nextStep({ period: 'full_time_pending' }, { level: true })).toMatchObject({ choose: true, extraPlayed: false });
+    expect(nextStep({ period: 'full_time_pending' }, { level: true, afterLevel: 'extra_time' })).toMatchObject({ choose: true, extraPlayed: true });
+    expect(nextStep({ period: 'extra_first', running: false, elapsed: 0 })).toEqual({ step: 'resume', label: 'Kick off extra time' });
+    expect(nextStep({ period: 'extra_first', running: true, elapsed: 30 }).step).toBe('end');
+    expect(nextStep({ period: 'extra_break' }).step).toBe('start');
+    expect(nextStep({ period: 'extra_second' }).label).toBe('End of extra time');
+    expect(nextStep({ period: 'penalties' })).toBeNull();
+    expect(nextStep({ period: 'finished' })).toBeNull();
   });
 });
 

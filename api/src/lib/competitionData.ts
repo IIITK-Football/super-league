@@ -4,7 +4,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveCompetition, type Competition, type CompetitionMatch, type SlotRow, type StageRow } from './competition';
 import type { TableTeam } from './standings';
 
-export const MATCH_FIELDS = 'id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, date, stage_id, result_kind';
+// The match clock's fields (20261231000003): every screen computes the ticking time from these and the server's time.
+export const CLOCK_FIELDS = 'period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds';
+export const MATCH_FIELDS = `id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, date, stage_id, result_kind, ${CLOCK_FIELDS}`;
 
 export type SeasonCompetition = {
   competition: Competition;

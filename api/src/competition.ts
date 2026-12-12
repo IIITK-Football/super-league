@@ -42,7 +42,7 @@ function dictatorRoute(name: string, run: Run) {
 }
 
 const load = (supabase: Client, season: { id: string; format: string }) => loadCompetition(supabase, season, {
-  matchFields: 'id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, date, venue, stage_id, result_kind',
+  matchFields: 'id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, date, venue, stage_id, result_kind, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds',
   events: true,
 });
 

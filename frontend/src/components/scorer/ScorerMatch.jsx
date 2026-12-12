@@ -15,7 +15,9 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button, Crest, ErrorState, Sheet, Skeleton, StaleNote } from '../ui';
 import { ScorerEventSheet } from './ScorerEventSheet';
+import { ScorerClock } from './ScorerClock';
 import { ScorerResultSheet } from './ScorerResultSheet';
+import { clockAt, clockRequest } from '../../lib/matchClock';
 import { ScorerKickSheet, ScorerShootout } from './ScorerShootout';
 import { failureText, postLive, readScorer } from './scorerApi';
 import { useAuth } from '../../context/AuthContext';
@@ -24,14 +26,15 @@ import {
   withQueue,
 } from './offlineQueue';
 import {
-  DETAILS, KIND_NAMES, clockOf, countsFor, eventFields, formOf, halfTime, isGoal, isKick, kickRequest, kicksOf, minuteText, newestFirst, nudgeClock,
-  pauseClock, shootoutOf, startClock,
+  DETAILS, KIND_NAMES, countsFor, eventFields, formOf, isGoal, isKick, kickRequest, kicksOf, minuteText, newestFirst, shootoutOf,
 } from './scorerModel';
 
 const REFRESH_MS = 15000; // the match is read again this often while open, so another scorer's change shows
 const STALE_MS = 15000; // live data older than this stops recording (DESIGN.md, States)
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+const CLOCK_LABELS = { start: 'Kick-off', pause: 'Clock stopped', resume: 'Clock restarted', set_clock: 'Clock corrected', end: 'Whistle', choose: 'Extra time or penalties', added: 'Added time', half_minutes: 'Half length' };
 
 // What a queued change says in the list.
 function labelOf(body, teamName) {
@@ -41,7 +44,7 @@ function labelOf(body, teamName) {
       return `${KIND_NAMES[body.event.kind] ?? 'Event'} for ${teamName(body.event.team_id)}${body.event.minute !== undefined && body.event.minute !== null ? `, ${body.event.minute}′` : ''}`;
     case 'edit_event': return 'Event corrected';
     case 'void_event': return 'Event removed';
-    case 'update_time': return 'Clock set';
+    case 'clock': return CLOCK_LABELS[body.step] ?? 'Clock';
     case 'half_time': return 'Half time';
     case 'close_match': return 'Final whistle';
     case 'set_penalties': return 'Shootout totals';
@@ -179,7 +182,9 @@ export function ScorerMatch({ matchId, back }) {
   const teamName = (id) => teams.find((t) => t.id === id)?.name ?? '';
   const name = (id) => players.find((p) => p.id === id)?.name ?? 'Unknown player';
   const squad = (teamId) => players.filter((p) => p.team_id === teamId);
-  const clock = clockOf(match, now);
+  // The minute a new event takes, from the clock at this moment (SL-122); outside a period, the last minute reached.
+  const clockNow = clockAt(match);
+  const clock = { minute: clockNow.minute ?? 0, added: clockNow.added };
   const done = match.status === 'completed';
   const awarded = match.result_kind && match.result_kind !== 'played';
   const goals = events.filter((e) => isGoal(e.kind));
@@ -225,7 +230,7 @@ export function ScorerMatch({ matchId, back }) {
   const goal = async (team) => {
     setLastGoal(null);
     // A goal is an event with its own id, so a second delivery records nothing more.
-    const body = goalOffline(match, team.side, clock.minute);
+    const body = goalOffline(match, team.side, clock.minute, clock.added);
     const answer = await run('score', body, { okText: () => `Goal for ${team.name}. Scorer not known yet.` });
     if (answer.ok) setLastGoal({ event: answer.event ?? { ...body.event, version: 1, player_id: null, assist_player_id: null, added_minute: null }, teamName: team.name });
   };
@@ -250,7 +255,7 @@ export function ScorerMatch({ matchId, back }) {
     await run('score', { action: 'void_event', event_id: event.id, version: event.version, reason: 'Score corrected (-1)' }, { okText: () => 'Goal removed.' });
   };
 
-  const openNew = (kind, teamId) => { setFormError(''); setForm({ kind, side: teamId, player_id: '', assist_id: '', minute: String(clock.minute), added: '' }); };
+  const openNew = (kind, teamId) => { setFormError(''); setForm({ kind, side: teamId, player_id: '', assist_id: '', minute: String(clock.minute), added: clock.added ? String(clock.added) : '' }); };
   const openEvent = (event) => { setFormError(''); setLastGoal(null); setForm(formOf(event, match)); };
   const saveForm = async (body) => {
     if (mustQueue()) {
@@ -335,7 +340,7 @@ export function ScorerMatch({ matchId, back }) {
   // totals were typed in before (no kicks) keeps them; the result sheet corrects those.
   const shootout = shootoutOf(events, match);
   const handTotals = !shootout.any && match.home_penalties !== null && match.home_penalties !== undefined;
-  const showShootout = !awarded && (shootout.any || (done && fromEvents.home === fromEvents.away && !handTotals));
+  const showShootout = !awarded && (shootout.any || match.period === 'penalties' || (done && fromEvents.home === fromEvents.away && !handTotals));
   const pens = shootout.any ? `${shootout.homeScored}–${shootout.awayScored}` : handTotals ? `${match.home_penalties}–${match.away_penalties}` : null;
   const listed = events.filter((e) => !isKick(e));
 
@@ -391,30 +396,13 @@ export function ScorerMatch({ matchId, back }) {
         </Notice>
       </section>
 
-      <section aria-label="Clock" className="grid gap-3 rounded-card bg-surface-card p-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="grid">
-            {done ? <p className="display-italic m-0 text-stat leading-none">FT</p>
-              : <p className="display-italic m-0 text-stat leading-none tabular-nums">{clock.minute}′</p>}
-            {!done && <p className="m-0 text-label font-bold uppercase text-fg-secondary">{clock.state}</p>}
-          </div>
-          {!done && (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="primary" {...blocked('clock')} onClick={() => run('clock', clock.running ? pauseClock(clock) : startClock(clock), { okText: () => (clock.running ? 'Clock paused.' : 'Clock running.') })}>
-                {clock.running ? 'Pause' : clock.state === 'Half time' ? 'Second half' : 'Start'}
-              </Button>
-              {clock.state !== 'Half time' && clock.state !== 'Not started' && <Button {...blocked('clock')} onClick={() => run('clock', halfTime(clock), { okText: () => 'Half time.' })}>Half time</Button>}
-            </div>
-          )}
-        </div>
-        {!done && (
-          <div className="flex flex-wrap gap-2">
-            <Button className="px-4" aria-label="One minute back" {...blocked('clock')} onClick={() => run('clock', nudgeClock(clock, -1), { okText: () => 'Clock set.' })}>−1 min</Button>
-            <Button className="px-4" aria-label="One minute on" {...blocked('clock')} onClick={() => run('clock', nudgeClock(clock, 1), { okText: () => 'Clock set.' })}>+1 min</Button>
-          </div>
-        )}
-        <Notice notice={notice} area="clock" />
-      </section>
+      {!done && !awarded && (
+        <ScorerClock match={match} level={fromEvents.home === fromEvents.away} suggestedHalf={state.data.suggested_half_minutes} blocked={blocked}
+          onStep={(step, args, okText) => run('clock', clockRequest(step, args), { okText: () => okText })}
+          onFinish={() => { setResultError(''); setResult(true); }}>
+          <Notice notice={notice} area="clock" />
+        </ScorerClock>
+      )}
 
       <section aria-labelledby="scorer-events" className="grid gap-1 rounded-card bg-surface-card p-2">
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-1">

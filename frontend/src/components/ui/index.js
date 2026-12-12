@@ -8,6 +8,7 @@ export { Footer } from './Footer';
 export { LeaderCard, LeaderRow, Leaderboard } from './Leaderboard';
 export { LeagueTable } from './LeagueTable';
 export { LiveDot } from './LiveDot';
+export { LiveClock, clockSpoken, useMatchClock } from './LiveClock';
 export { MatchDays } from './MatchDayList';
 export { NewsSlider } from './NewsSlider';
 export { NowBar } from './NowBar';

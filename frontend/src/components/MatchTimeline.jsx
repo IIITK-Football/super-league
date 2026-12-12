@@ -1,10 +1,11 @@
+/* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useCallback } from 'react';
 import { MatchScore } from './ui/MatchScore';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clubPath, sectionPath } from '../lib/routes';
-import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote } from './ui';
+import { Button, Crest, EmptyState, ErrorState, LiveDot, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
 import { Timeline } from './match/Timeline';
 import { cardsFor, scorersFor } from './match/matchStory';
 import PublicLineups from './lineup/PublicLineups';
@@ -16,7 +17,7 @@ import { staleClass } from './ui/useStaleWhileLoading';
 async function readTimeline(id, signal) {
   const { data: match, error: matchError } = await supabase
     .from('matches')
-    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
+    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, logo_url), away:teams!away_team_id(name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
     .eq('id', id)
     .eq('season.visibility', 'public').is('season.archived_at', null)
     .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
@@ -92,6 +93,26 @@ async function readTimeline(id, signal) {
   return { match, goals: goalsWithScore, kicks };
 }
 
+// The live line of the score stage (SL-122): the live dot, the period and its clock ticking in seconds, and the board's
+// added time once it is up. A match still on the old minute shows the minute it has.
+function MatchClockLine({ match }) {
+  const clock = useMatchClock(match);
+  if (!match.period || match.period === 'not_started') {
+    return <><LiveDot />Live {match.minute ? `${String(match.minute).replace(/['\u2032]$/, '')}\u2032` : ''}</>;
+  }
+  return (
+    <>
+      <LiveDot />
+      <span className="sr-only">Live, {clockSpoken(clock)}</span>
+      <span aria-hidden="true">{clock.label}</span>
+      {clock.playing && (
+        <time aria-hidden="true" data-testid="match-clock" className="display-italic text-score leading-none tracking-normal text-fg tabular-nums normal-case">{clock.display}</time>
+      )}
+      {clock.playing && match.added_minutes != null && <span aria-hidden="true" className="rounded-pill border border-outline px-2 py-0.5 text-fg">+{match.added_minutes}</span>}
+    </>
+  );
+}
+
 const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled'].includes(snapshot.match?.status);
 
 export default function MatchTimeline() {
@@ -128,9 +149,9 @@ export default function MatchTimeline() {
     ? `${kicks.filter((k) => k.team_id === matchData.home_team_id && k.kick_scored).length} - ${kicks.filter((k) => k.team_id === matchData.away_team_id && k.kick_scored).length}`
     : null;
   const side = (team) => (
-    <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline">
+    <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline [container-type:inline-size]">
       <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={56} className="sm:size-[72px]!" /></span>
-      <h2 lang="en" className={`display m-0 min-w-0 max-w-full hyphens-auto break-words text-pill leading-tight max-[359px]:text-label sm:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
+      <h2 lang="en" className={`display m-0 min-w-0 max-w-full break-words text-[clamp(0.75rem,15cqi,0.8125rem)] leading-tight sm:text-[clamp(0.8125rem,13cqi,1.15rem)] laptop:text-2xl ${winner === team.id ? 'text-accent' : winner ? 'text-fg-secondary' : ''}`}>{team.name}</h2>
     </Link>
   );
   const home = { id: matchData.home_team_id, name: matchData.home?.name, logo: matchData.home?.logo_url };
@@ -165,9 +186,9 @@ export default function MatchTimeline() {
       {staleSince && <StaleNote since={staleSince} />}
       <div className={`grid gap-4 ${staleClass(refreshing)}`}>
         <section aria-label="Score" className="stage grid gap-4 rounded-card p-5 sm:p-8">
-          <p className="m-0 flex flex-wrap items-center justify-center gap-2 text-label font-bold uppercase text-fg-secondary">
-            {live && <LiveDot />}{live ? (matchData.minute === 'HT' ? 'Half time' : `Live ${String(matchData.minute ?? '').replace(/['\u2032]$/, '')}\u2032`) : matchData.status === 'scheduled' ? 'Not started' : 'Full time'}
-            {matchData.date && <span>· {new Date(matchData.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>}
+          <p className="m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary">
+            {live ? <MatchClockLine match={matchData} /> : matchData.status === 'scheduled' ? 'Not started' : 'Full time'}
+            {matchData.date && !live && <span>· {new Date(matchData.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>}
             {awarded && <span className="text-accent" title={matchData.result_reason || ''}>· {matchData.result_kind} awarded</span>}
           </p>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 max-[359px]:gap-1.5 sm:gap-8">

@@ -25,7 +25,7 @@ export async function GET(request: Request) {
             // The season's teams, for form and standings
             supabase.from('team_entries').select('team:teams(id, name, logo_url)').eq('season_id', seasonId),
             supabase.from('matches')
-                .select('id, home_team_id, away_team_id, home_score, away_score, status, date, minute, home:teams!home_team_id(name), away:teams!away_team_id(name), match_events ( kind, player_id, team_id, minute, voided_at, player:players!match_events_player_id_fkey ( first_name, last_name ) )')
+                .select('id, home_team_id, away_team_id, home_score, away_score, status, date, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, home:teams!home_team_id(name), away:teams!away_team_id(name), match_events ( kind, player_id, team_id, minute, voided_at, player:players!match_events_player_id_fkey ( first_name, last_name ) )')
                 .eq('season_id', seasonId)
                 .order('date', { ascending: true }), // MUST BE ASCENDING FOR CORRECT FORM
             // Fantasy leaders: points from graded predictions on this season's matches
@@ -85,6 +85,7 @@ export async function GET(request: Request) {
                 status: targetMatch.status,
                 date: targetMatch.date,
                 minute: targetMatch.minute || "1'",
+                clock: Object.fromEntries(['period', 'half_minutes', 'extra_half_minutes', 'added_minutes', 'period_started_at', 'period_elapsed_seconds'].map((k) => [k, targetMatch[k]])),
                 homeForm: homeStanding?.form || [],
                 awayForm: awayStanding?.form || [],
                 homeScorers: homeGoals,

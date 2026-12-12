@@ -15,7 +15,7 @@ async function score(token: string | null, matchId: string) {
   const res = await POST(new Request('http://localhost/api/admin/matches/live', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ match_id: matchId, action: 'update_time', minute: '12' }),
+    body: JSON.stringify({ match_id: matchId, action: 'clock', step: 'half_minutes', args: { minutes: 45 } }),
   }));
   return res.status;
 }

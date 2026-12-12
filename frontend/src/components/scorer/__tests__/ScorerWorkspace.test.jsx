@@ -17,7 +17,7 @@ const { ScorerWorkspace } = await import('../../../pages/ScorerWorkspace');
 
 const team = (id, name) => ({ id, name, short_name: null, logo_url: null, team_color: null });
 const baseMatch = (over = {}) => ({
-  id: 'm1', status: 'live', date: '2026-12-08T10:00:00Z', minute: "20'", timer_start_time: null, timer_calibration: 20,
+  id: 'm1', status: 'live', date: '2026-12-08T10:00:00Z', minute: "20'", period: 'first_half', half_minutes: 45, period_started_at: null, period_elapsed_seconds: 1170,
   home_score: 0, away_score: 0, home_penalties: null, away_penalties: null, result_kind: 'played', result_reason: null,
   home_team_id: 't1', away_team_id: 't2', home: team('t1', 'Reds'), away: team('t2', 'Blues'),
   season: { id: 's1', slug: '2026', name: '2026' }, division: { slug: 'summit', name: 'Summit Trophy' }, ...over,
@@ -99,7 +99,7 @@ describe('one match', () => {
     await openMatch();
     expect(fetch.mock.calls[0][0]).toBe('http://api.test/scorer/matches/m1');
     expect(screen.getByText('Summit Trophy · 2026')).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Clock' })).getByText('Paused')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Clock' })).getByText('1st half · stopped')).toBeTruthy();
     expect(screen.getByText(/Nothing recorded yet/)).toBeTruthy();
   });
 
@@ -286,7 +286,7 @@ describe('a save that does not go through', () => {
     fireEvent.click(screen.getByRole('button', { name: 'One minute on' }));
     const alert = await within(screen.getByRole('region', { name: 'Clock' })).findByRole('alert');
     expect(alert.textContent).toMatch(/not assigned to score this match any more/);
-    expect(posted()).toEqual([{ action: 'update_time', minute: "21'", timer_start_time: null, timer_calibration: 21 }]);
+    expect(posted()).toEqual([{ action: 'clock', step: 'set_clock', args: { seconds: 1230 }, at: expect.any(String) }]);
   });
 
   it('a reload with no connection shows the copy kept on the phone and what waits', async () => {
