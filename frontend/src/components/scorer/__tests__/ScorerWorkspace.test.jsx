@@ -394,6 +394,19 @@ describe('one screen', () => {
     expect(screen.getByRole('tab', { name: 'Shoot-out' }).getAttribute('aria-selected')).toBe('true');
   });
 
+  it('opens Result at ordinary full time after a manual return to Live', async () => {
+    api.detail.match = baseMatch({ period: 'second_half', home_score: 1 });
+    api.detail.events = [goal({ player_id: 'p1' })];
+    api.onPost = () => {
+      api.detail.match = baseMatch({ status: 'completed', period: 'finished', home_score: 1 });
+    };
+    await openMatch();
+    openTab('Events');
+    openTab('Live');
+    fireEvent.click(screen.getByRole('button', { name: 'Full time', exact: true }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Result' }).getAttribute('aria-selected')).toBe('true'));
+  });
+
   it('undoes a card booked from Live, not only a goal', async () => {
     await openMatch();
     fireEvent.click(screen.getByRole('button', { name: 'Card for Blues' }));

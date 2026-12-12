@@ -67,7 +67,7 @@ export function ScorerMatch({ matchId, back }) {
   const [resultError, setResultError] = useState('');
   const [kickForm, setKickForm] = useState(null); // the shoot-out kick being recorded or corrected
   const [kickError, setKickError] = useState('');
-  const [tab, setTab] = useState(null); // null follows the match: a shoot-out to record opens Shoot-out, full time Result, otherwise Live
+  const [tab, setTab] = useState(null);
   const sheetOpen = Boolean(form || choose || result || kickForm);
   const teamNameRef = useRef(() => '');
   const m = useScorerMatch(matchId, { paused: sheetOpen, describe: (body) => labelOf(body, teamNameRef.current) });
@@ -239,7 +239,10 @@ export function ScorerMatch({ matchId, back }) {
     { key: 'shootout', label: 'Shoot-out', hidden: !showShootout },
     { key: 'result', label: 'Result' },
   ];
-  const shown = tab ?? (showShootout && (match.period === 'penalties' || done) ? 'shootout' : awarded || done ? 'result' : 'live');
+  const defaultTab = showShootout && (match.period === 'penalties' || done) ? 'shootout' : awarded || done ? 'result' : 'live';
+  // A manual choice applies until the match moves to a different scoring screen.
+  const shown = tab?.defaultTab === defaultTab && (tab.key !== 'shootout' || showShootout) ? tab.key : defaultTab;
+  const selectTab = (key) => setTab({ key, defaultTab });
   const live = match.status === 'live';
   const periodText = done ? 'Full time' : awarded ? 'Awarded' : PERIOD_LABELS[match.period] ?? (live ? 'Live' : 'Not started');
   const eventRow = (e) => <EventRow key={e.id} e={e} match={match} name={name} teamName={teamName} disabled={Boolean(readOnly) || Boolean(busy)} onOpen={openEvent} />;
@@ -283,7 +286,7 @@ export function ScorerMatch({ matchId, back }) {
         </p>
       </section>
 
-      <PillTabs tabs={tabs} value={shown} onChange={setTab} label="Scoring" idPrefix="scorer" />
+      <PillTabs tabs={tabs} value={shown} onChange={selectTab} label="Scoring" idPrefix="scorer" />
 
       {shown === 'live' && (
         <div role="tabpanel" id="scorer-panel-live" aria-labelledby="scorer-tab-live" className="grid gap-3">
@@ -323,7 +326,7 @@ export function ScorerMatch({ matchId, back }) {
           {recent.length > 0 && (
             <section aria-label="Latest" className="grid gap-1 rounded-card bg-surface-card p-2">
               <ul className="m-0 list-none p-0">{recent.map(eventRow)}</ul>
-              {listed.length > recent.length && <Button className="justify-self-start" onClick={() => setTab('events')}>All {listed.length} events</Button>}
+              {listed.length > recent.length && <Button className="justify-self-start" onClick={() => selectTab('events')}>All {listed.length} events</Button>}
             </section>
           )}
         </div>
