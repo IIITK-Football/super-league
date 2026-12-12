@@ -1,9 +1,9 @@
 {
-  "head": "c30174e55939b4fbdeb1c420ea61faa31f14702b",
-  "tree": "bdbae3e3da90dee43ff4bdc4d7e0c6a3ac8bbe89",
-  "clean": false,
+  "head": "d7dfce90e7657faba884364215ff3d2592aa38e2",
+  "tree": "3c2a247c0c6fdc0c7349094e26a1595df8bfc9c7",
+  "clean": true,
   "dryRun": false,
-  "at": "2026-12-11T18:02:18.818Z",
+  "at": "2026-12-12T03:57:21.324Z",
   "groups": [
     {
       "name": "frontend-components",
@@ -14,7 +14,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec vitest run --passWithNoTests",
           "exit": 0,
-          "ms": 21640
+          "ms": 22567
         }
       ]
     },
@@ -27,7 +27,7 @@
           "cwd": "frontend",
           "cmd": "pnpm exec playwright test",
           "exit": 0,
-          "ms": 347712
+          "ms": 332264
         }
       ]
     }
