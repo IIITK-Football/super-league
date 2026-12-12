@@ -21,10 +21,12 @@ function NowMatch({ match, href, className }) {
   const side = (key) => {
     const team = match[key];
     return (
-      <span className={cn('flex min-w-0 items-center gap-2', key === 'home' && 'flex-row-reverse')}>
+      // On a phone the crest sits above the name, so the name has the side's whole width (side by side it was cut to a
+      // letter or two at 320px).
+      <span className={cn('flex min-w-0 flex-col items-center gap-1 sm:flex-row sm:gap-2', key === 'home' && 'sm:flex-row-reverse')}>
         <Crest {...team} size={28} />
-        <span className={cn('grid min-w-0', key === 'home' && 'justify-items-end')}>
-          <b className={cn('display max-w-full truncate text-cell', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>{team.shortName || team.name}</b>
+        <span className={cn('grid min-w-0 max-w-full justify-items-center', key === 'home' ? 'sm:justify-items-end' : 'sm:justify-items-start')}>
+          <b className={cn('display max-w-full truncate text-label sm:text-cell', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>{team.shortName || team.name}</b>
           {goal?.[key] && <GoalLabel />}
         </span>
       </span>
@@ -36,7 +38,7 @@ function NowMatch({ match, href, className }) {
         {side('home')}
         <span className="grid justify-items-center">
           {scheduled ? <b className="display-italic text-lg text-fg">{time}</b>
-            : <MatchScore home={match.homeScore} away={match.awayScore} className="text-livescore leading-none" />}
+            : <MatchScore home={match.homeScore} away={match.awayScore} className="text-score leading-none min-[360px]:text-livescore" />}
           <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && (clock ? <LiveClock match={match.clock} /> : minute) : 'FT'}</small>
         </span>
         {side('away')}
