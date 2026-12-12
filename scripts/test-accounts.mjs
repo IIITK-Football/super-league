@@ -6,8 +6,8 @@
 // Usage: node scripts/test-accounts.mjs local      (this project's local stack, port 54321)
 //        node scripts/test-accounts.mjs staging    (the staging project; reads .env.staging.local)
 // Production and any other project are refused. Run it again after a local reset, or to change the passwords.
-// Besides the passwords it makes sure two accounts hold exactly one role each (a scorer for the current Super League
-// season and an editor), since the seed's scorer and editor accounts also hold other roles.
+// Besides the passwords it makes sure three accounts hold exactly one role each (a scorer and a referee for the current
+// Harbor League season, and an editor), since the seed's scorer and editor accounts also hold other roles.
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,6 +28,7 @@ export const ACCOUNTS = [
   { email: 'fan45@iiitkottayam.ac.in', label: 'Scorer', roles: ['scorer'], grant: 'scorer' },
   { email: 'fan44@iiitkottayam.ac.in', label: 'Editor', roles: ['editor'], grant: 'editor' },
   { email: 'diana@iiitkottayam.ac.in', label: 'Editor and scorer', roles: ['editor', 'scorer'] },
+  { email: 'fan41@iiitkottayam.ac.in', label: 'Referee', roles: ['referee'], grant: 'referee' },
   { email: 'fan43@iiitkottayam.ac.in', label: 'Normal user', roles: [] },
 ];
 
@@ -83,9 +84,10 @@ async function main() {
     const password = newPassword();
     await call(`/auth/v1/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ password, email_confirm: true }) });
     if (account.grant) await upsert('user_roles', { user_id: id, role: account.grant }, 'user_id,role');
-    if (account.grant === 'scorer' && season) {
-      const held = await call(`/rest/v1/scorer_assignments?user_id=eq.${id}&season_id=eq.${season.id}&select=id`);
-      if (!held.length) await call('/rest/v1/scorer_assignments', { method: 'POST', body: JSON.stringify({ user_id: id, season_id: season.id }) });
+    if ((account.grant === 'scorer' || account.grant === 'referee') && season) {
+      const table = `${account.grant}_assignments`;
+      const held = await call(`/rest/v1/${table}?user_id=eq.${id}&season_id=eq.${season.id}&select=id`);
+      if (!held.length) await call(`/rest/v1/${table}`, { method: 'POST', body: JSON.stringify({ user_id: id, season_id: season.id }) });
     }
     lines.push(`${account.label.padEnd(18)} ${account.email.padEnd(30)} ${password}`);
   }
