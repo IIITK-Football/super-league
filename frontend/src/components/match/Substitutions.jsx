@@ -26,7 +26,7 @@ export function Substitutions({ events, home, away, scope, cards }) {
                   return (
                     <li key={e.id} className="grid w-[5.5rem] justify-items-center gap-1.5 text-center sm:w-24">
                       <CardChip badges={[{ kind: 'on', minute: minuteText(e) }]} href={playerPath(scope?.division, scope?.season, team.id, e.assist_player_id)}
-                        player={{ name: e.assistName, overall_rating: card?.overall_rating, position: card?.position, jersey_number: card?.jersey_number, image_url: card?.image_url }} />
+                        player={{ name: e.assistName, overall_rating: card?.overall_rating, position: card?.position, jersey_number: card?.jersey_number, image_url: card?.image_url, attributes: card?.attributes }} />
                       <span className="min-w-0 text-note leading-snug text-fg-secondary [overflow-wrap:anywhere]">
                         <span className="sr-only">{e.assistName} came on {minuteText(e)} </span>for <PlayerLink scope={scope} team={team.id} player={e.player_id}>{e.playerName}</PlayerLink>
                       </span>

@@ -1,6 +1,8 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { matchPath } from '../../lib/routes';
+import { EntityLink } from './EntityLink';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
@@ -34,7 +36,7 @@ function NowMatch({ match, href, className }) {
   };
   return (
     <li className={className}>
-      <Link to={href} aria-label={label} className="row-hover grid min-h-target grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card px-2 py-1 text-fg no-underline">
+      <EntityLink to={href} label={label} className="row-hover grid min-h-target grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-card px-2 py-1 text-fg no-underline">
         {side('home')}
         <span className="grid justify-items-center">
           {scheduled ? <b className="display-italic text-lg text-fg">{time}</b>
@@ -42,14 +44,14 @@ function NowMatch({ match, href, className }) {
           <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && (clock ? <LiveClock match={match.clock} /> : minute) : 'FT'}</small>
         </span>
         {side('away')}
-      </Link>
+      </EntityLink>
       {live && <span role="status" aria-atomic="true" className="sr-only">{goal?.text}</span>}
     </li>
   );
 }
 
 // The live, next or latest matches. Matches have the ResultCard shape. Hidden when there are none.
-export function NowBar({ kind, matches, allHref, matchHref = () => '#', staleSince, loading, refreshing, className }) {
+export function NowBar({ kind, matches, allHref, matchHref = (match) => matchPath(match.id), staleSince, loading, refreshing, className }) {
   const heading = useId();
   if (loading) return <Skeleton shape="nowbar" className={className} label="Loading matches" />;
   if (!kind || !matches?.length) return null;

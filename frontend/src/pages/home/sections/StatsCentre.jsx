@@ -30,6 +30,7 @@ export function StatsCentre({ division, season, seasons, on, labelOf, href, club
   const clubs = own.query ? teamIndex(otherTeams.data?.data, otherStandings.data?.data?.standings) : pageClubs;
   const matches = own.query ? shapeMatches(otherStandings.data?.data?.bracketMatches, clubs, null) : pageMatches;
   const shown = own.shown;
+  const scope = { division, season: shown?.slug };
 
   const [tab, setTab] = useState('stats');
   const table = standings.data?.data?.standings ?? [];
@@ -63,12 +64,12 @@ export function StatsCentre({ division, season, seasons, on, labelOf, href, club
         )}
         {shownTab === 'stats' && (
           <Loaded request={leaders} thing="the leaderboard" shape="boards">{(data) => (
-            <PlayerBoards leaders={data} seasonId={shown?.id} clubs={clubs} clubHref={(id) => `${href('teams')}/${id}`} more={{ href: href('stats') }} />
+            <PlayerBoards leaders={data} seasonId={shown?.id} clubs={clubs} scope={scope} more={{ href: href('stats') }} />
           )}</Loaded>
         )}
         {shownTab === 'teams' && (
           <Loaded request={standings} thing="the leaderboard" shape="row">{() => (
-            <TeamBoards table={table} seasonId={shown?.id} clubs={clubs} href={() => href('teams')} more={{ href: href('stats') }} />
+            <TeamBoards table={table} seasonId={shown?.id} clubs={clubs} scope={scope} more={{ href: href('stats') }} />
           )}</Loaded>
         )}
       </div>

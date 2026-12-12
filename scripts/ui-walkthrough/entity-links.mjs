@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// Visit the seeded season as a public fan. Click the player, club and match links in Chromium and WebKit.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { walkTarget } from './target.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const playwright = createRequire(join(root, 'frontend/package.json'))('playwright');
+const name = process.argv[2];
+assert.ok(['local', 'staging'].includes(name), 'usage: node scripts/ui-walkthrough/entity-links.mjs local|staging');
+const target = await walkTarget(root, name);
+const { site, servedCommit } = target;
+const healthResponse = await fetch(`${site}/api/health`, { headers: target.headers, signal: AbortSignal.timeout(5000) });
+assert.equal(healthResponse.status, 200);
+assert.equal((await healthResponse.json()).environment, name);
+
+const season = '/harbor-league/2026';
+const paths = {
+  club: new RegExp(`^${season}/teams/[^/]+$`),
+  player: new RegExp(`^${season}/teams/[^/]+/[^/]+$`),
+  match: /^\/matches\/[^/]+$/,
+};
+const evidence = { target: name, servedCommit, steps: [] };
+
+async function clickEntity(page, kind, source, selector, visible) {
+  await page.goto(`${site}${season}/${source}`);
+  const link = page.locator(selector).first();
+  await link.waitFor();
+  const href = await link.getAttribute('href');
+  assert.match(href, paths[kind]);
+  await link.click();
+  await page.waitForURL(`${site}${href}`);
+  await visible(page).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${kind} page fits the viewport`);
+  return { kind, from: `${season}/${source}`, to: href };
+}
+
+for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true });
+    await target.prepare(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    const player = await clickEntity(page, 'player', 'stats', `main a[href^="${season}/teams/"]:has([data-card])`,
+      (destination) => destination.getByRole('button', { name: /^Close / }).first());
+    const club = await clickEntity(page, 'club', 'standings', `main tbody a[href^="${season}/teams/"]`,
+      (destination) => destination.locator('main h1').first());
+    const match = await clickEntity(page, 'match', 'fixtures', 'main a[href^="/matches/"]',
+      (destination) => destination.getByRole('heading', { level: 1, name: / against / }));
+    evidence.steps.push({ engine, width, player, club, match });
+  } finally {
+    await browser.close();
+  }
+}
+console.log(JSON.stringify(evidence, null, 2));

@@ -1,16 +1,10 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-// A player as a small FUT card, wherever a player appears in a match (the pitch, the timeline rows): the card's tier
-// behind the portrait, the rating and position in the corner, the number and surname under it. What the player did in
-// the match is pinned on the chip as badges: goals, an own goal, cards, and coming off or on with the minute.
-// With `href` the chip links to the player's page; with `onOpen` it is a button.
+// The squad FUT card at the match size, with event badges pinned around the art.
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { shortPosition } from '../../lib/playerCard';
+import FutCard from '../players/FutCard';
 import { cn } from '../../utils/cn';
-import { INK, TIERS, surname, tierOf } from './cardChipText';
 import { badgesSpoken } from './cardChipText';
-
-const initials = (name) => String(name || '').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
 // A football, drawn: a circle with the centre panel and its seams.
 export function BallGlyph({ className }) {
@@ -60,50 +54,22 @@ function Badges({ badges }) {
   );
 }
 
-// The card face: the tier art at its own proportions (516 by 716), with the rating and position in the card's top-left
-// corner and the portrait in its middle, both inside the card shape. A player with no rating has no tier: a plain
-// dark card of the same size.
-function Face({ player, tier, small, children }) {
-  return (
-    <span className={cn('relative block aspect-[516/716] w-full shrink-0', tier ? cn('bg-[length:100%_100%] bg-no-repeat', INK[tier]) : 'rounded-[8px] bg-surface-card-2 text-fg ring-1 ring-rule')}
-      style={tier ? { backgroundImage: TIERS[tier] } : undefined}>
-      <span className={cn('absolute z-[1] grid justify-items-center leading-none', small ? 'left-[16%] top-[17%]' : 'left-[17%] top-[19%]')}>
-        <span className={cn('display-italic tabular-nums', small ? 'text-[0.625rem]' : 'text-[0.85rem] sm:text-[0.95rem]')}>{player.overall_rating ?? (small ? '' : '–')}</span>
-        {!small && player.position && <span className="text-[8px] font-bold uppercase sm:text-[9px]">{shortPosition(player.position)}</span>}
-      </span>
-      <span className={cn('absolute overflow-hidden', small ? 'inset-x-[24%] bottom-[14%] top-[24%]' : 'inset-x-[26%] bottom-[12%] top-[22%]')}>
-        {player.image_url
-          ? <img src={player.image_url} alt="" loading="lazy" className="size-full object-cover object-top" />
-          : <span className={cn('grid size-full place-items-end justify-center font-bold opacity-70', small ? 'text-[0.6rem]' : 'text-sm')}>{initials(player.name)}</span>}
-      </span>
-      {children}
-    </span>
-  );
-}
-
-// `player`: { name, overall_rating, position, jersey_number, image_url }. `badges`: [{ kind, minute }].
-// `compact` draws the face alone, small and decorative, for rows that already name the player (the timeline).
-export function CardChip({ player, badges = [], onOpen, href, compact = false, className }) {
-  const tier = tierOf(player.overall_rating);
-  if (compact) {
-    const face = <Face player={player} tier={tier} small />;
-    // A compact chip beside a name that already links: the same link, kept out of the reading order.
-    if (href) return <Link to={href} tabIndex={-1} aria-hidden="true" data-testid="card-chip" className={cn('press block w-9 shrink-0 sm:w-10', className)}>{face}</Link>;
-    return <span aria-hidden="true" data-testid="card-chip" className={cn('block w-9 shrink-0 sm:w-10', className)}>{face}</span>;
-  }
-  const spoken = badgesSpoken(badges);
-  const label = [player.jersey_number != null && `${player.jersey_number}`, player.name, player.overall_rating != null && `rated ${player.overall_rating}`, spoken].filter(Boolean).join(', ');
+export function CardChip({ player, badges = [], onOpen, href, size = 60, className }) {
+  const name = player.display_name || player.name;
+  const label = [
+    player.jersey_number != null && String(player.jersey_number),
+    name,
+    player.overall_rating != null && `rated ${player.overall_rating}`,
+    badgesSpoken(badges),
+  ].filter(Boolean).join(', ');
   const Tag = href ? Link : onOpen ? 'button' : 'div';
   return (
     <Tag data-testid="card-chip" type={onOpen && !href ? 'button' : undefined} to={href || undefined} onClick={onOpen && !href ? () => onOpen(player) : undefined}
       aria-label={href ? label : onOpen ? `${label}. Open the card` : label} role={href || onOpen ? undefined : 'img'}
-      className={cn('press group relative grid w-[3.75rem] min-w-0 justify-items-center gap-0.5 bg-transparent p-0 text-fg no-underline sm:w-[4.5rem]', (onOpen || href) && 'cursor-pointer', className)}>
-      <span className="block w-full transition-transform duration-200 ease-out group-hover:-translate-y-0.5">
-        <Face player={player} tier={tier}><Badges badges={badges} /></Face>
-      </span>
-      <span className="flex w-full min-w-0 items-baseline justify-center gap-1 text-[11px] font-semibold leading-tight sm:text-note">
-        {player.jersey_number != null && <span className="tabular-nums text-fg-secondary">{player.jersey_number}</span>}
-        <span className="min-w-0 truncate">{surname(player.name)}</span>
+      className={cn('press relative block w-fit shrink-0 bg-transparent p-0 text-fg no-underline', (onOpen || href) && 'cursor-pointer', className)}>
+      <span aria-hidden="true" className="block">
+        <FutCard player={{ ...player, display_name: name }} position={player.position} jersey={player.jersey_number} club={player.club} size={size} />
+        <Badges badges={badges} />
       </span>
     </Tag>
   );

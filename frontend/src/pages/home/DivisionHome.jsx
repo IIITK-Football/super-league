@@ -49,7 +49,7 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
   // A season reachable only by its registration link has no home page: the site's home opens instead.
   if (wanted && seasonScope.ready && seasonScope.registrationOnly) return <Navigate to="/" replace />;
 
-  const band = on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')} matchHref={(m) => `/matches/${m.id}`}
+  const band = on('fixtures') && <NowBar kind={now.kind} matches={now.matches} allHref={href('fixtures')}
     loading={standings.loading && !standings.data} refreshing={standings.refreshing} staleSince={standings.staleSince} />;
 
   return (

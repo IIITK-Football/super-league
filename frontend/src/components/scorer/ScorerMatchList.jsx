@@ -2,6 +2,7 @@
 // The scorer's matches: every match their live assignments allow, across divisions and seasons, grouped Live,
 // Upcoming and Recent. Each row opens the match at its own address (/workspaces/scorer/:matchId), so a link to one
 // match can be shared with its scorer.
+import { MatchLink } from '../ui/EntityLink';
 import { MatchScore } from '../ui/MatchScore';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -37,6 +38,8 @@ function MatchRow({ match, linkBase, verb }) {
           )}
         </span>
       </Link>
+      <MatchLink match={match.id} label={`View public match: ${match.home?.name ?? 'Unknown team'} v ${match.away?.name ?? 'Unknown team'}`}
+        className="inline-flex min-h-target items-center px-4 text-note text-fg-secondary">View public match</MatchLink>
     </li>
   );
 }

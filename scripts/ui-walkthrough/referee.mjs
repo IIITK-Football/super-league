@@ -173,8 +173,10 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     assert.equal((await db.select('match_events', `match_id=eq.${match.id}&kind=eq.goal&select=id`)).length, 0);
     const normal = await openPage(who.normal, 'normal');
     await normal.goto(`${site}/workspaces/referee/${match.id}`);
-    await until(async () => !normal.url().includes('/workspaces/referee'), 'a normal account sent away');
-    step('The referee\'s own session is refused a goal and the final whistle (403, nothing stored). A normal account opening the referee screen is sent away.');
+    await until(async () => !normal.url().includes('/workspaces/referee')
+      || await normal.getByRole('status').getByText('This account does not have access to this workspace.').isVisible(),
+    'referee workspace denied to a normal account');
+    step('The referee\'s own session is refused a goal and the final whistle (403, nothing stored). A normal account is denied the referee workspace.');
 
     // 7. A visitor sees both cards; the scorer ends the match.
     const visitor = await openPage(null, 'visitor');

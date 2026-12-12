@@ -45,10 +45,10 @@ describe('the match on the pitch', () => {
   });
 });
 
-it('pins a missed penalty and an own goal, and draws an unrated player as a plain card', () => {
+it('pins a missed penalty and an own goal, and shows an empty rating on the shared FUT card', () => {
   const badges = badgesByPlayer([{ kind: 'penalty_miss', player_id: 'h3', minute: 70 }, { kind: 'own_goal', player_id: 'a1', minute: 5 }]);
   pitch(badges);
-  expect(screen.getByRole('link', { name: /^3, Cy Back, missed a penalty 70′$/ }).textContent).toContain('–');
+  expect(screen.getByRole('link', { name: /^3, Cy Back, missed a penalty 70′$/ }).textContent).toContain('—');
   expect(screen.getByRole('link', { name: /^1, Ed Keeper, rated 60, own goal 5′/ })).toBeTruthy();
 });
 
@@ -66,6 +66,8 @@ it('lists each side\'s players who came on as full-size cards with the minute, a
   const card = within(item).getByTestId('card-chip');
   expect(card.getAttribute('aria-label')).toBe('Gus New, rated 77, came on 60′');
   expect(card.getAttribute('href')).toBe('/harbor/now/teams/r/h9');
+  expect(within(card).getByTestId('card-rating').textContent).toBe('77');
+  expect(within(card).getByText('PAC')).toBeTruthy();
   expect(item.textContent).toContain('for Bea Back');
   expect(within(item).getByRole('link', { name: 'Bea Back' }).getAttribute('href')).toBe('/harbor/now/teams/r/h2');
 });

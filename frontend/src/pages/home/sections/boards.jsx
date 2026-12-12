@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // The season's player and team boards, shown by the home page's Stats centre and by the Statistics page.
 import { useCallback, useEffect, useState } from 'react';
+import { playerPath, teamPath } from '../../../lib/routes';
 import { supabase } from '../../../lib/supabase';
 import { Crest, ErrorState, Leaderboard, Spotlight } from '../../../components/ui';
 import { fairPlay } from '../divisionData';
@@ -19,16 +20,16 @@ function useCards(seasonId) {
 }
 
 // Goals and assists, each a list of players who open into their card. `limit` rows per board; `more` links onwards.
-export function PlayerBoards({ leaders, seasonId, clubs, clubHref, limit = 5, more, titleAs }) {
+export function PlayerBoards({ leaders, seasonId, clubs, scope, limit = 5, more, titleAs }) {
   const load = useCallback((id) => fetch(`/api/players/${id}?season_id=${seasonId}`)
     .then((r) => (r.ok ? r.json() : null)).then((r) => r?.data ?? null).catch(() => null), [seasonId]);
   const rows = (list, key) => (list ?? []).filter((p) => p[key] > 0).slice(0, limit).map((p) => {
-    const club = clubs.byName.get(p.club);
+    const club = p.teamId ? clubs.byId.get(p.teamId) : clubs.byName.get(p.club);
     return {
       key: p.id, title: p.name, sub: p.club, stat: p[key],
       club: { name: p.club, logoUrl: club?.logoUrl, color: club?.color },
       // The player, open on their club's squad.
-      href: club && clubHref ? `${clubHref(club.id)}/${p.id}` : undefined,
+      href: playerPath(scope?.division, scope?.season, p.teamId, p.id),
       crest: <Crest name={p.club} logoUrl={club?.logoUrl} color={club?.color} size={35} />,
     };
   });
@@ -41,14 +42,14 @@ export function PlayerBoards({ leaders, seasonId, clubs, clubHref, limit = 5, mo
 }
 
 // Goals scored, fewest conceded and fair play, from the table and the season's cards.
-export function TeamBoards({ table = [], seasonId, clubs, href, more, titleAs }) {
+export function TeamBoards({ table = [], seasonId, clubs, scope, more, titleAs }) {
   const cards = useCards(seasonId);
   const played = table.filter((r) => r.stats.matchesPlayed > 0);
   // While a division switches, the table can arrive before its clubs; the table's own name stands in.
   const clubOf = (teamId) => clubs.byId.get(teamId) ?? { id: teamId, name: table.find((r) => r.teamId === teamId)?.teamName ?? '' };
   const row = (teamId, stat, sub) => {
     const team = clubOf(teamId);
-    return { key: team.id, title: team.name, sub, stat, href: href?.(team.id), crest: <Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={35} /> };
+    return { key: team.id, title: team.name, sub, stat, href: teamPath(scope?.division, scope?.season, team.id), crest: <Crest name={team.name} logoUrl={team.logoUrl} color={team.color} size={35} /> };
   };
   const by = (read, ascending) => [...played].sort((a, b) => (ascending ? read(a) - read(b) : read(b) - read(a))).slice(0, 5);
   return (

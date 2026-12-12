@@ -67,7 +67,7 @@ function Row({ event, atHome, ctx, refFor, highlight }) {
             const card = ctx.cards?.[id];
             return (
               <CardChip key={id} badges={badges} href={playerPath(ctx.scope?.division, ctx.scope?.season, event.team_id, id)}
-                player={{ name, overall_rating: card?.overall_rating, position: card?.position, jersey_number: card?.jersey_number ?? (id === event.player_id ? event.playerNumber : undefined), image_url: card?.image_url }} />
+                player={{ name, overall_rating: card?.overall_rating, position: card?.position, jersey_number: card?.jersey_number ?? (id === event.player_id ? event.playerNumber : undefined), image_url: card?.image_url, attributes: card?.attributes }} />
             );
           })}
         </div>

@@ -3,7 +3,6 @@ import { useLeague } from '../context/LeagueContext';
 import { useApi } from '../hooks/useApi';
 import { ErrorState, PillTabs, Skeleton } from '../components/ui';
 import { PageHead } from '../components/site/PageHead';
-import { clubPath } from '../lib/routes';
 import { teamIndex } from './home/divisionData';
 import { PlayerBoards, TeamBoards } from './home/sections/boards';
 
@@ -19,16 +18,16 @@ export function Leaderboard() {
   const table = standings.data?.data?.standings ?? [];
   const clubs = teamIndex(teams.data?.data, table);
   const seasonId = seasonScope.season?.id;
-  const club = (id) => clubPath(seasonScope.division, seasonScope.season?.slug, id);
+  const scope = { division: seasonScope.division, season: seasonScope.season?.slug };
 
   const request = tab === 'players' ? leaders : standings;
   let body;
   if (request.loading) body = <Skeleton shape="boards" label="Loading statistics" />;
   else if (request.failure) body = <ErrorState thing="the statistics" onRetry={request.refetch} />;
   else if (tab === 'players') {
-    body = <PlayerBoards titleAs="h2" leaders={leaders.data?.data} seasonId={seasonId} clubs={clubs} limit={10} clubHref={club} />;
+    body = <PlayerBoards titleAs="h2" leaders={leaders.data?.data} seasonId={seasonId} clubs={clubs} limit={10} scope={scope} />;
   } else {
-    body = <TeamBoards titleAs="h2" table={table} seasonId={seasonId} clubs={clubs} href={club} />;
+    body = <TeamBoards titleAs="h2" table={table} seasonId={seasonId} clubs={clubs} scope={scope} />;
   }
   return (
     <>

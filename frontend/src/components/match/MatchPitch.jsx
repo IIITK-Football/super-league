@@ -17,9 +17,9 @@ function Half({ team, formation, slots, badges, href, flip }) {
         <div key={row.name + row.slots[0]} className="flex min-w-0 justify-evenly gap-1 px-1">
           {row.slots.map((slot) => {
             const s = bySlot.get(slot);
-            if (!s) return <span key={slot} aria-hidden="true" className="w-[3.75rem] sm:w-[4.5rem]" />;
+            if (!s) return <span key={slot} aria-hidden="true" className="w-[50px]" />;
             const player = { id: s.player_id, name: s.name, overall_rating: s.overall_rating, position: s.position, jersey_number: s.jersey_number, image_url: s.image_url, attributes: s.attributes };
-            return <CardChip key={slot} player={player} badges={badges.get(s.player_id) ?? []} href={href?.(team.id, s.player_id) ?? undefined} />;
+            return <CardChip key={slot} player={player} size={50} badges={badges.get(s.player_id) ?? []} href={href?.(team.id, s.player_id) ?? undefined} />;
           })}
         </div>
       ))}

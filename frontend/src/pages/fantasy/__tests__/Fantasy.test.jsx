@@ -148,7 +148,7 @@ describe('fantasy', () => {
     const matches = { date: later, home_team_name: 'Reds', away_team_name: 'Blues', home_score: 2, away_score: 1 };
     state.history = [
       { id: '1', status: 'pending', predicted_home_score: 1, predicted_away_score: 1, matches },
-      { id: '2', status: 'graded', predicted_home_score: 2, predicted_away_score: 1, points_awarded: 300, matches, breakdown: [{ label: 'Exact score', points: 300, detail: 'Spot on' }] },
+      { id: '2', match_id: 'm2', status: 'graded', predicted_home_score: 2, predicted_away_score: 1, points_awarded: 300, matches, breakdown: [{ label: 'Exact score', points: 300, detail: 'Spot on' }] },
     ];
     open();
     const panel = within(screen.getByRole('region', { name: 'Your history' }));
@@ -157,6 +157,7 @@ describe('fantasy', () => {
     fireEvent.click(panel.getByRole('tab', { name: 'Graded' }));
     await waitFor(() => expect(panel.getByText(/Result 2 - 1/)).toBeTruthy());
     expect(panel.getByText('Spot on')).toBeTruthy();
+    expect(panel.getByRole('link', { name: 'Reds v Blues' }).getAttribute('href')).toBe('/matches/m2');
     expect(panel.getByText('300 points')).toBeTruthy();
   });
 

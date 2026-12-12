@@ -18,7 +18,7 @@ export function parseCaptainPath(pathname) {
   return { entry: parts[0] ?? null, page: parts[1] ?? null, sub: parts[2] ?? null };
 }
 
-const SEASON_FIELDS = 'id, name, is_current, status, archived_at, division:divisions(id, name)';
+const SEASON_FIELDS = 'id, name, slug, is_current, status, archived_at, division:divisions(id, name, slug)';
 // A captain writes only while the season is current or upcoming and not completed or archived; the database says the
 // same. A completed or archived season opens read-only.
 export const seasonReadOnly = (season) => Boolean(season) && (season.status === 'completed' || season.archived_at != null);

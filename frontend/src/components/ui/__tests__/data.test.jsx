@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LinkScope, MatchLink, PlayerLink, TeamLink } from '../EntityLink';
 import { Crest } from '../Crest';
 import { LeagueTable } from '../LeagueTable';
 import { Leaderboard } from '../Leaderboard';
@@ -14,9 +15,36 @@ const show = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 const stats = { matchesPlayed: 3, won: 2, drawn: 1, lost: 0, goalDifference: 4, points: 7 };
 const rows = [1, 2, 3].map((rank) => ({ rank, teamId: `t${rank}`, teamName: `Club ${rank}`, shortName: `C${rank}`, stats }));
 
+describe('Entity links', () => {
+  const scope = { division: 'ridge-cup', season: '2027' };
+
+  it('uses the season of the mention and encodes each identifier', () => {
+    show(<>
+      <PlayerLink scope={scope} team="club/id" player="player id">Ada</PlayerLink>
+      <TeamLink scope={scope} team="club/id">Reds</TeamLink>
+      <MatchLink match="match/id">Fixture</MatchLink>
+    </>);
+    expect(screen.getByRole('link', { name: 'Ada' }).getAttribute('href')).toBe('/ridge-cup/2027/teams/club%2Fid/player%20id');
+    expect(screen.getByRole('link', { name: 'Reds' }).getAttribute('href')).toBe('/ridge-cup/2027/teams/club%2Fid');
+    expect(screen.getByRole('link', { name: 'Fixture' }).getAttribute('href')).toBe('/matches/match%2Fid');
+  });
+
+  it('keeps names visible when the route is incomplete or would nest links', () => {
+    show(<>
+      <PlayerLink scope={scope} player="p">Free agent</PlayerLink>
+      <MatchLink match="m"><TeamLink scope={scope} team="t">Inside match</TeamLink></MatchLink>
+      <LinkScope><MatchLink match="n">Inside existing control</MatchLink></LinkScope>
+    </>);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByText('Free agent').closest('a')).toBeNull();
+    expect(screen.getByText('Inside existing control').closest('a')).toBeNull();
+    expect(screen.getByRole('link').querySelector('a')).toBeNull();
+  });
+});
+
 describe('LeagueTable', () => {
   it('cuts a long club name short rather than running into the figures or scrolling sideways', () => {
-    const view = show(<LeagueTable rows={rows} cut={2} />);
+    const view = show(<LeagueTable rows={rows} cut={2} href={(r) => `/teams/${r.teamId}`} />);
     const name = screen.getByRole('link', { name: /Club 1/ });
     expect(name.closest('td').className).toContain('max-w-0');
     expect(name.querySelector('.truncate')).toBeTruthy();
@@ -73,7 +101,7 @@ describe('form and leaders', () => {
 });
 
 describe('ResultCard', () => {
-  const match = { home: { name: 'Reds' }, away: { name: 'Blues' }, homeScore: 2, awayScore: 1, date: '2026-11-01T12:00:00Z' };
+  const match = { id: 'r-b', home: { name: 'Reds' }, away: { name: 'Blues' }, homeScore: 2, awayScore: 1, date: '2026-11-01T12:00:00Z' };
 
   it('reads out a live, a scheduled and a finished match', () => {
     show(<>
@@ -84,6 +112,7 @@ describe('ResultCard', () => {
     // The one spoken sentence is text inside the link; the figures drawn in the grid are hidden from readers.
     const [live, scheduled, done] = screen.getAllByRole('link').map((a) => a.querySelector(':scope > .sr-only').textContent);
     expect(live).toBe('Reds 2–1 Blues, live, 67′');
+    expect(screen.getByRole('link', { name: live }).getAttribute('href')).toBe('/matches/r-b');
     expect(scheduled).toMatch(/^Reds v Blues, /);
     expect(done).toMatch(/^Reds 2–1 Blues, full time, .*Reds won$/);
     expect(screen.getAllByTestId('live-dot')).toHaveLength(1);
@@ -174,6 +203,16 @@ describe('Leaderboard and Spotlight', () => {
     expect(view.container.querySelector('figure')).toBeNull();
     view.rerender(<MemoryRouter><Spotlight title="Goals" rows={[]} empty="No goals recorded yet." /></MemoryRouter>);
     expect(screen.getByText('No goals recorded yet.')).toBeTruthy();
+  });
+
+  it("links a closed player's name while preserving a separate card preview", () => {
+    const href = '/ridge-cup/2027/teams/reds/b';
+    show(<Spotlight title="Goals" statLabel="goals" rows={[entries[0], { ...entries[1], href, player: null }]} />);
+    const link = screen.getByRole('link', { name: 'Bo' });
+    expect(link.getAttribute('href')).toBe(href);
+    expect(link.closest('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview Rank 2, Bo, 4 goals' }));
+    expect(screen.getByRole('link', { name: 'Rank 2, Bo, 4 goals' }).getAttribute('href')).toBe(href);
   });
 
   it('goes to the open player from the card, name or figure, with no second link beside them', () => {

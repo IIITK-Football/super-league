@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { Link } from 'react-router-dom';
+import { matchPath } from '../../lib/routes';
+import { EntityLink } from './EntityLink';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
 import { LiveClock } from './LiveClock';
@@ -50,7 +51,7 @@ export function ResultCard({ match, href, onSelect, selected, announceGoals = tr
     selected && 'bg-surface-row-hover shadow-[inset_0_-2px_var(--color-accent)]', className);
   return <>
     {onSelect ? <button type="button" className={classes} aria-expanded={Boolean(selected)} onClick={onSelect}>{named}</button>
-      : <Link to={href || '#'} className={classes}>{named}</Link>}
+      : <EntityLink to={href ?? matchPath(match.id)} className={classes}>{named}</EntityLink>}
     {live && announceGoals && <span role="status" aria-atomic="true" className="sr-only">{goal?.text}</span>}
   </>;
 }

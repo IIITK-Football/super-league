@@ -92,9 +92,9 @@ describe('season-specific statistics', () => {
 
   it('the statistics leaderboard shows the requested season only', async () => {
     const a = await get('leaderboard', `division=ridge-cup&season=${tag}-a`);
-    expect(a.body.data.topScorers[0]).toMatchObject({ id: made.player, goalsScored: 2, club: `${tag} Alpha` });
+    expect(a.body.data.topScorers[0]).toMatchObject({ id: made.player, teamId: made.teams[0], goalsScored: 2, club: `${tag} Alpha` });
     const b = await get('leaderboard', `division=summit-trophy&season=${tag}-b`);
-    expect(b.body.data.topScorers[0]).toMatchObject({ id: made.player, goalsScored: 1, club: `${tag} Gamma` });
+    expect(b.body.data.topScorers[0]).toMatchObject({ id: made.player, teamId: made.teams[2], goalsScored: 1, club: `${tag} Gamma` });
   });
 
   it('the home dashboard\'s top scorer is the season\'s', async () => {

@@ -5,6 +5,7 @@ import { expandInPlace, expandKey } from '../../lib/expandInPlace';
 import PlayerStage from '../players/PlayerStage';
 import { cn } from '../../utils/cn';
 import { CountUp } from './CountUp';
+import { EntityLink } from './EntityLink';
 import { LeaderCard } from './Leaderboard';
 import { competitionRanks, rankLabel, rankText } from './rankLabel';
 
@@ -59,7 +60,19 @@ export function Spotlight({ title, titleAs, rows, statLabel, more, loadPlayer, e
           const player = row.player !== undefined ? row.player : loadPlayer ? loaded[row.key] : null;
           return (
             <li key={row.key} data-expands={expandKey(id, row.key)}>
-              {on ? <Stage row={row} {...place} player={player} label={label} statLabel={statLabel} onClose={() => choose(row.key, null)} /> : (
+              {on ? <Stage row={row} {...place} player={player} label={label} statLabel={statLabel} onClose={() => choose(row.key, null)} /> : row.href ? (
+                <div className="group row-hover relative grid min-h-[56px] grid-cols-[26px_44px_1fr_auto] items-center gap-2 border-b border-row-line px-2 text-fg laptop:min-h-[62px]">
+                  <button type="button" aria-label={`Preview ${label}`} aria-expanded="false" onClick={() => choose(row.key, row.key)}
+                    className="absolute inset-0 rounded-sm" />
+                  <span aria-hidden="true" className="pointer-events-none display text-center text-label text-fg-secondary">{rankText(place)}</span>
+                  <span aria-hidden="true" className="pointer-events-none grid justify-items-center">{row.crest}</span>
+                  <span className="pointer-events-none relative min-w-0">
+                    <EntityLink to={row.href} className="pointer-events-auto block truncate text-name font-bold">{row.title}</EntityLink>
+                    {row.sub && <span className="block truncate text-label text-fg-secondary">{row.sub}</span>}
+                  </span>
+                  <span aria-hidden="true" className="pointer-events-none display-italic min-w-[3ch] text-right text-xl text-accent tabular-nums">{row.stat}</span>
+                </div>
+              ) : (
                 <button type="button" aria-expanded="false" onClick={() => choose(row.key, row.key)}
                   className="group row-hover grid min-h-[56px] w-full grid-cols-[26px_44px_1fr_auto] items-center gap-2 border-b border-row-line px-2 text-left text-fg laptop:min-h-[62px]">
                   <span className="sr-only">{label}</span>

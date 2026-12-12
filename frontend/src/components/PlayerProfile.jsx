@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLeague } from '../context/LeagueContext';
 import { API_BASE_URL } from '../lib/api';
 import { CARD_STATS, canonicalAttributes, catalogStyle, shortPosition, statValue } from '../lib/playerCard';
-import { ErrorState } from './ui';
+import { ErrorState, TeamLink } from './ui';
 
 const Figure = ({ label, value }) => (
   <div className="flex items-baseline gap-2">
@@ -126,7 +126,7 @@ export function SeasonHistory({ player }) {
             {seasons.map((line) => (
               <tr key={line.season.id} className="border-b border-row-line">
                 <td className={`${cell} whitespace-nowrap font-bold`}>{line.division?.name ? <span className="block text-note font-bold text-fg-secondary">{line.division.name} </span> : null}{line.season.name}</td>
-                <td className={`${cell} w-full max-w-0 truncate text-fg-muted`} title={line.team?.name}>{line.team?.name || '—'}</td>
+                <td className={`${cell} w-full max-w-0 truncate text-fg-muted`} title={line.team?.name}><TeamLink scope={{ division: line.division?.slug, season: line.season.slug }} team={line.team?.id}>{line.team?.name || '—'}</TeamLink></td>
                 <td className={`${cell} tabular-nums`}>{line.jersey_number ?? '—'}</td>
                 <td className={cell} title={line.position || undefined}>{shortPosition(line.position) || line.position || '—'}</td>
                 <td className={`${cell} text-right tabular-nums`}>{line.goals}</td>
