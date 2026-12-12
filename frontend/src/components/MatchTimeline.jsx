@@ -31,7 +31,7 @@ async function readTimeline(id, signal) {
   // correction and is never shown.
   const { data: rawGoals, error: eventsError } = await supabase
     .from('match_events')
-    .select('id, team_id, kind, player_id, assist_player_id, detail, minute, added_minute, created_at')
+    .select('id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, created_at')
     .eq('match_id', id)
     .is('voided_at', null).abortSignal(signal);
   if (eventsError) throw eventsError;
@@ -63,14 +63,19 @@ async function readTimeline(id, signal) {
     };
   });
 
+  // Shoot-out kicks are shown on their own, team by team in the order taken; they are never goals.
+  const kicks = mappedGoals.filter((e) => e.kind === 'shootout_kick')
+    .sort((a, b) => (a.kick_order ?? 0) - (b.kick_order ?? 0) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+  const played = mappedGoals.filter((e) => e.kind !== 'shootout_kick');
+
   // In the order it happened: by minute and added time, then as recorded; half time after anything in its own minute.
   const at = (e) => (e.minute ?? 0) * 100 + (e.added_minute ?? 0) + (e.kind === 'half_time' ? 99 : 0);
-  mappedGoals.sort((a, b) => at(a) - at(b) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+  played.sort((a, b) => at(a) - at(b) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
 
   let currentHome = 0;
   let currentAway = 0;
 
-  const goalsWithScore = mappedGoals.map(g => {
+  const goalsWithScore = played.map(g => {
     const isHomeTeam = g.team_id === match.home_team_id;
     if (g.kind !== 'goal' && g.kind !== 'own_goal') return { ...g, runningHome: currentHome, runningAway: currentAway };
 
@@ -84,7 +89,7 @@ async function readTimeline(id, signal) {
 
     return { ...g, runningHome: currentHome, runningAway: currentAway };
   });
-  return { match, goals: goalsWithScore };
+  return { match, goals: goalsWithScore, kicks };
 }
 
 const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled'].includes(snapshot.match?.status);
@@ -96,6 +101,7 @@ export default function MatchTimeline() {
   const { data, loading, failure, refreshing, staleSince, refetch } = useLiveRead(id, read, watchMatch);
   const matchData = data?.match;
   const goals = data?.goals ?? [];
+  const kicks = data?.kicks ?? [];
   const divisionSlug = matchData?.season?.division?.slug;
   const seasonSlug = matchData?.season?.slug;
 
@@ -117,6 +123,10 @@ export default function MatchTimeline() {
   const over = matchData.status === 'completed';
   const winner = !over || by === 0 ? null : by > 0 ? matchData.home_team_id : matchData.away_team_id;
   const onPenalties = over && matchData.home_penalties != null && matchData.away_penalties != null;
+  // A shoot-out still level (or not decided yet): the kicks so far.
+  const kicksSoFar = !onPenalties && kicks.length > 0
+    ? `${kicks.filter((k) => k.team_id === matchData.home_team_id && k.kick_scored).length} - ${kicks.filter((k) => k.team_id === matchData.away_team_id && k.kick_scored).length}`
+    : null;
   const side = (team) => (
     <Link to={clubPath(divisionSlug, seasonSlug, team.id)} className="group grid min-w-0 justify-items-center gap-2 text-center text-fg no-underline">
       <span className="block transition-[scale] duration-600 ease-out-expo motion-safe:group-hover:scale-[1.08]"><Crest name={team.name} logoUrl={team.logo} size={56} className="sm:size-[72px]!" /></span>
@@ -174,15 +184,16 @@ export default function MatchTimeline() {
             <p className="m-0 text-center text-base font-bold uppercase text-fg motion-safe:animate-fade-in">
               {winner ? `${winner === home.id ? home.name : away.name} win` : 'Draw'}
               {onPenalties && <span className="text-fg-secondary"> · {matchData.home_penalties} - {matchData.away_penalties} on penalties</span>}
+              {kicksSoFar && <span className="text-fg-secondary"> · shoot-out {kicksSoFar} so far</span>}
             </p>
           )}
         </section>
         <GoalBurst key={matchData.id} events={goals} home={home} away={away} live={live} />
 
-        {goals.length === 0 ? (
+        {goals.length === 0 && kicks.length === 0 ? (
           <EmptyState body={awarded ? `Result awarded: ${matchData.result_reason || matchData.result_kind}` : 'No goals recorded yet.'} />
         ) : (
-          <Timeline events={goals} home={home} away={away} seasonId={matchData.season_id} match={matchData} />
+          <Timeline events={goals} kicks={kicks} home={home} away={away} seasonId={matchData.season_id} match={matchData} />
         )}
         <PublicLineups matchId={matchData.id} teams={{ home, away }} active={matchData.status} />
       </div>

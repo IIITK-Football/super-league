@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { expandInPlace, expandKey } from '../../lib/expandInPlace';
 import { cn } from '../../utils/cn';
 import PlayerStage from '../players/PlayerStage';
+import { KickMark } from './KickMark';
 import { goalTags, minuteText } from './matchStory';
 
 const HOW = { penalty: 'Penalty', free_kick: 'Free kick', header: 'Header' };
@@ -14,6 +15,33 @@ const kindOf = (event) => {
   return event.detail && HOW[event.detail] ? `Goal · ${HOW[event.detail]}` : 'Goal';
 };
 const scores = (event) => event.kind === 'goal' || event.kind === 'own_goal';
+
+// The shoot-out under its chapter: one row per team, its kicks in the order taken (scored or missed), and its count.
+function Shootout({ kicks, home, away }) {
+  return (
+    <li className="grid gap-3 border-b border-row-line px-2 pb-4 last:border-0" data-testid="timeline-shootout">
+      {[home, away].map((team) => {
+        const taken = kicks.filter((k) => k.team_id === team.id);
+        return (
+          <div key={team.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="grid min-w-0 gap-1">
+              <p className="display m-0 min-w-0 truncate text-cell">{team.name}</p>
+              <ol aria-label={`${team.name} kicks`} className="m-0 flex list-none flex-wrap gap-1 p-0">
+                {taken.map((k, i) => (
+                  <li key={k.id ?? i} title={`${k.playerName}: ${k.kick_scored ? 'scored' : 'missed'}`}>
+                    <KickMark scored={k.kick_scored} />
+                    <span className="sr-only">{`Kick ${i + 1}, ${k.playerName}, ${k.kick_scored ? 'scored' : 'missed'}`}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <span className="display-italic text-xl tabular-nums text-accent">{taken.filter((k) => k.kick_scored).length}</span>
+          </div>
+        );
+      })}
+    </li>
+  );
+}
 
 // A chapter line across the timeline: kick-off, full time with the score, the shoot-out, or live with the minute.
 function Chapter({ children, live = false }) {
@@ -29,7 +57,7 @@ function Chapter({ children, live = false }) {
 // The match as it happened: the home side on the left, the away side on the right, the minute and the score between
 // them, in chapters from kick-off to full time. Each goal says what it meant (Opener, Equaliser, Winner, Brace, Hat-trick).
 // While live the newest event is first and a new one fades in once. A named player opens in place into their card.
-export function Timeline({ events, home, away, seasonId, match = null }) {
+export function Timeline({ events, kicks = [], home, away, seasonId, match = null }) {
   const id = useId();
   const [open, setOpen] = useState(null);
   const [players, setPlayers] = useState({});
@@ -42,6 +70,9 @@ export function Timeline({ events, home, away, seasonId, match = null }) {
   useEffect(() => { seen.current = new Set(events.map((e) => e.id)); }, [events]);
   const shown = live ? [...events].reverse() : events;
   const shootout = match && match.home_penalties != null && match.away_penalties != null;
+  // The shoot-out count: the kicks when they were recorded one by one, otherwise the totals typed in.
+  const scoredBy = (team) => kicks.filter((k) => k.team_id === team.id && k.kick_scored).length;
+  const penalties = kicks.length ? `${scoredBy(home)} - ${scoredBy(away)}` : shootout ? `${match.home_penalties} - ${match.away_penalties}` : null;
   const choose = (event, next) => {
     const player = event.player_id;
     if (next && players[player] === undefined) {
@@ -102,7 +133,8 @@ export function Timeline({ events, home, away, seasonId, match = null }) {
         );
       })}
       {over && <Chapter>Full time · {match.home_score ?? 0} - {match.away_score ?? 0}</Chapter>}
-      {over && shootout && <Chapter>Penalties · {match.home_penalties} - {match.away_penalties}</Chapter>}
+      {over && penalties && <Chapter>Penalties · {penalties}</Chapter>}
+      {over && kicks.length > 0 && <Shootout kicks={kicks} home={home} away={away} />}
       {live && <Chapter>Kick-off</Chapter>}
     </ol>
   );

@@ -88,3 +88,24 @@ it('lets a long name and its label break inside the row on a narrow phone', () =
 it('names the winner of a tie from its score and penalties', () => {
   expect([winnerOf(2, 1), winnerOf('1 (3)', '1 (4)'), winnerOf(1, 1), winnerOf('', ''), winnerOf('3rd', '')]).toEqual([0, 1, null, null, null]);
 });
+
+it('shows a shoot-out recorded kick by kick: the count from the kicks and a row of scored and missed marks per team', () => {
+  const kick = (id, team, name, scored) => ({ id, team_id: team, kind: 'shootout_kick', playerName: name, kick_scored: scored });
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }} events={[]}
+    match={{ status: 'completed', home_score: 0, away_score: 0, home_penalties: 2, away_penalties: 1 }}
+    kicks={[kick('k1', 'h', 'Ada Lane', true), kick('k2', 'a', 'Bo Dee', false), kick('k3', 'h', 'Cy Fox', true), kick('k4', 'a', 'Di Ray', true)]} />);
+  const all = screen.getByRole('list', { name: 'Match events' }).textContent;
+  expect(all).toContain('Penalties · 2 - 1');
+  const reds = screen.getByRole('list', { name: 'Reds kicks' });
+  expect(within(reds).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['●Kick 1, Ada Lane, scored', '●Kick 2, Cy Fox, scored']);
+  const blues = screen.getByRole('list', { name: 'Blues kicks' });
+  expect(within(blues).getAllByRole('listitem')[0].textContent).toContain('Kick 1, Bo Dee, missed');
+  expect(screen.queryAllByTestId('timeline-goal')).toHaveLength(0); // a kick is never a goal
+});
+
+it('counts a shoot-out still level from the kicks, with no stored totals', () => {
+  render(<Timeline seasonId="s" home={{ id: 'h', name: 'Reds' }} away={{ id: 'a', name: 'Blues' }} events={[]}
+    match={{ status: 'completed', home_score: 1, away_score: 1, home_penalties: null, away_penalties: null }}
+    kicks={[{ id: 'k1', team_id: 'h', kind: 'shootout_kick', playerName: 'Ada', kick_scored: true }, { id: 'k2', team_id: 'a', kind: 'shootout_kick', playerName: 'Bo', kick_scored: true }]} />);
+  expect(screen.getByRole('list', { name: 'Match events' }).textContent).toContain('Penalties · 1 - 1');
+});

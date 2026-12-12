@@ -37,5 +37,7 @@ describe('the events export row', () => {
       .toMatchObject({ Event: 'sub', Player: 'Ada', Assist: '', 'Came on': 'Bo', How: '' });
     expect(eventRow({ kind: 'half_time', team_id: null, player_id: null, assist_player_id: null, minute: 45 }, m, team, player))
       .toMatchObject({ Event: 'half_time', Team: '', Player: '' });
+    expect(eventRow({ kind: 'shootout_kick', team_id: 'a', player_id: 'p2', assist_player_id: null, kick_order: 2, kick_scored: false, minute: null }, m, team, player))
+      .toMatchObject({ Minute: null, Event: 'shootout_kick', Team: 'Blues', Player: 'Bo', How: 'kick 2, missed' });
   });
 });

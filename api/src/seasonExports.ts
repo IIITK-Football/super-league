@@ -71,7 +71,8 @@ async function teamOfEntries(supabase: Client, season: string) {
 const label = (key: string) => key.replace(/_/g, ' ');
 
 // One match event as an export row. The second player is a goal's assist or a substitution's player coming on, so each
-// has its own column; How is a goal's detail (penalty, free_kick, header). Half time belongs to no team.
+// has its own column; How is a goal's detail (penalty, free_kick, header), or for a shoot-out kick its turn and
+// whether it went in ("kick 2, scored"). Half time belongs to no team.
 export const EVENT_COLUMNS = ['Date', 'Match', 'Minute', 'Event', 'Team', 'Player', 'Assist', 'Came on', 'How'];
 export function eventRow(e: any, m: any, team: (id: string) => string | undefined, player: (id: string) => string | undefined) {
   return {
@@ -79,7 +80,7 @@ export function eventRow(e: any, m: any, team: (id: string) => string | undefine
     Event: e.kind, Team: e.team_id ? team(e.team_id) ?? '' : '', Player: player(e.player_id) ?? '',
     Assist: e.kind === 'goal' ? player(e.assist_player_id) ?? '' : '',
     'Came on': e.kind === 'sub' ? player(e.assist_player_id) ?? '' : '',
-    How: e.detail ?? '',
+    How: e.kind === 'shootout_kick' ? `kick ${e.kick_order}, ${e.kick_scored ? 'scored' : 'missed'}` : e.detail ?? '',
   };
 }
 
@@ -130,7 +131,7 @@ async function build(supabase: Client, season: string, kind: Kind, params: URLSe
     const events: any[] = [];
     const ids = [...byMatch.keys()];
     for (let i = 0; i < ids.length; i += 100) {
-      events.push(...await all((from, to) => supabase.from('match_events').select('match_id, team_id, kind, player_id, assist_player_id, detail, minute, added_minute')
+      events.push(...await all((from, to) => supabase.from('match_events').select('match_id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute')
         .in('match_id', ids.slice(i, i + 100)).is('voided_at', null).order('id').range(from, to)));
     }
     const [teams, players] = await Promise.all([

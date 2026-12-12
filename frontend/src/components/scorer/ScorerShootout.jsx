@@ -4,16 +4,7 @@
 // mark, or to remove it with a reason. The totals come from the kicks; nothing here is typed in.
 import { useState } from 'react';
 import { Button, Choices, Field, Sheet } from '../ui';
-import { cn } from '../../utils/cn';
-
-export function KickMark({ scored, className }) {
-  return (
-    <span aria-hidden="true" className={cn('inline-grid size-7 place-items-center rounded-full text-cell font-bold leading-none',
-      scored ? 'bg-accent text-fg-on-accent' : 'border-2 border-danger text-danger', className)}>
-      {scored ? '●' : '✕'}
-    </span>
-  );
-}
+import { KickMark } from '../match/KickMark';
 
 export function ScorerShootout({ teams, shootout, name, blocked, onNew, onOpen, children }) {
   const rows = [{ team: teams[0], kicks: shootout.home, scored: shootout.homeScored }, { team: teams[1], kicks: shootout.away, scored: shootout.awayScored }];
