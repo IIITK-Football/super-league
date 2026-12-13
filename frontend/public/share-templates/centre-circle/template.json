@@ -1,0 +1,469 @@
+{
+  "name": "centre-circle",
+  "label": "Centre circle",
+  "size": [
+    2400,
+    1260
+  ],
+  "plate": "plate.png",
+  "font": {
+    "family": "Poster Archivo",
+    "files": {
+      "normal": "../fonts/archivo.woff2",
+      "italic": "../fonts/archivo-italic.woff2"
+    }
+  },
+  "notes": "The centre circle and halfway line as thin ice rules; the players meet at the circle, the time inside it.",
+  "layouts": {
+    "players": [
+      {
+        "name": "homeLogo",
+        "kind": "logo",
+        "source": "home.logo",
+        "x": 100,
+        "y": 160,
+        "w": 150,
+        "h": 150,
+        "anchor": "center-left",
+        "align": "center"
+      },
+      {
+        "name": "awayLogo",
+        "kind": "logo",
+        "source": "away.logo",
+        "x": 2300,
+        "y": 160,
+        "w": 150,
+        "h": 150,
+        "anchor": "center-right",
+        "align": "center"
+      },
+      {
+        "name": "homePlayer",
+        "kind": "player",
+        "source": "home.player.image",
+        "x": 660,
+        "y": 1260,
+        "w": 820,
+        "h": 820,
+        "anchor": "bottom-center",
+        "align": "bottom-center",
+        "maxScale": 1.65,
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "awayPlayer",
+        "kind": "player",
+        "source": "away.player.image",
+        "x": 1740,
+        "y": 1260,
+        "w": 820,
+        "h": 820,
+        "anchor": "bottom-center",
+        "align": "bottom-center",
+        "maxScale": 1.65,
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "overlay",
+        "kind": "overlay",
+        "src": "overlay.png"
+      },
+      {
+        "name": "grain",
+        "kind": "grain",
+        "src": "../grain.png",
+        "alpha": 0.07,
+        "blend": "overlay"
+      },
+      {
+        "name": "kicker",
+        "kind": "text",
+        "source": "kicker",
+        "x": 1200,
+        "y": 96,
+        "w": 640,
+        "h": 56,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 38,
+          "minSize": 27,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#9a9a9a",
+        "case": "upper"
+      },
+      {
+        "name": "homeName",
+        "kind": "text",
+        "source": "home.name",
+        "x": 270,
+        "y": 160,
+        "w": 700,
+        "h": 200,
+        "anchor": "center-left",
+        "textAlign": "left",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 84,
+          "minSize": 54,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "maxLines": 2,
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "awayName",
+        "kind": "text",
+        "source": "away.name",
+        "x": 2130,
+        "y": 160,
+        "w": 700,
+        "h": 200,
+        "anchor": "center-right",
+        "textAlign": "right",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 84,
+          "minSize": 54,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "maxLines": 2,
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "date",
+        "kind": "text",
+        "source": "date",
+        "x": 1200,
+        "y": 520,
+        "w": 560,
+        "h": 60,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 800,
+          "stretch": "semi-expanded",
+          "size": 46,
+          "minSize": 32,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#99d9d9",
+        "case": "upper"
+      },
+      {
+        "name": "time",
+        "kind": "text",
+        "source": "time",
+        "x": 1200,
+        "y": 640,
+        "w": 600,
+        "h": 170,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 160,
+          "minSize": 90,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#ffffff",
+        "shadow": {
+          "color": "rgba(0,0,0,0.6)",
+          "blur": 40,
+          "y": 8
+        }
+      },
+      {
+        "name": "zone",
+        "kind": "text",
+        "source": "zone",
+        "x": 1200,
+        "y": 760,
+        "w": 300,
+        "h": 50,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 800,
+          "stretch": "semi-expanded",
+          "size": 40,
+          "minSize": 28,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#99d9d9"
+      },
+      {
+        "name": "footer",
+        "kind": "text",
+        "source": "footer",
+        "x": 1200,
+        "y": 1196,
+        "w": 900,
+        "h": 48,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 32,
+          "minSize": 22,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#9a9a9a",
+        "case": "upper"
+      }
+    ],
+    "logos": [
+      {
+        "name": "homeLogo",
+        "kind": "logo",
+        "source": "home.logo",
+        "x": 100,
+        "y": 160,
+        "w": 150,
+        "h": 150,
+        "anchor": "center-left",
+        "align": "center"
+      },
+      {
+        "name": "awayLogo",
+        "kind": "logo",
+        "source": "away.logo",
+        "x": 2300,
+        "y": 160,
+        "w": 150,
+        "h": 150,
+        "anchor": "center-right",
+        "align": "center"
+      },
+      {
+        "name": "homeBadge",
+        "kind": "logo",
+        "source": "home.logo",
+        "x": 520,
+        "y": 700,
+        "w": 480,
+        "h": 480,
+        "anchor": "center",
+        "align": "center",
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "awayBadge",
+        "kind": "logo",
+        "source": "away.logo",
+        "x": 1880,
+        "y": 700,
+        "w": 480,
+        "h": 480,
+        "anchor": "center",
+        "align": "center",
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "overlay",
+        "kind": "overlay",
+        "src": "overlay.png"
+      },
+      {
+        "name": "grain",
+        "kind": "grain",
+        "src": "../grain.png",
+        "alpha": 0.07,
+        "blend": "overlay"
+      },
+      {
+        "name": "kicker",
+        "kind": "text",
+        "source": "kicker",
+        "x": 1200,
+        "y": 96,
+        "w": 640,
+        "h": 56,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 38,
+          "minSize": 27,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#9a9a9a",
+        "case": "upper"
+      },
+      {
+        "name": "homeName",
+        "kind": "text",
+        "source": "home.name",
+        "x": 270,
+        "y": 160,
+        "w": 700,
+        "h": 200,
+        "anchor": "center-left",
+        "textAlign": "left",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 84,
+          "minSize": 54,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "maxLines": 2,
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "awayName",
+        "kind": "text",
+        "source": "away.name",
+        "x": 2130,
+        "y": 160,
+        "w": 700,
+        "h": 200,
+        "anchor": "center-right",
+        "textAlign": "right",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 84,
+          "minSize": 54,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "maxLines": 2,
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "date",
+        "kind": "text",
+        "source": "date",
+        "x": 1200,
+        "y": 520,
+        "w": 560,
+        "h": 60,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 800,
+          "stretch": "semi-expanded",
+          "size": 46,
+          "minSize": 32,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#99d9d9",
+        "case": "upper"
+      },
+      {
+        "name": "time",
+        "kind": "text",
+        "source": "time",
+        "x": 1200,
+        "y": 640,
+        "w": 600,
+        "h": 170,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 160,
+          "minSize": 90,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#ffffff",
+        "shadow": {
+          "color": "rgba(0,0,0,0.6)",
+          "blur": 40,
+          "y": 8
+        }
+      },
+      {
+        "name": "zone",
+        "kind": "text",
+        "source": "zone",
+        "x": 1200,
+        "y": 760,
+        "w": 300,
+        "h": 50,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 800,
+          "stretch": "semi-expanded",
+          "size": 40,
+          "minSize": 28,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#99d9d9"
+      },
+      {
+        "name": "footer",
+        "kind": "text",
+        "source": "footer",
+        "x": 1200,
+        "y": 1196,
+        "w": 900,
+        "h": 48,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 32,
+          "minSize": 22,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#9a9a9a",
+        "case": "upper"
+      }
+    ]
+  }
+}

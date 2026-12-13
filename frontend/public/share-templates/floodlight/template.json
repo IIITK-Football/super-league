@@ -1,0 +1,429 @@
+{
+  "name": "floodlight",
+  "label": "Floodlight",
+  "size": [
+    2400,
+    1260
+  ],
+  "plate": "plate.png",
+  "font": {
+    "family": "Poster Archivo",
+    "files": {
+      "normal": "../fonts/archivo.woff2",
+      "italic": "../fonts/archivo-italic.woff2"
+    }
+  },
+  "notes": "Two half figures at the outer edges under one overhead light; the time is the largest text, on the centre axis.",
+  "layouts": {
+    "players": [
+      {
+        "name": "homeLogo",
+        "kind": "logo",
+        "source": "home.logo",
+        "x": 1110,
+        "y": 270,
+        "w": 140,
+        "h": 140,
+        "anchor": "center",
+        "align": "center"
+      },
+      {
+        "name": "awayLogo",
+        "kind": "logo",
+        "source": "away.logo",
+        "x": 1290,
+        "y": 270,
+        "w": 140,
+        "h": 140,
+        "anchor": "center",
+        "align": "center"
+      },
+      {
+        "name": "homePlayer",
+        "kind": "player",
+        "source": "home.player.image",
+        "x": 400,
+        "y": 1260,
+        "w": 800,
+        "h": 800,
+        "anchor": "bottom-center",
+        "align": "bottom-center",
+        "maxScale": 1.6,
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "awayPlayer",
+        "kind": "player",
+        "source": "away.player.image",
+        "x": 2000,
+        "y": 1260,
+        "w": 800,
+        "h": 800,
+        "anchor": "bottom-center",
+        "align": "bottom-center",
+        "maxScale": 1.6,
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "overlay",
+        "kind": "overlay",
+        "src": "overlay.png"
+      },
+      {
+        "name": "grain",
+        "kind": "grain",
+        "src": "../grain.png",
+        "alpha": 0.07,
+        "blend": "overlay"
+      },
+      {
+        "name": "kicker",
+        "kind": "text",
+        "source": "kicker",
+        "x": 1200,
+        "y": 150,
+        "w": 980,
+        "h": 60,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 42,
+          "minSize": 29,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#99d9d9",
+        "case": "upper"
+      },
+      {
+        "name": "homeName",
+        "kind": "text",
+        "source": "home.name",
+        "x": 1200,
+        "y": 420,
+        "w": 980,
+        "h": 120,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 100,
+          "minSize": 56,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "versus",
+        "kind": "text",
+        "text": "v",
+        "x": 1200,
+        "y": 515,
+        "w": 200,
+        "h": 60,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 52,
+          "minSize": 52,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#9a9a9a"
+      },
+      {
+        "name": "awayName",
+        "kind": "text",
+        "source": "away.name",
+        "x": 1200,
+        "y": 610,
+        "w": 980,
+        "h": 120,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 100,
+          "minSize": 56,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "time",
+        "kind": "text",
+        "source": "time",
+        "x": 1200,
+        "y": 800,
+        "w": 980,
+        "h": 210,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 210,
+          "minSize": 120,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#99d9d9"
+      },
+      {
+        "name": "date",
+        "kind": "text",
+        "source": "dateline",
+        "x": 1200,
+        "y": 945,
+        "w": 980,
+        "h": 70,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 800,
+          "stretch": "semi-expanded",
+          "size": 50,
+          "minSize": 35,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "footer",
+        "kind": "text",
+        "source": "footer",
+        "x": 1200,
+        "y": 1170,
+        "w": 980,
+        "h": 50,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 34,
+          "minSize": 24,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#9a9a9a",
+        "case": "upper"
+      }
+    ],
+    "logos": [
+      {
+        "name": "homeLogo",
+        "kind": "logo",
+        "source": "home.logo",
+        "x": 380,
+        "y": 640,
+        "w": 520,
+        "h": 520,
+        "anchor": "center",
+        "align": "center",
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "awayLogo",
+        "kind": "logo",
+        "source": "away.logo",
+        "x": 2020,
+        "y": 640,
+        "w": 520,
+        "h": 520,
+        "anchor": "center",
+        "align": "center",
+        "shadow": {
+          "color": "rgba(0,0,0,0.55)",
+          "blur": 60,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "name": "overlay",
+        "kind": "overlay",
+        "src": "overlay.png"
+      },
+      {
+        "name": "grain",
+        "kind": "grain",
+        "src": "../grain.png",
+        "alpha": 0.07,
+        "blend": "overlay"
+      },
+      {
+        "name": "kicker",
+        "kind": "text",
+        "source": "kicker",
+        "x": 1200,
+        "y": 230,
+        "w": 980,
+        "h": 60,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 42,
+          "minSize": 29,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#99d9d9",
+        "case": "upper"
+      },
+      {
+        "name": "homeName",
+        "kind": "text",
+        "source": "home.name",
+        "x": 1200,
+        "y": 420,
+        "w": 980,
+        "h": 120,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 100,
+          "minSize": 56,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "versus",
+        "kind": "text",
+        "text": "v",
+        "x": 1200,
+        "y": 515,
+        "w": 200,
+        "h": 60,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 52,
+          "minSize": 52,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#9a9a9a"
+      },
+      {
+        "name": "awayName",
+        "kind": "text",
+        "source": "away.name",
+        "x": 1200,
+        "y": 610,
+        "w": 980,
+        "h": 120,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 100,
+          "minSize": 56,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "time",
+        "kind": "text",
+        "source": "time",
+        "x": 1200,
+        "y": 800,
+        "w": 980,
+        "h": 210,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 210,
+          "minSize": 120,
+          "lineHeight": 1,
+          "tracking": -0.01
+        },
+        "color": "#99d9d9"
+      },
+      {
+        "name": "date",
+        "kind": "text",
+        "source": "dateline",
+        "x": 1200,
+        "y": 945,
+        "w": 980,
+        "h": 70,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 800,
+          "stretch": "semi-expanded",
+          "size": 50,
+          "minSize": 35,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#ffffff",
+        "case": "upper"
+      },
+      {
+        "name": "footer",
+        "kind": "text",
+        "source": "footer",
+        "x": 1200,
+        "y": 1170,
+        "w": 980,
+        "h": 50,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 34,
+          "minSize": 24,
+          "lineHeight": 1.1,
+          "tracking": 0.12
+        },
+        "color": "#9a9a9a",
+        "case": "upper"
+      }
+    ]
+  }
+}

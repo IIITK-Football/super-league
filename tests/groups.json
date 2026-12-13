@@ -754,6 +754,8 @@
         "frontend/src/**",
         "frontend/index.html",
         "frontend/public/google-logo-120.png",
+        "frontend/public/share-templates/**",
+        "frontend/scripts/poster-directions.mjs",
         "frontend/vite.config.js"
       ],
       "run": [
@@ -772,6 +774,8 @@
         "frontend/src/**",
         "frontend/index.html",
         "frontend/public/google-logo-120.png",
+        "frontend/public/share-templates/**",
+        "frontend/scripts/poster-directions.mjs",
         "frontend/vite.config.js"
       ],
       "testPaths": [
