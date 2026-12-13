@@ -103,7 +103,7 @@ SELECT is(pg_temp.rows_as(6, $$DELETE FROM public.matches WHERE id = 'd0300000-0
 SELECT is(pg_temp.rows_as(1, $$UPDATE public.teams SET name = 'Hacked' WHERE id = 'd0700000-0000-4000-8000-000000000001'$$), 0, 'a normal account cannot rename a team');
 SELECT is(pg_temp.rows_as(2, $$UPDATE public.teams SET name = 'Hacked' WHERE id = 'd0700000-0000-4000-8000-000000000001'$$), 0, 'a captain cannot rename a team directly (the route validates it)');
 SELECT is(pg_temp.rows_as(6, $$UPDATE public.teams SET name = 'Roles Reds FC' WHERE id = 'd0700000-0000-4000-8000-000000000001'$$), 1, 'a dictator renames a team');
-SELECT lives_ok($$SELECT pg_temp.rows_as(5, $q$INSERT INTO public.newsletter (title, summary) VALUES ('Editor post', 'x')$q$)$$, 'an editor publishes news');
+SELECT lives_ok($$SELECT pg_temp.rows_as(5, $q$INSERT INTO public.newsletter (title, summary, image_url) VALUES ('Editor post', 'x', 'https://example.test/c.png')$q$)$$, 'an editor publishes news');
 SELECT is(pg_temp.rows_as(5, $$DELETE FROM public.newsletter WHERE title = 'Editor post'$$), 0, 'an editor cannot delete news');
 SELECT throws_ok($$SELECT pg_temp.rows_as(1, $q$INSERT INTO public.newsletter (title, summary) VALUES ('User post', 'x')$q$)$$, '42501', NULL, 'a normal account cannot publish news');
 SELECT is(pg_temp.rows_as(6, $$DELETE FROM public.newsletter WHERE title = 'Editor post'$$), 1, 'a dictator deletes news');
