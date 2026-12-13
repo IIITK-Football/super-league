@@ -2,7 +2,7 @@
 // few header bytes): the type from the file's own signature, the pixel size from its header, and the byte size.
 
 export const PREVIEW = { width: 1200, height: 630, maxBytes: 300 * 1024 };
-export const MASTER = { width: 2400, height: 1260, maxBytes: 6 * 1024 * 1024 };
+export const MASTER = { width: 2400, height: 1260, maxBytes: 10 * 1024 * 1024 };
 
 export class PosterError extends Error {
   constructor(message: string, public status = 400) {
@@ -47,7 +47,7 @@ export function checkPoster(jpeg: Uint8Array | null, png: Uint8Array | null) {
   if (!jpeg || !jpeg.length) throw new PosterError('Send the poster\'s 1200 × 630 JPEG.');
   if (!png || !png.length) throw new PosterError('Send the poster\'s 2400 × 1260 PNG.');
   if (jpeg.length > PREVIEW.maxBytes) throw new PosterError('The poster JPEG must be 300 KB or smaller.', 413);
-  if (png.length > MASTER.maxBytes) throw new PosterError('The poster PNG must be 6 MB or smaller.', 413);
+  if (png.length > MASTER.maxBytes) throw new PosterError('The poster PNG must be 10 MB or smaller (the grain keeps it from compressing).', 413);
   const small = jpegSize(jpeg);
   if (!small) throw new PosterError('The preview must be a JPEG.');
   if (small.width !== PREVIEW.width || small.height !== PREVIEW.height) {

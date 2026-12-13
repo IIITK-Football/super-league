@@ -4,7 +4,7 @@ import { checkPoster, posterHash, PosterError } from '../lib/posterImage';
 import { StorageError, storageFor } from '../lib/storage';
 
 // POST /api/admin/matches/:id/poster: store a fixture's share poster, drawn in the browser of a dictator or the
-// match's assigned scorer. Multipart { jpeg (1200×630, ≤ 300 KB), png (2400×1260, ≤ 6 MB), layout, home_player,
+// match's assigned scorer. Multipart { jpeg (1200×630, ≤ 300 KB), png (2400×1260, ≤ 10 MB), layout, home_player,
 // away_player }.
 // - Anyone else gets 403 before a byte is stored (can_score, the same rule the database applies again).
 // - The Worker checks the type, the header dimensions and the size, never the pixels.
