@@ -54,6 +54,23 @@ const call = async (path, env = ENV, type = 'text/html', headers) => {
   return response;
 };
 
+describe('Google site verification', () => {
+  it('answers the exact file with its body, without the static site or the database', async () => {
+    const next = vi.fn();
+    const response = await onRequest({ request: new Request('https://example.test/googleaa7cd2ee0785d335.html'), next, env: ENV });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    expect(await response.text()).toBe('google-site-verification: googleaa7cd2ee0785d335.html');
+    expect(next).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves every other html address to the site', async () => {
+    const response = await call('/index.html');
+    expect(await response.text()).toBe('<html><head></head></html>');
+  });
+});
+
 describe('one call per page', () => {
   it('gets the crawler tags through the API binding without any database settings on Pages', async () => {
     const api = vi.fn().mockResolvedValue(Response.json({ success: true, data: META }));

@@ -9,6 +9,10 @@ import { renderShareTags } from './share/tags.js';
 
 const CACHE_SECONDS = 60;
 
+// Proof for Google Search Console that the league owns this site (Google sign-in branding needs it). Served here, not
+// from public/, because Pages redirects a *.html file to its extensionless address and Google does not follow that.
+export const GOOGLE_VERIFICATION_FILE = 'googleaa7cd2ee0785d335.html';
+
 async function lookup({ env, request }, route) {
     try {
         if (env.API) {
@@ -62,6 +66,11 @@ const removeTag = { element(element) { element.remove(); } };
 export async function onRequest(context) {
     const { request, next } = context;
     const url = new URL(request.url);
+    if (url.pathname === `/${GOOGLE_VERIFICATION_FILE}`) {
+        return new Response(`google-site-verification: ${GOOGLE_VERIFICATION_FILE}`, {
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        });
+    }
     const route = matchShareRoute(url.pathname);
     let response = await next();
     if (route?.private) {
