@@ -54,6 +54,8 @@ export const routes: [path: string, load: Loader][] = [
   ['/join/:token', () => import('./teaming').then((module) => module.teamingJoin)],
   // Division fantasy
   ['/share/target', () => import('./seasonShare').then((module) => module.shareTarget)],
+  ['/share/meta', () => import('./shareLinks').then((module) => module.shareMeta)],
+  ['/share/link', () => import('./shareLinks').then((module) => module.shareLink)],
   ['/predictions/leaderboard', () => import('./handlers/predictions-leaderboard')],
   ['/predictions/history', () => import('./handlers/predictions-history')],
   ['/predictions/:match_id', () => import('./handlers/predictions-by-match')],

@@ -5,7 +5,8 @@
 import { publicClient } from './lib/supabase/clients';
 import { dictatorRoute, idRoute, isObject, jsonBody, rpc, seasonRoute, signedIn, teamingError, UUID, type Client, type Context } from './teamingRoutes';
 
-const TOKEN = /^[0-9a-f]{64}$/;
+// Join tokens: the new 16 base62 characters, or an old link's 64 hex.
+const TOKEN = /^([0-9a-f]{64}|[0-9A-Za-z]{16})$/;
 const ACTIONS = ['accept', 'decline', 'cancel'];
 function signedInRoute(name: string, run: (supabase: Client, request: Request) => Promise<unknown>) {
   return async (request: Request) => {

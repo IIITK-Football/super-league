@@ -124,7 +124,7 @@ describe('forming a squad', () => {
     const made = await byId('captainLinks', 'POST', people.capA, entries.ones);
     expect(made.status).toBe(200);
     const token = made.data.token as string;
-    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(token).toMatch(/^[0-9A-Za-z]{16}$/);
     const preview = await join('GET', null, token);
     expect(preview.data).toMatchObject({ state: 'active', season_slug: '2030', teaming_open: true, full: false });
     expect(preview.text).not.toContain(token);

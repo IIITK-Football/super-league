@@ -124,6 +124,12 @@ export function createApp() {
       if (!allowed.success) return fail(429, 'Too Many Requests');
       return next();
     }
+    // A short link may be asked for by any visitor (its page is public already): counted per device, not signed in.
+    if (c.req.path === '/api/share/link' && method === 'POST') {
+      const device = `share_link_${c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? '127.0.0.1'}_${c.req.header('user-agent') ?? 'unknown-device'}`;
+      if (!checkRateLimit(device, 20, 60_000).success) return fail(429, 'Too Many Requests');
+      return next();
+    }
     const userId = await sessionUserId(c.req.header('authorization'));
     if (!userId) return fail(401, 'Unauthorized: Middleware blocked request. Token missing or invalid.');
     if (!checkRateLimit(`admin_${userId}`, 100, 60_000).success) return fail(429, 'Too Many Requests (Admin Limit Reached)');
