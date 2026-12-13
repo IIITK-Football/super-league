@@ -1,6 +1,6 @@
 
 import { VIDEO_FOLDER } from '../lib/homeVideo';
-import { isAssetBucket, readAsset, readVideo, StorageError } from '../lib/storage';
+import { boundBucket, isAssetBucket, readAsset, readVideo, StorageError, storageFor, type MediaPurpose } from '../lib/storage';
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -61,8 +61,44 @@ async function serveAsset(request: Request, path: string[]) {
   }
 }
 
+// /api/media/poster-asset?src=<public address>: a club logo or player portrait served from this origin, so the poster
+// canvas can be exported (a picture from a bucket's own host taints it). Only an address inside the logos or players
+// buckets is read, through their bindings; an application's pending portrait is not one of them.
+async function servePosterAsset(request: Request) {
+  const missing = () => Response.json({ error: 'Media path not found' }, { status: 404 });
+  const src = new URL(request.url).searchParams.get('src') ?? '';
+  try {
+    let configured = 0;
+    let unconfigured: unknown = null;
+    for (const purpose of ['logos', 'players'] as MediaPurpose[]) {
+      let key: string | null = null;
+      try {
+        key = storageFor(purpose).keyFromUrl(src);
+        configured += 1;
+      } catch (error) {
+        unconfigured = error;
+      }
+      if (!key) continue;
+      const parts = key.split('/');
+      if (parts.some((part) => !part || part === '.' || part === '..') || key.startsWith('players/pending/')) return missing();
+      const object = await boundBucket(purpose)?.get?.(key);
+      if (!object) return missing();
+      const type = object.httpMetadata?.contentType ?? '';
+      if (!/^image\//.test(type)) return missing();
+      return new Response(object.body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+    }
+    if (!configured) throw unconfigured;
+    return missing();
+  } catch (error) {
+    if (error instanceof StorageError) return Response.json({ error: 'Media storage is not configured' }, { status: 503 });
+    console.error('Poster asset read failed:', error);
+    return Response.json({ error: 'Could not load this file' }, { status: 502 });
+  }
+}
+
 async function serveMedia(request: Request, context: RouteContext) {
   const { path } = await context.params;
+  if (path.length === 1 && path[0] === 'poster-asset') return servePosterAsset(request);
   if (isAssetBucket(path[0] ?? '')) return serveAsset(request, path);
   const relativePath = getAllowedPath(path);
   if (!relativePath) return Response.json({ error: 'Media path not found' }, { status: 404 });

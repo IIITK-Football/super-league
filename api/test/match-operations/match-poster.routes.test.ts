@@ -147,3 +147,22 @@ describe('storing and versions', () => {
     expect((await stored(w.matches[0])).poster_stale).toBe(false);
   });
 });
+
+describe('pictures for the poster canvas', () => {
+  const asset = (src: string) => app.request(`http://localhost/api/media/poster-asset?src=${encodeURIComponent(src)}`);
+
+  it('serves an image of this environment\'s own bucket from this origin', async () => {
+    expect((await upload(who.scorer.token, w.matches[0], { jpeg: jpeg(1200, 630, 7) })).status).toBe(200);
+    const m = await stored(w.matches[0]);
+    const res = await asset(m.share_image_url!);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/jpeg');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(jpeg(1200, 630, 7));
+  });
+
+  it('refuses other hosts, a missing file, a climbing path and a pending portrait', async () => {
+    for (const src of ['', 'https://elsewhere.example/a.png', `${BASE}/nothing.png`, `${BASE}/posters/%2E%2E/secret.png`, `${BASE}/players/pending/x.png`]) {
+      expect((await asset(src)).status, src).toBe(404);
+    }
+  });
+});
