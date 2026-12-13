@@ -90,10 +90,6 @@
       "reason": "editor cache accidentally tracked; stray, to be removed in repository cleanup"
     },
     {
-      "glob": "frontend/index.html.orig",
-      "reason": "merge leftover accidentally tracked; stray, to be removed in repository cleanup"
-    },
-    {
       "glob": "frontend/vite.config.js.timestamp-*.mjs",
       "reason": "Vite temporary files accidentally tracked; stray, to be removed in repository cleanup"
     },
