@@ -9,6 +9,27 @@ export async function shareMeta(scope, params) {
   return (await fetchApi(query(scope, params))).data;
 }
 
+// Answers asked again while moving around the site (the tab title, a short link) are shared and kept for a minute.
+// An invite's address holds a secret, so it is never kept. The share editor uses `shareMeta`, which is always fresh.
+const KEEP_MS = 60_000;
+const kept = new Map();
+
+export const clearShareMetaCache = () => kept.clear();
+
+export function keptShareMeta(scope, params) {
+  if (scope === 'join') return shareMeta(scope, params);
+  const key = query(scope, params);
+  const hit = kept.get(key);
+  if (hit && Date.now() - hit.at < KEEP_MS) return hit.promise;
+  const entry = { at: Date.now() };
+  entry.promise = shareMeta(scope, params).catch((error) => {
+    if (kept.get(key) === entry) kept.delete(key);
+    throw error;
+  });
+  kept.set(key, entry);
+  return entry.promise;
+}
+
 // The short /s/<code> address of a public page (the same code each time for the same page and version).
 export async function shortLink(scope, params, version = '') {
   const { data } = await fetchApi('/share/link', { method: 'POST', body: JSON.stringify({ scope, params: params ?? {}, version }) });
@@ -42,5 +63,5 @@ export async function copyLink(url) {
 export async function tabTitle(path) {
   const route = matchShareRoute(path);
   if (!route || route.scope === 'join') return null;
-  try { return (await shareMeta(route.scope, route.params))?.title ?? null; } catch { return null; }
+  try { return (await keptShareMeta(route.scope, route.params))?.title ?? null; } catch { return null; }
 }

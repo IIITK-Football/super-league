@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { Button, EmptyState } from '../components/ui';
 import { PageSkeleton } from '../components/ui/states';
-import { shareMeta } from '../lib/share';
+import { keptShareMeta } from '../lib/share';
 
 // A short link (/s/<code>): the page was served with the target's preview; here the address becomes the full path.
 export function ShortLink() {
@@ -10,7 +10,7 @@ export function ShortLink() {
   const [state, setState] = useState({ to: null, failed: false });
   useEffect(() => {
     let current = true;
-    shareMeta('short', { code })
+    keptShareMeta('short', { code })
       .then((meta) => current && setState({ to: meta?.path ?? null, failed: !meta?.path }))
       .catch(() => current && setState({ to: null, failed: true }));
     return () => { current = false; };
