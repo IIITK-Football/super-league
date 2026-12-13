@@ -133,6 +133,18 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     assert.ok(signedIn.status < 500, 'the grandfathered account still has a working session');
     step(`${label}: the domain was removed; the existing account and its session stayed, new sign-ups on it are refused`);
 
+    // 5. A refused Google account comes back to the login page with the reason in the address: a signed-out visitor
+    // is told to ask the organisers, in the site's own words.
+    const visitor = await browser.newContext({ viewport: { width, height: 800 } });
+    await target.prepare(visitor);
+    const refusedPage = await visitor.newPage();
+    current = refusedPage;
+    await refusedPage.goto(`${site}/login?error=server_error&error_description=Database+error+saving+new+user`, { waitUntil: 'load' });
+    await refusedPage.getByText("This email can't be used here. Ask the organisers to add your college.").waitFor();
+    await shot(refusedPage, `${label}-6-refused`);
+    await visitor.close();
+    step(`${label}: a refused account is told to ask the organisers`);
+
     assert.deepEqual(seen, [], `${label}: problems`);
     evidence.database[label] = { audit: await ruleCount(domain), existingAccountKept: true };
     await context.close();

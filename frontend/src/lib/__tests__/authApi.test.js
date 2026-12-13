@@ -33,7 +33,8 @@ describe('address check before any Supabase call', () => {
 });
 
 describe('a refused account', () => {
-  it.each(['Database error saving new user', 'Database error updating user'])('turns "%s" into a plain sentence', async (message) => {
+  // The last one is the text the signin_access trigger raises.
+  it.each(['Database error saving new user', 'Database error updating user', 'Access denied: this email address is not allowed to sign up here.'])('turns "%s" into a plain sentence', async (message) => {
     const sb = fakeSupabase({ signUp: vi.fn().mockResolvedValue({ data: {}, error: { message } }) });
     const r = await createAuthApi(sb, { origin }).signUpWithPassword('someone@other.edu', 'long-enough-1');
     expect(r.error).toMatch(/can't be used here.*organisers/);
