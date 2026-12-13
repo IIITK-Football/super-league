@@ -1,6 +1,6 @@
 {
   "name": "floodlight",
-  "label": "Floodlight (recommended)",
+  "label": "Floodlight",
   "size": [
     2400,
     1260
@@ -417,56 +417,6 @@
     ],
     "logos": [
       {
-        "name": "homeGhost",
-        "kind": "backtext",
-        "source": "home.shortName",
-        "x": 400,
-        "y": 470,
-        "w": 760,
-        "h": 340,
-        "anchor": "center",
-        "font": {
-          "style": "italic",
-          "weight": 900,
-          "stretch": "expanded",
-          "size": 330,
-          "minSize": 60,
-          "lineHeight": 1,
-          "tracking": -0.01
-        },
-        "stroke": {
-          "width": 4,
-          "color": "home.color"
-        },
-        "alpha": 0.55,
-        "case": "upper"
-      },
-      {
-        "name": "awayGhost",
-        "kind": "backtext",
-        "source": "away.shortName",
-        "x": 2000,
-        "y": 470,
-        "w": 760,
-        "h": 340,
-        "anchor": "center",
-        "font": {
-          "style": "italic",
-          "weight": 900,
-          "stretch": "expanded",
-          "size": 330,
-          "minSize": 60,
-          "lineHeight": 1,
-          "tracking": -0.01
-        },
-        "stroke": {
-          "width": 4,
-          "color": "away.color"
-        },
-        "alpha": 0.55,
-        "case": "upper"
-      },
-      {
         "name": "homeLogo",
         "kind": "logo",
         "source": "home.logo",
@@ -741,6 +691,125 @@
           "tracking": 0.14
         },
         "color": "#a3a3a3",
+        "case": "upper"
+      }
+    ],
+    "page": [
+      {
+        "name": "light",
+        "kind": "light",
+        "washes": [
+          {
+            "from": [
+              0,
+              900
+            ],
+            "to": [
+              1000,
+              700
+            ],
+            "color": "home.color",
+            "alpha": 0.22
+          },
+          {
+            "from": [
+              2400,
+              900
+            ],
+            "to": [
+              1400,
+              700
+            ],
+            "color": "away.color",
+            "alpha": 0.22
+          }
+        ],
+        "haze": [
+          {
+            "x": 1200,
+            "y": 120,
+            "r": 900,
+            "alpha": 0.05
+          }
+        ]
+      },
+      {
+        "name": "overlay",
+        "kind": "overlay",
+        "src": "overlay.png"
+      },
+      {
+        "name": "kicker",
+        "kind": "text",
+        "source": "kicker",
+        "x": 1200,
+        "y": 360,
+        "w": 980,
+        "h": 60,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 42,
+          "minSize": 29,
+          "lineHeight": 1.1,
+          "tracking": 0.14
+        },
+        "color": "#99d9d9",
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
+      },
+      {
+        "name": "title",
+        "kind": "text",
+        "source": "title",
+        "x": 1200,
+        "y": 640,
+        "w": 1800,
+        "h": 380,
+        "anchor": "center",
+        "font": {
+          "style": "italic",
+          "weight": 900,
+          "stretch": "expanded",
+          "size": 170,
+          "minSize": 80,
+          "lineHeight": 1.02,
+          "tracking": -0.01
+        },
+        "maxLines": 2,
+        "color": "#ffffff",
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
+      },
+      {
+        "name": "footer",
+        "kind": "text",
+        "source": "footer",
+        "x": 1200,
+        "y": 980,
+        "w": 980,
+        "h": 50,
+        "anchor": "center",
+        "font": {
+          "style": "normal",
+          "weight": 700,
+          "stretch": "semi-expanded",
+          "size": 34,
+          "minSize": 24,
+          "lineHeight": 1.1,
+          "tracking": 0.14
+        },
+        "color": "#ffffff",
         "case": "upper"
       }
     ]
