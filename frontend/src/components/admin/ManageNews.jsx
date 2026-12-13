@@ -170,11 +170,11 @@ export default function ManageNews() {
             </div>
             
             <div className="bg-surface-card border border-rule rounded-card px-4 py-3 grid gap-2">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-3">
                 <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Cover image</span>
                 <UploadCloud size={16} className="text-fg-secondary" />
-                <input type="file" aria-label="Cover image" aria-required="true" aria-describedby="cover-hint" accept="image/png,image/jpeg,image/webp" onChange={chooseCover} className="min-w-0 flex-1 text-sm text-fg-secondary file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-surface-card file:text-fg hover:file:bg-surface-row-hover" />
               </div>
+              <input type="file" aria-label="Cover image" aria-required="true" aria-describedby="cover-hint" accept="image/png,image/jpeg,image/webp" onChange={chooseCover} className="w-full min-w-0 max-w-full text-sm text-fg-secondary file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-surface-card file:text-fg hover:file:bg-surface-row-hover" />
               <p id="cover-hint" className="m-0 text-note text-fg-secondary">{`Required. Exactly ${COVER.width}×${COVER.height} pixels, PNG, JPEG or WebP.${heroImageFile ? ` Chosen: ${heroImageFile.name}.` : ''}`}</p>
               {coverError && <p role="alert" className="m-0 text-note text-danger">{coverError}</p>}
             </div>
