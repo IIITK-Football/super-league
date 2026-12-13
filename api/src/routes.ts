@@ -117,6 +117,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/home', () => import('./handlers/admin-home')],
   ['/admin/matches', () => import('./handlers/admin-matches')],
   ['/admin/matches/live', () => import('./handlers/admin-matches-live')],
+  ['/admin/matches/:id/poster', () => import('./handlers/admin-match-poster')],
   ['/admin/newsletter', () => import('./handlers/admin-newsletter')],
   ['/admin/newsletter/image', () => import('./handlers/admin-newsletter-image')],
   ['/admin/predictions/grade', () => import('./handlers/admin-predictions-grade')],
