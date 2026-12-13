@@ -43,10 +43,10 @@ async function dictator(request: Request, context: RouteContext) {
 }
 
 async function read(supabase: Client, season: string) {
-  const season_ = await supabase.from('seasons').select('slug, division_id, division:divisions!inner(slug)').eq('id', season).maybeSingle();
+  const season_ = await supabase.from('seasons').select('slug, division_id, poster_plate, division:divisions!inner(slug)').eq('id', season).maybeSingle();
   if (season_.error) throw season_.error;
   if (!season_.data) throw { status: 404, message: 'Season not found.' };
-  const row = season_.data as unknown as { slug: string; division_id: string; division: { slug: string } | { slug: string }[] };
+  const row = season_.data as unknown as { slug: string; division_id: string; poster_plate: string; division: { slug: string } | { slug: string }[] };
   const division = Array.isArray(row.division) ? row.division[0] : row.division;
   // The season's own rows, the division-wide page row, and the site-wide page rows (home, news default).
   const [content, stages, matches, sections] = await Promise.all([
@@ -62,7 +62,7 @@ async function read(supabase: Client, season: string) {
   const { data: preview, error } = await supabase.rpc('share_target', { p_division: division.slug, p_season: row.slug });
   if (error) throw error;
   return {
-    link: `/go/${division.slug}/${row.slug}`, division: division.slug, division_id: row.division_id, season: row.slug,
+    link: `/go/${division.slug}/${row.slug}`, division: division.slug, division_id: row.division_id, season: row.slug, poster_plate: row.poster_plate,
     content: content.data ?? [], stages: stages.data ?? [], matches: matches.data ?? [], preview,
     sections: (sections.data ?? []).map(({ key, label }) => ({ key, label })),
   };
@@ -83,6 +83,11 @@ async function put(request: Request, context: RouteContext) {
     const { supabase, id } = await dictator(request, context);
     const body = (await request.json().catch(() => null)) as { kind?: string; ref?: string | null; scope?: string; fields?: unknown } | null;
     if (!body || typeof body.kind !== 'string' || !body.fields || typeof body.fields !== 'object') throw { status: 400 };
+    if (body.kind === 'plate') {
+      const { error } = await supabase.rpc('set_season_poster_plate', { p_season: id, p_plate: (body.fields as { plate?: unknown }).plate });
+      if (error) throw error;
+      return Response.json({ success: true, data: await read(supabase, id) });
+    }
     // A page scope's preview (home, the division, the season, a section, registration, the news default).
     if (body.kind === 'page') {
       if (typeof body.scope !== 'string') throw { status: 400 };

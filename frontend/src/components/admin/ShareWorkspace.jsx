@@ -75,6 +75,15 @@ export default function ShareWorkspace({ season }) {
     } catch (failure) { setState((s) => ({ ...s, uploading: false, error: failure.message })); }
   };
 
+  const choosePlate = async (plate) => {
+    if (plate === data.poster_plate) return;
+    try {
+      await fetchApi(base, { method: 'PUT', body: JSON.stringify({ kind: 'plate', fields: { plate } }) });
+      await load.reload();
+      toast('Poster background saved. Redraw the posters marked Poster needed.');
+    } catch (failure) { toast(failure.message); }
+  };
+
   const copy = async () => {
     try { await copyLink(shortLinkFor(data.link)); toast('Link copied.'); } catch { toast('The link could not be copied.'); }
   };
@@ -91,6 +100,10 @@ export default function ShareWorkspace({ season }) {
     body = (
       <div className="grid grid-cols-1 gap-8">
         <SharePreviews data={data} season={season} divisionName={scope.division?.name} base={base} onSaved={load.reload} />
+        <Section title="Poster background">
+          <Choices required label="Fixture posters in this season" value={data.poster_plate ?? 'fog'} onChange={choosePlate}
+            choices={[{ value: 'fog', label: 'Fog' }, { value: 'stadium', label: 'Stadium' }]} />
+        </Section>
         <Section title="Share link" action={<button type="button" onClick={copy} className={secondaryClass}>Copy link</button>}>
           <Facts items={[
             ['Link', <span key="l" className="break-all font-mono text-cell">{data.link}</span>],

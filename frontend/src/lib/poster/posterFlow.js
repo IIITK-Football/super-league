@@ -10,15 +10,25 @@ import { pictured, posterSlots } from './posterSlots';
 export const POSTER_PACK = '/share-templates/floodlight/';
 
 export const POSTER_COLUMNS = 'share_image_url, poster_stale, poster_needed, poster_home_player, poster_away_player, poster_layout, poster_version';
-const MATCH = `id, date, venue, status, season_id, home_team_id, away_team_id, ${POSTER_COLUMNS},
+const MATCH = `id, date, venue, status, home_score, away_score, home_penalties, away_penalties, season_id, home_team_id, away_team_id, ${POSTER_COLUMNS},
   home:teams!home_team_id(id, name, short_name, logo_url, team_color), away:teams!away_team_id(id, name, short_name, logo_url, team_color),
-  stage:competition_stages(name), season:seasons(name, division:divisions(name))`;
+  stage:competition_stages(name), season:seasons(name, poster_plate, division:divisions(name))`;
 
 const one = (value) => (Array.isArray(value) ? value[0] ?? null : value);
 const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 
-let pack = null;
-const thePack = async () => (pack ??= loadPack(POSTER_PACK).catch((error) => { pack = null; throw error; }));
+const packs = new Map();
+const thePack = (plate = 'fog') => {
+  if (!packs.has(plate)) packs.set(plate, loadPack(POSTER_PACK, { plate }).catch((error) => { packs.delete(plate); throw error; }));
+  return packs.get(plate);
+};
+
+// A logo or portrait on a bucket's own host is read through this origin, or the canvas cannot be exported.
+export function sameOrigin(src, origin = window.location.origin) {
+  if (!src || !/^https?:/i.test(src) || new URL(src).origin === origin) return src;
+  return `${API_BASE_URL}/media/poster-asset?src=${encodeURIComponent(src)}`;
+}
+const local = (side) => ({ ...side, logo: sameOrigin(side.logo), player: side.player && { ...side.player, image: sameOrigin(side.player.image) } });
 
 /** The fixtures a poster is drawn for, with everything the template shows. */
 export async function readPosterMatches(ids) {
@@ -26,7 +36,7 @@ export async function readPosterMatches(ids) {
   const rows = must(await supabase.from('matches').select(MATCH).in('id', ids));
   return rows.map((m) => {
     const season = one(m.season);
-    return { ...m, home: one(m.home), away: one(m.away), stage: one(m.stage), season: season && { name: season.name }, division: one(season?.division) };
+    return { ...m, home: one(m.home), away: one(m.away), stage: one(m.stage), season: season && { name: season.name }, plate: season?.poster_plate, division: one(season?.division) };
   });
 }
 
@@ -65,7 +75,7 @@ async function seasonRosters(seasonId, fresh) {
 export async function drawMatchPoster(match, { mode = 'new', freshRosters = false } = {}) {
   const byTeam = await seasonRosters(match.season_id, freshRosters);
   const slots = posterSlots(match, { home: byTeam.get(match.home_team_id), away: byTeam.get(match.away_team_id) }, { mode });
-  const { png, jpeg } = await drawPoster(await thePack(), slots);
+  const { png, jpeg } = await drawPoster(await thePack(match.plate), { ...slots, home: local(slots.home), away: local(slots.away) });
   return { slots, png, jpeg, previewUrl: URL.createObjectURL(jpeg) };
 }
 
@@ -117,4 +127,10 @@ export async function makePosters(ids, { mode = 'keep', onProgress } = {}) {
   }
   onProgress?.({ done: ids.length, total: ids.length, failed: failed.length });
   return failed;
+}
+
+/** The cover of a page (not a fixture) on the same template: a title over the season's background. */
+export async function drawPageCover({ kicker, title, footer, plate }) {
+  const { jpeg } = await drawPoster(await thePack(plate), { layout: 'page', kicker, title, footer });
+  return jpeg;
 }

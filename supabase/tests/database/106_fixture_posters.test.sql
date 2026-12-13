@@ -3,7 +3,7 @@
 -- only the match's own poster files, keeps the current and previous versions and releases the rest; every change is
 -- audited. The database marks a stored poster stale when what it shows changes. Rolled back.
 BEGIN;
-SELECT plan(36);
+SELECT plan(45);
 
 -- Fixture: one match of the current Ridge Cup season, a pictured player per side, and one account per role --------
 CREATE TEMP TABLE _w AS
@@ -153,7 +153,27 @@ UPDATE public.bracket_slots SET match_id = 'f1000000-0000-4000-8000-000000000001
 SELECT ok((pg_temp.m()).poster_stale, 'mapping the fixture to a bracket slot makes it stale');
 SELECT pg_temp.clear_stale();
 UPDATE public.matches SET status = 'completed' WHERE id = 'f1000000-0000-4000-8000-000000000001';
-SELECT ok(NOT (pg_temp.m()).poster_needed, 'a fixture that is no longer scheduled is not due a poster');
+SELECT ok((pg_temp.m()).poster_stale AND (pg_temp.m()).poster_needed, 'full time makes the poster stale and the result poster due');
+SELECT isnt((public.share_meta('match', '{"id": "f1000000-0000-4000-8000-000000000001"}'::jsonb) #>> '{image,url}'), (pg_temp.m()).share_image_url,
+  'a stale poster is never the preview');
+SELECT pg_temp.clear_stale();
+SELECT ok(NOT (pg_temp.m()).poster_needed, 'a drawn result poster is not due again');
+SELECT is((public.share_meta('match', '{"id": "f1000000-0000-4000-8000-000000000001"}'::jsonb) #>> '{image,url}'), (pg_temp.m()).share_image_url,
+  'a current poster is the preview');
+SELECT public.create_short_link('match', '{"id": "f1000000-0000-4000-8000-000000000001"}'::jsonb);
+SELECT ok(EXISTS (SELECT 1 FROM public.short_links WHERE target = '/matches/f1000000-0000-4000-8000-000000000001' AND version = 'p' || (pg_temp.m()).poster_version),
+  'the short link carries the poster version');
+UPDATE public.matches SET home_penalties = 4, away_penalties = 3 WHERE id = 'f1000000-0000-4000-8000-000000000001';
+SELECT ok((pg_temp.m()).poster_stale, 'a corrected shoot-out makes the result poster stale');
+
+-- The season's background plate ------------------------------------------------------------------------------------
+SELECT throws_ok($$ SELECT pg_temp.as_user('f1000000-0000-4000-8000-000000000a02', format('SELECT public.set_season_poster_plate(%L, ''stadium'')::text', (SELECT season_id FROM _w))) $$,
+  '42501', NULL, 'a scorer cannot change the season''s poster background');
+SELECT throws_ok($$ SELECT pg_temp.as_user('f1000000-0000-4000-8000-000000000a01', format('SELECT public.set_season_poster_plate(%L, ''neon'')::text', (SELECT season_id FROM _w))) $$,
+  '22023', NULL, 'only the template''s backgrounds are accepted');
+SELECT lives_ok($$ SELECT pg_temp.as_user('f1000000-0000-4000-8000-000000000a01', format('SELECT public.set_season_poster_plate(%L, ''stadium'')::text', (SELECT season_id FROM _w))) $$,
+  'a dictator changes it');
+SELECT is((SELECT poster_plate FROM public.seasons WHERE id = (SELECT season_id FROM _w)), 'stadium', 'the season keeps its background');
 
 -- A captain's logo change reaches matches they cannot write -------------------------------------------------------
 UPDATE public.matches SET status = 'scheduled' WHERE id = 'f1000000-0000-4000-8000-000000000001';

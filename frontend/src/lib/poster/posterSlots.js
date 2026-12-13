@@ -68,18 +68,21 @@ export function posterSlots(match, rosters = {}, { mode = 'new', variant = 'fixt
   const layout = homePlayer && awayPlayer ? 'players' : 'logos';
   const when = istParts(match.date);
   const footer = [match.division?.name, match.season?.name].filter(Boolean).join(' · ');
+  // At full time the same layout carries the score where the kick-off time stood.
+  const result = variant === 'result' || match.status === 'completed';
+  const pens = match.home_penalties != null && match.away_penalties != null ? `${match.home_penalties}–${match.away_penalties} PENS` : '';
   return {
-    variant,
+    variant: result ? 'result' : variant,
     layout,
     home: { ...home, player: layout === 'players' ? { id: homePlayer.id, image: homePlayer.image } : null },
     away: { ...away, player: layout === 'players' ? { id: awayPlayer.id, image: awayPlayer.image } : null },
     title: `${home.name} v ${away.name}`,
-    kicker: match.stage?.name || 'Fixture',
+    kicker: match.stage?.name || (result ? 'Result' : 'Fixture'),
     date: when.date,
-    time: when.time,
+    time: result ? `${match.home_score ?? 0} – ${match.away_score ?? 0}` : when.time,
     zone: when.zone,
     when: [when.date, `${when.time} ${when.zone}`.trim()].join(' · '),
-    dateline: [when.date, when.zone].filter(Boolean).join(' · '),
+    dateline: result ? ['FULL TIME', pens, when.date].filter(Boolean).join(' · ') : [when.date, when.zone].filter(Boolean).join(' · '),
     venue: match.venue || '',
     footer,
   };

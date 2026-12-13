@@ -4,6 +4,7 @@
 // recorded, the clock's corrections), Events (every event, to correct or remove), Shoot-out (once penalties apply) and
 // Result. The read, the phone's queue and the requests are useScorerMatch's; every change is one request to the live
 // route, and the match is read again after it. A refused or failed save says so beside the control that sent it.
+import { ResultPoster } from '../poster/ResultPoster';
 import { MatchScore } from '../ui/MatchScore';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -261,6 +262,11 @@ export function ScorerMatch({ matchId, back }) {
         onSend={sync} onDiscard={(id) => setStore(discardAction(storeRef.current, id))}
         onResubmit={(id) => { setStore(resubmitAction(storeRef.current, id)); sync(); }}
         onClear={() => setStore({ ...storeRef.current, readOnly: null, actions: storeRef.current.actions.filter((a) => a.state !== 'rejected') })} />
+
+      {done && !readOnly && (
+        <ResultPoster matchId={match.id} ready={!stale && !syncing && !busy && !store.actions.some((a) => a.state !== 'rejected')}
+          score={`${match.home_score}-${match.away_score}-${match.home_penalties}-${match.away_penalties}`} />
+      )}
 
       {/* The score, the period and its clock stay in view while the rest scrolls under them. */}
       <section aria-label="Score" className="sticky top-(--chrome-y,56px) z-(--z-content) -mx-1 grid gap-1 rounded-card border border-rule bg-surface-sheet px-3 py-2">
