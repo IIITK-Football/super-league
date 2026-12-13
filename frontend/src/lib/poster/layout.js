@@ -56,33 +56,37 @@ function wrap(words, size, width, measure) {
 }
 
 /**
- * Fit text in a box. rule: { size, minSize, maxLines = 1, lineHeight = 1 }. measure(text, size) returns the width.
- * One line is shrunk from size to minSize first; only then is it wrapped (up to maxLines, from size down again).
- * At the floor the last line is cut with an ellipsis, so text never leaves its box.
+ * Fit text in a box. rule: { size, minSize, wrapMinSize = minSize, maxLines = 1, lineHeight = 1 }. measure(text, size)
+ * returns the width. One line is shrunk from size to minSize first; only then is it wrapped (up to maxLines, from size
+ * down to wrapMinSize, so a long name may go smaller than a single line would rather than lose words). At that floor any
+ * line still too wide, and the last line when words are left over, is cut with an ellipsis, so text never leaves its
+ * box; the result then says `cut`.
  */
 export function fitText(text, rule, box, measure) {
-  const { size, minSize = size, maxLines = 1, lineHeight = 1 } = rule;
+  const { size, minSize = size, wrapMinSize = minSize, maxLines = 1, lineHeight = 1 } = rule;
   const words = String(text ?? '').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return { size, lines: [] };
   const step = Math.max(1, Math.round(size * 0.02));
   for (let lines = 1; lines <= maxLines; lines += 1) {
-    for (let s = size; s >= minSize; s -= step) {
+    for (let s = size; s >= (lines === 1 ? minSize : wrapMinSize); s -= step) {
       const wrapped = lines === 1 ? [words.join(' ')] : wrap(words, s, box.w, measure);
       if (wrapped.length <= lines && wrapped.every((l) => measure(l, s) <= box.w) && wrapped.length * s * lineHeight <= box.h + 0.5) {
         return { size: s, lines: wrapped };
       }
     }
   }
-  // Nothing fits: the smallest size, maxLines lines, the last one cut short.
-  const s = minSize;
+  // Nothing fits: the smallest size, maxLines lines, whatever is too long cut short.
+  const s = maxLines > 1 ? wrapMinSize : minSize;
   const wrapped = wrap(words, s, box.w, measure);
   const kept = wrapped.slice(0, Math.max(1, Math.min(maxLines, Math.floor(box.h / (s * lineHeight)) || 1)));
-  let last = kept[kept.length - 1];
-  if (wrapped.length > kept.length || measure(last, s) > box.w) {
-    while (last.length > 1 && measure(`${last}…`, s) > box.w) last = last.slice(0, -1).trimEnd();
-    kept[kept.length - 1] = `${last}…`;
-  }
-  return { size: s, lines: kept };
+  const shorten = (line, more) => {
+    if (!more && measure(line, s) <= box.w) return line;
+    let rest = line;
+    while (rest.length > 1 && measure(`${rest}…`, s) > box.w) rest = rest.slice(0, -1).trimEnd();
+    return `${rest}…`;
+  };
+  const lines = kept.map((line, i) => shorten(line, i === kept.length - 1 && wrapped.length > kept.length));
+  return { size: s, lines, cut: lines.some((line, i) => line !== kept[i]) };
 }
 
 /** Read a slot's source path ('home.name', 'when') from the poster's slots. */

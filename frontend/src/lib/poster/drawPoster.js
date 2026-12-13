@@ -315,7 +315,10 @@ function drawTextSlot(ctx, pack, slot, value, slots) {
   const box = boxOf(slot);
   const measure = (t, size) => { setFont(ctx, pack, slot.font, size); return ctx.measureText(t).width; };
   const lineHeight = slot.font.lineHeight ?? 1;
-  const fit = fitText(text, { size: slot.font.size, minSize: slot.font.minSize, maxLines: slot.maxLines ?? 1, lineHeight }, box, measure);
+  const { size, minSize, wrapMinSize } = slot.font;
+  const fit = fitText(text, { size, minSize, wrapMinSize, maxLines: slot.maxLines ?? 1, lineHeight }, box, measure);
+  // The big lettering behind a player is decoration: a name that would be cut there is left out.
+  if (slot.kind === 'backtext' && fit.cut) return;
   ctx.save();
   setFont(ctx, pack, slot.font, fit.size);
   ctx.textBaseline = 'alphabetic';
@@ -339,7 +342,7 @@ function drawTextSlot(ctx, pack, slot, value, slots) {
     ctx.shadowColor = slot.shadow.color ?? 'rgba(0,0,0,0.6)'; ctx.shadowBlur = slot.shadow.blur ?? 30; ctx.shadowOffsetY = slot.shadow.y ?? 10;
   }
   if (slot.stroke) {
-    ctx.strokeStyle = colourOf(slot.stroke.color, slots, '#ffffff');
+    ctx.strokeStyle = lifted(colourOf(slot.stroke.color, slots, '#ffffff'));
     ctx.lineWidth = slot.stroke.width ?? 3;
     ctx.lineJoin = 'round';
     fit.lines.forEach((line, i) => ctx.strokeText(line, x, baselines[i]));

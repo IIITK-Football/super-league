@@ -119,6 +119,23 @@ describe('fitText', () => {
     const fit = fitText('Supercalifragilisticexpialidocious', { size: 100, minSize: 90 }, { w: 600, h: 100 }, measure);
     expect(fit.lines[0].endsWith('…')).toBe(true);
     expect(measure(fit.lines[0], fit.size)).toBeLessThanOrEqual(600);
+    expect(fit.cut).toBe(true);
+  });
+  it('goes below the one-line floor to keep a wrapped name whole', () => {
+    const rule = { size: 100, minSize: 58, wrapMinSize: 44, maxLines: 2 };
+    const fit = fitText('Kottayam Metallurgical United Association', rule, { w: 600, h: 130 }, measure);
+    expect(fit.lines.join(' ')).toBe('Kottayam Metallurgical United Association');
+    expect(fit.size).toBeGreaterThanOrEqual(44);
+    expect(fit.size).toBeLessThan(58);
+    expect(fit.cut).toBeUndefined();
+    expect(fitText('Cartwright and Sons', rule, { w: 600, h: 130 }, measure).size).toBeGreaterThanOrEqual(58);
+  });
+  it('cuts an overlong word on any line, not only the last', () => {
+    const fit = fitText('Thiruvananthapuramwanderers Club', { size: 100, minSize: 60, maxLines: 2 }, { w: 500, h: 130 }, measure);
+    expect(fit.lines).toHaveLength(2);
+    expect(fit.lines[0].endsWith('…')).toBe(true);
+    expect(fit.lines[1]).toBe('Club');
+    for (const line of fit.lines) expect(measure(line, fit.size)).toBeLessThanOrEqual(500);
   });
 });
 

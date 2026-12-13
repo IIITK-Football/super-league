@@ -59,9 +59,9 @@
         "name": "homeGhost",
         "kind": "backtext",
         "source": "home.shortName",
-        "x": 400,
+        "x": 360,
         "y": 470,
-        "w": 760,
+        "w": 660,
         "h": 340,
         "anchor": "center",
         "font": {
@@ -84,9 +84,9 @@
         "name": "awayGhost",
         "kind": "backtext",
         "source": "away.shortName",
-        "x": 2000,
+        "x": 2040,
         "y": 470,
-        "w": 760,
+        "w": 660,
         "h": 340,
         "anchor": "center",
         "font": {
@@ -279,6 +279,7 @@
           "stretch": "expanded",
           "size": 100,
           "minSize": 58,
+          "wrapMinSize": 44,
           "lineHeight": 1,
           "tracking": -0.01
         },
@@ -326,6 +327,7 @@
           "stretch": "expanded",
           "size": 100,
           "minSize": 58,
+          "wrapMinSize": 44,
           "lineHeight": 1,
           "tracking": -0.01
         },
@@ -558,6 +560,7 @@
           "stretch": "expanded",
           "size": 100,
           "minSize": 58,
+          "wrapMinSize": 44,
           "lineHeight": 1,
           "tracking": -0.01
         },
@@ -605,6 +608,7 @@
           "stretch": "expanded",
           "size": 100,
           "minSize": 58,
+          "wrapMinSize": 44,
           "lineHeight": 1,
           "tracking": -0.01
         },
@@ -779,10 +783,11 @@
           "stretch": "expanded",
           "size": 170,
           "minSize": 80,
+          "wrapMinSize": 56,
           "lineHeight": 1.02,
           "tracking": -0.01
         },
-        "maxLines": 2,
+        "maxLines": 3,
         "color": "#ffffff",
         "case": "upper",
         "shadow": {
