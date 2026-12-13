@@ -128,7 +128,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await visitor.getByRole('region', { name: 'First half' }).waitFor();
     const text = (await visitor.locator('main').innerText()).toLowerCase();
     for (const part of ['pen', 'missed penalty', 'substitution', 'bench', 'half time']) assert.ok(text.includes(part), `the public timeline shows ${part}`);
-    assert.match(text, /1 - 0/);
+    assert.match(text, /1 to 0/);
     await fit(visitor, 'public');
     step('A visitor opens the match page: the penalty goal, the missed penalty, the substitution (on and off) and "Half time · 1 - 0" are shown, with no sideways scroll.');
   } catch (error) {

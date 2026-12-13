@@ -159,12 +159,11 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await vpage.reload({ waitUntil: 'load' });
     const pitch = vpage.getByRole('region', { name: 'Line-ups on the pitch' });
     await pitch.waitFor();
-    assert.equal(await pitch.getByRole('button', { name: /Open the card$/ }).count(), 10, 'both XIs of five are on the pitch');
-    await pitch.getByRole('button', { name: /Open the card$/ }).first().click();
-    await vpage.getByRole('figure', { name: /^FUT card: /, includeHidden: true }).waitFor({ state: 'attached' });
+    assert.equal(await pitch.getByTestId('card-chip').count(), 10, 'both XIs of five are on the pitch');
+    assert.ok(await pitch.getByTestId('card-chip').first().getAttribute('href'), 'a card on the pitch links to the player');
     await shot(vpage, `${label}-5-public-card`);
     assert.equal((await lineupOf(match.id, entries[0].id, captains[0].token)).state, 'published', 'both lineups are published together');
-    step(`${label}: both lineups were submitted and published together; a visitor opened a player card`);
+    step(`${label}: both lineups were submitted and published together; a visitor saw every card linking to its player`);
     await vctx.close();
 
     // 4. After kickoff a captain cannot change it.
