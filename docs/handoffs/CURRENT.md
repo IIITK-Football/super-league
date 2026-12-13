@@ -4,7 +4,26 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Phase 10 integration (2026-12-13, Codex; resume here)
+## Phase 10 release candidate (2026-12-13, Claude; resume here)
+
+Done and on `develop`:
+- **Posters:** result posters at full time, a Fog or Stadium background per season, custom fixture covers, page covers
+  from the league template, one short link per poster version. `scripts/ui-walkthrough/posters.mjs` covers them.
+- **Sign-in:** the Google verification file is served; a refused address is told to ask the organisers.
+- **Speed:** public reads and the home video are kept at Cloudflare's edge (confirmed `HIT` on staging), one
+  `/api/league` call for the division and its seasons, the five leaders' cards arrive with the leaderboard, pages show
+  their last answer on return, `hls.js` is a separate download, card art and favicon are a tenth of the size, new
+  division logos and news pictures are scaled before upload (player portraits are deliberately untouched).
+- **Deferred on purpose:** one combined match-page call (large change to live reads); the video's own domain (needs the
+  owner's cache rule, `docs/release.md`).
+- **Legacy sweep inventory (SL-102, after SL-074):** the `R2_OLD_*` bindings and `api/src/lib/mediaPort.ts`, the r2.dev
+  host list in `api/src/lib/storage.ts`, and the one-off scripts under `scripts/sql/` and `scripts/rehearse-*.mjs`.
+
+Waiting on the owner: `~/sl-owner-steps/final-release.md` (staging checks and attestations for SL-129 and SL-128, the
+release merge and production approval, Google's screens, then SL-074). After the attestations: close SL-129, start and
+close SL-128, run `pnpm work phase 10 --base c6d50ebb`.
+
+## Earlier: Phase 10 integration (2026-12-13, Codex; resume here)
 
 - The three builder tips are integrated on `develop` at `5bff44c3`: team delete and news cover
   (`41808052`), the Floodlight photography (`140390ce`), and unified link previews (`31f98b6c`).
