@@ -39,15 +39,37 @@ drawn from code on a 2400×1260 canvas, and rendered with synthetic players only
 - Portraits are the 500×500 FUT-card PNGs, often with a transparent ground; the logos-only layout covers fixtures
   whose rosters have no portraits yet.
 
+## Effects that make them read as posters (second round, 2026-12-13)
+
+The owner found the first drafts' plain dark gradients flat. What the strong graphics add, and how the template does it
+(every effect is a template operation drawPoster runs for every fixture, not one-off art):
+
+- **Rim light** along the player's edge facing the light: in Photoshop a light brush on Linear Dodge
+  ([El Clásico poster tutorial](https://www.antwort.net/a/tutorial/photoshop-tutorial-el-clsico-poster-design-real-madrid-vs-barcelona.html)).
+  Here: the silhouette minus itself shifted away from the light, added with `lighter`.
+- **Team-colour glow** behind the cutout, and a white inner edge
+  ([ClearVision FX guided projects](https://clearvisionfx.freshdesk.com/support/solutions/articles/156000376581-guided-wow-projects-step-by-step-beginner-friendly-),
+  [Tuts+ sports edit](https://design.tutsplus.com/tutorials/how-to-make-a-sports-edit-effect-in-photoshop--cms-35364)).
+  Here: a back glow and an outer glow in the club's colour (lifted on dark colours, ice blue when a club has none).
+- **Duotone / gradient map** over the players, a long-running sports-poster trend
+  ([Toptal on duotone](https://www.toptal.com/designers/graphic/hot-design-trends-photoshop-tutorials)). Here: luminance
+  mapped from near-black through the club colour to near-white, mixed at 40%.
+- **Floodlight beams and haze** over the players, a **floor shadow** under them, and a **halftone** screen in the lower
+  corners of the plate.
+- **Large type with depth and layering:** the time extruded with a soft shadow; giant outlined club names set behind
+  the players, so the players overlap the type ([ClearVision FX](https://clearvisionfx.freshdesk.com/support/solutions/articles/156000376581-guided-wow-projects-step-by-step-beginner-friendly-) fills type behind the cutout the same way).
+- **Grain** added to the pixels with a seeded generator, so Chromium and WebKit draw the same poster.
+
 ## The directions built from it
 
-Rendered with synthetic players and logos from the local seed in [`posters/`](posters/), and shown on `/design`
-under "Share template". The owner picks one; nothing is applied until then.
+Rendered with synthetic seed clubs and portraits in [`posters/`](posters/) (players, logos only and long club names;
+`floodlight-players-webkit.png` is the same poster drawn in WebKit), and shown on `/design` under "Share template".
 
-- **A, Floodlight.** From the player-led posters and the Getty framing: two half figures large at the outer edges,
-  cut by the bottom of the frame, under one overhead light; the time in huge italic display on the centre axis.
-- **B, Scoreboard.** From the Bundesliga results boards and the series grid: a calm dark ground with a fine pitch
-  grid; the fixture set as a board (two crest-and-name rows, the time in a wide panel); the players smaller, standing
-  behind the board.
-- **C, Centre circle.** From the "one recurring device" concept: the centre circle and halfway line drawn as thin
-  ice-blue rules on a dark pitch, the two players meeting at the circle, the time inside it.
+- **Recommended: Floodlight.** Two players large at the outer edges under two floodlight banks whose beams cross over
+  them, rim-lit and graded in their club colour, standing over their outlined club names; the time is the largest
+  text, with depth, on the centre axis.
+- **Alternative: Centre circle.** The centre circle and halfway line as thin ice rules under one overhead spotlight;
+  the players meet at the circle and the time sits inside it. The halfway line now stops at the circle, so nothing
+  crosses the date and time.
+
+The first round's Scoreboard direction is dropped: its board left no room for the player treatment.

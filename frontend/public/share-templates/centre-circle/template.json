@@ -1,6 +1,6 @@
 {
   "name": "centre-circle",
-  "label": "Centre circle",
+  "label": "Centre circle (alternative)",
   "size": [
     2400,
     1260
@@ -13,7 +13,10 @@
       "italic": "../fonts/archivo-italic.woff2"
     }
   },
-  "notes": "The centre circle and halfway line as thin ice rules; the players meet at the circle, the time inside it.",
+  "finish": {
+    "grain": 16
+  },
+  "notes": "The centre circle and halfway line as thin ice rules under one overhead spotlight; the players, rim-lit and graded in their club colour, meet at the circle, with the time inside it.",
   "layouts": {
     "players": [
       {
@@ -49,11 +52,38 @@
         "anchor": "bottom-center",
         "align": "bottom-center",
         "maxScale": 1.65,
-        "shadow": {
-          "color": "rgba(0,0,0,0.55)",
-          "blur": 60,
-          "x": 0,
-          "y": 24
+        "effects": {
+          "tint": "home.color",
+          "floorShadow": {
+            "width": 0.5,
+            "height": 0.07,
+            "y": 0.985,
+            "alpha": 0.85
+          },
+          "backGlow": {
+            "y": 0.42,
+            "radius": 0.72,
+            "alpha": 0.42
+          },
+          "outerGlow": {
+            "blur": 70,
+            "alpha": 0.55
+          },
+          "grade": {
+            "stops": [
+              "#05080a",
+              "home.color",
+              "#f4fcfc"
+            ],
+            "mix": 0.4
+          },
+          "rim": {
+            "angle": -60,
+            "width": 7,
+            "blur": 22,
+            "alpha": 0.6,
+            "color": "#eafcfc"
+          }
         }
       },
       {
@@ -67,24 +97,82 @@
         "anchor": "bottom-center",
         "align": "bottom-center",
         "maxScale": 1.65,
-        "shadow": {
-          "color": "rgba(0,0,0,0.55)",
-          "blur": 60,
-          "x": 0,
-          "y": 24
+        "effects": {
+          "tint": "away.color",
+          "floorShadow": {
+            "width": 0.5,
+            "height": 0.07,
+            "y": 0.985,
+            "alpha": 0.85
+          },
+          "backGlow": {
+            "y": 0.42,
+            "radius": 0.72,
+            "alpha": 0.42
+          },
+          "outerGlow": {
+            "blur": 70,
+            "alpha": 0.55
+          },
+          "grade": {
+            "stops": [
+              "#05080a",
+              "away.color",
+              "#f4fcfc"
+            ],
+            "mix": 0.4
+          },
+          "rim": {
+            "angle": -120,
+            "width": 7,
+            "blur": 22,
+            "alpha": 0.6,
+            "color": "#eafcfc"
+          }
         }
+      },
+      {
+        "name": "spotlight",
+        "kind": "light",
+        "beams": [
+          {
+            "x": 1200,
+            "y": -120,
+            "angle": 90,
+            "spread": 30,
+            "length": 1500,
+            "alpha": 0.12
+          },
+          {
+            "x": 1200,
+            "y": -120,
+            "angle": 112,
+            "spread": 9,
+            "length": 1500,
+            "alpha": 0.1
+          },
+          {
+            "x": 1200,
+            "y": -120,
+            "angle": 68,
+            "spread": 9,
+            "length": 1500,
+            "alpha": 0.1
+          }
+        ],
+        "haze": [
+          {
+            "x": 1200,
+            "y": 650,
+            "r": 560,
+            "alpha": 0.08
+          }
+        ]
       },
       {
         "name": "overlay",
         "kind": "overlay",
         "src": "overlay.png"
-      },
-      {
-        "name": "grain",
-        "kind": "grain",
-        "src": "../grain.png",
-        "alpha": 0.07,
-        "blend": "overlay"
       },
       {
         "name": "kicker",
@@ -102,9 +190,9 @@
           "size": 38,
           "minSize": 27,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
-        "color": "#9a9a9a",
+        "color": "#a3a3a3",
         "case": "upper"
       },
       {
@@ -113,8 +201,8 @@
         "source": "home.name",
         "x": 270,
         "y": 160,
-        "w": 700,
-        "h": 200,
+        "w": 720,
+        "h": 230,
         "anchor": "center-left",
         "textAlign": "left",
         "font": {
@@ -122,13 +210,18 @@
           "weight": 900,
           "stretch": "expanded",
           "size": 84,
-          "minSize": 54,
+          "minSize": 50,
           "lineHeight": 1,
           "tracking": -0.01
         },
-        "maxLines": 2,
+        "maxLines": 3,
         "color": "#ffffff",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "awayName",
@@ -136,8 +229,8 @@
         "source": "away.name",
         "x": 2130,
         "y": 160,
-        "w": 700,
-        "h": 200,
+        "w": 720,
+        "h": 230,
         "anchor": "center-right",
         "textAlign": "right",
         "font": {
@@ -145,21 +238,26 @@
           "weight": 900,
           "stretch": "expanded",
           "size": 84,
-          "minSize": 54,
+          "minSize": 50,
           "lineHeight": 1,
           "tracking": -0.01
         },
-        "maxLines": 2,
+        "maxLines": 3,
         "color": "#ffffff",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "date",
         "kind": "text",
         "source": "date",
         "x": 1200,
-        "y": 520,
-        "w": 560,
+        "y": 535,
+        "w": 520,
         "h": 60,
         "anchor": "center",
         "font": {
@@ -169,17 +267,22 @@
           "size": 46,
           "minSize": 32,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
         "color": "#99d9d9",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "time",
         "kind": "text",
         "source": "time",
         "x": 1200,
-        "y": 640,
+        "y": 650,
         "w": 600,
         "h": 170,
         "anchor": "center",
@@ -193,10 +296,14 @@
           "tracking": -0.01
         },
         "color": "#ffffff",
+        "depth": {
+          "size": 0.05,
+          "color": "#2b3a3a"
+        },
         "shadow": {
-          "color": "rgba(0,0,0,0.6)",
-          "blur": 40,
-          "y": 8
+          "color": "rgba(0,0,0,0.75)",
+          "blur": 44,
+          "y": 14
         }
       },
       {
@@ -204,7 +311,7 @@
         "kind": "text",
         "source": "zone",
         "x": 1200,
-        "y": 760,
+        "y": 770,
         "w": 300,
         "h": 50,
         "anchor": "center",
@@ -215,7 +322,7 @@
           "size": 40,
           "minSize": 28,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
         "color": "#99d9d9"
       },
@@ -235,9 +342,9 @@
           "size": 32,
           "minSize": 22,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
-        "color": "#9a9a9a",
+        "color": "#a3a3a3",
         "case": "upper"
       }
     ],
@@ -268,47 +375,102 @@
         "name": "homeBadge",
         "kind": "logo",
         "source": "home.logo",
-        "x": 520,
+        "x": 500,
         "y": 700,
-        "w": 480,
-        "h": 480,
+        "w": 460,
+        "h": 460,
         "anchor": "center",
         "align": "center",
-        "shadow": {
-          "color": "rgba(0,0,0,0.55)",
-          "blur": 60,
-          "x": 0,
-          "y": 24
+        "effects": {
+          "tint": "home.color",
+          "backGlow": {
+            "y": 0.5,
+            "radius": 0.85,
+            "alpha": 0.35
+          },
+          "outerGlow": {
+            "blur": 50,
+            "alpha": 0.45
+          },
+          "floorShadow": {
+            "width": 0.4,
+            "height": 0.05,
+            "y": 1.08,
+            "alpha": 0.7
+          }
         }
       },
       {
         "name": "awayBadge",
         "kind": "logo",
         "source": "away.logo",
-        "x": 1880,
+        "x": 1900,
         "y": 700,
-        "w": 480,
-        "h": 480,
+        "w": 460,
+        "h": 460,
         "anchor": "center",
         "align": "center",
-        "shadow": {
-          "color": "rgba(0,0,0,0.55)",
-          "blur": 60,
-          "x": 0,
-          "y": 24
+        "effects": {
+          "tint": "away.color",
+          "backGlow": {
+            "y": 0.5,
+            "radius": 0.85,
+            "alpha": 0.35
+          },
+          "outerGlow": {
+            "blur": 50,
+            "alpha": 0.45
+          },
+          "floorShadow": {
+            "width": 0.4,
+            "height": 0.05,
+            "y": 1.08,
+            "alpha": 0.7
+          }
         }
+      },
+      {
+        "name": "spotlight",
+        "kind": "light",
+        "beams": [
+          {
+            "x": 1200,
+            "y": -120,
+            "angle": 90,
+            "spread": 30,
+            "length": 1500,
+            "alpha": 0.12
+          },
+          {
+            "x": 1200,
+            "y": -120,
+            "angle": 112,
+            "spread": 9,
+            "length": 1500,
+            "alpha": 0.1
+          },
+          {
+            "x": 1200,
+            "y": -120,
+            "angle": 68,
+            "spread": 9,
+            "length": 1500,
+            "alpha": 0.1
+          }
+        ],
+        "haze": [
+          {
+            "x": 1200,
+            "y": 650,
+            "r": 560,
+            "alpha": 0.08
+          }
+        ]
       },
       {
         "name": "overlay",
         "kind": "overlay",
         "src": "overlay.png"
-      },
-      {
-        "name": "grain",
-        "kind": "grain",
-        "src": "../grain.png",
-        "alpha": 0.07,
-        "blend": "overlay"
       },
       {
         "name": "kicker",
@@ -326,9 +488,9 @@
           "size": 38,
           "minSize": 27,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
-        "color": "#9a9a9a",
+        "color": "#a3a3a3",
         "case": "upper"
       },
       {
@@ -337,8 +499,8 @@
         "source": "home.name",
         "x": 270,
         "y": 160,
-        "w": 700,
-        "h": 200,
+        "w": 720,
+        "h": 230,
         "anchor": "center-left",
         "textAlign": "left",
         "font": {
@@ -346,13 +508,18 @@
           "weight": 900,
           "stretch": "expanded",
           "size": 84,
-          "minSize": 54,
+          "minSize": 50,
           "lineHeight": 1,
           "tracking": -0.01
         },
-        "maxLines": 2,
+        "maxLines": 3,
         "color": "#ffffff",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "awayName",
@@ -360,8 +527,8 @@
         "source": "away.name",
         "x": 2130,
         "y": 160,
-        "w": 700,
-        "h": 200,
+        "w": 720,
+        "h": 230,
         "anchor": "center-right",
         "textAlign": "right",
         "font": {
@@ -369,21 +536,26 @@
           "weight": 900,
           "stretch": "expanded",
           "size": 84,
-          "minSize": 54,
+          "minSize": 50,
           "lineHeight": 1,
           "tracking": -0.01
         },
-        "maxLines": 2,
+        "maxLines": 3,
         "color": "#ffffff",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "date",
         "kind": "text",
         "source": "date",
         "x": 1200,
-        "y": 520,
-        "w": 560,
+        "y": 535,
+        "w": 520,
         "h": 60,
         "anchor": "center",
         "font": {
@@ -393,17 +565,22 @@
           "size": 46,
           "minSize": 32,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
         "color": "#99d9d9",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "time",
         "kind": "text",
         "source": "time",
         "x": 1200,
-        "y": 640,
+        "y": 650,
         "w": 600,
         "h": 170,
         "anchor": "center",
@@ -417,10 +594,14 @@
           "tracking": -0.01
         },
         "color": "#ffffff",
+        "depth": {
+          "size": 0.05,
+          "color": "#2b3a3a"
+        },
         "shadow": {
-          "color": "rgba(0,0,0,0.6)",
-          "blur": 40,
-          "y": 8
+          "color": "rgba(0,0,0,0.75)",
+          "blur": 44,
+          "y": 14
         }
       },
       {
@@ -428,7 +609,7 @@
         "kind": "text",
         "source": "zone",
         "x": 1200,
-        "y": 760,
+        "y": 770,
         "w": 300,
         "h": 50,
         "anchor": "center",
@@ -439,7 +620,7 @@
           "size": 40,
           "minSize": 28,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
         "color": "#99d9d9"
       },
@@ -459,9 +640,9 @@
           "size": 32,
           "minSize": 22,
           "lineHeight": 1.1,
-          "tracking": 0.12
+          "tracking": 0.14
         },
-        "color": "#9a9a9a",
+        "color": "#a3a3a3",
         "case": "upper"
       }
     ]

@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-// /design?view=share: the fixture share poster directions, each drawn live by the same code the dashboards use
+// /design?view=share: the fixture share poster directions (Floodlight recommended, Centre circle the alternative), each drawn live by the same code the dashboards use
 // (drawPoster), with synthetic seed clubs and portraits. Each shows the players layout and the logos-only layout that
 // fixtures fall back to before their rosters have portraits. The owner picks one direction; none is chosen here.
 import { useEffect, useRef, useState } from 'react';
@@ -8,12 +8,12 @@ import { loadPack, paintPoster } from '../../lib/poster/drawPoster';
 import { posterSlots } from '../../lib/poster/posterSlots';
 import { SAMPLE_PORTRAITS, SAMPLE_TEAMS } from '../../lib/poster/samples';
 
-const DIRECTIONS = ['floodlight', 'scoreboard', 'centre-circle'];
+const DIRECTIONS = ['floodlight', 'centre-circle'];
 const [HOME, AWAY] = [SAMPLE_TEAMS[2], SAMPLE_TEAMS[1]];
 const SAMPLE = {
   id: 'sample', date: '2026-12-20T11:00:00Z', venue: 'Main turf',
-  home: { name: HOME.name, short_name: HOME.shortName, logo_url: HOME.logo },
-  away: { name: AWAY.name, short_name: AWAY.shortName, logo_url: AWAY.logo },
+  home: { name: HOME.name, short_name: HOME.shortName, logo_url: HOME.logo, team_color: HOME.color },
+  away: { name: AWAY.name, short_name: AWAY.shortName, logo_url: AWAY.logo, team_color: AWAY.color },
   stage: { name: 'Group A' }, division: { name: 'Ridge Cup' }, season: { name: '2026' },
 };
 const ROSTERS = { home: [{ id: 'h', image: SAMPLE_PORTRAITS[0] }], away: [{ id: 'a', image: SAMPLE_PORTRAITS[3] }] };
@@ -62,8 +62,8 @@ export function ShareTemplates() {
       <div className="grid gap-3">
         <SectionHead title="Share template" />
         <p className="m-0 max-w-[65ch] text-fg-secondary">
-          The poster a shared fixture link shows in WhatsApp, drawn once per fixture. Three directions from the reference
-          board, each with sample clubs and players. One will be chosen and used for every fixture.
+          The poster a shared fixture link shows in WhatsApp, drawn once per fixture. Floodlight is recommended; Centre
+          circle is the alternative. Both use sample clubs and players; one will be chosen and used for every fixture.
         </p>
       </div>
       {DIRECTIONS.map((name) => <Direction key={name} name={name} />)}
