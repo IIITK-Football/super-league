@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { istParts, pickPlayer, pictured, posterSlots, randomIndex } from '../posterSlots';
 import { boxOf, fitText, layoutSlots, placeImage } from '../layout';
 import { fitJpeg } from '../fitJpeg';
+import { plateFile } from '../drawPoster';
 
 const roster = (side, n) => Array.from({ length: n }, (_, i) => ({ id: `${side}${i}`, image: `/api/media/p/${side}${i}.png` }));
 const match = {
@@ -135,5 +136,16 @@ describe('fitJpeg', () => {
   });
   it('fails at the floor rather than sending an oversized preview', async () => {
     await expect(fitJpeg(async () => blob(900_000))).rejects.toThrow(/over 300 KB/);
+  });
+});
+
+describe('plateFile', () => {
+  const template = { plate: 'fog', plates: [{ name: 'stadium', file: 'plate-stadium.jpg' }, { name: 'fog', file: 'plate-fog.jpg' }] };
+  it('picks the named plate, else the default, else the first', () => {
+    expect(plateFile(template, 'stadium')).toBe('plate-stadium.jpg');
+    expect(plateFile(template, 'missing')).toBe('plate-fog.jpg');
+    expect(plateFile(template)).toBe('plate-fog.jpg');
+    expect(plateFile({ plates: [{ name: 'a', file: 'a.jpg' }] })).toBe('a.jpg');
+    expect(plateFile({ plate: 'plate.png' })).toBe('plate.png');
   });
 });

@@ -55,13 +55,22 @@ export function loadImage(src) {
   return images.get(src);
 }
 
-/** Read a template pack: its template.json, relative to the pack's folder. */
-export async function loadPack(base) {
+/**
+ * Read a template pack: its template.json, relative to the pack's folder. A template lists its background plates
+ * (`plates`, each { name, file }); `plate` picks one by name, otherwise the template's default is used.
+ */
+export async function loadPack(base, { plate } = {}) {
   const root = base.endsWith('/') ? base : `${base}/`;
   const response = await fetch(`${root}template.json`);
   if (!response.ok) throw new Error(`The share template could not be loaded (HTTP ${response.status}).`);
   const template = await response.json();
-  return { base: root, template };
+  return { base: root, template, plate: plateFile(template, plate) };
+}
+
+/** The file of the named plate, or of the template's default plate. */
+export function plateFile(template, name) {
+  const plates = template.plates ?? [];
+  return (plates.find((p) => p.name === name) ?? plates.find((p) => p.name === template.plate) ?? plates[0])?.file ?? template.plate;
 }
 
 const url = (pack, file) => new URL(file, new URL(pack.base, window.location.href)).href;
@@ -279,6 +288,15 @@ function drawLight(ctx, slot, slots) {
     ctx.closePath();
     ctx.fill();
   }
+  // A colour wash in each club's colour, strongest at its own edge.
+  for (const wash of slot.washes ?? []) {
+    const colour = lifted(colourOf(wash.color, slots));
+    const g = ctx.createLinearGradient(wash.from[0], wash.from[1], wash.to[0], wash.to[1]);
+    g.addColorStop(0, rgba(colour, wash.alpha ?? 0.2));
+    g.addColorStop(1, rgba(colour, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
+  }
   for (const haze of slot.haze ?? []) {
     const colour = colourOf(haze.color, slots, '#e8fbfb');
     const g = ctx.createRadialGradient(haze.x, haze.y, 0, haze.x, haze.y, haze.r);
@@ -353,8 +371,9 @@ export async function paintPoster(pack, slots, canvas) {
   const list = layoutSlots(pack.template, slots.layout);
   // Load every picture first, so a missing one fails before anything is drawn.
   const sources = list.map((slot) => (slot.kind === 'logo' || slot.kind === 'player' ? valueAt(slots, slot.source) : null));
+  const plate = url(pack, pack.plate ?? plateFile(pack.template));
   await Promise.all([
-    loadImage(url(pack, pack.template.plate)),
+    loadImage(plate),
     ...list.filter((s) => s.kind === 'overlay').map((s) => loadImage(url(pack, s.src))),
     ...sources.filter(Boolean).map(loadImage),
   ]);
@@ -365,7 +384,7 @@ export async function paintPoster(pack, slots, canvas) {
   ctx.clearRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(await loadImage(url(pack, pack.template.plate)), 0, 0, POSTER_WIDTH, POSTER_HEIGHT);
+  ctx.drawImage(await loadImage(plate), 0, 0, POSTER_WIDTH, POSTER_HEIGHT);
   for (const [i, slot] of list.entries()) {
     if (slot.kind === 'logo' || slot.kind === 'player') await drawImageSlot(ctx, slot, sources[i], slots);
     else if (slot.kind === 'overlay') {
