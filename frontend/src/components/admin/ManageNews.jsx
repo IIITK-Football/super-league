@@ -3,10 +3,14 @@ import { useApi } from '../../hooks/useApi';
 import { Newspaper, Trash2, Plus, Image as ImageIcon, Type, Quote, UploadCloud } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
+import { readImageSize } from '../../lib/imageSize';
 import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
 import { Menu } from '../ui/Menu';
 import { Notice, useConfirm } from './kit';
 const API_URL = API_BASE_URL;
+
+// The cover of every article is exactly this size (images inside the article can be any size).
+export const COVER = { width: 1024, height: 512 };
 
 
 export default function ManageNews() {
@@ -17,6 +21,28 @@ export default function ManageNews() {
 
   const [loading, setLoading] = useState(false);
   const [heroImageFile, setHeroImageFile] = useState(null);
+  const [coverError, setCoverError] = useState('');
+
+  // Takes the chosen cover only when it is exactly the required size; otherwise says which size it has and keeps none.
+  const chooseCover = async (event) => {
+    const input = event.target;
+    const file = input.files?.[0] ?? null;
+    setHeroImageFile(null);
+    setCoverError('');
+    if (!file) return;
+    try {
+      const size = await readImageSize(file);
+      if (size.width !== COVER.width || size.height !== COVER.height) {
+        setCoverError(`The cover must be exactly ${COVER.width}×${COVER.height} pixels. This one is ${size.width}×${size.height}.`);
+        input.value = '';
+        return;
+      }
+      setHeroImageFile(file);
+    } catch (err) {
+      setCoverError(err?.message || 'That file could not be read as an image.');
+      input.value = '';
+    }
+  };
   const [form, setForm] = useState({ title: '', summary: '', category: 'Official Editorial' });
   
   // The Lego Blocks!
@@ -35,11 +61,12 @@ export default function ManageNews() {
   };
 
   // Uploads one image through the API, which stores it in the news bucket and returns its public URL.
-  const uploadImage = async (file) => {
+  const uploadImage = async (file, purpose) => {
     if (!file) return null;
     const { data: { session } } = await supabase.auth.getSession();
     const body = new FormData();
     body.append('image', file);
+    if (purpose) body.append('purpose', purpose);
     const res = await fetch(`${API_URL}/admin/newsletter/image`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${session?.access_token}` },
@@ -52,12 +79,16 @@ export default function ManageNews() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!heroImageFile) {
+      setCoverError(`An article needs a cover image of exactly ${COVER.width}×${COVER.height} pixels.`);
+      return;
+    }
     setLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
-      // 1. Upload Hero Image (Now goes to R2!)
-      let finalHeroUrl = await uploadImage(heroImageFile);
+      // 1. Upload the cover (Now goes to R2!)
+      let finalHeroUrl = await uploadImage(heroImageFile, 'cover');
 
       // 2. Upload any images embedded inside the content blocks! (Now goes to R2!)
       const processedBlocks = await Promise.all(contentBlocks.map(async (block) => {
@@ -90,6 +121,7 @@ export default function ManageNews() {
         refetchNews();
         setForm({ title: '', summary: '', category: 'Official Editorial' });
         setHeroImageFile(null);
+        setCoverError('');
         setContentBlocks([{ id: Date.now(), type: 'paragraph', value: '' }]);
       } else {
         const errData = await res.json();
@@ -137,10 +169,14 @@ export default function ManageNews() {
                 options={['Official Editorial', 'Match Report', 'Transfer News', 'Satire', 'News', 'Announcement'].map((c) => ({ value: c, label: c }))} />
             </div>
             
-            <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex items-center gap-3">
-              <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Hero Image</span>
-              <UploadCloud size={16} className="text-fg-secondary" />
-              <input type="file" accept="image/*" onChange={e => setHeroImageFile(e.target.files[0])} className="w-full text-sm text-fg-secondary file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-surface-card file:text-fg hover:file:bg-surface-row-hover" />
+            <div className="bg-surface-card border border-rule rounded-card px-4 py-3 grid gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Cover image</span>
+                <UploadCloud size={16} className="text-fg-secondary" />
+                <input type="file" aria-label="Cover image" aria-required="true" aria-describedby="cover-hint" accept="image/png,image/jpeg,image/webp" onChange={chooseCover} className="min-w-0 flex-1 text-sm text-fg-secondary file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-surface-card file:text-fg hover:file:bg-surface-row-hover" />
+              </div>
+              <p id="cover-hint" className="m-0 text-note text-fg-secondary">{`Required. Exactly ${COVER.width}×${COVER.height} pixels, PNG, JPEG or WebP.${heroImageFile ? ` Chosen: ${heroImageFile.name}.` : ''}`}</p>
+              {coverError && <p role="alert" className="m-0 text-note text-danger">{coverError}</p>}
             </div>
           </div>
 

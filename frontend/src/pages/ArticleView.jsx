@@ -72,7 +72,7 @@ export function ArticleView() {
 
       {/* On a phone the picture leads, edge to edge; from tablet width it sits in the column with its corners. */}
       {imageUrl && <img src={imageUrl} alt="" decoding="async" fetchPriority="high"
-        className="-mx-gutter mb-5 aspect-[2/1] w-[calc(100%+2*var(--spacing-gutter))] max-w-none bg-surface-card object-cover sm:mx-0 sm:w-full sm:rounded-card" />}
+        className="-mx-gutter mb-5 aspect-[2/1] w-[calc(100%+2*var(--spacing-gutter))] max-w-[512px] bg-surface-card object-cover sm:mx-0 sm:w-full sm:max-w-[512px] sm:rounded-card" />}
       {category && <p className="m-0 text-label font-bold uppercase text-accent">{category}</p>}
       <h1 className="display-italic mt-2 mb-3 text-balance text-[28px] leading-tight sm:text-h1 laptop:text-h1-lg">{title}</h1>
       {(author || date) && <p className="m-0 mb-6 border-b border-rule pb-4 text-cell text-fg-secondary">{[author, date].filter(Boolean).join(' · ')}</p>}
