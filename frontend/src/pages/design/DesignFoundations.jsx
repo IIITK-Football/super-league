@@ -5,10 +5,11 @@ import { ConfiguredHome } from '../home/ConfiguredHome';
 import { useImmersiveMeta } from '../../hooks/useImmersiveMeta';
 import { Gallery } from './Gallery';
 import { ScorerExample } from './ScorerExample';
+import { ShareTemplates } from './ShareTemplates';
 
-const VIEWS = [{ key: 'division', label: 'Division page' }, { key: 'parts', label: 'Parts' }, { key: 'scorer', label: 'Scorer' }];
+const VIEWS = [{ key: 'division', label: 'Division page' }, { key: 'parts', label: 'Parts' }, { key: 'scorer', label: 'Scorer' }, { key: 'share', label: 'Share template' }];
 const WIDTHS = [{ key: 'full', label: 'This screen' }, { key: '390', label: 'Phone 390' }, { key: '768', label: 'Tablet 768' }, { key: '1024', label: 'Laptop 1024' }, { key: '1440', label: 'Desktop 1440' }];
-const PAGES = { parts: Gallery, division: ConfiguredHome, scorer: ScorerExample };
+const PAGES = { parts: Gallery, division: ConfiguredHome, scorer: ScorerExample, share: ShareTemplates };
 
 export function DesignFoundations() {
   const [params, setParams] = useSearchParams();
