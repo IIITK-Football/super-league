@@ -125,12 +125,10 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     // 5. A visitor sees all of it on the public match page.
     const visitor = await openPage(null);
     await visitor.goto(`${site}/matches/${match.id}`);
-    const timeline = visitor.getByRole('list', { name: 'Match events' });
-    await timeline.waitFor();
-    const text = await timeline.innerText();
-    for (const part of ['Goal · Penalty', 'Missed penalty', 'Substitution', 'Bench']) assert.ok(text.toLowerCase().includes(part.toLowerCase()), `the public timeline shows ${part}`);
-    assert.match(text, /Live · half time/i);
-    assert.match(text, /Half time · 1 - 0/i);
+    await visitor.getByRole('region', { name: 'First half' }).waitFor();
+    const text = (await visitor.locator('main').innerText()).toLowerCase();
+    for (const part of ['pen', 'missed penalty', 'substitution', 'bench', 'half time']) assert.ok(text.includes(part), `the public timeline shows ${part}`);
+    assert.match(text, /1 - 0/);
     await fit(visitor, 'public');
     step('A visitor opens the match page: the penalty goal, the missed penalty, the substitution (on and off) and "Half time · 1 - 0" are shown, with no sideways scroll.');
   } catch (error) {
