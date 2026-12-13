@@ -105,6 +105,9 @@
       ],
       "vars": {
         "SL_ENVIRONMENT": "production",
+        // Turn on once the zone has a cache rule for this host (docs/release.md); CORS is already set
+        // (api/r2-cors/video.json). Until then the video goes through this Worker and its edge cache.
+        // "MEDIA_BASE_VIDEO": "https://media-video.superleague.dpdns.org",
         "MEDIA_BASE_NEWS": "https://media-news.superleague.dpdns.org",
         "MEDIA_BASE_PLAYERS": "https://media-players.superleague.dpdns.org",
         "MEDIA_BASE_LOGOS": "https://media-logos.superleague.dpdns.org",

@@ -29,7 +29,11 @@ export async function GET() {
         // A division reachable only by its registration link never opens the home page; the first public one does.
         currentDivision: settings.division?.visibility === 'public' ? settings.division.slug : null,
         video: folder ? {
-          src: `/api/media/${folder}/master.m3u8`,
+          // From the video bucket's own domain when one is configured (Cloudflare's cache, no Worker request),
+          // otherwise through this Worker (kept at the edge, lib/edgeCache.ts).
+          src: process.env.MEDIA_BASE_VIDEO
+            ? `${process.env.MEDIA_BASE_VIDEO}/video/${folder}/master.m3u8`
+            : `/api/media/${folder}/master.m3u8`,
           timestamps: (settings.video_starts ?? []).map(Number),
         } : null,
         news,

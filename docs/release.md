@@ -459,6 +459,15 @@ poster.
 4. Smoke check: a non-IIITK `.ac.in` Google account signs in; a `gmail.com` account is told to ask the organisers;
    a returning player answering Yes sees the lock; a fixture's short link shows its poster in WhatsApp.
 
+## Video from its own domain (optional, later)
+
+The home video is served through the Worker and kept at Cloudflare's edge. To serve it from the bucket's domain with no
+Worker request: (1) in the `superleague.dpdns.org` zone add a Cache Rule for host `media-video.superleague.dpdns.org`,
+eligible for cache, edge and browser TTL one year; (2) check that a second `curl -I` of a segment answers
+`cf-cache-status: HIT` and, with `-H "Origin: https://super-league.pages.dev"`, sends `access-control-allow-origin`
+(the CORS rules are `api/r2-cors/video.json`, already applied); (3) uncomment `MEDIA_BASE_VIDEO` in `api/wrangler.jsonc`
+and release. The video's folder must exist under `video/` in `sl-prod-media-video`.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
