@@ -425,6 +425,40 @@ without a card were refused.
 4. Smoke check: sign in with a non-IIITK `.ac.in` Google account; start a registration and see every card question,
    including the portrait, asked before Register; as a referee on a phone, book a yellow.
 
+## Production release: phase 10 (sharing, posters, team delete, news covers, the registration lock, Google verification)
+
+What ships: short links and one link-preview system with automated or custom previews; fixture and result posters drawn in
+the browser; deleting a team with no fixtures; a required 1024×512 news cover; "Played here before?" asked first at
+registration, where Yes locks the form until a dictator links the player; and the Google site verification file.
+
+### Migrations (forward-only; production applies whichever of these it has not recorded)
+| Migration | What it does |
+|---|---|
+| `20261231001000` | A registered team with no fixtures can be deleted |
+| `20261231001001` | Saving a news article requires a cover |
+| `20261231003000` | Fixture poster columns, staleness triggers and the recorder |
+| `20261231003001` | Link previews, short links and Share settings |
+| `20261231003002` | A returning player's match request comes before the registration form |
+| `20261231003003` | Result posters, stale posters never shown, a short link per poster version, the season's poster background |
+
+### Rehearsal on the production-shaped clone (2026-12-13)
+`/Users/kevinmathew/sl-prod-clone` (ports 563xx only) was at `20261231000008` (78 recorded). Applying the six above, each in
+one transaction with its history row, succeeded (84 recorded, last `20261231003003`). Row counts are unchanged: divisions 3,
+seasons 3, teams 18, team entries 18, players 201, roster places 200, matches 29, match events 113, news 11, role grants 10,
+applications 0, sign-in rules 1; the sum of all scores is unchanged (113). No existing match is marked stale or in need of a
+poster.
+
+### Release steps (the owner)
+1. Merge the `develop` into `main` pull request with a merge commit.
+2. Wait for the workflow's verified pre-migration backup, then approve `Database Production` (cancel any older waiting run).
+3. Google sign-in for other colleges:
+   - Search Console: add a URL-prefix property for the site, choose the HTML file method and press Verify.
+   - Google Cloud, Google Auth Platform, the production client's project: **Audience**, Make external, then Publish app;
+     **Branding**, home page, `/privacy`, `/terms` and authorised domain, then Verify branding.
+   - As a dictator, on **Sign-in access**, add `*.ac.in` (keep `iiitkottayam.ac.in`).
+4. Smoke check: a non-IIITK `.ac.in` Google account signs in; a `gmail.com` account is told to ask the organisers;
+   a returning player answering Yes sees the lock; a fixture's short link shows its poster in WhatsApp.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not
