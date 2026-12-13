@@ -2,6 +2,7 @@
 // Link previews for every page: each one Automated (the text and cover the site writes) or Custom (the dictator's title,
 // description and a 1200×630 cover). The panel shows the preview as WhatsApp draws it, and Check link fetches the page
 // the way a crawler does and lists the tags it got, so a link can be tested before it is posted.
+import { drawPageCover } from '../../lib/poster/posterFlow';
 import { useEffect, useState } from 'react';
 import { fetchApi } from '../../hooks/useApi';
 import { copyLink, shareMeta, shortLink } from '../../lib/share';
@@ -162,6 +163,19 @@ export function SharePreviews({ data, season, divisionName, base, onSaved }) {
     } catch (failure) { setState((s) => ({ ...s, uploading: false, error: failure.message })); }
   };
 
+  // The league template as a page's cover: the title over the season's poster background, saved as any other cover.
+  const fromTemplate = async () => {
+    setState((s) => ({ ...s, uploading: true, error: '' }));
+    try {
+      const jpeg = await drawPageCover({ kicker: divisionName, title: draft.title.trim() || open.name, footer: season.name, plate: data.poster_plate });
+      const body = new FormData();
+      body.append('image', new File([jpeg], 'cover.jpg', { type: 'image/jpeg' }));
+      const { data: result } = await fetchApi(`${base}/image`, { method: 'POST', body });
+      setDraft((d) => ({ ...d, image_url: result.image_url }));
+      setState((s) => ({ ...s, uploading: false }));
+    } catch (failure) { setState((s) => ({ ...s, uploading: false, error: failure.message })); }
+  };
+
   const shown = draft?.custom
     ? { title: draft.title, description: draft.description, image: draft.image_url || auto.meta?.image?.url, alt: draft.title }
     : { title: auto.meta?.title, description: auto.meta?.description, image: auto.meta?.image?.url, alt: auto.meta?.image?.alt };
@@ -200,6 +214,7 @@ export function SharePreviews({ data, season, divisionName, base, onSaved }) {
                 <div className="grid gap-2">
                   <span className={fieldLabelClass}>Cover, exactly 1200 × 630</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose a cover" onChange={upload} disabled={state.uploading} className="text-cell" />
+                  <button type="button" className={`${secondaryClass} justify-self-start`} disabled={state.uploading} onClick={fromTemplate}>Draw it from the league template</button>
                   {state.uploading && <p role="status" className="m-0 text-note text-fg-secondary">Uploading</p>}
                   {draft.image_url
                     ? <button type="button" className={`${secondaryClass} justify-self-start`} onClick={() => setDraft({ ...draft, image_url: '' })}>Remove cover</button>

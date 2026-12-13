@@ -12,6 +12,7 @@ import { useDashboardScope } from '../kit/scope';
 import { byDay, teamName, useSeasonMatches } from './useSeasonMatches';
 import { PosterBatch } from '../../poster/PosterBatch';
 import { PosterNeeded, PosterPanel } from '../../poster/PosterPanel';
+import { CustomCover } from '../../poster/CustomCover';
 import { makeMatchPoster } from '../../../lib/poster/posterFlow';
 
 const timeOf = (value) => (value ? new Date(value).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Kickoff to be set');
@@ -117,7 +118,8 @@ function FixtureSheet({ match, teams, division, season, onClose, onSaved }) {
           </div>
         )}
       </form>
-      {!adding && match.status === 'scheduled' && <PosterPanel matchId={match.id} onChanged={() => onSaved('')} />}
+      {!adding && (match.status === 'scheduled' || match.status === 'completed') && <PosterPanel matchId={match.id} onChanged={() => onSaved('')} />}
+      {!adding && <CustomCover matchId={match.id} seasonId={season.id} />}
     </EditPanel>
   );
 }
