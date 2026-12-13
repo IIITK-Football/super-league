@@ -119,19 +119,21 @@ async function upload(request: Request, context: RouteContext) {
   try {
     const { id } = await dictator(request, context);
     const file = (await request.formData()).get('image');
-    if (!(file instanceof File)) throw { status: 400, message: 'Choose a picture.' };
-    if (!IMAGE_TYPES.includes(file.type)) throw { status: 400, message: 'A share picture must be PNG, JPEG or WebP.' };
-    if (!file.size || file.size > MAX_IMAGE) throw { status: 400, message: 'A share picture must be no larger than 2 MB.' };
-    let storage;
-    try { storage = storageFor('logos'); } catch (error) {
-      if (error instanceof StorageError) throw { status: 503, message: 'Picture storage is not configured on the server.' };
-      throw error;
-    }
+    // These refusals name the problem, so the dictator knows what to fix (the shared handler hides 400 messages).
+    const refuse = (message: string) => Response.json({ success: false, message }, { status: 400 });
+    if (!(file instanceof File)) return refuse('Choose a picture.');
+    if (!IMAGE_TYPES.includes(file.type)) return refuse('A cover must be PNG, JPEG or WebP.');
+    if (!file.size || file.size > MAX_IMAGE) return refuse('A cover must be no larger than 2 MB.');
     // A cover is exactly 1200x630, read from the file's header (nothing is decoded on the server).
     const bytes = new Uint8Array(await file.arrayBuffer());
     const size = imageSize(bytes);
     if (!size || size.width !== COVER.width || size.height !== COVER.height) {
-      throw { status: 400, message: `A cover must be exactly ${COVER.width}×${COVER.height} pixels${size ? `; this one is ${size.width}×${size.height}` : ''}.` };
+      return refuse(`A cover must be exactly ${COVER.width}×${COVER.height} pixels${size ? `; this one is ${size.width}×${size.height}` : ''}.`);
+    }
+    let storage;
+    try { storage = storageFor('logos'); } catch (error) {
+      if (error instanceof StorageError) throw { status: 503, message: 'Picture storage is not configured on the server.' };
+      throw error;
     }
     // The size is part of the name, so the preview can declare it.
     const key = keys.shareImage(id, `${crypto.randomUUID()}-${COVER.width}x${COVER.height}`, file.type);

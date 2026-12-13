@@ -160,7 +160,7 @@ export function SharePreviews({ data, season, divisionName, base, onSaved }) {
         {scopes.map((item) => {
           const row = rowOf(data, item.scope);
           return (
-            <Row key={item.scope} title={item.name} meta={row?.custom ? row.title : `Automated · ${item.note}`}
+            <Row key={item.scope} title={item.name} meta={row?.custom ? row.title : item.note}
               aside={row?.custom ? <Badge tone="good">Custom</Badge> : <Badge tone="quiet">Automated</Badge>}
               onOpen={() => setOpen(item)} />
           );
@@ -188,7 +188,7 @@ export function SharePreviews({ data, season, divisionName, base, onSaved }) {
                   <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose a cover" onChange={upload} disabled={state.uploading} className="text-cell" />
                   {state.uploading && <p role="status" className="m-0 text-note text-fg-secondary">Uploading</p>}
                   {draft.image_url
-                    ? <button type="button" className={`${secondaryClass} justify-self-start`} onClick={() => setDraft({ ...draft, image_url: '' })}>Use the automated cover</button>
+                    ? <button type="button" className={`${secondaryClass} justify-self-start`} onClick={() => setDraft({ ...draft, image_url: '' })}>Remove cover</button>
                     : <p className="m-0 text-note text-fg-secondary">Without one, the automated cover is used.</p>}
                 </div>
               </>
