@@ -33,3 +33,34 @@ export async function edgeCache(c: Context, next: Next) {
   c.res = undefined;
   c.res = answer(body, type, 'MISS');
 }
+
+// The home video and other public media read through this Worker (/api/media): the file is kept at Cloudflare's edge,
+// so R2 is read once per location rather than once per viewer. A segment never changes (each video has its own folder);
+// a playlist is kept five minutes. A range is answered from the kept file.
+export async function mediaCache(c: Context, next: Next) {
+  const cache = store();
+  const url = new URL(c.req.url);
+  if (!cache || c.req.method !== 'GET' || process.env.SL_ENVIRONMENT === 'local'
+    || !url.pathname.startsWith('/api/media/') || url.pathname === '/api/media/poster-asset') return next();
+  const range = c.req.header('range');
+  const hit = await cache.match(new Request(url.toString(), { headers: range ? { range } : {} })).catch(() => undefined);
+  const playlist = url.pathname.endsWith('.m3u8');
+  const marked = (response: Response, state: 'HIT' | 'MISS') => {
+    const headers = new Headers(response.headers);
+    headers.set('X-Edge-Cache', state);
+    if (playlist) headers.set('Cache-Control', 'public, max-age=30');
+    return new Response(response.body, { status: response.status, headers });
+  };
+  if (hit) return marked(hit, 'HIT');
+  await next();
+  if (c.res.status !== 200 || range) return;
+  const served = c.res;
+  const copy = served.clone();
+  const headers = new Headers(copy.headers);
+  headers.delete('Server-Timing');
+  if (playlist) headers.set('Cache-Control', 'public, max-age=300');
+  const put = cache.put(new Request(url.toString()), new Response(copy.body, { status: 200, headers })).catch(() => {});
+  try { c.executionCtx.waitUntil(put); } catch { await put; }
+  c.res = undefined;
+  c.res = marked(served, 'MISS');
+}

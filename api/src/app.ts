@@ -7,7 +7,7 @@
 import { Hono } from 'hono';
 import { devRoutes, routes, type RouteModule } from './routes';
 import { checkRateLimit } from './lib/rate-limit';
-import { edgeCache } from './lib/edgeCache';
+import { edgeCache, mediaCache } from './lib/edgeCache';
 import { boundBucket, isMediaPurpose , portBucket } from './lib/storage';
 import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
 
@@ -139,6 +139,7 @@ export function createApp() {
 
   // Public reads shared between visitors for a few seconds (lib/edgeCache.ts), after the rate limit.
   app.use('*', edgeCache);
+  app.use('*', mediaCache);
 
   // Local development only: emulated buckets have no public URL, so wrangler dev serves them here. Disabled
   // everywhere else (staging and production browsers load media straight from the bucket's public URL).

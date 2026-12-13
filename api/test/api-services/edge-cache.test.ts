@@ -2,7 +2,7 @@
 // The edge cache holds public reads for visitors only, for a few seconds, and never a live match.
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { edgeCache } from '../../src/lib/edgeCache';
+import { edgeCache, mediaCache } from '../../src/lib/edgeCache';
 
 const kept = new Map<string, Response>();
 let calls = 0;
@@ -47,5 +47,29 @@ describe('edge cache', () => {
     await get('/api/standings');
     const again = await get('/api/standings');
     expect([again.headers.get('X-Edge-Cache'), calls, kept.size]).toEqual(['MISS', 2, 0]);
+  });
+});
+
+describe('media at the edge', () => {
+  const media = new Hono().basePath('/api');
+  media.use('*', mediaCache);
+  media.get('/media/*', (c) => { calls += 1; return c.body('bytes', 200, { 'Cache-Control': c.req.path.endsWith('.m3u8') ? 'public, max-age=30' : 'public, max-age=31536000, immutable' }); });
+  const read = (path: string, init?: RequestInit) => media.request(`http://site${path}`, init);
+
+  it('reads a segment from the bucket once', async () => {
+    const first = await read('/api/media/home-v1/v0/chunk_000.ts');
+    const second = await read('/api/media/home-v1/v0/chunk_000.ts');
+    expect([first.headers.get('X-Edge-Cache'), second.headers.get('X-Edge-Cache'), calls]).toEqual(['MISS', 'HIT', 1]);
+    expect(await second.text()).toBe('bytes');
+    expect(second.headers.get('Cache-Control')).toContain('immutable');
+  });
+
+  it('keeps a playlist longer at the edge than in the browser, and never keeps a range', async () => {
+    await read('/api/media/home-v1/master.m3u8');
+    expect(kept.values().next().value!.headers.get('Cache-Control')).toBe('public, max-age=300');
+    expect((await read('/api/media/home-v1/master.m3u8')).headers.get('Cache-Control')).toBe('public, max-age=30');
+    kept.clear();
+    await read('/api/media/home-v1/v0/chunk_001.ts', { headers: { range: 'bytes=0-1' } });
+    expect(kept.size).toBe(0);
   });
 });
