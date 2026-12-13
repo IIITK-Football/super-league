@@ -17,7 +17,7 @@ handoff steps.
   Chromium 390 px and WebKit 320 px, including denied team deletes, cover dimensions, and a decoded article cover.
   The frontend build, 49 focused frontend tests and the Phase 10 strict coverage check passed.
 - The guarded database on 54322 already has all migrations through `20261231003000`. The four Phase 10 pgTAP
-  files passed. The full run found the existing local seed drift in `001`, `006` and `064`.
+  files passed. The completion check rebuilt the guarded synthetic stack and passed all 1,702 pgTAP tests.
 - `5c62e1b1` was pushed to GitHub and passed CI. The preceding staging database run `49078703851` passed its clean
   database rehearsal and refused the link-preview migration during its dry run because the fixture-poster migration
   already had a later version. The unapplied SQL is now ordered as `20261231003001_share_links.sql`.
@@ -31,6 +31,8 @@ handoff steps.
   continue the remaining Floodlight work below.
 - The owner clarified that sharing copies only the short URL to the clipboard. The fixture, article,
   registration and invite flows use Copy link on all devices. The earlier native share-sheet plan is superseded.
+
+- SL-130 is closed. The work CLI recorded the passing groups and the owner acceptance.
 
 ## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
 
