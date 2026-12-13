@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { MatchScore } from './ui/MatchScore';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -20,8 +20,10 @@ import { GoalBurst } from './celebrate/GoalBurst';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { staleClass } from './ui/useStaleWhileLoading';
 
-async function readTimeline(id, signal) {
-  const page = await loadMatchPage(id, signal);
+// `usePage`: the first load asks the API for everything in one call. Refreshes while the match is watched read the
+// database directly, so a crowd following a live match does not spend the Worker's daily requests.
+async function readTimeline(id, signal, usePage) {
+  const page = usePage ? await loadMatchPage(id, signal) : null;
   if (page?.unavailable) return { unavailable: true };
   if (page) return { ...shapeTimeline(page.match, page.events, page.players, page.places), meetings: page.meetings ?? null };
   // The API could not answer: read the database directly.
@@ -163,7 +165,12 @@ const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled'].includes(sna
 export default function MatchTimeline() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const read = useCallback((signal) => readTimeline(id, signal), [id]);
+  const loaded = useRef(null);
+  const read = useCallback(async (signal) => {
+    const snapshot = await readTimeline(id, signal, loaded.current !== id);
+    if (!signal?.aborted) loaded.current = id;
+    return snapshot;
+  }, [id]);
   const { data, loading, failure, refreshing, staleSince, refetch } = useLiveRead(id, read, watchMatch);
   const matchData = data?.match;
   const goals = data?.goals ?? [];

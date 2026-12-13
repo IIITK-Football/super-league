@@ -16,7 +16,8 @@ export function useMeetings(matchId, homeId, awayId, given) {
   const kept = useRef(null);
   if (given) kept.current = { matchId, meetings: given };
   const held = kept.current && kept.current.matchId === matchId ? kept.current.meetings : null;
-  const answered = Boolean(given);
+  // The first answer (from the page call) stays good while the match is watched.
+  const answered = Boolean(given ?? held);
   useEffect(() => {
     if (answered || !matchId || !homeId || !awayId) return undefined;
     const controller = new AbortController();

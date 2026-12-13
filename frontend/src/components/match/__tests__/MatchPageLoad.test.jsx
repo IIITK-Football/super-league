@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Group: frontend-components. The match page reads through the one API call, and reads the database directly only when
 // the API cannot answer.
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,6 +59,20 @@ describe('loading the match page', () => {
     open();
     expect(await screen.findByRole('heading', { level: 2, name: /Reds United/ })).toBeTruthy();
     expect(db.tables).toEqual(['matches', 'match_events']);
-    expect(h2h.read).toHaveBeenCalled();
+    await waitFor(() => expect(h2h.read).toHaveBeenCalled());
+  });
+
+  it('refreshes a watched match from the database, without calling the API again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    db.match = { ...match, status: 'live' };
+    api({ success: true, data: { ...page, match: db.match } });
+    open();
+    expect(await screen.findByRole('tab', { name: 'H2H' })).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(40000);
+    expect(db.tables).toContain('matches');
+    expect(fetch.mock.calls.filter(([url]) => url === '/api/matches/m1/page')).toHaveLength(1);
+    expect(screen.getByRole('tab', { name: 'H2H' })).toBeTruthy();
+    expect(h2h.read).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });
