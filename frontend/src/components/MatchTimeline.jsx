@@ -20,26 +20,27 @@ import { useLiveRead } from '../hooks/useLiveRead';
 import { staleClass } from './ui/useStaleWhileLoading';
 
 async function readTimeline(id, signal) {
-  const { data: match, error: matchError } = await supabase
-    .from('matches')
-    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
-    .eq('id', id)
-    .eq('season.visibility', 'public').is('season.archived_at', null)
-    .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
-    .abortSignal(signal).single();
+  // The match and what happened in it (goals, cards, substitutions, missed penalties, half time) are read together; a
+  // voided event is a correction and is never shown. An unpublished match shows neither.
+  const [{ data: match, error: matchError }, { data: rawGoals, error: eventsError }] = await Promise.all([
+    supabase
+      .from('matches')
+      .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
+      .eq('id', id)
+      .eq('season.visibility', 'public').is('season.archived_at', null)
+      .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
+      .abortSignal(signal).single(),
+    supabase
+      .from('match_events')
+      .select('id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, created_at')
+      .eq('match_id', id)
+      .is('voided_at', null).abortSignal(signal),
+  ]);
 
   if (matchError?.code !== 'PGRST116' && matchError) throw matchError;
   if (!match?.season?.section_flags?.fixtures) {
     return { unavailable: true };
   }
-
-  // What happened in the match (goals, cards, substitutions, missed penalties, half time); a voided event is a
-  // correction and is never shown.
-  const { data: rawGoals, error: eventsError } = await supabase
-    .from('match_events')
-    .select('id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, created_at')
-    .eq('match_id', id)
-    .is('voided_at', null).abortSignal(signal);
   if (eventsError) throw eventsError;
 
   // The players in this match, with their number and position in the match's season (a roster place).
