@@ -1,9 +1,9 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import Hls from 'hls.js';
 import { Pause, Play } from 'lucide-react';
 import { rememberVisit, visitStart } from './showcaseStart';
 import { STAGE, chunkProgress, firstChunkLoader } from './hlsProgress';
+import { loadHls } from './loadHls';
 
 // What Safari accepts as permission to play: a tap, a click or a key. Scrolling and hovering do not count, and no
 // page can change that.
@@ -34,10 +34,19 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
   useEffect(() => {
     const el = video.current;
     let hls = null;
+    let cancelled = false;
     const begin = () => { if (start && el.currentTime < start) el.currentTime = start; };
     const fail = () => ready.current?.();
+    const own = () => {
+      // Only a browser without Media Source support (an older iPhone) plays the HLS itself. Everywhere else,
+      // current Safari included, hls.js gives one behaviour for start times and quality.
+      el.src = footage.src;
+      el.addEventListener('error', fail);
+    };
     el.addEventListener('loadedmetadata', begin);
-    if (Hls.isSupported()) {
+    loadHls().then((Hls) => {
+      if (cancelled) return;
+      if (!Hls.isSupported()) { own(); return; }
       // Open on the sharpest quality: assume the fast campus Wi-Fi at first, and step down only if the measured speed
       // says so.
       const report = (value) => progress.current?.(value);
@@ -48,13 +57,9 @@ export const ShowcaseVideo = forwardRef(function ShowcaseVideo({ footage, onRead
       hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) { hls.destroy(); hls = null; fail(); } });
       hls.loadSource(footage.src);
       hls.attachMedia(el);
-    } else {
-      // Only a browser without Media Source support (an older iPhone) plays the HLS itself. Everywhere else,
-      // current Safari included, hls.js gives one behaviour for start times and quality.
-      el.src = footage.src;
-      el.addEventListener('error', fail);
-    }
+    }).catch(() => { if (!cancelled) own(); });
     return () => {
+      cancelled = true;
       el.removeEventListener('loadedmetadata', begin);
       el.removeEventListener('error', fail);
       hls?.destroy();

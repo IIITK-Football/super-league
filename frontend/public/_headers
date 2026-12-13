@@ -1,0 +1,13 @@
+# Built files carry a hash of their content in their name, so a browser never needs to ask again.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pictures and templates that change rarely.
+/share-templates/*
+  Cache-Control: public, max-age=86400
+/share/*
+  Cache-Control: public, max-age=86400
+/*.png
+  Cache-Control: public, max-age=86400
+/*.webp
+  Cache-Control: public, max-age=86400
