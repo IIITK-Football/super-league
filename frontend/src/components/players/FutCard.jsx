@@ -21,9 +21,9 @@ const PORTRAIT_NOTES = {
 
 export const cardBackground = (rating) => {
   const num = parseInt(rating, 10) || 50;
-  if (num >= 85) return "url('/gold.png')";
-  if (num >= 70) return "url('/silver.png')";
-  return "url('/bronze.png')";
+  if (num >= 85) return "url('/gold.webp')";
+  if (num >= 70) return "url('/silver.webp')";
+  return "url('/bronze.webp')";
 };
 const cardTextColor = (rating) => {
   const num = parseInt(rating, 10) || 50;
@@ -100,7 +100,7 @@ export default function FutCard({ player, position, portrait, details = false, s
           style={{ maskImage: art, WebkitMaskImage: art, maskSize: '100% 100%', WebkitMaskSize: '100% 100%', opacity: 'var(--glare, 0)',
             background: 'radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), color-mix(in srgb, var(--color-fg) 55%, transparent), transparent 42%), linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--color-accent) 40%, transparent) 45%, color-mix(in srgb, var(--color-fg) 25%, transparent) 50%, color-mix(in srgb, var(--color-accent) 20%, transparent) 56%, transparent 70%)',
             backgroundSize: '100% 100%, 260% 260%', backgroundPosition: 'center, var(--glare-x, 50%) var(--glare-y, 50%)' }} />}
-        {style && <img src={style.imageUrl} alt={style.name}
+        {style && <img src={style.imageUrl} alt={style.name} loading="lazy" decoding="async"
           className="absolute left-[26px] top-[48%] z-20 h-8 w-8 -translate-x-1/2 -translate-y-1/2 object-contain" {...noDrag} />}
       </div>
       </div>

@@ -4,6 +4,7 @@ import { Newspaper, Trash2, Plus, Image as ImageIcon, Type, Quote, UploadCloud }
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
 import { readImageSize } from '../../lib/imageSize';
+import { shrinkImage } from '../../lib/shrinkImage';
 import { fieldClass, primaryClass, secondaryClass } from '../ui/controls';
 import { Menu } from '../ui/Menu';
 import { Notice, useConfirm } from './kit';
@@ -65,7 +66,7 @@ export default function ManageNews() {
     if (!file) return null;
     const { data: { session } } = await supabase.auth.getSession();
     const body = new FormData();
-    body.append('image', file);
+    body.append('image', await shrinkImage(file, { maxSide: 1600, photo: true }));
     if (purpose) body.append('purpose', purpose);
     const res = await fetch(`${API_URL}/admin/newsletter/image`, {
       method: 'POST',
