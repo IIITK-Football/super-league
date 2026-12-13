@@ -46,13 +46,14 @@ function RequestPanel({ request, busy, error, onDecide, onClose }) {
   if (!request) return <EditPanel open={false} title="" onClose={onClose} />;
   const a = request.applicant;
   const correction = request.kind === 'correction';
+  const matchBeforeRegistration = request.details?.pre_registration;
   return (
     <EditPanel id="review-request" open title={nameOf(request)} onClose={onClose} error={error}
       footer={correction ? <>
         <button type="button" disabled={busy} className={primaryClass} onClick={() => onDecide(request, 'approve')}>Approve</button>
         <button type="button" disabled={busy} className={`${secondaryClass} ml-auto text-danger`} onClick={() => onDecide(request, 'refuse')}>Refuse</button>
       </> : <>
-        <button type="button" disabled={busy} className={secondaryClass} onClick={() => onDecide(request, 'new')}>New player</button>
+        {!matchBeforeRegistration && <button type="button" disabled={busy} className={secondaryClass} onClick={() => onDecide(request, 'new')}>New player</button>}
         <button type="button" disabled={busy} className={`${secondaryClass} ml-auto text-danger`} onClick={() => onDecide(request, 'refuse')}>Refuse</button>
       </>}>
       <p className="m-0 text-cell text-fg-muted">{KIND[request.kind]}</p>
@@ -66,7 +67,7 @@ function RequestPanel({ request, busy, error, onDecide, onClose }) {
         ['Roll number', a?.roll_number],
         ['Hostel', a?.hostel_name],
         request.details?.team && ['Played for', [request.details.team, request.details.season].filter(Boolean).join(', ')],
-        ['Registered', when(a?.submitted_at)],
+        matchBeforeRegistration ? ['Match requested', when(request.created_at)] : ['Registered', when(a?.submitted_at)],
       ]} />
       {!correction && <>
         {request.candidates.length > 0 && (
@@ -112,7 +113,9 @@ export function Review({ season, onChanged }) {
     try {
       await fetchApi(`/admin/registration/identity-requests/${request.id}`, { method: 'POST', body: JSON.stringify({ decision, ...(player ? { player: player.id } : {}) }) });
       setOpen(null);
-      toast(RESULTS[decision](name, player));
+      toast(request.details?.pre_registration && decision === 'link'
+        ? `${name} is linked to ${player.name} and can continue registration.`
+        : RESULTS[decision](name, player));
       await load();
       onChanged?.();
     } catch (failure) { setPanelError(failure.message); } finally { setBusy(false); }

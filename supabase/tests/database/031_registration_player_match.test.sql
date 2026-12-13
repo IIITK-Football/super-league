@@ -2,12 +2,12 @@
 -- unlinked players, nothing to an account that already has a player, a claim must be an unlinked player, and the dictator's
 -- link defaults to the claimed player. A unique legacy email match is reported as a hint without a name. Rolled back.
 BEGIN;
-SELECT plan(14);
+SELECT plan(25);
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 SELECT ('c3100000-0000-4000-8000-00000000000' || n)::uuid, 'authenticated', 'authenticated',
-  (ARRAY['pm.boss','pm.claimer','pm.linked','pm.legacy'])[n] || '@iiitkottayam.ac.in', '', now(), now(), now()
-FROM generate_series(1, 4) AS n;
+  (ARRAY['pm.boss','pm.claimer','pm.linked','pm.legacy','pm.early'])[n] || '@iiitkottayam.ac.in', '', now(), now(), now()
+FROM generate_series(1, 5) AS n;
 INSERT INTO public.user_roles (user_id, role) VALUES ('c3100000-0000-4000-8000-000000000001', 'dictator');
 INSERT INTO public.divisions (id, slug, name, visibility) VALUES ('c31a0000-0000-4000-8000-000000000001', 'pm-div', 'PM Division', 'public');
 INSERT INTO public.seasons (id, division_id, slug, name, is_current, visibility) VALUES ('c31b0000-0000-4000-8000-000000000001', 'c31a0000-0000-4000-8000-000000000001', 'pm-1', 'PM 1', true, 'public');
@@ -17,7 +17,8 @@ INSERT INTO public.registration_form_versions (id, season_id, version, fields, q
 VALUES ('c31f0000-0000-4000-8000-000000000001', 'c31b0000-0000-4000-8000-000000000001', 1,
   jsonb_set(jsonb_set((public.registration_form_defaults() -> 'fields') || '{"positions": {"mode": "optional", "label": "Preferred positions"}, "foot": {"mode": "optional", "label": "Preferred foot"}, "jersey": {"mode": "optional", "label": "Preferred jersey number"}}'::jsonb, '{phone,mode}', '"optional"'), '{hostel,mode}', '"optional"'), '[]');
 INSERT INTO public.players (id, first_name, last_name) VALUES
-  ('c3190000-0000-4000-8000-000000000001', 'Sunil', 'Chhetri'), ('c3190000-0000-4000-8000-000000000002', 'Legacy', 'Wanted');
+  ('c3190000-0000-4000-8000-000000000001', 'Sunil', 'Chhetri'), ('c3190000-0000-4000-8000-000000000002', 'Legacy', 'Wanted'),
+  ('c3190000-0000-4000-8000-000000000005', 'Early', 'Player');
 INSERT INTO public.players (id, first_name, last_name, user_id) VALUES ('c3190000-0000-4000-8000-000000000003', 'Sunil', 'Linked', 'c3100000-0000-4000-8000-000000000003');
 INSERT INTO public.player_link_keys (player_id, email) VALUES ('c3190000-0000-4000-8000-000000000002', 'pm.legacy@iiitkottayam.ac.in');
 
@@ -62,6 +63,30 @@ SELECT is((SELECT details ->> 'player_id' FROM public.application_identity_reque
 SELECT is((SELECT user_id FROM public.players WHERE id = 'c3190000-0000-4000-8000-000000000001')::text, NULL, 'and nothing linked yet');
 SELECT lives_ok($$SELECT pg_temp.as_user(1, $q$SELECT public.resolve_identity_request((SELECT id FROM public.application_identity_requests WHERE user_id = 'c3100000-0000-4000-8000-000000000002'), 'link')::text$q$)$$, 'a dictator confirms with one click');
 SELECT is((SELECT user_id FROM public.players WHERE id = 'c3190000-0000-4000-8000-000000000001'), 'c3100000-0000-4000-8000-000000000002'::uuid, 'which links the claimed player');
+
+CREATE FUNCTION pg_temp.early_match() RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.as_user(5, $q$SELECT public.request_registration_match('c31b0000-0000-4000-8000-000000000001', 'c3190000-0000-4000-8000-000000000005')::text$q$);
+$$;
+CREATE FUNCTION pg_temp.resolve_early(p_n integer, p_decision text) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.as_user(p_n, format('SELECT public.resolve_identity_request((SELECT id FROM public.application_identity_requests WHERE user_id = %L AND status = ''open''), %L)::text',
+    'c3100000-0000-4000-8000-000000000005', p_decision));
+$$;
+SELECT throws_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.request_registration_match('c31b0000-0000-4000-8000-000000000001')::text$q$)$$,
+  '22023', 'Enter the season and team you played for', 'the fallback needs identifying details');
+SELECT lives_ok($$SELECT pg_temp.early_match()$$, 'an applicant can request a match before providing identity or card answers');
+SELECT is(pg_temp.early_match(), (SELECT id::text FROM public.application_identity_requests WHERE user_id = 'c3100000-0000-4000-8000-000000000005'),
+  'retrying keeps the same request');
+SELECT is((SELECT status FROM public.player_applications WHERE user_id = 'c3100000-0000-4000-8000-000000000005'), 'draft', 'the claim is not a submitted registration');
+SELECT throws_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.save_application_draft('c31b0000-0000-4000-8000-000000000001', '{"played":"no"}', '{}')::text$q$)$$,
+  '22023', 'Wait for an organiser to confirm your player match before continuing', 'a stale form cannot overwrite the claim with No');
+SELECT throws_ok($$SELECT pg_temp.submit(5, '{"legal_name":"Early Player","roll_number":"2025pm0005"}')$$,
+  '22023', 'Wait for an organiser to confirm your player match before continuing', 'a complete direct submission still waits for the link');
+SELECT throws_ok($$SELECT pg_temp.resolve_early(5, 'link')$$, '42501', 'Only a dictator can resolve identity requests', 'the applicant cannot confirm their own match');
+SELECT throws_ok($$SELECT pg_temp.resolve_early(1, 'new')$$, '22023', 'Link an existing player or refuse the match', 'review cannot create another player');
+SELECT lives_ok($$SELECT pg_temp.resolve_early(1, 'link')$$, 'the dictator confirms the selected link');
+SELECT is((SELECT status FROM public.player_applications WHERE user_id = 'c3100000-0000-4000-8000-000000000005'), 'draft', 'approval keeps the registration unfinished');
+SELECT is((pg_temp.submit(5, '{"legal_name":"Early Player","roll_number":"2025pm0005"}'))::jsonb ->> 'status',
+  'confirmed', 'the applicant can register after the player is linked');
 
 SELECT * FROM finish();
 ROLLBACK;

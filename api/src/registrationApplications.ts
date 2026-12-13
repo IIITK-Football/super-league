@@ -66,7 +66,7 @@ const mine = applicantRoute('registration_me', async ({ supabase, user, season }
   const [application, profile, requests, rules] = await Promise.all([
     supabase.from('player_applications').select(APPLICATION_FIELDS).eq('season_id', season).eq('user_id', user.id).maybeSingle(),
     supabase.from('account_private_profiles').select('legal_name, roll_number, phone, residence, hostel_id').eq('user_id', user.id).maybeSingle(),
-    supabase.from('application_identity_requests').select('id, kind, status, details, created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
+    supabase.from('application_identity_requests').select('id, kind, status, details, decision, created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
     supabase.rpc('season_rules', { p_season: season }),
   ]);
   for (const result of [application, profile, requests, rules]) if (result.error) throw result.error;
@@ -158,6 +158,18 @@ const saveDraft = applicantRoute('registration_draft', async ({ supabase, season
   });
   if (error) throw error;
   return null;
+});
+
+const requestPlayerMatch = applicantRoute('registration_player_match', async ({ supabase, season }, request) => {
+  const body = await jsonBody(request);
+  const player = body.player ?? null;
+  if (player !== null && (typeof player !== 'string' || !UUID.test(player))) throw { status: 400 };
+  if (player === null && (typeof body.season !== 'string' || typeof body.team !== 'string')) throw { status: 400 };
+  const { data, error } = await supabase.rpc('request_registration_match', {
+    p_season: season, p_player: player, p_previous_season: player ? null : body.season, p_team: player ? null : body.team,
+  });
+  if (error) throw error;
+  return data;
 });
 
 // Every FUT detail is required (owner, 2026-12-13): the card goes with the submission and the database refuses one that
@@ -320,6 +332,7 @@ export const accountDetails = { GET: detailsGet, PUT: detailsPut };
 export const myRegistrationsRoute = { GET: myRegistrations };
 export const registrationPlayers = { GET: searchPlayers };
 export const registrationDraft = { PUT: saveDraft };
+export const registrationPlayerMatch = { POST: requestPlayerMatch };
 export const registrationSubmit = { POST: submit };
 export const registrationPortrait = { POST: portrait };
 export const registrationIdentityChange = { POST: identityChange };

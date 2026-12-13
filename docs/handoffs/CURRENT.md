@@ -31,6 +31,11 @@ handoff steps.
   continue the remaining Floodlight work below.
 - The owner clarified that sharing copies only the short URL to the clipboard. The fixture, article,
   registration and invite flows use Copy link on all devices. The earlier native share-sheet plan is superseded.
+- `16f35106` passed the 24 copy-only checks on local Pages and on staging with Worker `97661010`.
+  SL-130 closed in `6ad2c828` and SL-131 closed in `877cb5a0` after the owner checks and the relevant test groups.
+- Registration now asks playing history before identity or card questions. No is stored in the draft.
+  Yes submits a player-match request and locks registration until a dictator links the existing player.
+  The application stays a draft during review. This change needs the local and staging registration walkthroughs.
 
 - SL-130 is closed. The work CLI recorded the passing groups and the owner acceptance.
 

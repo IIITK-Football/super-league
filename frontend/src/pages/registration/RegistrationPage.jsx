@@ -24,6 +24,13 @@ import { TeamOffers } from './TeamOffers';
 const ROLL = /^[a-z0-9]{3,30}$/i;
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 
+function playedProblem(identity) {
+  if (identity?.played === 'no') return '';
+  if (identity?.played !== 'yes') return 'Pick one.';
+  if (identity.claim?.id || (identity.cannotFind && identity.played_season?.trim() && identity.played_team?.trim())) return '';
+  return 'Pick your player, or say which season and team.';
+}
+
 // Everything the page holds belongs to one account, so switching account (test mode, signing out and in) starts it afresh.
 export function RegistrationPage() {
   const { user } = useAuth();
@@ -44,11 +51,15 @@ function RegistrationFor() {
   const state = me.data?.success ? me.data.data : null;
   const application = state?.application;
   const saved = state?.identity;
+  const matchRequest = state?.requests?.find((request) => request.kind === 'played_before' && request.details?.pre_registration);
+  const waitingForMatch = state?.requests?.some((request) => request.kind === 'played_before' && request.status === 'open');
+  const matchRefused = matchRequest?.decision === 'refuse' && !state?.player;
 
   const [identity, setIdentity] = useState({ name: '', roll_number: '', played: '', claim: null, cannotFind: false, played_season: '', played_team: '' });
   const [answers, setAnswers] = useState(emptyAnswers);
   const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState('identity');
+  const [historyDone, setHistoryDone] = useState(false);
   const [fill, setFill] = useState(blankFill);
   const [uploading, setUploading] = useState(false);
   const [fillErrors, setFillErrors] = useState({});
@@ -76,7 +87,7 @@ function RegistrationFor() {
   useEffect(() => {
     if (!state || !info?.form || hydrated.current) return;
     hydrated.current = true;
-    const draft = application?.status === 'draft' ? application.draft : null;
+    const draft = application?.draft;
     const last = state.last;
     // What the account already holds, and an earlier season's answers: nothing known is asked again.
     const held = {
@@ -93,9 +104,13 @@ function RegistrationFor() {
     if (draft) setIdentity((i) => ({ ...i, ...(draft.identity || {}), roll_number: draft.identity?.roll_number || i.roll_number }));
     if (saved) setIdentity((i) => ({ ...i, roll_number: i.roll_number || saved.roll_number }));
     if (draft?.identity?.name) setIdentity((i) => ({ ...i, name: draft.identity.name }));
-    // The steps this person has to answer: the roll number when it is not on record (and whether they played before), the
-    // details when the form asks something the account does not hold.
+    // Only applicants who still need a player record answer the history question.
     const eligible = !state.player && !state.legacyPlayerFound;
+    const rememberedHistory = draft?.identity?.played === 'no' && !matchRequest;
+    if (matchRequest && !state.player) {
+      setIdentity((i) => ({ ...i, played: 'yes', claim: null, cannotFind: false, played_season: '', played_team: '' }));
+    }
+    setHistoryDone(rememberedHistory);
     const rollNow = saved?.roll_number || draft?.identity?.roll_number || '';
     const seen = visibility(info.form, start, rollNow);
     const blank = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
@@ -105,14 +120,14 @@ function RegistrationFor() {
     // Someone without a player record names the player they will be; the card takes that name. A record waiting for
     // this account (legacy) or a locked identity already has one.
     const askName = !state.player && !state.legacyPlayerFound && !saved?.locked_at;
-    const needIdentity = askName || !saved?.roll_number || (eligible && !saved.locked_at);
+    const needIdentity = askName || !saved?.roll_number;
     const needDetails = missingCard(state.player).any || askable.length > 0 || askedQuestions.length > 0 || Object.keys(issues).length > 0;
     // Fields the account already holds are not asked again; they are edited later under Your details.
     const hidden = FIELD_KEYS.filter((k) => !blank(start[k]) && !issues[k]);
     setPlan({ identity: needIdentity, details: needDetails, hidden, rollKnown: Boolean(saved?.roll_number), askName });
-    setStep(needIdentity ? 'identity' : needDetails ? 'details' : 'review');
+    setStep(eligible && !rememberedHistory ? 'history' : needIdentity ? 'identity' : needDetails ? 'details' : 'review');
     setSub(0);
-  }, [state, info, application, saved]);
+  }, [state, info, application, saved, matchRequest]);
 
   const fixed = Boolean(saved?.locked_at);
   const roll = fixed ? saved.roll_number : identity.roll_number || saved?.roll_number || '';
@@ -121,20 +136,21 @@ function RegistrationFor() {
   const hostels = useMemo(() => info?.hostels ?? [], [info]);
   const registered = application && ['review', 'confirmed'].includes(application.status);
   const formMode = open && form && !registered && !editing ? 'new' : open && form && registered && editing ? 'edit' : null;
+  const saveDraft = () => fetchApi(q('/registration/draft'), { method: 'PUT', body: JSON.stringify({ identity, answers }) });
 
   // Drafts save to the server as the person answers, and do not count until submitted.
   useEffect(() => {
-    if (formMode !== 'new' || !touched.current) return undefined;
+    if (formMode !== 'new' || step === 'history' || !touched.current) return undefined;
     const timer = setTimeout(async () => {
       if (submitting.current) return;
       try {
-        await fetchApi(q('/registration/draft'), { method: 'PUT', body: JSON.stringify({ identity, answers }) });
+        await saveDraft();
         setDraftSaved(true);
       } catch { setDraftSaved(false); }
     }, 1200);
     return () => clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [identity, answers, formMode]);
+  }, [identity, answers, formMode, step]);
 
   const changeAnswers = (next) => { touched.current = true; setAnswers(next); setErrors({}); };
   // Moving to another step starts at its first question (or the one with a problem).
@@ -156,10 +172,28 @@ function RegistrationFor() {
   // The last question registers: there is no separate confirmation page; edits happen later under Edit.
   const go = (from) => { const to = after(from); if (to === 'review') submit({ identitySaved: true }); else toStep(to); };
   const next = async (from) => {
-    if (from === 'identity') {
+    if (from === 'history') {
+      const problem = playedProblem(identity);
+      if (problem) { setIdentityErrors({ played: problem }); focusFirstError(); return; }
+      await run(async () => {
+        if (identity.played === 'yes') {
+          await fetchApi(q('/registration/player-match'), {
+            method: 'POST',
+            body: JSON.stringify(identity.claim ? { player: identity.claim.id } : {
+              season: identity.played_season.trim(), team: identity.played_team.trim(),
+            }),
+          });
+          hydrated.current = false;
+          await me.refetch();
+          return;
+        }
+        await saveDraft();
+        setDraftSaved(true);
+        setHistoryDone(true);
+        toStep(after('history'));
+      });
+    } else if (from === 'identity') {
       const found = identityProblems();
-      if (eligibleToClaim && !identity.played) found.played = 'Pick one.';
-      if (identity.played === 'yes' && !identity.claim && !(identity.cannotFind && identity.played_season.trim() && identity.played_team.trim())) found.played = 'Pick your player, or say which season and team.';
       setIdentityErrors(found);
       if (Object.keys(found).length) { jumpTo('identity', Object.keys(found)); focusFirstError(); return; }
       setBusy(true); setFailure('');
@@ -200,6 +234,7 @@ function RegistrationFor() {
   };
 
   const submitNow = async (opts) => {
+    if (eligibleToClaim && !historyDone) { toStep('history', 0, -1); return; }
     const foundIdentity = identityProblems();
     const found = problems(form, answers, roll, hostels);
     if ((!saved && !opts.identitySaved) || Object.keys(foundIdentity).length) { setIdentityErrors(foundIdentity); jumpTo('identity', Object.keys(foundIdentity), -1); focusFirstError(); return; }
@@ -277,10 +312,12 @@ function RegistrationFor() {
 
   // Every question this person is asked, one at a time, in the order of the steps.
   const questions = [];
+  if (plan && form && eligibleToClaim && !historyDone) {
+    questions.push({ id: 'played', step: 'history', keys: ['played'], prompt: 'Played here before?' });
+  }
   if (plan?.identity && form) {
     if (plan.askName) questions.push({ id: 'name', step: 'identity', keys: ['name'], prompt: 'Name on your card' });
     if (!fixed && !plan.rollKnown) questions.push({ id: 'roll_number', step: 'identity', keys: ['roll_number'], prompt: 'Roll number' });
-    if (eligibleToClaim) questions.push({ id: 'played', step: 'identity', keys: ['played'], prompt: 'Played here before?' });
   }
   if (plan?.details && form) {
     // The card, for everyone: only what it lacks (a first-time applicant's foot is asked by the form below).
@@ -314,6 +351,7 @@ function RegistrationFor() {
   const status = application && application.status !== 'draft' && !again ? application.status : null;
   // A step with nothing left to ask is passed over.
   const order = [
+    questions.some((x) => x.step === 'history') && 'history',
     questions.some((x) => x.step === 'identity') && 'identity',
     questions.some((x) => x.step === 'details') && 'details',
     'review',
@@ -335,7 +373,16 @@ function RegistrationFor() {
         <Button variant="primary" href="/login" state={{ from: location }} arrow>Sign in to register</Button>
       </div>
     );
-  } else if (status) {
+  } else if (waitingForMatch && !registered) {
+    body = (
+      <div className="grid justify-items-start gap-4">
+        <h2 className="display-italic m-0 text-prompt leading-[0.95] text-fg">Waiting for a player match</h2>
+        <p className="m-0 max-w-[60ch] text-base text-fg-muted">An organiser will check your earlier player record. You can continue registration once they link it to your account.</p>
+        <Button onClick={() => run(async () => { hydrated.current = false; await me.refetch(); })} loading={busy}>Check status</Button>
+        {failure && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
+      </div>
+    );
+  } else if (status && !(matchRefused && open)) {
     // One layout for every outcome: where the registration stands, what happens next, and the person's details and card
     // as rows that open a sheet. Nothing on the page moves when one opens.
     const refused = status === 'refused';
@@ -431,7 +478,8 @@ function RegistrationFor() {
     const question = list[at];
     const index = question ? questions.indexOf(question) : questions.length;
     const lastOfStep = !question || at === list.length - 1;
-    const registers = !question || (lastOfStep && after(step) === 'review');
+    const registers = step !== 'history' && (!question || (lastOfStep && after(step) === 'review'));
+    const sendsMatch = question?.id === 'played' && identity.played === 'yes';
     // An answer that belongs on the card shows there at once; the card pulses where it stands.
     const land = () => setLanded((n) => n + 1);
     // The portrait is uploaded as chosen, under the account; the server accepts only a 500 x 500 PNG, and the submission
@@ -462,11 +510,12 @@ function RegistrationFor() {
     };
     // Continue checks this question only; the last question of a step checks and saves the whole step, as before.
     const advance = () => {
+      if (busy) return;
       setFailure('');
       if (!question || step === 'review') { submit({ identitySaved: true }); return; }
       if (!lastOfStep) {
         const found = question.step === 'identity'
-          ? { ...identityProblems(), ...(question.id === 'played' && !identity.played ? { played: 'Pick one.' } : {}) }
+          ? identityProblems()
           : question.card ? fillProblems(fill, missingCard(state.player)) : problems(form, answers, roll, hostels);
         const mine = Object.fromEntries(Object.entries(found).filter(([k]) => question.keys.includes(k)));
         if (Object.keys(mine).length) {
@@ -493,7 +542,7 @@ function RegistrationFor() {
       if (!x) return true;
       if (x.id === 'name') return identity.name.trim().length > 0;
       if (x.id === 'roll_number') return identity.roll_number.trim().length > 0;
-      if (x.id === 'played') return Boolean(identity.played);
+      if (x.id === 'played') return !playedProblem(identity);
       if (x.card === 'stats') return x.keys.every((k) => filled(fill.stats[k]));
       if (x.card) return filled(fill[x.card]);
       if (form.questions.some((q) => q.id === x.id)) return true; // the organisers' questions may be optional
@@ -507,7 +556,8 @@ function RegistrationFor() {
     } else if (question?.id === 'played') {
       field = (
         <>
-          <PlayerMatch identity={identity} onChange={(nextIdentity) => { changeIdentity(nextIdentity); setLanded((n) => n + 1); }} scope={scope} />
+          {matchRefused && <p className="m-0 text-cell text-fg-secondary">The organiser could not confirm your match. Check your player or enter your earlier team and season.</p>}
+          <PlayerMatch identity={identity} onChange={(nextIdentity) => { changeIdentity(nextIdentity); setLanded((n) => n + 1); }} scope={scope} lockedYes={matchRefused} />
           {identityErrors.played && <p role="alert" className="m-0 text-cell text-fg">{identityErrors.played}</p>}
         </>
       );
@@ -521,8 +571,9 @@ function RegistrationFor() {
         <QuestionDeck id={question?.id ?? 'ready'} ready={answered(question)}
           prompt={question ? question.prompt : 'Ready to register'} at={index} total={Math.max(1, questions.length)}
           direction={direction} moved={moved} onBack={back} onNext={advance} busy={busy}
-          nextLabel={registers ? 'Register' : 'Continue'}
-          disabled={registers && blocked} reason={registers && blocked ? 'Agree to the rules first' : undefined}
+          nextLabel={registers ? 'Register' : sendsMatch ? 'Send for review' : 'Continue'}
+          disabled={(registers && blocked) || (sendsMatch && !answered(question))}
+          reason={registers && blocked ? 'Agree to the rules first' : undefined}
           footer={registers && rulesLine ? <div className="border-t border-rule pt-5">{rulesLine}</div> : null}>
           {field}
         </QuestionDeck>
@@ -538,14 +589,15 @@ function RegistrationFor() {
     body = <EmptyState body={w.phase === 'closed' ? 'Registration has closed.' : 'Registration opens soon.'} />;
   }
 
+  const showCard = !user || (!waitingForMatch && step !== 'history');
   return (
     <>
       <PageHead title="Registration" season />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 laptop:grid-cols-[400px_minmax(0,1fr)] laptop:items-start laptop:gap-x-20">
-        <aside aria-label="Your card">
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-10 ${showCard ? 'laptop:grid-cols-[400px_minmax(0,1fr)] laptop:items-start laptop:gap-x-20' : ''}`}>
+        {showCard && <aside aria-label="Your card">
           <CardStage large={!user || Boolean(status)} chip={<WindowChip window={w} />} player={cardPlayer} position={position} jersey={jersey} foot={cardFoot} pulse={landed}
             openingKey={seasonScope.season?.id ? `registration-open:${seasonScope.season.id}:${user?.id ?? 'visitor'}` : null} />
-        </aside>
+        </aside>}
         <div className="min-w-0 max-w-[520px] laptop:pt-10">{body}</div>
       </div>
       {signed && state?.player && user && (

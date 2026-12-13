@@ -6,7 +6,7 @@ import { Button, Choices, Field } from '../../components/ui';
 // "Have you played in Super League before?" Yes opens a search of the players no account is linked to; the person picks
 // their own record (name and latest team), and an organiser confirms it with one click. When they cannot find themselves
 // they say which season and team instead.
-export function PlayerMatch({ identity, onChange, scope }) {
+export function PlayerMatch({ identity, onChange, scope, lockedYes = false }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -26,13 +26,13 @@ export function PlayerMatch({ identity, onChange, scope }) {
   const set = (patch) => onChange({ ...identity, ...patch });
   return (
     <div className="grid gap-5">
-      <Choices label="Have you played in Super League before?" required choices={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No, first time' }]}
-        value={identity.played} onChange={(v) => set({ played: v, claim: null, cannotFind: false })} />
+      {!lockedYes && <Choices label="Have you played in Super League before?" required choices={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No, first time' }]}
+        value={identity.played} onChange={(v) => set({ played: v, claim: null, cannotFind: false })} />}
       {identity.played === 'yes' && identity.claim && (
         <div className="grid gap-2 border-l-2 border-accent pl-4" role="status">
           <p className="m-0 text-base text-fg">{identity.claim.name}</p>
           {identity.claim.place && <p className="m-0 text-cell text-fg-secondary">{identity.claim.place}</p>}
-          <p className="m-0 text-note text-fg-secondary">An organiser confirms this match. You are registered on time.</p>
+          <p className="m-0 text-note text-fg-secondary">An organiser checks this match before you continue registration.</p>
           <div><button type="button" onClick={() => set({ claim: null })} className="display min-h-target text-pill text-accent hover:text-accent-hover">Not me</button></div>
         </div>
       )}
@@ -59,8 +59,8 @@ export function PlayerMatch({ identity, onChange, scope }) {
       )}
       {identity.played === 'yes' && identity.cannotFind && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Season (for example 2025)" value={identity.played_season} onChange={(e) => set({ played_season: e.target.value })} />
-          <Field label="Team" value={identity.played_team} onChange={(e) => set({ played_team: e.target.value })} />
+          <Field label="Season (for example 2025)" maxLength={40} value={identity.played_season} onChange={(e) => set({ played_season: e.target.value })} />
+          <Field label="Team" maxLength={80} value={identity.played_team} onChange={(e) => set({ played_team: e.target.value })} />
           <div><Button onClick={() => set({ cannotFind: false })}>Search again</Button></div>
         </div>
       )}

@@ -40,6 +40,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/me/details', () => import('./registrationApplications').then((module) => module.accountDetails)],
   ['/me/registrations', () => import('./registrationApplications').then((module) => module.myRegistrationsRoute)],
   ['/registration/players', () => import('./registrationApplications').then((module) => module.registrationPlayers)],
+  ['/registration/player-match', () => import('./registrationApplications').then((module) => module.registrationPlayerMatch)],
   ['/registration/draft', () => import('./registrationApplications').then((module) => module.registrationDraft)],
   ['/registration/submit', () => import('./registrationApplications').then((module) => module.registrationSubmit)],
   ['/registration/portrait', () => import('./registrationApplications').then((module) => module.registrationPortrait)],
