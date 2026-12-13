@@ -6,6 +6,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The division frame is read from the mocked database here, so fetch counts only page data.
+vi.mock('../../lib/league', () => ({ loadLeague: async () => null }));
 vi.mock('../../lib/supabase', () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: null } }) },

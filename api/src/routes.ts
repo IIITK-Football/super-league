@@ -130,6 +130,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/scorer-invitations/:id', () => import('./scorerInvitations').then((module) => module.scorerInvitation)],
   ['/scorer-invitations/:token', () => import('./scorerInvitations').then((module) => module.scorerInvite)],
   ['/scorer-invitations/:token/accept', () => import('./scorerInvitations').then((module) => module.scorerInviteAccept)],
+  ['/league', () => import('./handlers/league')],
   ['/scorer/matches', () => import('./handlers/scorer-matches')],
   ['/scorer/matches/:match_id', () => import('./handlers/scorer-match')],
   ['/referee/matches', () => import('./handlers/referee-matches')],

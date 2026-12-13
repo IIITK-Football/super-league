@@ -27,6 +27,8 @@ export function PlayerBoards({ leaders, seasonId, clubs, scope, limit = 5, more,
     const club = p.teamId ? clubs.byId.get(p.teamId) : clubs.byName.get(p.club);
     return {
       key: p.id, title: p.name, sub: p.club, stat: p[key],
+      // The leaders' cards arrive with the board; anyone below them is read when opened.
+      ...(p.card ? { player: p.card } : {}),
       club: { name: p.club, logoUrl: club?.logoUrl, color: club?.color },
       // The player, open on their club's squad.
       href: playerPath(scope?.division, scope?.season, p.teamId, p.id),
