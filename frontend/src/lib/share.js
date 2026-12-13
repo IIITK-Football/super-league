@@ -15,12 +15,26 @@ export async function shortLink(scope, params, version = '') {
   return new URL(data.url, window.location.origin).href;
 }
 
-// The short address of the page at `path`, or the full address when the page has none (a private or app page).
+// The short address of a public page. Private, app and already-short addresses keep their existing form.
 export async function shortLinkFor(path) {
   const route = matchShareRoute(path);
   const full = new URL(path, window.location.origin).href;
   if (!route || ['site', 'join', 'short'].includes(route.scope)) return full;
-  try { return await shortLink(route.scope, route.params); } catch { return full; }
+  return shortLink(route.scope, route.params);
+}
+
+// The clipboard write starts on the click even if the API is still preparing the short URL.
+export async function copyLink(url) {
+  const text = Promise.resolve(url);
+  if (typeof url !== 'string' && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+    const payload = text.then((value) => new Blob([value], { type: 'text/plain' }));
+    // Clipboard permission can fail before the short-link request finishes.
+    payload.catch(() => {});
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': payload })]);
+  } else {
+    const value = await text;
+    await navigator.clipboard.writeText(value);
+  }
 }
 
 // The browser tab title of the page at `path`, from the same answer as its link preview. Invites are skipped (their

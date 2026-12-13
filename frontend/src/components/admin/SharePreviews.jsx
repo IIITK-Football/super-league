@@ -4,7 +4,7 @@
 // the way a crawler does and lists the tags it got, so a link can be tested before it is posted.
 import { useEffect, useState } from 'react';
 import { fetchApi } from '../../hooks/useApi';
-import { shareMeta, shortLink } from '../../lib/share';
+import { copyLink, shareMeta, shortLink } from '../../lib/share';
 import { Button } from '../ui/Button';
 import { Choices } from '../ui/Choices';
 import { useToast } from '../ui/Toast';
@@ -58,16 +58,10 @@ function CheckLink({ path, meta }) {
   };
   const copy = async () => {
     setCopying(true);
-    const link = shortLink(...meta);
     try {
-      if (navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
-        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((url) => new Blob([url], { type: 'text/plain' })) })]);
-      } else {
-        await navigator.clipboard.writeText(await link);
-      }
+      await copyLink(shortLink(...meta));
       toast('Link copied.');
     } catch {
-      await link.catch(() => {});
       toast('The link could not be copied.');
     } finally {
       setCopying(false);

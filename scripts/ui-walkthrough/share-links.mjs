@@ -41,6 +41,18 @@ const note = (scenario, outcome) => steps.push({ scenario, outcome });
 const oldToken = randomBytes(32).toString('hex');
 const restore = [];
 
+function captureClipboard() {
+  Object.defineProperty(window, 'ClipboardItem', { value: undefined, configurable: true });
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (url) => { window.copiedShareUrl = url; } },
+    configurable: true,
+  });
+  Object.defineProperty(navigator, 'share', {
+    value: async () => { throw new Error('Sharing should only copy the URL'); },
+    configurable: true,
+  });
+}
+
 // The tags a crawler receives at an address of the Pages build.
 async function crawl(path) {
   const response = await fetch(`${pages}${path}`, { headers: { ...headers, Accept: 'text/html', 'User-Agent': 'WhatsApp/2.23' } });
@@ -86,13 +98,7 @@ try {
         const context = await browser.newContext({ viewport: { width, height: 760 } });
         await target.prepare(context);
         await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [storageKey, dictator.session]);
-        await context.addInitScript(() => {
-          Object.defineProperty(window, 'ClipboardItem', { value: undefined, configurable: true });
-          Object.defineProperty(navigator, 'clipboard', {
-            value: { writeText: async (url) => { window.copiedShareUrl = url; } },
-            configurable: true,
-          });
-        });
+        await context.addInitScript(captureClipboard);
         const page = await context.newPage();
         page.setDefaultTimeout(20000);
         const at = `${engineName} ${width}px`;
@@ -152,29 +158,33 @@ try {
         assert.match(new URL(copiedRegistration).pathname, /^\/s\/[0-9A-Za-z]{7}$/);
         note(`registration link (${at})`, 'the dictator copies a short registration link from Share');
 
-        // 4. A visitor shares a match: the short link opens the match.
+        // 4. A visitor copies the short fixture and article URLs and opens them.
         const visitor = await browser.newContext({ viewport: { width, height: 760 } });
         await target.prepare(visitor);
         const vpage = await visitor.newPage();
         vpage.setDefaultTimeout(20000);
-        await vpage.addInitScript(() => { navigator.share = async () => {}; });
+        await vpage.addInitScript(captureClipboard);
         await vpage.goto(`${site}/matches/${match.id}`, { waitUntil: 'domcontentloaded' });
         const made = vpage.waitForResponse((r) => r.url().endsWith('/api/share/link') && r.request().method() === 'POST');
-        await vpage.getByRole('button', { name: 'Share' }).click();
+        await vpage.getByRole('button', { name: 'Copy link' }).click();
         const link = await (await made).json();
         assert.match(link.data.code, /^[0-9A-Za-z]{7}$/);
-        await vpage.goto(`${site}/s/${link.data.code}`, { waitUntil: 'domcontentloaded' });
+        const copiedMatch = await vpage.waitForFunction(() => window.copiedShareUrl).then((value) => value.jsonValue());
+        assert.equal(copiedMatch, `${site}${link.data.url}`);
+        await vpage.goto(copiedMatch, { waitUntil: 'domcontentloaded' });
         await vpage.waitForURL(`${site}/matches/${match.id}`);
         const title = await vpage.waitForFunction(() => document.title !== 'Super League' && document.title).then((h) => h.jsonValue());
-        note(`short link (${at})`, `the Share button handed out /s/${link.data.code}; it opens /matches/${match.id} and the tab title is "${title}"`);
+        note(`short link (${at})`, `Copy link copies /s/${link.data.code}; it opens /matches/${match.id} and the tab title is "${title}"`);
         await vpage.goto(`${site}/article/${article.id}`, { waitUntil: 'domcontentloaded' });
         const articleShare = vpage.waitForResponse((r) => r.url().endsWith('/api/share/link') && r.request().method() === 'POST');
-        await vpage.getByRole('button', { name: 'Share' }).click();
+        await vpage.getByRole('button', { name: 'Copy link' }).click();
         const articleLink = (await (await articleShare).json()).data;
         assert.match(articleLink.url, /^\/s\/[0-9A-Za-z]{7}$/);
-        await vpage.goto(`${site}${articleLink.url}`, { waitUntil: 'domcontentloaded' });
+        const copiedArticle = await vpage.waitForFunction(() => window.copiedShareUrl).then((value) => value.jsonValue());
+        assert.equal(copiedArticle, `${site}${articleLink.url}`);
+        await vpage.goto(copiedArticle, { waitUntil: 'domcontentloaded' });
         await vpage.waitForURL(`${site}/article/${article.id}`);
-        note(`article link (${at})`, 'the article Share button hands out a short link that opens the article');
+        note(`article link (${at})`, 'Copy link copies the short article URL, which opens the article');
         await visitor.close();
         await context.close();
       }

@@ -29,6 +29,8 @@ handoff steps.
 - The owner verified SL-130 C1 and SL-131 C1 on staging. SL-129 C1 and C2 await the owner's staging and
   WhatsApp checks. Finish the accepted items with the work CLI. Once SL-129 is done, start SL-128 and
   continue the remaining Floodlight work below.
+- The owner clarified that sharing copies only the short URL to the clipboard. The fixture, article,
+  registration and invite flows use Copy link on all devices. The earlier native share-sheet plan is superseded.
 
 ## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
 
