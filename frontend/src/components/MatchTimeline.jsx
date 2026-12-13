@@ -225,7 +225,7 @@ export default function MatchTimeline() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button onClick={handleBack}><ArrowLeft aria-hidden="true" className="size-4" />Back</Button>
-        <ShareMatch division={divisionSlug} season={seasonSlug} />
+        <ShareMatch division={divisionSlug} season={seasonSlug} match={id} />
       </div>
       <h1 className="sr-only">{home.name} against {away.name}</h1>
 

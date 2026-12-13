@@ -1,3 +1,4 @@
+import { shortLinkFor } from '../lib/share';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Share2, Check } from 'lucide-react';
@@ -35,7 +36,7 @@ export function ArticleView() {
   // On a phone, Share opens the system's share sheet; elsewhere it copies the link and says so for two seconds.
   const handleShare = async () => {
     if (!id) return;
-    const url = `${window.location.origin}/article/${id}`;
+    const url = await shortLinkFor(`/article/${id}`);
     if (navigator.share) {
       try { await navigator.share({ title: article?.title, url }); } catch { /* the visitor closed the sheet */ }
       return;

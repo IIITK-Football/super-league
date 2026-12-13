@@ -36,7 +36,7 @@ function LinkPanel({ open, onClose, links, run, busy, latest, setLatest, error }
       event.preventDefault();
       setNotice('');
       run('/links', 'POST', expires ? { expires_at: new Date(expires).toISOString() } : {}, (data) => {
-        setLatest({ ...data, url: new URL(`/join/${data.token}`, window.location.origin).href });
+        setLatest({ ...data, url: new URL(`${data.token.length === 64 ? '/join/' : '/j/'}${data.token}`, window.location.origin).href });
       });
     }}>
       <label className={`grid w-full min-w-0 gap-2 ${fieldLabelClass}`}>Expires (optional)

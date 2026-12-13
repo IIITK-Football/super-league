@@ -2,15 +2,16 @@
 import { useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { fetchApi } from '../../hooks/useApi';
+import { shortLinkFor } from '../../lib/share';
 import { Button } from '../ui';
 
-// Shares the division's link with the message the dictator wrote for it. The link opens the live or upcoming match and
-// its preview shows the same content, because both come from the one share target. On a phone it opens the system share
+// Shares the short link of this match (or, without one, of the division's share link, which opens the live or upcoming
+// match) with the message the dictator wrote. The preview of the link comes from the same resolver as its page. On a phone it opens the system share
 // sheet; elsewhere it copies the message and link and says so for two seconds.
-export default function ShareMatch({ division, season }) {
+export default function ShareMatch({ division, season, match }) {
   const [state, setState] = useState({ copied: false, failed: false });
   const share = async () => {
-    const url = `${window.location.origin}/go/${division}/${season}`;
+    const url = await shortLinkFor(match ? `/matches/${match}` : `/go/${division}/${season}`);
     let message = '';
     try {
       message = (await fetchApi(`/share/target?${new URLSearchParams({ division, season })}`)).data?.message ?? '';

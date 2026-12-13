@@ -31,6 +31,7 @@ import { Rules } from './pages/Rules';
 import { HomePage } from './pages/home/HomePage';
 import { LEGACY_REDIRECTS, LegacyRedirect } from './routes/legacyRedirects';
 import { notePath } from './lib/siteVisit';
+import { tabTitle } from './lib/share';
 import { SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
 import { PageSkeleton } from './components/ui/states';
@@ -41,6 +42,7 @@ const named = (load, name) => lazy(() => load().then((module) => ({ default: mod
 const Fantasy = named(() => import('./pages/fantasy/Fantasy'), 'Fantasy');
 const WorldCup = named(() => import('./pages/WorldCup'), 'WorldCup');
 const ShareRedirect = named(() => import('./pages/ShareRedirect'), 'ShareRedirect');
+const ShortLink = named(() => import('./pages/ShortLink'), 'ShortLink');
 const RoleWorkspace = named(() => import('./pages/RoleWorkspace'), 'RoleWorkspace');
 const DesignFoundations = named(() => import('./pages/design/DesignFoundations'), 'DesignFoundations');
 const Privacy = named(() => import('./pages/Legal'), 'Privacy');
@@ -84,6 +86,17 @@ function VisitMemory() {
   return null;
 }
 
+// The tab title follows the page's link preview (one resolver for both); the site name stays until it answers.
+function TabTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    let current = true;
+    tabTitle(pathname).then((title) => { if (current && title) document.title = title; });
+    return () => { current = false; };
+  }, [pathname]);
+  return null;
+}
+
 function AuthenticatedRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <PageSkeleton label="Loading your account" />;
@@ -103,6 +116,7 @@ function App() {
         <GlobalAuthRedirect />
           <ScrollManager />
           <VisitMemory />
+          <TabTitle />
           <TestMode>
           <Suspense fallback={<PageSkeleton />}>
           <Routes>
@@ -115,6 +129,7 @@ function App() {
             <Route path="/privacy" element={<PublicRoute width="narrow"><Privacy /></PublicRoute>} />
             <Route path="/terms" element={<PublicRoute width="narrow"><Terms /></PublicRoute>} />
             <Route path="/hq-login" element={<AdminLogin />} />
+            <Route path="/s/:code" element={<ShortLink />} />
             <Route path="/go/:division" element={<ShareRedirect />} />
             <Route path="/go/:division/:season" element={<ShareRedirect />} />
             {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
@@ -136,6 +151,7 @@ function App() {
             <Route path="/:division/:season/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
             <Route path="/captain/*" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/join/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
+            <Route path="/j/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
             <Route path="/invite/scorer/:token" element={<PublicRoute width="narrow"><ScorerInvite /></PublicRoute>} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
             <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />

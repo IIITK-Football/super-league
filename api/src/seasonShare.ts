@@ -13,6 +13,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_IMAGE = 2 * 1024 * 1024;
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const COVER = { width: 1200, height: 630 };
+const PAGE_SECTIONS = ['fixtures', 'standings', 'teams', 'stats', 'news', 'rules', 'fantasy', 'registration'];
 
 async function target(request: Request) {
   try {
@@ -48,19 +49,22 @@ async function read(supabase: Client, season: string) {
   const row = season_.data as unknown as { slug: string; division_id: string; division: { slug: string } | { slug: string }[] };
   const division = Array.isArray(row.division) ? row.division[0] : row.division;
   // The season's own rows, the division-wide page row, and the site-wide page rows (home, news default).
-  const [content, stages, matches] = await Promise.all([
+  const [content, stages, matches, sections] = await Promise.all([
     supabase.from('share_content').select('id, kind, scope, custom, stage_id, match_id, pinned_match_id, destination, title, description, message, image_url')
       .or(`season_id.eq.${season},division_id.eq.${row.division_id},and(kind.eq.page,season_id.is.null,division_id.is.null)`),
     supabase.from('competition_stages').select('id, name, sort_order').eq('season_id', season).order('sort_order'),
     supabase.from('matches').select('id, date, status, home:teams!matches_home_team_id_fkey(name), away:teams!matches_away_team_id_fkey(name)')
       .eq('season_id', season).in('status', ['scheduled', 'live']).order('date').limit(60),
+    // The sections a preview can be set for, with the labels the site uses.
+    supabase.from('section_types').select('key, label, default_sort_order').in('key', PAGE_SECTIONS).order('default_sort_order'),
   ]);
-  for (const result of [content, stages, matches]) if (result.error) throw result.error;
+  for (const result of [content, stages, matches, sections]) if (result.error) throw result.error;
   const { data: preview, error } = await supabase.rpc('share_target', { p_division: division.slug, p_season: row.slug });
   if (error) throw error;
   return {
     link: `/go/${division.slug}/${row.slug}`, division: division.slug, division_id: row.division_id, season: row.slug,
     content: content.data ?? [], stages: stages.data ?? [], matches: matches.data ?? [], preview,
+    sections: (sections.data ?? []).map(({ key, label }) => ({ key, label })),
   };
 }
 

@@ -12,6 +12,8 @@ import { fieldClass, fieldLabelClass, secondaryClass } from '../ui/controls';
 import { useStaleWhileLoading } from '../ui/useStaleWhileLoading';
 import { Badge, EditPanel, Facts, PageHeader, Row, RowList, Section, useConfirm } from './kit';
 import { useDashboardScope } from './kit/scope';
+import { SharePreviews } from './SharePreviews';
+import { shortLinkFor } from '../../lib/share';
 
 const FIELDS = ['title', 'description', 'message', 'image_url'];
 const blank = { title: '', description: '', message: '', image_url: '', pinned_match_id: '', destination: 'match' };
@@ -74,7 +76,7 @@ export default function ShareWorkspace({ season }) {
   };
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`${window.location.origin}${data.link}`); toast('Link copied.'); } catch { toast('The link could not be copied.'); }
+    try { await navigator.clipboard.writeText(await shortLinkFor(data.link)); toast('Link copied.'); } catch { toast('The link could not be copied.'); }
   };
 
   let body;
@@ -88,6 +90,7 @@ export default function ShareWorkspace({ season }) {
     const label = `grid gap-2 ${fieldLabelClass}`;
     body = (
       <div className="grid grid-cols-1 gap-8">
+        <SharePreviews data={data} season={season} divisionName={scope.division?.name} base={base} onSaved={load.reload} />
         <Section title="Share link" action={<button type="button" onClick={copy} className={secondaryClass}>Copy link</button>}>
           <Facts items={[
             ['Link', <span key="l" className="break-all font-mono text-cell">{data.link}</span>],
