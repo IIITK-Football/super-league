@@ -6,6 +6,8 @@ import { JumpRail, RailSection } from '../../ui/JumpRail';
 import { EmptyState, ErrorState, Skeleton } from '../../ui/states';
 import { Badge, EditPanel, Facts, Notice, PageHeader, Row, RowList, Section, ShortList, useConfirm } from '../kit';
 import { AssignmentEditor, SlotEditor, StagesEditor } from './CompetitionEditors';
+import { PosterBatch } from '../../poster/PosterBatch';
+import { neededInSeason } from '../../../lib/poster/posterFlow';
 import { BracketBuilder, OrderEditor, PoolRulesEditor, PoolsEditor } from './PoolEditors';
 
 const sections = [
@@ -58,6 +60,7 @@ export default function CompetitionWorkspace({ season }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [posters, setPosters] = useState(null); // fixtures created in bulk, drawn one by one: { key, ids }
   useEffect(() => {
     const controller = new AbortController();
     fetchApi(endpoint, { signal: controller.signal }).then((answer) => {
@@ -70,7 +73,11 @@ export default function CompetitionWorkspace({ season }) {
 
   const open = (panel) => { setError(''); setNotice(''); setEditor(panel); };
   const onClose = () => { setError(''); setEditor(null); };
-  const commit = async (path, method, body, message) => {
+  // New fixtures get their share posters drawn here, with progress; a failed one keeps its fixture and offers Try again.
+  const drawNewPosters = async () => {
+    try { setPosters({ key: Date.now(), ids: await neededInSeason(season.id) }); } catch (failure) { setError(failure.message); }
+  };
+  const commit = async (path, method, body, message, after) => {
     if (saving) return;
     setSaving(true);
     setNotice('');
@@ -80,6 +87,7 @@ export default function CompetitionWorkspace({ season }) {
       setData(answer.data);
       setEditor(null);
       setNotice(message);
+      if (after) await after();
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -113,7 +121,7 @@ export default function CompetitionWorkspace({ season }) {
   };
   const makeFixtures = async (stage) => {
     if (await confirm({ title: 'Create the pool fixtures?', body: 'Every team plays every other team in its pool once. Fixtures are created once per stage.', confirmLabel: 'Create fixtures' })) {
-      commit('/stages/' + stage.id + '/fixtures', 'POST', { legs: 1 }, 'Pool fixtures created.');
+      commit('/stages/' + stage.id + '/fixtures', 'POST', { legs: 1 }, 'Pool fixtures created.', drawNewPosters);
     }
   };
   const slotsIn = (stage) => slots.filter((slot) => slot.stage_id === stage.id)
@@ -124,6 +132,7 @@ export default function CompetitionWorkspace({ season }) {
     <div className="grid min-w-0 gap-6">
       {header}
       <Notice>{notice}</Notice>
+      {posters && <PosterBatch key={posters.key} ids={posters.ids} auto />}
       {!editor && <Notice tone="bad">{error}</Notice>}
       <JumpRail sections={sections}>
         <RailSection id="stages" label="Stages">
@@ -174,7 +183,7 @@ export default function CompetitionWorkspace({ season }) {
           </Section>}
           {competition.proposals.length > 0 && <Section title="Fixtures ready to fill"
             action={<Button variant="primary" loading={!editor && saving}
-              onClick={() => commit('/fill', 'POST', {}, 'Bracket fixtures updated.')}>Fill available slots</Button>}>
+              onClick={() => commit('/fill', 'POST', {}, 'Bracket fixtures updated.', drawNewPosters)}>Fill available slots</Button>}>
             <RowList label="Expected fixtures">
               {competition.proposals.map((proposal) => <Row key={proposal.slotId} title={proposal.code}
                 meta={teamName(proposal.home) + ' vs ' + teamName(proposal.away)} />)}

@@ -8,7 +8,7 @@ const rows = ({ data, error }) => { if (error) throw error; return data ?? []; }
 export async function loadNeedsYou(season, paths) {
   const now = new Date();
   const soon = new Date(now.getTime() + SOON_HOURS * 3600 * 1000);
-  const [queue, entries, settings, section, upcoming, scorers, ungraded, regrade, links] = await Promise.all([
+  const [queue, entries, settings, section, upcoming, scorers, ungraded, regrade, links, posters] = await Promise.all([
     supabase.rpc('registration_review_queue', { p_season: season.id }).then(rows),
     supabase.from('team_entries').select('id').eq('season_id', season.id).then(rows),
     supabase.from('season_registration_settings').select('opens_at, closes_at, squad_min').eq('season_id', season.id).maybeSingle()
@@ -21,6 +21,8 @@ export async function loadNeedsYou(season, paths) {
     supabase.from('matches').select('id').eq('season_id', season.id).eq('status', 'completed').eq('is_graded', false).then(rows),
     supabase.rpc('matches_needing_regrade', { p_season: season.id }).then(rows),
     supabase.rpc('account_link_matches').then(rows),
+    // Fixtures with both teams and no share poster, or a stale one (the database keeps poster_needed).
+    supabase.from('matches').select('id').eq('season_id', season.id).eq('poster_needed', true).then(rows),
   ]);
 
   const entryIds = entries.map((e) => e.id);
@@ -48,6 +50,7 @@ export async function loadNeedsYou(season, paths) {
     unscored && { key: 'scorers', count: unscored, label: `${unscored === 1 ? 'match' : 'matches'} in the next two days without a scorer`, to: paths.season('matches') },
     entryIds.length - captained.size > 0 && { key: 'captains', count: entryIds.length - captained.size, label: `${entryIds.length - captained.size === 1 ? 'team' : 'teams'} without a captain`, to: paths.season('teams') },
     short && { key: 'squads', count: short, label: `${short === 1 ? 'team' : 'teams'} below ${min} players`, to: paths.season('teams') },
+    posters.length && { key: 'posters', count: posters.length, label: `${posters.length === 1 ? 'fixture needs its' : 'fixtures need their'} share poster`, to: paths.season('matches') },
     toGrade && { key: 'grading', count: toGrade, label: `${toGrade === 1 ? 'result' : 'results'} to grade for fantasy`, to: `${paths.season('matches')}#grading` },
     ready && { key: 'links', count: ready, label: `${ready === 1 ? 'account' : 'accounts'} ready to link to ${ready === 1 ? 'its player' : 'their players'}`, to: `${paths.club('people')}#links` },
   ].filter(Boolean);
