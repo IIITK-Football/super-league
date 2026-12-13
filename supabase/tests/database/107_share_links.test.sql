@@ -1,4 +1,4 @@
--- Group: database. One link-preview system (20261231002000): share_meta answers every public scope with the full image
+-- Group: database. One link-preview system (20261231003001): share_meta answers every public scope with the full image
 -- set and nothing for a hidden season or a disabled section; a page is Automated or Custom, and switching back restores
 -- the generated text; the cover precedence is fixture custom cover, poster, season, division, site; short links are for
 -- public targets only, idempotent per target and version, and readable only through share_meta; team invites are

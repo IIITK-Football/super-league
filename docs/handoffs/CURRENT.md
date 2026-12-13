@@ -11,16 +11,18 @@ handoff steps.
   The owner picked Floodlight. The remaining template variants, poster sharing and owner checks are still open.
 - `4fd7cd90` shares the tested header parser across cover and poster uploads. The news regression exercises
   the editor and scorer through the real local API. API typecheck and 61 focused API and schema inventory tests passed.
-- Share settings now copy short links, including registration. The local walkthrough at `4fd7cd90` plus these
+- `5c62e1b1` adds short-link copying in Share settings, including registration. The local walkthrough at `4fd7cd90` plus these
   sharing changes passed 24 checks in Chromium and WebKit at 320 and 390 px, including all four link types,
   the legacy addresses, and crawler tags from the Pages Function. The team and news walkthrough passed at
   Chromium 390 px and WebKit 320 px, including denied team deletes, cover dimensions, and a decoded article cover.
   The frontend build, 49 focused frontend tests and the Phase 10 strict coverage check passed.
 - The guarded database on 54322 already has all migrations through `20261231003000`. The four Phase 10 pgTAP
   files passed. The full run found the existing local seed drift in `001`, `006` and `064`.
-- Next: fast-forward and publish through `develop`, run both walkthrough scripts with `staging`, and record the
-  deployed commit. Obtain the owner's SL-129 checks before starting SL-128. GitHub's shared baseline was
-  `5bff44c3` when checked over HTTPS. No new staging deployment or owner attestations have been recorded.
+- `5c62e1b1` was pushed to GitHub and passed CI. The preceding staging database run `49078703851` passed its clean
+  database rehearsal and refused the link-preview migration during its dry run because the fixture-poster migration
+  already had a later version. The unapplied SQL is now ordered as `20261231003001_share_links.sql`.
+- Next: verify the reordered migration through the approved `develop` deployment, run both staging walkthroughs,
+  and record the deployed commit. Obtain the owner's SL-129 checks before starting SL-128.
 
 ## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
 
