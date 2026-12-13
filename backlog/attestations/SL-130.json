@@ -1,0 +1,11 @@
+{
+  "id": "SL-130",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-13T07:53:57.241Z",
+      "note": "Owner independently verified the team-deletion staging check."
+    }
+  ]
+}

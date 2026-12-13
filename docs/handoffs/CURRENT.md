@@ -24,10 +24,11 @@ handoff steps.
 - `97661010` applied the reordered migration and verified the staging seed in Database deploy run `49082129845`.
   Pages and the Worker both served that commit. The staging team-delete and news-cover walkthrough passed in
   Chromium at 390 px and WebKit at 320 px, including role denials and a decoded cover.
-- The first staging link-preview run reached the match crawler check after the app flows passed. The HTML
-  still used generic preview tags. Pages now reads metadata from the existing API binding, with no keys
-  needed on Pages. Next: verify that fix on the staging build, obtain the owner's SL-129 attestations and start
-  the remaining Floodlight work. SL-130 and SL-131 are also ready for owner acceptance.
+- `636d2a22` fixed the staging crawler tags by reading metadata through the Pages API binding. Pages
+  `636d2a22` and Worker `97661010` passed all 24 short-link walkthrough checks on staging.
+- The owner verified SL-130 C1 and SL-131 C1 on staging. SL-129 C1 and C2 await the owner's staging and
+  WhatsApp checks. Finish the accepted items with the work CLI. Once SL-129 is done, start SL-128 and
+  continue the remaining Floodlight work below.
 
 ## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
 
