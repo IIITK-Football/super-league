@@ -114,6 +114,16 @@ const rpc = vi.fn(async (name, args) => {
     db.tables.team_entries.push({ id: `e-${nextId++}`, team_id: team, season_id: args.p_season_id });
     return { data: team, error: null };
   }
+  if (name === 'team_entry_delete_check') {
+    const fixtures = (db.fixtures ?? {})[args.p_entry] ?? [];
+    return { data: { entry_id: args.p_entry, fixtures, blocked: fixtures.length > 0, removes: { roster_places: db.tables.roster_memberships.filter((m) => m.team_entry_id === args.p_entry).length, captain_assignments: db.tables.captain_assignments.filter((c) => c.team_entry_id === args.p_entry).length, captain_requests: 0, offers: 1, join_links: 0, group_places: 0 } }, error: null };
+  }
+  if (name === 'delete_team_entry') {
+    db.tables.roster_memberships = db.tables.roster_memberships.filter((m) => m.team_entry_id !== args.p_entry);
+    db.tables.captain_assignments = db.tables.captain_assignments.filter((c) => c.team_entry_id !== args.p_entry);
+    db.tables.team_entries = db.tables.team_entries.filter((e) => e.id !== args.p_entry);
+    return { data: { club_deleted: true }, error: null };
+  }
   if (name === 'player_link_status') return { data: args.p_player_ids.map((id) => ({ player_id: id, linked: Boolean(db.linked[id]), email: db.linked[id] ?? null, has_key: false })), error: null };
   if (name === 'verified_accounts_for_linking') return { data: db.accounts.filter((a) => a.email.includes(args.p_query.toLowerCase())), error: null };
   if (name === 'account_link_matches') return { data: [], error: null };
@@ -186,13 +196,14 @@ vi.mock('../kit/scope', async () => {
 
 import TeamsWorkspace from '../teams/TeamsWorkspace';
 import { ConfirmProvider } from '../kit';
+import { ToastProvider } from '../../ui/Toast';
 import { answerConfirm, pick as choose } from '../../ui/__tests__/pick';
 import { blankPlayer, describeError, validatePlayer } from '../teams/players';
 
-beforeEach(() => { seed(); rpc.mockClear() });
+beforeEach(() => { seed(); db.fixtures = {}; rpc.mockClear() });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-const READS = new Set(['search_players', 'player_link_status', 'verified_accounts_for_linking', 'account_link_matches', 'account_directory']);
+const READS = new Set(['team_entry_delete_check', 'search_players', 'player_link_status', 'verified_accounts_for_linking', 'account_link_matches', 'account_directory']);
 const writes = () => db.calls.filter((c) => (c.rpc && !READS.has(c.rpc)) || ['insert', 'update', 'delete', 'upsert'].includes(c.op));
 const pick = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 // The notice of the open panel (the address readout and loading shapes are statuses too).
@@ -201,7 +212,7 @@ const alert = (re) => waitFor(() => expect(screen.getByRole('alert').textContent
 function Where() { return <output aria-label="address">{useLocation().pathname}</output>; }
 
 function openPage(path = '/dictator/wsl/2026/teams') {
-  render(<ConfirmProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/dictator/*" element={<><TeamsWorkspace /><Where /></>} /></Routes></MemoryRouter></ConfirmProvider>);
+  render(<ToastProvider><ConfirmProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/dictator/*" element={<><TeamsWorkspace /><Where /></>} /></Routes></MemoryRouter></ConfirmProvider></ToastProvider>);
 }
 async function openTeam(entry = 'e1') {
   openPage(`/dictator/wsl/2026/teams/${entry}`);
@@ -510,6 +521,60 @@ describe('portraits', () => {
     fireEvent.click(screen.getByRole('button', { name: /retry portrait upload/i }));
     await status(/Portrait saved/);
     await waitFor(() => expect(within(within(panel).getByRole('figure')).getByRole('img', { name: 'Ada Striker portrait' }).getAttribute('src')).toBe('https://media/ada.png'));
+  });
+});
+
+describe('deleting a team', () => {
+  it('asks for the name, lists what goes, and deletes in one call, back to the list', async () => {
+    await openTeam('e2');
+    const button = await screen.findByRole('button', { name: 'Delete team' });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    const card = await screen.findByRole('alertdialog');
+    expect(card.textContent).toMatch(/removes the team from 2026 with 0 roster places, its captain, 1 offer/);
+    expect(card.textContent).toMatch(/go back to not on a team/);
+    const confirmButton = within(card).getByRole('button', { name: 'Delete team' });
+    expect(confirmButton.disabled).toBe(true);
+    fireEvent.change(within(card).getByLabelText(/Type "Beta"/), { target: { value: 'Alph' } });
+    expect(confirmButton.disabled).toBe(true);
+    fireEvent.change(within(card).getByLabelText(/Type "Beta"/), { target: { value: 'beta' } });
+    expect(confirmButton.disabled).toBe(false);
+    fireEvent.click(confirmButton);
+    await waitFor(() => expect(screen.getByLabelText('address').textContent).toBe('/dictator/wsl/2026/teams'));
+    expect(writes()).toEqual([{ rpc: 'delete_team_entry', args: { p_entry: 'e2' } }]);
+    expect(db.tables.team_entries.map((e) => e.id)).not.toContain('e2');
+  });
+
+  it('cancelling the question deletes nothing', async () => {
+    await openTeam('e2');
+    const button = await screen.findByRole('button', { name: 'Delete team' });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await answerConfirm('Cancel');
+    expect(writes()).toEqual([]);
+  });
+
+  it('lists the fixtures and disables the button while the team has any', async () => {
+    db.fixtures = { e2: [{ id: 'f1', home: 'Beta', away: 'Alpha', status: 'scheduled', date: null }] };
+    await openTeam('e2');
+    const list = await screen.findByRole('list', { name: 'Fixtures of this team' });
+    expect(list.textContent).toMatch(/Beta v Alpha/);
+    expect(screen.getByRole('button', { name: 'Delete team' }).disabled).toBe(true);
+    expect(screen.getByText(/has fixtures, so it cannot be deleted/)).toBeTruthy();
+    expect(writes()).toEqual([]);
+  });
+
+  it('says why when the database refuses', async () => {
+    db.fail['rpc.delete_team_entry'] = { code: '23503', message: 'This team has fixtures. Remove or reassign them first.' };
+    await openTeam('e2');
+    const button = await screen.findByRole('button', { name: 'Delete team' });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    const card = await screen.findByRole('alertdialog');
+    fireEvent.change(within(card).getByLabelText(/Type "Beta"/), { target: { value: 'Beta' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Delete team' }));
+    await alert(/has fixtures/);
+    expect(screen.getByRole('heading', { level: 1, name: 'Beta' })).toBeTruthy();
   });
 });
 

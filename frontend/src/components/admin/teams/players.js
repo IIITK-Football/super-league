@@ -44,6 +44,7 @@ export function describeError(error) {
   if (error.code === '23505' && /player_season/.test(text)) return 'This player is already on a team this season.';
   if (error.code === '23505' && /jersey/.test(text)) return 'That jersey number is already taken on this team.';
   if (error.code === '23505' && /team_season|team_entries/.test(text)) return 'This team is already in the season.';
+  if (error.code === '23503' && /has fixtures/.test(text)) return 'This team has fixtures. Remove or reassign them first.';
   if (error.code === '23503' && /goals or assists/.test(text)) return 'This player has goals or assists this season, so their place on the roster is kept.';
   if (error.code === '23503' && /player is kept/.test(text)) return error.message;
   if (error.code === '23503') return 'This player still has a roster place or match history, so the player is kept.';

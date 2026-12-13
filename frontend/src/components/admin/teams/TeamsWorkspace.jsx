@@ -4,6 +4,7 @@
 // the list in place; on a team's page it moves to the same team in that season, or back to the list.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useToast } from '../../ui/Toast';
 import { ChevronLeft, Plus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { Crest } from '../../ui/Crest';
@@ -12,7 +13,7 @@ import { Skeleton } from '../../ui/states';
 import { staleClass, useStaleWhileLoading } from '../../ui/useStaleWhileLoading';
 import { fieldClass, fieldLabelClass, primaryClass, quietClass, secondaryClass } from '../../ui/controls';
 import { cn } from '../../../utils/cn';
-import { Badge, EditPanel, Notice, PageHeader, Row, Section, ShortList } from '../kit';
+import { Badge, EditPanel, Notice, PageHeader, Row, Section, ShortList, useConfirm } from '../kit';
 import { useDashboardScope } from '../kit/scope';
 import { AddPlayerPanel } from './AddPlayerPanel';
 import { CaptainPanel } from './CaptainPanel';
@@ -127,6 +128,15 @@ function TeamPage({ entryId, load }) {
   const [openPlace, setOpenPlace] = useState(null);
   const [adding, setAdding] = useState(false);
   const [captaining, setCaptaining] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [removal, setRemoval] = useState({ busy: false, error: '' });
+  // What would block or follow a delete: the fixtures the team has, and what goes with it.
+  const check = useStaleWhileLoading(async () => {
+    const { data, error } = await supabase.rpc('team_entry_delete_check', { p_entry: entryId });
+    if (error) throw new Error(describeError(error));
+    return data;
+  }, [entryId]);
 
   // Another season: the same team in that season, or the list when it did not play in it.
   const elsewhere = load.data && !entry;
@@ -144,6 +154,28 @@ function TeamPage({ entryId, load }) {
   const place = places.find((p) => p.id === openPlace) ?? null;
   const otherTeams = useMemo(() => (load.data?.entries ?? []).filter((e) => e.id !== entryId).map((e) => ({ id: e.id, name: e.name })), [load.data, entryId]);
   const changed = async () => { await Promise.all([roster.reload(), load.reload()]); };
+
+  const deleteTeam = async () => {
+    const info = check.data;
+    const rm = info?.removes ?? {};
+    const parts = [`${rm.roster_places ?? 0} roster ${rm.roster_places === 1 ? 'place' : 'places'}`, rm.captain_assignments ? 'its captain' : null,
+      rm.captain_requests ? `${rm.captain_requests} captain ${rm.captain_requests === 1 ? 'request' : 'requests'}` : null,
+      rm.offers ? `${rm.offers} ${rm.offers === 1 ? 'offer' : 'offers'}` : null, rm.join_links ? `${rm.join_links} join ${rm.join_links === 1 ? 'link' : 'links'}` : null,
+      rm.group_places ? 'its place in a group' : null].filter(Boolean);
+    const answer = await confirm({
+      title: `Delete ${entry.name}?`,
+      body: `This removes the team from ${season.name} with ${parts.join(', ')}. Its players go back to not on a team; their accounts and cards are untouched. This cannot be undone.`,
+      confirmLabel: 'Delete team', danger: true,
+      fields: [{ key: 'name', label: `Type "${entry.name}" to confirm`, equals: entry.name }],
+    });
+    if (!answer) return;
+    setRemoval({ busy: true, error: '' });
+    const { error } = await supabase.rpc('delete_team_entry', { p_entry: entryId });
+    if (error) { setRemoval({ busy: false, error: describeError(error) }); check.reload(); return; }
+    toast(`${entry.name} deleted.`);
+    await load.reload();
+    navigate(scope.seasonPath('teams'), { replace: true });
+  };
 
   if (!load.data) return load.error ? <Notice tone="bad">{load.error}</Notice> : <Skeleton shape="row" count={6} label="Loading the team" />;
   if (!entry) return <Skeleton shape="row" count={6} label="Loading the team" />;
@@ -179,6 +211,26 @@ function TeamPage({ entryId, load }) {
                 )} />
             )}
         {roster.data?.linkError && <Notice tone="bad">{`Account links could not be loaded: ${roster.data.linkError}`}</Notice>}
+      </Section>
+
+      <Section title="Delete team">
+        {removal.error && <Notice tone="bad">{removal.error}</Notice>}
+        {check.error && !check.data ? <Notice tone="bad">{check.error}</Notice>
+          : !check.data ? <Skeleton shape="row" count={1} label="Checking whether the team can be deleted" />
+            : check.data.blocked ? (
+              <div className="grid gap-3">
+                <p className="m-0 text-cell text-fg-secondary">{`${entry.name} has fixtures, so it cannot be deleted. Remove or reassign them first.`}</p>
+                <ul aria-label="Fixtures of this team" className="m-0 grid list-none gap-1 p-0 text-cell">
+                  {check.data.fixtures.map((f) => <li key={f.id}>{`${f.home} v ${f.away}`}<span className="text-fg-secondary">{` · ${f.status}${f.date ? ` · ${new Date(f.date).toLocaleDateString()}` : ''}`}</span></li>)}
+                </ul>
+                <button type="button" disabled className={cn(secondaryClass, 'justify-self-start')}>Delete team</button>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                <p className="m-0 text-cell text-fg-secondary">Only a team with no fixtures can be deleted. Its players go back to not on a team.</p>
+                <button type="button" onClick={deleteTeam} disabled={removal.busy} className={cn(secondaryClass, 'justify-self-start border-danger text-danger hover:bg-surface-row-hover')}>Delete team</button>
+              </div>
+            )}
       </Section>
 
       <PlayerPanel place={place} team={entry} otherTeams={otherTeams} linkError={roster.data?.linkError} onClose={() => setOpenPlace(null)} onChanged={changed} />
