@@ -4,6 +4,64 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Phase 10: sharing, team delete, news covers (2026-12-13, Claude; resume here)
+
+**Plan and decisions.**
+- The research and decisions are in `docs/design/research/2026-12-13-fixture-share-posters.md` and the items `backlog/items/SL-128.md` to `SL-131.md` (the new phase 10; the close-out moved to phase 11).
+- Owner rules for this phase:
+  - **Workers Free forever:** nothing renders on the server, and posters are drawn in the browser.
+  - A poster is drawn **once per fixture**, at creation. "Poster needed" shows while one is missing or stale. A dictator, or the assigned scorer, can redraw.
+  - Every shared link is short: `/s/<code>`, and invites use `/j/<16 base62>`.
+  - Every page's preview is automated or custom from Share settings.
+  - Team delete is blocked while the team has any fixture.
+  - The news cover is required and exactly 1024×512 (the cover only).
+  - "Efficient" means token-efficient. Local Docker/Colima stacks are fine.
+
+**Done on `develop` (pushed, last `f823770a`).**
+- **SL-130** (team delete) and **SL-131** (news cover) are built, tested and walked through locally. The database suite passes (1657 tests on 54322).
+  - Both are `in-progress` until the owner attests C1 on staging: `pnpm work attest SL-130 C1` and `SL-131 C1`, then `pnpm work done SL-130` and `SL-131`.
+  - The exact 1024×512 size is checked at upload. Saving an article needs a cover but doesn't recheck its size.
+- **SL-128 part 1** (fixture posters):
+  - `drawPoster`, `posterSlots` and `fitJpeg`;
+  - migration `20261231003000_fixture_posters.sql` (`share_image_url`, poster version and players, `poster_stale` and five stale triggers, `record_match_poster`);
+  - `POST /api/admin/matches/:id/poster`;
+  - the "Poster needed" badge, Redraw / New players / Redraw all stale, drawing on create and bulk create, and the `needsYou` entries;
+  - the "Share template" entry on `/design`.
+
+  `pnpm work start SL-128` was not run because SL-129 isn't done.
+
+**In flight (unmerged branches in local worktrees; integrate them with a rebase onto `develop`, then fast-forward).**
+- **SL-129** (link previews and short links), worktree `.claude/worktrees/agent-a12f2ce2cd206130a`, branch `worktree-agent-a12f2ce2cd206130a`.
+  - Committed: `share_meta` with short links in the database, the API (short links, preview reads, exact-size covers), the Pages route table with the full tag set, the per-page Share settings, and short links in the share controls.
+  - Uncommitted when this was written: `api/src/seasonShare.ts`, `frontend/src/components/admin/SharePreviews.jsx`, `scripts/ui-walkthrough/share-links.mjs`.
+  - Still to do: tests, the walkthrough, `pnpm work done`.
+  - Migrations are in the `20261231002000`–`2099` block.
+- **SL-128 poster redesign**, worktree `.claude/worktrees/agent-a039ce6573fb8e4f7`, branch `worktree-agent-a039ce6573fb8e4f7` (3 commits ahead of `develop`: template-driven effects, rebuilt directions, a 10 MB master limit).
+  - **The owner rejected the drafts as "too basic, ugly, no great images as background".** The new brief:
+    - real photographs, Unsplash or Pexels licence only, credited in `docs/design/research/posters/CREDITS.md`, with no marks, recognisable players or watermarks;
+    - each photo graded into 2400×1260 plates by a committed script, 2–3 plates per layout;
+    - effects over and behind the players (glow, shadow, colour wash, beams, grain) and bold type with depth;
+    - one reusable template with swappable plates;
+    - the OG JPEG under 300 KB;
+    - every render looked at before it is shown.
+  - The owner then picks the direction (SL-128 C1). See memory note `posters-need-real-imagery`.
+
+**Next steps, in order.**
+1. Finish and integrate SL-129. Rebase onto `develop`. Update `api/test/tooling/schema-inventory.test.ts` counts for its new functions and triggers. Reset 54322 with `pnpm db:reset --yes` and run `pnpm db:test`. Run its api and frontend tests and `tsc`. Push `develop`.
+2. Integrate the photo-based poster redesign and show the owner the renders in `docs/design/research/posters/`. After the pick, start SL-128 part 2:
+   - wire the fixture link into `share_meta` and short links (one code per poster version);
+   - `navigator.share({ files })`;
+   - the result variant when the scorer finalises;
+   - the custom per-fixture 1200×630 cover;
+   - per-season plates;
+   - pixel snapshots in Chromium and WebKit;
+   - checks at 320/390 px;
+   - an Impeccable finish review.
+3. Known gap: on staging, logos and portraits load from the bucket URLs (cross-origin), so the canvas can't export them. Read them through a same-origin `/api/media/...` route, or set bucket CORS. Bucket CORS is a Cloudflare setting, so it's the owner's.
+4. Staging R10 walkthroughs for SL-129, SL-130, SL-131 and SL-128. Then the owner's attestations, and `pnpm work phase 10 --base c6d50ebb`.
+
+**Housekeeping.** `core.hooksPath` was fixed by the owner (the audit passes). Local test files numbered 104 and 105 belong to team delete and news cover; the poster tests are 106.
+
 ## Staging check fix and leftover cleanup (2026-12-12, Claude)
 
 - The staging deploy at `c2898e19` applied `20261231000005` but failed verification check 22 of
