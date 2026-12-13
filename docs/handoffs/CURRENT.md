@@ -21,8 +21,13 @@ handoff steps.
 - `5c62e1b1` was pushed to GitHub and passed CI. The preceding staging database run `49078703851` passed its clean
   database rehearsal and refused the link-preview migration during its dry run because the fixture-poster migration
   already had a later version. The unapplied SQL is now ordered as `20261231003001_share_links.sql`.
-- Next: verify the reordered migration through the approved `develop` deployment, run both staging walkthroughs,
-  and record the deployed commit. Obtain the owner's SL-129 checks before starting SL-128.
+- `97661010` applied the reordered migration and verified the staging seed in Database deploy run `49082129845`.
+  Pages and the Worker both served that commit. The staging team-delete and news-cover walkthrough passed in
+  Chromium at 390 px and WebKit at 320 px, including role denials and a decoded cover.
+- The first staging link-preview run reached the match crawler check after the app flows passed. The HTML
+  still used generic preview tags. Pages now reads metadata from the existing API binding, with no keys
+  needed on Pages. Next: verify that fix on the staging build, obtain the owner's SL-129 attestations and start
+  the remaining Floodlight work. SL-130 and SL-131 are also ready for owner acceptance.
 
 ## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
 

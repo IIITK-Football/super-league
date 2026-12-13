@@ -9,9 +9,22 @@ import { renderShareTags } from './share/tags.js';
 
 const CACHE_SECONDS = 60;
 
-async function lookup(env, route) {
-    if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return { ok: false };
+async function lookup({ env, request }, route) {
     try {
+        if (env.API) {
+            const url = new URL('/api/share/meta', request.url);
+            url.search = new URLSearchParams({ scope: route.scope, params: JSON.stringify(route.params) });
+            const headers = new Headers();
+            for (const name of ['CF-Connecting-IP', 'User-Agent']) {
+                const value = request.headers.get(name);
+                if (value) headers.set(name, value);
+            }
+            const result = await env.API.fetch(new Request(url, { headers }));
+            if (result.status === 404) return { ok: true, meta: null };
+            return result.ok ? { ok: true, meta: (await result.json()).data } : { ok: false };
+        }
+        if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return { ok: false };
+        // Local Pages can use the publishable key when it runs without the API binding.
         // Publishable keys are not JWTs: sent as `apikey` only, never as an Authorization Bearer token.
         const result = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/share_meta`, {
             method: 'POST',
@@ -32,7 +45,7 @@ async function resolve(context, route, url) {
         const hit = await cache.match(key);
         if (hit) return hit.json();
     }
-    const answer = await lookup(context.env, route);
+    const answer = await lookup(context, route);
     if (!answer.ok) return null;
     if (cache) {
         const stored = new Response(JSON.stringify(answer.meta), {

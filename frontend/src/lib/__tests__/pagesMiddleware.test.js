@@ -42,10 +42,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const call = async (path, env = ENV, type = 'text/html') => {
+const call = async (path, env = ENV, type = 'text/html', headers) => {
   const pending = [];
   const response = await onRequest({
-    request: new Request(`https://example.test${path}`),
+    request: new Request(`https://example.test${path}`, { headers }),
     next: async () => new Response('<html><head></head></html>', { headers: { 'content-type': type } }),
     env,
     waitUntil: (promise) => pending.push(promise),
@@ -55,6 +55,24 @@ const call = async (path, env = ENV, type = 'text/html') => {
 };
 
 describe('one call per page', () => {
+  it('gets the crawler tags through the API binding without any database settings on Pages', async () => {
+    const api = vi.fn().mockResolvedValue(Response.json({ success: true, data: META }));
+    await call('/s/Ab3dE5f', { API: { fetch: api } }, 'text/html', {
+      Authorization: 'Bearer session',
+      Cookie: 'CF_Authorization=access-session',
+      'CF-Connecting-IP': '192.0.2.1',
+      'User-Agent': 'WhatsApp',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(api).toHaveBeenCalledTimes(1);
+    const request = api.mock.calls[0][0];
+    const url = new URL(request.url);
+    expect(url.pathname).toBe('/api/share/meta');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ scope: 'short', params: '{"code":"Ab3dE5f"}' });
+    expect(Object.fromEntries(request.headers)).toEqual({ 'cf-connecting-ip': '192.0.2.1', 'user-agent': 'WhatsApp' });
+    expect(rewrite.appended).toContain('<meta property="og:url" content="https://example.test/s/Ab3dE5f" />');
+  });
+
   it('asks share_meta for the route\'s scope with only the publishable key', async () => {
     await call('/harbor-league/2026/fixtures');
     expect(fetchMock).toHaveBeenCalledTimes(1);
