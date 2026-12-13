@@ -9,13 +9,18 @@ handoff steps.
 - The three builder tips are integrated on `develop` at `5bff44c3`: team delete and news cover
   (`41808052`), the Floodlight photography (`140390ce`), and unified link previews (`31f98b6c`).
   The owner picked Floodlight. The remaining template variants, poster sharing and owner checks are still open.
-- The cover uploads now use the tested header parser shared with the poster uploader. The news regression exercises
+- `4fd7cd90` shares the tested header parser across cover and poster uploads. The news regression exercises
   the editor and scorer through the real local API. API typecheck and 61 focused API and schema inventory tests passed.
+- Share settings now copy short links, including registration. The local walkthrough at `4fd7cd90` plus these
+  sharing changes passed 24 checks in Chromium and WebKit at 320 and 390 px, including all four link types,
+  the legacy addresses, and crawler tags from the Pages Function. The team and news walkthrough passed at
+  Chromium 390 px and WebKit 320 px, including denied team deletes, cover dimensions, and a decoded article cover.
+  The frontend build, 49 focused frontend tests and the Phase 10 strict coverage check passed.
 - The guarded database on 54322 already has all migrations through `20261231003000`. The four Phase 10 pgTAP
   files passed. The full run found the existing local seed drift in `001`, `006` and `064`.
-- Next: verify the integrated Share, team and news flows locally, then fast-forward and publish through `develop`.
-  Record staging evidence and obtain the owner's SL-129 checks before starting SL-128. The shared baseline
-  was confirmed on GitHub over HTTPS. No new staging deployment or owner attestations have been recorded.
+- Next: fast-forward and publish through `develop`, run both walkthrough scripts with `staging`, and record the
+  deployed commit. Obtain the owner's SL-129 checks before starting SL-128. GitHub's shared baseline was
+  `5bff44c3` when checked over HTTPS. No new staging deployment or owner attestations have been recorded.
 
 ## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
 

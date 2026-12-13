@@ -35,6 +35,27 @@ it('lists every page with its mode and shows the automated preview from the reso
   expect(panel.getByRole('button', { name: 'Check link' })).toBeTruthy();
 });
 
+it('copies the registration page as a short link', async () => {
+  const writeText = vi.fn().mockResolvedValue();
+  vi.stubGlobal('ClipboardItem', undefined);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  fetchApi.mockImplementation(async (endpoint) => endpoint === '/share/link' ? { data: { url: '/s/Ab3dE5f' } } : { data: META });
+  try {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /Registration/ }));
+    const panel = within(await screen.findByRole('dialog'));
+    fireEvent.click(panel.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/s/Ab3dE5f`));
+    expect(fetchApi).toHaveBeenCalledWith('/share/link', {
+      method: 'POST',
+      body: JSON.stringify({ scope: 'registration', params: { division: 'harbor', season: '2026' }, version: '' }),
+    });
+  } finally {
+    delete navigator.clipboard;
+    vi.unstubAllGlobals();
+  }
+});
+
 it('sets a page to Custom with counts and a live preview, and saves the page scope', async () => {
   show();
   fireEvent.click(screen.getByRole('button', { name: /Standings/ }));

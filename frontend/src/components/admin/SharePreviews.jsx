@@ -4,7 +4,7 @@
 // the way a crawler does and lists the tags it got, so a link can be tested before it is posted.
 import { useEffect, useState } from 'react';
 import { fetchApi } from '../../hooks/useApi';
-import { shareMeta } from '../../lib/share';
+import { shareMeta, shortLink } from '../../lib/share';
 import { Button } from '../ui/Button';
 import { Choices } from '../ui/Choices';
 import { useToast } from '../ui/Toast';
@@ -39,7 +39,7 @@ function Count({ value, limit }) {
 
 // The tags a crawler receives for `path`: the page is fetched as HTML and its head read, as WhatsApp would.
 async function crawl(path) {
-  const response = await fetch(path, { headers: { Accept: 'text/html' }, cache: 'no-store', credentials: 'omit' });
+  const response = await fetch(path, { headers: { Accept: 'text/html' }, cache: 'no-store' });
   if (!response.ok) throw new Error(`The page answered ${response.status}.`);
   const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
   const tags = [...doc.head.querySelectorAll('meta[property], meta[name]')]
@@ -48,16 +48,36 @@ async function crawl(path) {
   return [['title', doc.title], ...tags];
 }
 
-function CheckLink({ path }) {
+function CheckLink({ path, meta }) {
+  const toast = useToast();
   const [state, setState] = useState({ busy: false, tags: null, error: '' });
+  const [copying, setCopying] = useState(false);
   const check = async () => {
     setState({ busy: true, tags: null, error: '' });
     try { setState({ busy: false, tags: await crawl(path), error: '' }); } catch (failure) { setState({ busy: false, tags: null, error: failure.message }); }
+  };
+  const copy = async () => {
+    setCopying(true);
+    const link = shortLink(...meta);
+    try {
+      if (navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((url) => new Blob([url], { type: 'text/plain' })) })]);
+      } else {
+        await navigator.clipboard.writeText(await link);
+      }
+      toast('Link copied.');
+    } catch {
+      await link.catch(() => {});
+      toast('The link could not be copied.');
+    } finally {
+      setCopying(false);
+    }
   };
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={secondaryClass} onClick={check} disabled={state.busy}>{state.busy ? 'Checking' : 'Check link'}</button>
+        <button type="button" className={secondaryClass} onClick={copy} disabled={copying}>{copying ? 'Copying' : 'Copy link'}</button>
         <span className="break-all text-note text-fg-secondary">{path}</span>
       </div>
       {state.error && <p role="alert" className="m-0 text-cell text-danger">{state.error}</p>}
@@ -203,7 +223,7 @@ export function SharePreviews({ data, season, divisionName, base, onSaved }) {
                 ? <p className="m-0 text-cell text-fg-secondary">{auto.error}</p>
                 : (open.meta && !auto.meta && !draft.custom ? <div aria-label="Loading the preview" className="aspect-[1200/630] w-full max-w-[22rem] animate-pulse rounded-input bg-surface-input" /> : <LinkPreview {...shown} />)}
             </div>}
-            {open.path && <CheckLink path={open.path} />}
+            {open.path && <CheckLink path={open.path} meta={open.meta} />}
           </form>
         )}
       </EditPanel>

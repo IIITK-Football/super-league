@@ -109,6 +109,12 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const [goneEntry] = await db.insert('team_entries', [{ team_id: goneTeam.id, season_id: season.id }]);
     made.entries.push(goneEntry.id);
     await db.insert('captain_assignments', [{ team_entry_id: goneEntry.id, user_id: who.captain.id }]);
+    for (const role of ['captain', 'scorer']) {
+      const refused = await db.as(who[role].token)('/rest/v1/rpc/delete_team_entry', {
+        method: 'POST', body: JSON.stringify({ p_entry: goneEntry.id }),
+      });
+      assert.equal(refused.status, 403, `a ${role} cannot delete the entry`);
+    }
     const created = await db.as(who.dictator.token)('/rest/v1/rpc/create_player_for_account', { method: 'POST', body: JSON.stringify({ p_user: who.normal.id, p_team_entry_id: goneEntry.id, p_first_name: tag, p_last_name: 'Leaver', p_jersey_number: 5, p_position: null, p_overall_rating: null, p_attributes: null, p_image_url: null }) });
     assert.ok(created.status < 300, `fixture player: ${JSON.stringify(created.data).slice(0, 200)}`);
     made.players.push(created.data);
@@ -182,10 +188,11 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const reader = await openPage(null, 'visitor');
     await reader.goto(`${site}/${divisionSlug}/${seasonSlug}/news`);
     await reader.locator(`a[href="/article/${article.id}"]`).first().click();
-    const img = reader.locator('main img').first();
-    await img.waitFor({ state: 'attached', timeout: 8000 }).catch(async (e) => { console.error('PAGE:', reader.url(), (await reader.locator('body').innerText()).slice(0, 400)); throw e; });
+    const img = reader.locator('article > img').first();
+    await img.waitFor({ state: 'visible', timeout: 8000 }).catch(async (e) => { console.error('PAGE:', reader.url(), (await reader.locator('body').innerText()).slice(0, 400)); throw e; });
+    await img.evaluate((image) => image.decode());
     const shown = await img.boundingBox();
-    assert.ok(shown.width <= 512.5, `the cover is at most 512 CSS px wide (${shown.width})`);
+    assert.ok(shown && shown.width <= 512.5, `the cover is at most 512 CSS px wide (${shown?.width})`);
     await fit(reader, 'article');
     step(`A visitor opens the article: the cover is ${Math.round(shown.width)} CSS px wide, no sideways scroll.`);
   } finally {
