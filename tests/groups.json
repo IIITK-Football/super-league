@@ -760,6 +760,8 @@
         "frontend/public/google-logo-120.png",
         "frontend/public/share-templates/**",
         "frontend/scripts/poster-directions.mjs",
+        "frontend/scripts/poster-plates.mjs",
+        "frontend/scripts/poster-photos.json",
         "frontend/vite.config.js"
       ],
       "run": [
@@ -780,6 +782,8 @@
         "frontend/public/google-logo-120.png",
         "frontend/public/share-templates/**",
         "frontend/scripts/poster-directions.mjs",
+        "frontend/scripts/poster-plates.mjs",
+        "frontend/scripts/poster-photos.json",
         "frontend/vite.config.js"
       ],
       "testPaths": [

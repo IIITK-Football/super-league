@@ -5,7 +5,21 @@
     2400,
     1260
   ],
-  "plate": "plate.png",
+  "plate": "fog",
+  "plates": [
+    {
+      "name": "fog",
+      "file": "plate-fog.jpg",
+      "label": "Fog",
+      "photo": "YERcZ48CyVc"
+    },
+    {
+      "name": "stadium",
+      "file": "plate-stadium.jpg",
+      "label": "Stadium",
+      "photo": "ldE6ETLt430"
+    }
+  ],
   "font": {
     "family": "Poster Archivo",
     "files": {
@@ -14,9 +28,9 @@
     }
   },
   "finish": {
-    "grain": 16
+    "grain": 10
   },
-  "notes": "Two players at the outer edges under two floodlight banks, rim-lit and graded in their club colour, standing over their club names; the time is the largest text, with depth, on the centre axis.",
+  "notes": "A floodlit night photograph graded to the site palette; two players at the outer edges, rim-lit and graded in their club colour, standing over their club names; the time is the largest text, with depth, on the centre axis.",
   "layouts": {
     "players": [
       {
@@ -182,60 +196,40 @@
         }
       },
       {
-        "name": "floodlights",
+        "name": "light",
         "kind": "light",
-        "beams": [
+        "washes": [
           {
-            "x": 230,
-            "y": 70,
-            "angle": 38,
-            "spread": 16,
-            "length": 1700,
-            "alpha": 0.15
+            "from": [
+              0,
+              900
+            ],
+            "to": [
+              1000,
+              700
+            ],
+            "color": "home.color",
+            "alpha": 0.22
           },
           {
-            "x": 230,
-            "y": 70,
-            "angle": 62,
-            "spread": 10,
-            "length": 1500,
-            "alpha": 0.11
-          },
-          {
-            "x": 2170,
-            "y": 70,
-            "angle": 142,
-            "spread": 16,
-            "length": 1700,
-            "alpha": 0.15
-          },
-          {
-            "x": 2170,
-            "y": 70,
-            "angle": 118,
-            "spread": 10,
-            "length": 1500,
-            "alpha": 0.11
+            "from": [
+              2400,
+              900
+            ],
+            "to": [
+              1400,
+              700
+            ],
+            "color": "away.color",
+            "alpha": 0.22
           }
         ],
         "haze": [
           {
             "x": 1200,
-            "y": 760,
-            "r": 1000,
-            "alpha": 0.06
-          },
-          {
-            "x": 230,
-            "y": 70,
-            "r": 260,
-            "alpha": 0.35
-          },
-          {
-            "x": 2170,
-            "y": 70,
-            "r": 260,
-            "alpha": 0.35
+            "y": 120,
+            "r": 900,
+            "alpha": 0.05
           }
         ]
       },
@@ -263,7 +257,12 @@
           "tracking": 0.14
         },
         "color": "#99d9d9",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "homeName",
@@ -526,60 +525,40 @@
         }
       },
       {
-        "name": "floodlights",
+        "name": "light",
         "kind": "light",
-        "beams": [
+        "washes": [
           {
-            "x": 230,
-            "y": 70,
-            "angle": 38,
-            "spread": 16,
-            "length": 1700,
-            "alpha": 0.15
+            "from": [
+              0,
+              900
+            ],
+            "to": [
+              1000,
+              700
+            ],
+            "color": "home.color",
+            "alpha": 0.22
           },
           {
-            "x": 230,
-            "y": 70,
-            "angle": 62,
-            "spread": 10,
-            "length": 1500,
-            "alpha": 0.11
-          },
-          {
-            "x": 2170,
-            "y": 70,
-            "angle": 142,
-            "spread": 16,
-            "length": 1700,
-            "alpha": 0.15
-          },
-          {
-            "x": 2170,
-            "y": 70,
-            "angle": 118,
-            "spread": 10,
-            "length": 1500,
-            "alpha": 0.11
+            "from": [
+              2400,
+              900
+            ],
+            "to": [
+              1400,
+              700
+            ],
+            "color": "away.color",
+            "alpha": 0.22
           }
         ],
         "haze": [
           {
             "x": 1200,
-            "y": 760,
-            "r": 1000,
-            "alpha": 0.06
-          },
-          {
-            "x": 230,
-            "y": 70,
-            "r": 260,
-            "alpha": 0.35
-          },
-          {
-            "x": 2170,
-            "y": 70,
-            "r": 260,
-            "alpha": 0.35
+            "y": 120,
+            "r": 900,
+            "alpha": 0.05
           }
         ]
       },
@@ -607,7 +586,12 @@
           "tracking": 0.14
         },
         "color": "#99d9d9",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "homeName",

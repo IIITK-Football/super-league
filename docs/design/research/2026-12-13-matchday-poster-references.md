@@ -60,16 +60,25 @@ The owner found the first drafts' plain dark gradients flat. What the strong gra
   the players, so the players overlap the type ([ClearVision FX](https://clearvisionfx.freshdesk.com/support/solutions/articles/156000376581-guided-wow-projects-step-by-step-beginner-friendly-) fills type behind the cutout the same way).
 - **Grain** added to the pixels with a seeded generator, so Chromium and WebKit draw the same poster.
 
+## Photographic plates (third round, 2026-12-13)
+
+The owner rejected drawn gradients and noise as backgrounds: matchday graphics are built on photography. Each plate is
+now a real night-football photograph (Unsplash License, credits in [`posters/CREDITS.md`](posters/CREDITS.md)) treated
+the same way: cropped (mirrored where the light should fall from both sides), graded onto the site palette with a
+gradient map (near-black, deep teal, ice blue, near-white), blurred and darkened in the middle where the type sits,
+with a vignette and a floor that falls to near-black. The player effects above stay as template operations, and a
+colour wash in each club's colour rises from its own edge. A template lists its plates, so a season can choose one.
+
 ## The directions built from it
 
-Rendered with synthetic seed clubs and portraits in [`posters/`](posters/) (players, logos only and long club names;
-`floodlight-players-webkit.png` is the same poster drawn in WebKit), and shown on `/design` under "Share template".
+Rendered with synthetic seed clubs and portraits in [`posters/`](posters/): every plate with players, plus logos only
+and long club names on the default plate; `floodlight-fog-players-webkit.png` is the same poster drawn in WebKit.
 
-- **Recommended: Floodlight.** Two players large at the outer edges under two floodlight banks whose beams cross over
-  them, rim-lit and graded in their club colour, standing over their outlined club names; the time is the largest
-  text, with depth, on the centre axis.
-- **Alternative: Centre circle.** The centre circle and halfway line as thin ice rules under one overhead spotlight;
-  the players meet at the circle and the time sits inside it. The halfway line now stops at the circle, so nothing
-  crosses the date and time.
+- **Recommended: Floodlight.** Fog (default) or stadium plate. Two players large at the outer edges, rim-lit and
+  graded in their club colour, standing over their outlined club names; the time is the largest text, with depth, on
+  the centre axis under the floodlights.
+- **Alternative: Centre circle.** Beams (default), turf or streaks plate. The centre circle and halfway line as thin
+  ice rules; the players meet at the circle and the time sits inside it. The halfway line stops at the circle, so
+  nothing crosses the date and time.
 
 The first round's Scoreboard direction is dropped: its board left no room for the player treatment.

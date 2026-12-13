@@ -63,7 +63,8 @@ export function ShareTemplates() {
         <SectionHead title="Share template" />
         <p className="m-0 max-w-[65ch] text-fg-secondary">
           The poster a shared fixture link shows in WhatsApp, drawn once per fixture. Floodlight is recommended; Centre
-          circle is the alternative. Both use sample clubs and players; one will be chosen and used for every fixture.
+          circle is the alternative. Each sits on a treated night-football photograph, and a season can pick another
+          plate from its template. Sample clubs and players; one direction will be used for every fixture.
         </p>
       </div>
       {DIRECTIONS.map((name) => <Direction key={name} name={name} />)}

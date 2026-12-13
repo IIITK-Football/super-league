@@ -5,7 +5,27 @@
     2400,
     1260
   ],
-  "plate": "plate.png",
+  "plate": "beams",
+  "plates": [
+    {
+      "name": "beams",
+      "file": "plate-beams.jpg",
+      "label": "Beams",
+      "photo": "RxUuJwnBH0U"
+    },
+    {
+      "name": "turf",
+      "file": "plate-turf.jpg",
+      "label": "Turf",
+      "photo": "HgwY_YQ1m0w"
+    },
+    {
+      "name": "streaks",
+      "file": "plate-streaks.jpg",
+      "label": "Streaks",
+      "photo": "cBvayl5Uvn8"
+    }
+  ],
   "font": {
     "family": "Poster Archivo",
     "files": {
@@ -14,9 +34,9 @@
     }
   },
   "finish": {
-    "grain": 16
+    "grain": 10
   },
-  "notes": "The centre circle and halfway line as thin ice rules under one overhead spotlight; the players, rim-lit and graded in their club colour, meet at the circle, with the time inside it.",
+  "notes": "The centre circle and halfway line as thin ice rules over a graded photograph of light or turf; the players, rim-lit and graded in their club colour, meet at the circle, with the time inside it.",
   "layouts": {
     "players": [
       {
@@ -132,42 +152,35 @@
         }
       },
       {
-        "name": "spotlight",
+        "name": "light",
         "kind": "light",
-        "beams": [
+        "washes": [
           {
-            "x": 1200,
-            "y": -120,
-            "angle": 90,
-            "spread": 30,
-            "length": 1500,
-            "alpha": 0.12
+            "from": [
+              0,
+              1000
+            ],
+            "to": [
+              1100,
+              700
+            ],
+            "color": "home.color",
+            "alpha": 0.2
           },
           {
-            "x": 1200,
-            "y": -120,
-            "angle": 112,
-            "spread": 9,
-            "length": 1500,
-            "alpha": 0.1
-          },
-          {
-            "x": 1200,
-            "y": -120,
-            "angle": 68,
-            "spread": 9,
-            "length": 1500,
-            "alpha": 0.1
+            "from": [
+              2400,
+              1000
+            ],
+            "to": [
+              1300,
+              700
+            ],
+            "color": "away.color",
+            "alpha": 0.2
           }
         ],
-        "haze": [
-          {
-            "x": 1200,
-            "y": 650,
-            "r": 560,
-            "alpha": 0.08
-          }
-        ]
+        "haze": []
       },
       {
         "name": "overlay",
@@ -193,7 +206,12 @@
           "tracking": 0.14
         },
         "color": "#a3a3a3",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "homeName",
@@ -430,42 +448,35 @@
         }
       },
       {
-        "name": "spotlight",
+        "name": "light",
         "kind": "light",
-        "beams": [
+        "washes": [
           {
-            "x": 1200,
-            "y": -120,
-            "angle": 90,
-            "spread": 30,
-            "length": 1500,
-            "alpha": 0.12
+            "from": [
+              0,
+              1000
+            ],
+            "to": [
+              1100,
+              700
+            ],
+            "color": "home.color",
+            "alpha": 0.2
           },
           {
-            "x": 1200,
-            "y": -120,
-            "angle": 112,
-            "spread": 9,
-            "length": 1500,
-            "alpha": 0.1
-          },
-          {
-            "x": 1200,
-            "y": -120,
-            "angle": 68,
-            "spread": 9,
-            "length": 1500,
-            "alpha": 0.1
+            "from": [
+              2400,
+              1000
+            ],
+            "to": [
+              1300,
+              700
+            ],
+            "color": "away.color",
+            "alpha": 0.2
           }
         ],
-        "haze": [
-          {
-            "x": 1200,
-            "y": 650,
-            "r": 560,
-            "alpha": 0.08
-          }
-        ]
+        "haze": []
       },
       {
         "name": "overlay",
@@ -491,7 +502,12 @@
           "tracking": 0.14
         },
         "color": "#a3a3a3",
-        "case": "upper"
+        "case": "upper",
+        "shadow": {
+          "color": "rgba(0,0,0,0.7)",
+          "blur": 36,
+          "y": 12
+        }
       },
       {
         "name": "homeName",
