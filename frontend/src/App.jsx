@@ -154,6 +154,7 @@ function App() {
             <Route path="/j/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
             <Route path="/invite/scorer/:token" element={<PublicRoute width="narrow"><ScorerInvite /></PublicRoute>} />
             <Route path="/editor" element={<RoleWorkspace requiredRole="editor" />} />
+            <Route path="/workspaces/scorer" element={<Navigate to="/workspaces/scorer/live" replace />} />
             <Route path="/workspaces/scorer/live" element={<RoleWorkspace requiredRole="scorer" />} />
             <Route path="/workspaces/scorer/:matchId" element={<RoleWorkspace requiredRole="scorer" />} />
             <Route path="/workspaces/referee" element={<RoleWorkspace requiredRole="referee" />} />
