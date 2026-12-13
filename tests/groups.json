@@ -554,6 +554,7 @@
         "api/src/lib/mediaPort.ts",
         "api/src/handlers/media.ts",
         "api/src/handlers/league.ts",
+        "api/src/handlers/match-page.ts",
         "api/src/lib/edgeCache.ts",
         "api/src/handlers/dev-session.ts",
         "api/src/handlers/admin-newsletter-image.ts",

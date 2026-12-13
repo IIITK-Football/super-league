@@ -10,6 +10,7 @@ let body: unknown = { n: 1 };
 const app = new Hono().basePath('/api');
 app.use('*', edgeCache);
 app.all('/standings', (c) => { calls += 1; return c.json(body as object); });
+app.get('/matches/:id/page', (c) => { calls += 1; return c.json(body as object); });
 app.get('/scorer/matches', (c) => { calls += 1; return c.json({}); });
 
 beforeEach(() => {
@@ -47,6 +48,18 @@ describe('edge cache', () => {
     await get('/api/standings');
     const again = await get('/api/standings');
     expect([again.headers.get('X-Edge-Cache'), calls, kept.size]).toEqual(['MISS', 2, 0]);
+  });
+
+  it('keeps a finished match page, never one in play or waiting to kick off', async () => {
+    const page = '/api/matches/11111111-1111-4111-8111-111111111111/page';
+    for (const status of ['live', 'scheduled']) {
+      body = { data: { match: { status }, meetings: [{ status: 'completed' }] } };
+      await get(page);
+    }
+    expect(kept.size).toBe(0);
+    body = { data: { match: { status: 'completed' } } };
+    await get(page);
+    expect((await get(page)).headers.get('X-Edge-Cache')).toBe('HIT');
   });
 });
 

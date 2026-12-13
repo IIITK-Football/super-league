@@ -121,6 +121,10 @@ describe('this repository', () => {
     expect(unmapped).toEqual([]);
   });
 
+  it('runs the API service tests for the match page read', () => {
+    expect(groups.groups['api-services'].covers).toContain('api/src/handlers/match-page.ts');
+  });
+
   it('every exemption states a reason', () => {
     for (const e of ex) expect(e.reason, e.glob).toMatch(/\S{3,}/);
   });

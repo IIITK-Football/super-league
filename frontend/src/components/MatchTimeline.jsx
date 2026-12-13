@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { clubPath, playerPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, PillTabs, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
 import { fetchApi } from '../hooks/useApi';
+import { loadMatchPage } from '../lib/matchPage';
 import { MatchPitch } from './match/MatchPitch';
 import { MatchTable, matchTableContent, useMatchStandings } from './match/MatchTable';
 import { HeadToHead, useMeetings } from './match/HeadToHead';
@@ -20,6 +21,10 @@ import { useLiveRead } from '../hooks/useLiveRead';
 import { staleClass } from './ui/useStaleWhileLoading';
 
 async function readTimeline(id, signal) {
+  const page = await loadMatchPage(id, signal);
+  if (page?.unavailable) return { unavailable: true };
+  if (page) return { ...shapeTimeline(page.match, page.events, page.players, page.places), meetings: page.meetings ?? null };
+  // The API could not answer: read the database directly.
   // The match and what happened in it (goals, cards, substitutions, missed penalties, half time) are read together; a
   // voided event is a correction and is never shown. An unpublished match shows neither.
   const [{ data: match, error: matchError }, { data: rawGoals, error: eventsError }] = await Promise.all([
@@ -52,6 +57,11 @@ async function readTimeline(id, signal) {
     ])
     : [{ data: [] }, { data: [] }];
   if (cardsError || placesError) throw cardsError || placesError;
+  return shapeTimeline(match, rawGoals, cards, places);
+}
+
+// The rows as read, made into what the page shows.
+function shapeTimeline(match, rawGoals, cards, places) {
   const placeOf = new Map((places || []).map((r) => [r.player_id, r]));
   const players = (cards || []).map((p) => ({ ...p, jersey_number: placeOf.get(p.id)?.jersey_number, position: placeOf.get(p.id)?.position }));
 
@@ -163,7 +173,7 @@ export default function MatchTimeline() {
   const squads = useMatchSquads(matchData?.id, matchData?.status);
   const [query, setQuery] = useSearchParams();
   const standings = useMatchStandings(divisionSlug, seasonSlug);
-  const meetings = useMeetings(matchData?.id, matchData?.home_team_id, matchData?.away_team_id);
+  const meetings = useMeetings(matchData?.id, matchData?.home_team_id, matchData?.away_team_id, data?.meetings);
 
   // SMART BACK BUTTON: Reads where the user came from, defaults to 'matches'
   const handleBack = () => {

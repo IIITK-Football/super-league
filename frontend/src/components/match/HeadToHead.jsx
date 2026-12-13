@@ -1,25 +1,31 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // The H2H tab (SL-124): the two teams' earlier meetings, in any public season, newest first, with the record across
 // them. Each meeting opens its own match page.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readMeetings, record } from './headToHeadData';
 import { EmptyState, ErrorState, ResultCard, Skeleton } from '../ui';
 
 const SIDE = (team) => ({ id: team?.id, name: team?.name ?? 'TBD', shortName: team?.short_name || null, logoUrl: team?.logo_url });
 
-// The earlier meetings, read once by the page so it knows whether the tab has anything to show.
-export function useMeetings(matchId, homeId, awayId) {
+// The earlier meetings, so the page knows whether the tab has anything to show: `given` with the page's own answer,
+// read directly (once) only when the page has none.
+export function useMeetings(matchId, homeId, awayId, given) {
   const [state, setState] = useState({ meetings: null, failed: false });
   const [retry, setRetry] = useState(0);
+  // The last answer given for this match is kept, so one refresh without it does not take the tab away.
+  const kept = useRef(null);
+  if (given) kept.current = { matchId, meetings: given };
+  const held = kept.current && kept.current.matchId === matchId ? kept.current.meetings : null;
+  const answered = Boolean(given);
   useEffect(() => {
-    if (!matchId || !homeId || !awayId) return undefined;
+    if (answered || !matchId || !homeId || !awayId) return undefined;
     const controller = new AbortController();
     readMeetings(matchId, homeId, awayId, controller.signal)
       .then((meetings) => { if (!controller.signal.aborted) setState({ meetings, failed: false }); })
       .catch(() => { if (!controller.signal.aborted) setState((s) => ({ ...s, failed: true })); });
     return () => controller.abort();
-  }, [matchId, homeId, awayId, retry]);
-  return { ...state, retry: () => setRetry((n) => n + 1) };
+  }, [answered, matchId, homeId, awayId, retry]);
+  return { ...state, meetings: given ?? held ?? state.meetings, retry: () => setRetry((n) => n + 1) };
 }
 
 export function HeadToHead({ home, away, state }) {

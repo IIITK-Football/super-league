@@ -6,7 +6,10 @@ import type { Context, Next } from 'hono';
 
 export const EDGE_SECONDS = 15;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const PUBLIC_READS = new RegExp(`^/api/(league|standings|teams|leaderboard|players|players/${UUID}|home/dashboard|home/settings)$`, 'i');
+const PUBLIC_READS = new RegExp(`^/api/(league|standings|teams|leaderboard|players|players/${UUID}|matches/${UUID}/page|home/dashboard|home/settings)$`, 'i');
+
+// The match page is polled while a match is waiting to kick off, so that is never kept either.
+const WAITING = /\/page$/;
 
 type EdgeStore = { match(key: Request): Promise<Response | undefined>; put(key: Request, response: Response): Promise<void> };
 const store = (): EdgeStore | null => (globalThis as { caches?: { default?: EdgeStore } }).caches?.default ?? null;
@@ -26,7 +29,8 @@ export async function edgeCache(c: Context, next: Next) {
   if (c.res.status !== 200) return;
   const body = await c.res.text();
   const type = c.res.headers.get('Content-Type');
-  if (!body.includes('"status":"live"')) {
+  const moving = body.includes('"status":"live"') || (WAITING.test(url.pathname) && body.includes('"status":"scheduled"'));
+  if (!moving) {
     const put = cache.put(key, new Response(body, { headers: { 'Content-Type': type ?? 'application/json', 'Cache-Control': `public, s-maxage=${EDGE_SECONDS}` } })).catch(() => {});
     try { c.executionCtx.waitUntil(put); } catch { await put; }
   }

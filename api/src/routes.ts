@@ -31,6 +31,7 @@ export const routes: [path: string, load: Loader][] = [
   ['/matches/:id/lineups', () => import('./lineups').then((module) => module.matchLineups)],
   ['/players', () => import('./handlers/players')],
   ['/players/:player_id', () => import('./handlers/players-by-id')],
+  ['/matches/:id/page', () => import('./handlers/match-page')],
   ['/matches/:id/players', () => import('./handlers/matches-players')],
   ['/news', () => import('./handlers/news')],
   ['/leaderboard', () => import('./handlers/leaderboard')],
