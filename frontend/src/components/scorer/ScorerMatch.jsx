@@ -249,10 +249,10 @@ export function ScorerMatch({ matchId, back }) {
   const eventRow = (e) => <EventRow key={e.id} e={e} match={match} name={name} teamName={teamName} disabled={Boolean(readOnly) || Boolean(busy)} onOpen={openEvent} />;
 
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
       <BackLink back={back} />
-      <header className="grid gap-1">
-        <h1 className="display m-0 break-words text-card-title laptop:text-h2">{teams[0].name} v {teams[1].name}</h1>
+      <header className="grid min-w-0 grid-cols-1 gap-1">
+        <h1 className="display m-0 [overflow-wrap:anywhere] text-card-title laptop:text-h2">{teams[0].name} v {teams[1].name}</h1>
         {where && <p className="m-0 text-label text-fg-secondary">{where}</p>}
         {stale && !readOnly && <><StaleNote since={staleFor} /><p id="scorer-stale" className="m-0 text-cell text-fg">Offline. Keep recording: changes stay on this phone and are sent when the connection returns.</p></>}
       </header>
