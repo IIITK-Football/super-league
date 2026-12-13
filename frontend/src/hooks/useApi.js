@@ -4,6 +4,7 @@ import { scopeQuery, useLeague } from '../context/LeagueContext';
 import { API_BASE_URL } from '../lib/api';
 import { useLiveRead } from './useLiveRead';
 import { holdInitial } from './requestTiming';
+import { forgetPages, keep, recall } from './pageCache';
 /**
  * A React Hook for standard GET requests to the backend API.
  * Automatically injects the Supabase JWT Authorization header.
@@ -38,19 +39,21 @@ function useScopedEndpoint(endpoint) {
 }
 
 export function useApi(endpoint) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState(null);
   const scoped = useScopedEndpoint(endpoint);
+  const [data, setData] = useState(() => recall(scoped));
+  const [loading, setLoading] = useState(() => !recall(scoped));
+  const [failure, setFailure] = useState(null);
 
   const fetchData = useCallback(async () => {
     if (!scoped) return;
     
     const started = performance.now();
+    const kept = recall(scoped);
+    if (kept) setData(kept);
     let result = null;
     let problem = null;
     try {
-      setLoading(true);
+      setLoading(!kept);
       setFailure(null);
       const response = await sendSigned(`${API_BASE_URL}${scoped}`);
       result = await response.json();
@@ -59,7 +62,8 @@ export function useApi(endpoint) {
       console.error("API Error:", err);
       problem = err;
     }
-    await holdInitial(started);
+    if (!kept) await holdInitial(started);
+    if (!problem) keep(scoped, result);
     if (result !== null) setData(result);
     if (problem) setFailure(problem);
     setLoading(false);
@@ -99,7 +103,11 @@ export const fetchApi = async (endpoint, options = {}) => {
     ...options.headers,
   };
   
+  const writes = !['GET', 'HEAD'].includes((options.method || 'GET').toUpperCase());
+  if (writes) forgetPages();
   const response = await sendSigned(`${API_BASE_URL}${endpoint}`, { ...options, headers });
+  // Again after the write: a read that was on its way may have kept the old answer.
+  if (writes) forgetPages();
   
   if (!response.ok) {
     const failure = await response.json().catch(() => null);
