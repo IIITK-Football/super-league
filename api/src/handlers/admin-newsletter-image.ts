@@ -5,7 +5,7 @@ import { requestClient } from '../lib/supabase/clients';
 // With `purpose=cover` the image must also be exactly the cover size, read from its header (422 otherwise).
 // The browser then loads the image straight from the bucket's public URL, never through the API.
 import { hasAnyRole, myRoles } from '../lib/auth/roles';
-import { imageSize } from '../lib/image-size';
+import { imageSize } from '../lib/posterImage';
 import { IMAGE_EXTENSIONS, keys, StorageError, storageFor } from '../lib/storage';
 
 export const MAX_NEWS_IMAGE_SIZE = 10 * 1024 * 1024;

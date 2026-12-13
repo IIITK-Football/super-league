@@ -2,7 +2,7 @@
 // share_target decides, so the preview and the destination always agree); the dictator reads and edits the content, and
 // uploads a picture. Writes run as the caller, so the database checks the role and the audit names the person.
 import { handleError } from './lib/errorHandler';
-import { imageSize } from './lib/imageSize';
+import { imageSize } from './lib/posterImage';
 import { keys, StorageError, storageFor } from './lib/storage';
 import { publicClient, requestClient } from './lib/supabase/clients';
 

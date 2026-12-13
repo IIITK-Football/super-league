@@ -4,7 +4,7 @@
 // read from its header.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app';
-import { imageSize } from '../../src/lib/imageSize';
+import { imageSize } from '../../src/lib/posterImage';
 import { clients, localKeys } from '../auth/local-supabase';
 
 let app: ReturnType<typeof createApp>;

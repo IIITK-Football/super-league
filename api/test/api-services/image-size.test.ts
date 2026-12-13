@@ -1,6 +1,6 @@
 // Group: api-services. The image-size reader takes the pixel size from the PNG, JPEG and WebP headers without decoding.
 import { describe, expect, it } from 'vitest';
-import { imageSize } from '../../src/lib/image-size';
+import { imageSize } from '../../src/lib/posterImage';
 
 const bytes = (...parts: (number[] | string)[]) =>
   new Uint8Array(parts.flatMap((p) => (typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : p)));

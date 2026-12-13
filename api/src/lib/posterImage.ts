@@ -42,6 +42,26 @@ export function pngSize(bytes: Uint8Array): { width: number; height: number } | 
   return { width: read(16), height: read(20) };
 }
 
+/** PNG, JPEG or WebP dimensions for cover uploads. The Worker only reads the image header. */
+export function imageSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes[0] === 0x89) return pngSize(bytes);
+  if (bytes[0] === 0xff) return jpegSize(bytes);
+  const ascii = (offset: number) => String.fromCharCode(...bytes.subarray(offset, offset + 4));
+  if (bytes.length < 25 || ascii(0) !== 'RIFF' || ascii(8) !== 'WEBP') return null;
+  const kind = ascii(12);
+  const u24le = (offset: number) => bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16);
+  if (kind === 'VP8L' && bytes[20] === 0x2f) {
+    const bits = u24le(21) | (bytes[24] << 24);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+  }
+  if (bytes.length < 30) return null;
+  if (kind === 'VP8X') return { width: u24le(24) + 1, height: u24le(27) + 1 };
+  if (kind === 'VP8 ' && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+    return { width: u24le(26) & 0x3fff, height: (bytes[28] | (bytes[29] << 8)) & 0x3fff };
+  }
+  return null;
+}
+
 /** The preview JPEG and master PNG, checked; throws a PosterError naming what is wrong. */
 export function checkPoster(jpeg: Uint8Array | null, png: Uint8Array | null) {
   if (!jpeg || !jpeg.length) throw new PosterError('Send the poster\'s 1200 × 630 JPEG.');
