@@ -11,7 +11,7 @@ export const POSTER_PACK = '/share-templates/floodlight/';
 
 export const POSTER_COLUMNS = 'share_image_url, poster_stale, poster_needed, poster_home_player, poster_away_player, poster_layout, poster_version';
 const MATCH = `id, date, venue, status, season_id, home_team_id, away_team_id, ${POSTER_COLUMNS},
-  home:teams!home_team_id(id, name, short_name, logo_url), away:teams!away_team_id(id, name, short_name, logo_url),
+  home:teams!home_team_id(id, name, short_name, logo_url, team_color), away:teams!away_team_id(id, name, short_name, logo_url, team_color),
   stage:competition_stages(name), season:seasons(name, division:divisions(name))`;
 
 const one = (value) => (Array.isArray(value) ? value[0] ?? null : value);

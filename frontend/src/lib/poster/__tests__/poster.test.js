@@ -6,7 +6,7 @@ import { fitJpeg } from '../fitJpeg';
 const roster = (side, n) => Array.from({ length: n }, (_, i) => ({ id: `${side}${i}`, image: `/api/media/p/${side}${i}.png` }));
 const match = {
   id: 'm1', date: '2026-12-20T11:00:00Z', venue: 'Main turf',
-  home: { id: 'h', name: 'Taverner\'s Unit', short_name: 'TAVERNER', logo_url: 'data:h' },
+  home: { id: 'h', name: 'Taverner\'s Unit', short_name: 'TAVERNER', logo_url: 'data:h', team_color: '#2E4D78' },
   away: { id: 'a', name: 'The Dogs', short_name: 'DOGS', logo_url: 'data:a' },
   division: { name: 'Ridge Cup' }, season: { name: '2026' }, stage: { name: 'Group A' },
 };
@@ -49,6 +49,7 @@ describe('posterSlots', () => {
     const slots = posterSlots(match, { home: roster('h', 3), away: roster('a', 3) }, { random: sequence(1, 2) });
     expect(slots.layout).toBe('players');
     expect(pictured(slots)).toEqual({ home: 'h1', away: 'a2' });
+    expect([slots.home.color, slots.away.color]).toEqual(['#2E4D78', null]);
     expect(slots).toMatchObject({ variant: 'fixture', date: 'SUN 20 DEC', time: '4:30 PM', zone: 'IST', dateline: 'SUN 20 DEC · IST', kicker: 'Group A', footer: 'Ridge Cup · 2026', title: 'Taverner\'s Unit v The Dogs' });
   });
   it('falls back to logos only when either side has no portrait', () => {
@@ -75,14 +76,15 @@ describe('posterSlots', () => {
 describe('template layout', () => {
   const template = { layouts: { players: [
     { name: 'when', kind: 'text', z: 1 },
-    { name: 'grain', kind: 'grain', z: 0 },
+    { name: 'beams', kind: 'light', z: 0 },
+    { name: 'ghost', kind: 'backtext', z: 0 },
     { name: 'homePlayer', kind: 'player', z: 5 },
     { name: 'awayPlayer', kind: 'player', z: 4 },
     { name: 'overlay', kind: 'overlay', z: 0 },
     { name: 'homeLogo', kind: 'logo', z: 9 },
   ] } };
-  it('draws logos, players, overlay, then text, whatever the z says', () => {
-    expect(layoutSlots(template, 'players').map((s) => s.name)).toEqual(['homeLogo', 'awayPlayer', 'homePlayer', 'grain', 'overlay', 'when']);
+  it('draws logos, back type, players, light and overlay, then text, whatever the z says', () => {
+    expect(layoutSlots(template, 'players').map((s) => s.name)).toEqual(['homeLogo', 'ghost', 'awayPlayer', 'homePlayer', 'beams', 'overlay', 'when']);
   });
   it('names a missing layout or an unknown kind', () => {
     expect(() => layoutSlots(template, 'logos')).toThrow(/no "logos" layout/);

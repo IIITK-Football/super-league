@@ -5,8 +5,8 @@ export const POSTER_WIDTH = 2400;
 export const POSTER_HEIGHT = 1260;
 
 // The layer each kind of slot belongs to. Whatever z a template gives, the layers are drawn in this order:
-// the background plate, the logos, the players, the overlay, then the text.
-const LAYER = { plate: 0, logo: 1, player: 2, overlay: 3, grain: 3, text: 4 };
+// the background plate, the logos, type set behind the players, the players, the light and overlay, then the text.
+const LAYER = { plate: 0, logo: 1, backtext: 1.5, player: 2, light: 3, overlay: 3, text: 4 };
 
 /** The slots of one layout ('players' or 'logos'), in drawing order (layer, then z, then the template's order). */
 export function layoutSlots(template, layout) {

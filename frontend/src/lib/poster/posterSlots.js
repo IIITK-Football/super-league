@@ -52,7 +52,7 @@ export function istParts(iso) {
   return { date: `${weekday} ${day} ${month}`.toUpperCase(), time, zone: 'IST' };
 }
 
-const teamOf = (team) => ({ id: team?.id ?? null, name: team?.name ?? 'To be decided', shortName: team?.short_name ?? team?.shortName ?? null, logo: team?.logo_url ?? team?.logo ?? null });
+const teamOf = (team) => ({ id: team?.id ?? null, name: team?.name ?? 'To be decided', shortName: team?.short_name ?? team?.shortName ?? null, logo: team?.logo_url ?? team?.logo ?? null, color: team?.team_color ?? team?.color ?? null });
 
 /**
  * match:   { id, date, venue, home, away, stage?: { name }, division?: { name }, season?: { name },
