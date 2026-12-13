@@ -14,8 +14,12 @@ Done and on `develop`:
   `/api/league` call for the division and its seasons, the five leaders' cards arrive with the leaderboard, pages show
   their last answer on return, `hls.js` is a separate download, card art and favicon are a tenth of the size, new
   division logos and news pictures are scaled before upload (player portraits are deliberately untouched).
-- **Deferred on purpose:** one combined match-page call (large change to live reads); the video's own domain (needs the
-  owner's cache rule, `docs/release.md`).
+- **Built by Sonnet builders, then checked:** the public match page loads through one `/api/matches/:id/page` call
+  (first load only; live refreshes still read the database, so a crowd does not spend the Worker's daily requests); the
+  navigation divisions list and link previews are read once a minute; long club names are whole on the poster.
+- **Walkthroughs:** the outdated ones now follow the current screens, and a 320 px overflow on the scorer screen for long
+  team names is fixed.
+- **Deferred on purpose:** the video's own domain (needs the owner's cache rule, `docs/release.md`).
 - **Legacy sweep inventory (SL-102, after SL-074):** the `R2_OLD_*` bindings and `api/src/lib/mediaPort.ts`, the r2.dev
   host list in `api/src/lib/storage.ts`, and the one-off scripts under `scripts/sql/` and `scripts/rehearse-*.mjs`.
 
