@@ -23,6 +23,10 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { supabase, user } = await requireRole(request, ['editor', 'dictator']);
+    // The cover is required (uploaded through the cover check, so it is exactly 1024×512).
+    if (typeof body.image_url !== 'string' || !body.image_url.trim()) {
+      return Response.json({ success: false, message: 'An article needs a cover image of exactly 1024×512 pixels.' }, { status: 422 });
+    }
 
     // The byline is the publisher's public display name, never their email or account id: the article and its history
     // are public. The database refuses an author that looks like an email address (newsletter_author_not_email).
@@ -35,7 +39,7 @@ export async function POST(request: Request) {
         title: body.title,
         summary: body.summary,
         author,
-        image_url: body.image_url || null,
+        image_url: body.image_url.trim(),
         content: body.content || [], 
         category: body.category || 'Official Editorial',
         date: new Date().toISOString()

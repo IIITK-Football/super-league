@@ -2,11 +2,15 @@ import { requestClient } from '../lib/supabase/clients';
 // News image upload through the API Worker (replaces the browser-direct presigned S3 upload). An editor or dictator
 // posts the image as multipart form data (`image`); the Worker checks the type and size, stores it in the news bucket
 // through the R2_NEWS binding under a server-generated key, and returns the public URL the article stores.
+// With `purpose=cover` the image must also be exactly the cover size, read from its header (422 otherwise).
 // The browser then loads the image straight from the bucket's public URL, never through the API.
 import { hasAnyRole, myRoles } from '../lib/auth/roles';
+import { imageSize } from '../lib/image-size';
 import { IMAGE_EXTENSIONS, keys, StorageError, storageFor } from '../lib/storage';
 
 export const MAX_NEWS_IMAGE_SIZE = 10 * 1024 * 1024;
+// An article's cover is exactly this size (owner, 2026-12-13); images inside the article can be any size.
+export const COVER_SIZE = { width: 1024, height: 512 };
 
 // Each allowed type's file signature, so the declared type must match the bytes.
 const SIGNATURES: Record<string, (b: Uint8Array) => boolean> = {
@@ -45,6 +49,14 @@ export async function POST(request: Request) {
     const bytes = new Uint8Array(await image.arrayBuffer());
     if (bytes.length < 12 || !SIGNATURES[contentType](bytes)) {
       return Response.json({ success: false, error: 'The file is not a valid image of the type it claims.' }, { status: 400 });
+    }
+
+    if (form.get('purpose') === 'cover') {
+      const size = imageSize(bytes);
+      if (size?.width !== COVER_SIZE.width || size?.height !== COVER_SIZE.height) {
+        const found = size ? ` This one is ${size.width}×${size.height}.` : ' Use a PNG, JPEG or WebP.';
+        return Response.json({ success: false, error: `The cover must be exactly ${COVER_SIZE.width}×${COVER_SIZE.height} pixels.${found}`, required: COVER_SIZE }, { status: 422 });
+      }
     }
 
     let storage;
