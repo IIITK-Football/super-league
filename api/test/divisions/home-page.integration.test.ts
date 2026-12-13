@@ -91,6 +91,10 @@ describe('home settings', () => {
     const data = await read();
     expect(data.currentDivision).toBe('ridge-cup');
     expect(data.video).toEqual({ src: '/api/media/home-v1/master.m3u8', timestamps: [20, 0, 40] });
+    // With the video bucket's own domain configured, the footage comes from there instead of through the Worker.
+    process.env.MEDIA_BASE_VIDEO = 'https://video.example.test';
+    expect((await read()).video.src).toBe('https://video.example.test/video/home-v1/master.m3u8');
+    delete process.env.MEDIA_BASE_VIDEO;
     expect(data.news.map((a: any) => a.title)).toEqual(['Home test older', 'Home test newer']);
     expect(await save('dictator', settings())).toMatchObject({ status: 200 });
     expect((await read()).video).toBeNull();
