@@ -101,6 +101,8 @@ try {
       await page.goto(`${base}/share`);
       await page.getByRole('radio', { name: 'Stadium', exact: true }).click();
       await until(async () => (await db.select('seasons', `id=eq.${found.id}&select=poster_plate`))[0].poster_plate === 'stadium', 'the background is saved');
+      // The choice is shown once the screen has read it back.
+      await page.getByRole('radio', { name: 'Stadium', exact: true, checked: true }).waitFor();
       await page.getByRole('radio', { name: 'Fog', exact: true }).click();
       await until(async () => (await db.select('seasons', `id=eq.${found.id}&select=poster_plate`))[0].poster_plate === 'fog', 'the background is restored');
       await fits(page, `${at} share`);
