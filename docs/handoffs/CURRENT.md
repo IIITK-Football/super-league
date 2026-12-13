@@ -27,12 +27,14 @@ handoff steps.
 - `636d2a22` fixed the staging crawler tags by reading metadata through the Pages API binding. Pages
   `636d2a22` and Worker `97661010` passed all 24 short-link walkthrough checks on staging.
 - The owner verified SL-130 C1 and SL-131 C1 on staging. SL-129 C1 and C2 await the owner's staging and
-  WhatsApp checks. Finish the accepted items with the work CLI. Once SL-129 is done, start SL-128 and
+  WhatsApp checks. Once SL-129 is done, start SL-128 and
   continue the remaining Floodlight work below.
 - The owner clarified that sharing copies only the short URL to the clipboard. The fixture, article,
   registration and invite flows use Copy link on all devices. The earlier native share-sheet plan is superseded.
 
 - SL-130 is closed. The work CLI recorded the passing groups and the owner acceptance.
+
+- SL-131 is closed. The work CLI recorded the passing groups and the owner acceptance.
 
 ## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
 
