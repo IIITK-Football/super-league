@@ -476,14 +476,31 @@ After the staging Pages Function is deployed, the owner adds Cloudflare Access p
 A browser following a share link reaches the protected match, article, registration, or `/join/` page. Remove the three overrides
 to restore full staging protection. The crawler check and a fresh WhatsApp share are separate release checks.
 
-## Video from its own domain (optional, later)
+## Home video CDN cutover
 
-The home video is served through the Worker and kept at Cloudflare's edge. To serve it from the bucket's domain with no
-Worker request: (1) in the `superleague.dpdns.org` zone add a Cache Rule for host `media-video.superleague.dpdns.org`,
-eligible for cache, edge and browser TTL one year; (2) check that a second `curl -I` of a segment answers
-`cf-cache-status: HIT` and, with `-H "Origin: https://super-league.pages.dev"`, sends `access-control-allow-origin`
-(the CORS rules are `docs/r2-cors/video.json`, already applied); (3) uncomment `MEDIA_BASE_VIDEO` in `api/wrangler.jsonc`
-and release. The video's folder must exist under `video/` in `sl-prod-media-video`.
+The custom video domain requires Cloudflare CDN caching for both HLS playlists and segments. The Worker already
+caches video at the edge and serves it until the custom domain passes the checks below.
+
+1. In the `superleague.dpdns.org` Cloudflare zone, create a Cache Rule with this expression:
+
+   ```text
+   (http.host eq "media-video.superleague.dpdns.org"
+    and starts_with(http.request.uri.path, "/video/home-v")
+    and (ends_with(http.request.uri.path, ".m3u8") or ends_with(http.request.uri.path, ".ts")))
+   ```
+
+   Select **Eligible for cache**. Set Edge TTL to **Ignore cache-control header and use this TTL**, one year. Set
+   status-code TTL for 400–599 to **No store** and browser TTL to **Respect origin**. Publish every new clip in a new
+   `home-v<N>` folder. To verify the rule on staging first, use `stg-media-video.superleague.dpdns.org` in the expression,
+   `https://develop.super-league.pages.dev` as the origin, and a clip in the staging bucket.
+   [Cloudflare Cache Rules settings](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/)
+2. Verify the active production clip is present under `video/` in `sl-prod-media-video`. Send two identical GETs to its
+   master playlist, a variant playlist, and a segment with `Origin: https://super-league.pages.dev`. Check for HTTP 200,
+   `CF-Cache-Status: HIT` on the repeat, and `Access-Control-Allow-Origin: https://super-league.pages.dev`.
+   Check that the playlists reference files within the clip's folder and that the browser can play and seek on a phone.
+3. Once those checks pass, enable `MEDIA_BASE_VIDEO` in the production section of `api/wrangler.jsonc` through the
+   normal release workflow. Verify the home page loads the playlist and segments from the custom domain. To roll back,
+   remove the variable so the site uses the Worker path again.
 
 ## Rebuilding staging
 
