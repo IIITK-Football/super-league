@@ -10,7 +10,7 @@ handoff steps.
 - Checks passed on guarded local Supabase 54322: clean reset and 1,729 pgTAP checks, API typecheck, focused API and full frontend suites, frontend build, and strict staged coverage. No tracked files are in flight. Local tests may leave disposable fixture data.
 - Published on `develop`; Pages and the API Worker served `f68f831e`, including migrations through `20261231003006`. The previously runaway Harbor League match no longer had a running clock.
 - The owner confirmed that staging renders a preview in WhatsApp. An anonymous follow-up check got HTTP 200 for a fixture's Open Graph HTML and image and for the Floodlight fallback JPEG. The same fixture's destination returned HTTP 302 to Cloudflare Access. An anonymous request under the invite path received preview HTML with `private, no-store`.
-- The follow-up staging link walkthrough passed 24 checks in Chromium and WebKit. SL-129 is closed in `056d3982`. SL-128 is in progress and awaits the owner’s three poster attestations. The staging poster walkthrough passed all 16 checks in Chromium and WebKit. The local phase database is guarded on port 54322. Run the Phase 10 gate with base `c6d50ebb` after the poster attestations. PR #218 remains the release PR.
+- Phase 10 passed its full closeout gate in `cf6d12e3` with the owner’s link and poster attestations. The staged link and poster walkthroughs passed in Chromium and WebKit. PR #218 is ready for owner review. After its required checks pass, the owner merges with a merge commit, waits for the verified backup, and approves the Database Production environment. Phase 11 continues with replacement R2 credentials and the final legacy sweep.
 
 ## Phase 10 release candidate (2026-12-14, handed to Codex; resume here)
 
