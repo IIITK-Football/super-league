@@ -1,33 +1,59 @@
 # Current checkpoint
 
 The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex (`../super-league-codex`,
-`codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
+`codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
-## Phase 10 release candidate (2026-12-13, Claude; resume here)
+## Phase 10 release candidate (2026-12-14, handed to Codex; resume here)
 
-Done and on `develop`:
+### State
+- Code head on `develop` and `codex/work`: `537a8313` (this note is one docs commit on top). `main`: `56782166`.
+  Release PR #218 (`develop` → `main`) is open, mergeable, all checks green at `537a8313`, **not merged**.
+- A green PR gate does **not** mean the owner's checks are done. SL-129 is in progress, SL-128 not started, SL-074 in
+  progress; none has the owner's attestation yet.
+- Last full run (2026-12-13, at `b2b79470`, after `pnpm db:reset --yes`): `pnpm db:test` 1722 passed and
+  `pnpm test:all` passed. Later commits are docs, the CORS rule files and one `wrangler.jsonc` comment.
+- Staging (served `cabfb67a`): `posters` and `share-links` walkthroughs pass; a finished match page loads through
+  `/api/matches/:id/page` at 320 px with no errors. Local: the match, scorer, teaming, line-up, registration-link and
+  poster walkthroughs passed after the outdated ones were updated; the phone sweep found no sideways scroll.
+
+### Done in this phase
 - **Posters:** result posters at full time, a Fog or Stadium background per season, custom fixture covers, page covers
-  from the league template, one short link per poster version. `scripts/ui-walkthrough/posters.mjs` covers them.
+  from the league template, one short link per poster version, long club names kept whole.
 - **Sign-in:** the Google verification file is served; a refused address is told to ask the organisers.
-- **Speed:** public reads and the home video are kept at Cloudflare's edge (confirmed `HIT` on staging), one
-  `/api/league` call for the division and its seasons, the five leaders' cards arrive with the leaderboard, pages show
-  their last answer on return, `hls.js` is a separate download, card art and favicon are a tenth of the size, new
-  division logos and news pictures are scaled before upload (player portraits are deliberately untouched).
-- **Built by Sonnet builders, then checked:** the public match page loads through one `/api/matches/:id/page` call
-  (first load only; live refreshes still read the database, so a crowd does not spend the Worker's daily requests); the
-  navigation divisions list and link previews are read once a minute; long club names are whole on the poster.
-- **Walkthroughs:** the outdated ones now follow the current screens, and a 320 px overflow on the scorer screen for long
-  team names is fixed.
-- **Deferred on purpose:** the video's own domain (needs the owner's cache rule, `docs/release.md`).
-- **Legacy sweep inventory (SL-102, after SL-074):** the `R2_OLD_*` bindings and `api/src/lib/mediaPort.ts`, the r2.dev
-  host list in `api/src/lib/storage.ts`, and the one-off scripts under `scripts/sql/` and `scripts/rehearse-*.mjs`.
+- **Speed:** public reads and the home video cached at Cloudflare's edge, one `/api/league` call, leader cards arrive
+  with the leaderboard, last answer shown on return, lazy `hls.js`, lighter art, new logos and news pictures scaled
+  before upload (portraits untouched on purpose), the match page read in one call on first load (live refreshes read
+  the database, to stay inside the Workers Free daily limit), divisions list and link previews reused for a minute.
+- **Fix:** 320 px overflow on the scorer screen with long team names.
 
-Waiting on the owner: `~/sl-owner-steps/final-release.md` (staging checks and attestations for SL-129 and SL-128, the
-release merge and production approval, Google's screens, then SL-074). After the attestations: close SL-129, start and
-close SL-128, run `pnpm work phase 10 --base c6d50ebb`.
+### Exact next step
+Nothing is half-done and no code work is queued. Wait for the owner, who follows `~/sl-owner-steps/final-release.md`.
+1. If the owner reports a problem from a staging check: fix it here, test, commit, push to `develop`.
+2. When the owner says "attested" (they run `pnpm work attest`, never the agent without them): close SL-129
+   (`pnpm work done SL-129`), `pnpm work start SL-128`, `pnpm work done SL-128`, then
+   `pnpm work phase 10 --base c6d50ebb`; commit what it writes and push.
+3. The owner merges PR #218 with a merge commit and approves `Database Production` (six migrations,
+   `20261231001000` … `20261231003003`, no seed). Then Google screens, `*.ac.in`, optional speed steps.
+4. After the owner rotates the R2 keys and the screenshot upload and backup jobs pass: SL-074, then SL-102. Legacy
+   inventory: the `R2_OLD_*` bindings and `api/src/lib/mediaPort.ts`, the r2.dev host list in `api/src/lib/storage.ts`,
+   the one-off scripts under `scripts/sql/` and `scripts/rehearse-*.mjs`.
 
-## Earlier: Phase 10 integration (2026-12-13, Codex; resume here)
+### Open, on purpose
+- Video's own domain: needs the owner's Cloudflare cache rule, then uncomment `MEDIA_BASE_VIDEO` (`docs/release.md`).
+  The bucket CORS rules are already applied (`docs/r2-cors/`).
+- Dependency PRs #212 and #213 not applied (launch risk).
+- Not verified: real phone and WhatsApp; posters with real portrait cutouts.
+
+### Working here
+- Push: `git -c credential.helper='!gh auth git-credential' push https://github.com/IIITK-Football/super-league.git codex/work:develop`
+  (SSH has no keys). The local `develop` ref may be stale after this; fetch before syncing.
+- No dev servers are running. The local database (54322) holds test leftovers: run `pnpm db:reset --yes` before
+  `pnpm db:test` (leftover accounts also fail the seed-guard test).
+- Untracked `.pnpm-store/`, `backend/` and `local/` in this worktree are not part of the work; leave them.
+- Local branches `build/a`, `build/b`, `build/c` are merged by cherry-pick and can be ignored.
+
+## Earlier: Phase 10 integration (2026-12-13, Codex; history)
 
 - The three builder tips are integrated on `develop` at `5bff44c3`: team delete and news cover
   (`41808052`), the Floodlight photography (`140390ce`), and unified link previews (`31f98b6c`).
