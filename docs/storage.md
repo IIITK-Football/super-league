@@ -36,7 +36,7 @@ ones; the home video is still served by the Worker, which reads its bucket direc
 | `…-media-news` (public) | `R2_NEWS` | `news/<id>.<ext>` | `POST /api/admin/newsletter/image` (editor and dictator) | Browsers, by the stored address |
 | `…-media-playstyles` | `R2_PLAYSTYLES` | `playstyles/<file>` | The owner, by hand | `GET /api/media/playstyles/<file>` |
 | `…-media-video` | `R2_VIDEO` | `video/<stream>/…` (`video/home-v<N>/` for the home video) | The owner, by hand | `GET/HEAD /api/media/<stream>/…`, `checkVideo` |
-| `…-media-screenshots` | `R2_SCREENSHOT` | `screenshots/<page>.png` | `og-screenshots.yml` on `main` | `GET /api/media/screenshot/<file>`, the share-preview function |
+| `…-media-screenshots` | `R2_SCREENSHOT` | `screenshots/<page>.png` | Screenshot workflow retired in Phase 10 | Existing `GET /api/media/screenshot/<file>` links |
 | `backup` (**private**) | **Deliberately not bound** | n/a | `db-backup.yml` (own S3 key) | `docs/backups.md`. Never referenced from the app |
 
 Anything the port could not place by its owner is kept under `archive/<old-bucket>/<old key>` in the matching bucket.
@@ -71,8 +71,8 @@ when a binding is missing. It never serves the buckets the app writes to or `bac
 
 ## Known remaining
 
-- The `og:image` tags in `frontend/index.html` still name a production public host (`news-images`); static HTML cannot use
-  a binding. Share media is handled with the media fixtures and sharing work, not here.
+- The Pages share middleware uses route metadata and the Floodlight fallback artwork. The screenshot objects and their
+  compatibility route remain available during the media rollback window.
 - Stored `players.image_url` and similar values keep their public URLs; they move only with the D-06 copy, verify,
   rewrite order.
 - Local and staging media are synthetic and come from `scripts/media-fixtures.mjs` (home video, share images; locally also
