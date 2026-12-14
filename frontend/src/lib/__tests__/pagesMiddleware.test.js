@@ -1,155 +1,208 @@
-// Group: config. The Cloudflare Pages Function reads one newsletter row for share previews. It must use only
-// the publishable key, send it as `apikey` (new keys are not JWTs, so never as a Bearer token), and skip the
-// request when it is not configured.
+// Group: config. The Pages Function's link previews: one share_meta call per page with only the publishable key (as
+// `apikey`, never a Bearer token), the full tag set in place of the defaults, the edge cache (a hit makes no call, an
+// invite is never cached and is sent with no referrer), and the neutral defaults when the call fails or is not set up.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onRequest } from '../../../functions/_middleware.js';
+import { renderShareTags, shareTags } from '../../../functions/share/tags.js';
+
+const ENV = { SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' };
+const META = {
+  title: 'North vs South', description: 'Link Cup One · Live now', site_name: 'Super League', url: '/s/Ab3dE5f', path: '/matches/x',
+  image: { url: '/api/media/share/a-1200x630.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'North vs South' },
+};
 
 let fetchMock;
-let rewritten;
-const ID = '11111111-2222-3333-4444-555555555555';
+let rewrite; // what the HTMLRewriter stand-in was asked to do
+let store;
 beforeEach(() => {
-  fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [{ title: 'Match report', summary: 'A summary', image_url: null }] });
+  fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => META });
   vi.stubGlobal('fetch', fetchMock);
-  // Cloudflare's HTMLRewriter is not available in Node: a pass-through stand-in is enough here.
-  vi.stubGlobal('HTMLRewriter', class { on(_, handler) { rewritten = handler.tags; return this; } transform(r) { return r; } });
-});
-
-describe('Pages Function registration and team invite previews', () => {
-  const env = { SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' };
-  const token = '7'.repeat(64);
-
-  it('shares an active invite with team details and the crest without including the join token in its tags', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({
-      state: 'active', team: 'Harbour', division: 'League', season: '2026', logo_url: '/api/media/harbour.png',
-    }) });
-    const response = await call(env, `/join/${token}`);
-    expect(rewritten).toMatchObject({ title: 'Join Harbour · League 2026', image: 'https://example.test/api/media/harbour.png' });
-    expect(JSON.stringify(rewritten)).not.toContain(token);
-    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
-    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(fetchMock).toHaveBeenCalledWith('https://project.example.test/rest/v1/rpc/join_link_preview',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ p_token: token }) }));
+  // Cloudflare's HTMLRewriter is not in Node: the stand-in records the handlers and runs them on fake elements.
+  vi.stubGlobal('HTMLRewriter', class {
+    constructor() { this.handlers = []; }
+    on(selector, handler) { this.handlers.push([selector, handler]); return this; }
+    transform(response) {
+      rewrite = { removed: [], title: null, appended: '' };
+      for (const [selector, handler] of this.handlers) {
+        handler.element({
+          remove: () => rewrite.removed.push(selector),
+          setInnerContent: (text) => { rewrite.title = text; },
+          append: (html) => { rewrite.appended += html; },
+        });
+      }
+      return response;
+    }
   });
-
-  it('uses a neutral preview for retired or malformed links', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ state: 'unavailable' }) });
-    await call(env, `/join/${token}`);
-    expect(rewritten.title).toBe('Team invite | Super League');
-    fetchMock.mockClear();
-    await call(env, '/join/malformed');
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(rewritten.title).toBe('Team invite | Super League');
-  });
-
-  it('includes the close date while registration is open', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({
-      phase: 'open', closes_at: '2026-12-20T06:30:00Z', division: 'League', season: '2026',
-    }) });
-    await call(env, '/league/2026/registration');
-    expect(rewritten.title).toBe('Registration open · closes 20 Dec 2026');
-    expect(rewritten.description).toBe('League · 2026');
-    expect(fetchMock).toHaveBeenCalledWith('https://project.example.test/rest/v1/rpc/registration_share',
-      expect.objectContaining({ body: JSON.stringify({ p_division: 'league', p_season: '2026' }) }));
-  });
+  store = new Map();
+  vi.stubGlobal('caches', { default: {
+    match: async (request) => (store.has(request.url) ? new Response(store.get(request.url)) : undefined),
+    put: async (request, response) => { store.set(request.url, await response.text()); },
+  } });
+  rewrite = null;
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const call = (env, path = `/article/${ID}`) =>
-  onRequest({
-    request: new Request(`https://example.test${path}`),
-    next: async () => new Response('<html><head></head></html>', { headers: { 'content-type': 'text/html' } }),
+const call = async (path, env = ENV, type = 'text/html', headers) => {
+  const pending = [];
+  const response = await onRequest({
+    request: new Request(`https://example.test${path}`, { headers }),
+    next: async () => new Response('<html><head></head></html>', { headers: { 'content-type': type } }),
     env,
+    waitUntil: (promise) => pending.push(promise),
+  });
+  await Promise.all(pending);
+  return response;
+};
+
+describe('Google site verification', () => {
+  it('answers the exact file with its body, without the static site or the database', async () => {
+    const next = vi.fn();
+    const response = await onRequest({ request: new Request('https://example.test/googleaa7cd2ee0785d335.html'), next, env: ENV });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    expect(await response.text()).toBe('google-site-verification: googleaa7cd2ee0785d335.html');
+    expect(next).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-describe('Pages Function newsletter lookup', () => {
-  it('queries the project with only the publishable key as apikey', async () => {
-    await call({ SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' });
+  it('leaves every other html address to the site', async () => {
+    const response = await call('/index.html');
+    expect(await response.text()).toBe('<html><head></head></html>');
+  });
+});
+
+describe('one call per page', () => {
+  it('gets the crawler tags through the API binding without any database settings on Pages', async () => {
+    const api = vi.fn().mockResolvedValue(Response.json({ success: true, data: META }));
+    await call('/s/Ab3dE5f', { API: { fetch: api } }, 'text/html', {
+      Authorization: 'Bearer session',
+      Cookie: 'CF_Authorization=access-session',
+      'CF-Connecting-IP': '192.0.2.1',
+      'User-Agent': 'WhatsApp',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(api).toHaveBeenCalledTimes(1);
+    const request = api.mock.calls[0][0];
+    const url = new URL(request.url);
+    expect(url.pathname).toBe('/api/share/meta');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ scope: 'short', params: '{"code":"Ab3dE5f"}' });
+    expect(Object.fromEntries(request.headers)).toEqual({ 'cf-connecting-ip': '192.0.2.1', 'user-agent': 'WhatsApp' });
+    expect(rewrite.appended).toContain('<meta property="og:url" content="https://example.test/s/Ab3dE5f" />');
+  });
+
+  it('asks share_meta for the route\'s scope with only the publishable key', async () => {
+    await call('/harbor-league/2026/fixtures');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toContain(`https://project.example.test/rest/v1/newsletter?id=eq.${ID}`);
-    expect(init.headers).toEqual({ apikey: 'publishable-placeholder' });
+    expect(url).toBe('https://project.example.test/rest/v1/rpc/share_meta');
+    expect(JSON.parse(init.body)).toEqual({ p_scope: 'section', p_params: { division: 'harbor-league', season: '2026', section: 'fixtures' } });
+    expect(Object.keys(init.headers).map((h) => h.toLowerCase())).not.toContain('authorization');
+    expect(init.headers.apikey).toBe('publishable-placeholder');
   });
 
-  it('never sends a key as an Authorization Bearer token', async () => {
-    await call({ SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' });
-    const headers = fetchMock.mock.calls[0][1].headers;
-    expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain('authorization');
+  it('replaces the default tags with the full set and sets the title', async () => {
+    await call('/s/Ab3dE5f');
+    expect(rewrite.removed).toEqual(['meta[property^="og:"]', 'meta[name^="twitter:"]', 'meta[name="description"]']);
+    expect(rewrite.title).toBe('North vs South');
+    for (const tag of ['og:title', 'og:description', 'og:url', 'og:site_name', 'og:image', 'og:image:width', 'og:image:height', 'og:image:type',
+      'og:image:alt', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:image:alt']) {
+      expect(rewrite.appended).toContain(`"${tag}"`);
+    }
+    expect(rewrite.appended).toContain('<meta property="og:url" content="https://example.test/s/Ab3dE5f" />');
+    expect(rewrite.appended).toContain('<meta property="og:image" content="https://example.test/api/media/share/a-1200x630.jpg" />');
   });
 
-  it('does not read the old anon key variable and skips the lookup instead of sending a bad request', async () => {
-    const res = await call({ SUPABASE_URL: 'https://project.example.test', SUPABASE_ANON_KEY: 'old-anon' });
+  it('leaves files and API answers alone', async () => {
+    await call('/assets/app.js', ENV, 'text/javascript');
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(res.status).toBe(200); // default share tags are still served
-  });
-
-  it('skips the lookup when the project URL is missing', async () => {
-    await call({ SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('looks up nothing for an article address that is not an id, so nothing odd reaches the filter', async () => {
-    await call({ SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' }, '/article/abc&select=*');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(rewrite).toBeNull();
   });
 });
 
-describe('Pages Function division pages', () => {
-  it('shares a division section with its own title and picture', async () => {
-    await call({}, '/harbor-league/2026/standings');
-    expect(rewritten).toMatchObject({ title: 'Standings | Super League', image: 'https://example.test/api/media/screenshot/standings.png' });
-    await call({}, '/harbor-league/2026/fixtures');
-    expect(rewritten.image).toBe('https://example.test/api/media/screenshot/matches.png');
+describe('the edge cache', () => {
+  it('answers a second load of the same address without a call', async () => {
+    await call('/harbor-league/2026');
+    await call('/harbor-league/2026/');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(rewrite.title).toBe('North vs South');
   });
 
-  it('shares fantasy with the home picture: fantasy needs sign-in, so no screenshot is taken of it', async () => {
-    await call({}, '/harbor-league/2026/fantasy');
-    expect(rewritten).toMatchObject({ title: 'Fantasy | Super League', image: 'https://example.test/api/media/screenshot/home.png' });
+  it('never caches an invite and sends it with no referrer', async () => {
+    const token = 'Ab3dE5fGh7Jk9Lm1';
+    const response = await call(`/j/${token}`);
+    await call(`/j/${token}`);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(store.size).toBe(0);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ p_scope: 'join', p_params: { token } });
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
-  it('keeps the fixed pages and gives a division home the default tags', async () => {
-    await call({}, '/wc');
-    expect(rewritten.title).toBe('FIFA World Cup 2026 Fantasy | Super League');
-    await call({}, '/harbor-league/2026');
-    expect(rewritten.image).toBe('https://example.test/api/media/screenshot/home.png');
+  it('treats an old 64-hex invite the same way', async () => {
+    const response = await call(`/join/${'7'.repeat(64)}`);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).p_scope).toBe('join');
   });
 });
 
-describe('Pages Function share link previews', () => {
-  const env = { SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-placeholder' };
-  const found = {
-    division: 'harbor', division_name: 'Harbor League', season: '2026', season_name: '2026',
-    match: { id: 'm1', status: 'live', date: '2026-12-20T10:00:00Z', home: 'Ash', away: 'Birch' },
-    destination: '/matches/m1', title: null, description: null, message: null, image_url: null,
-  };
-
-  it('previews the live or upcoming match the link opens, from the database answer', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => found });
-    const response = await call(env, '/go/harbor/2026');
-    expect(fetchMock).toHaveBeenCalledWith('https://project.example.test/rest/v1/rpc/share_target',
-      expect.objectContaining({ body: JSON.stringify({ p_division: 'harbor', p_season: '2026' }) }));
-    expect(rewritten).toMatchObject({ title: 'Ash vs Birch', description: 'Harbor League · 2026 · Live now' });
-    expect(response.headers.get('Cache-Control')).toContain('s-maxage=30');
+describe('the fallback', () => {
+  it('keeps the neutral defaults when the call fails', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
+    await call('/');
+    expect(rewrite).toBeNull();
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await call('/wc');
+    expect(rewrite).toBeNull();
+    expect(store.size).toBe(0);
   });
 
-  it('uses the dictator\'s title, description and picture, with the picture on this site\'s address when it is relative', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ ...found, title: 'Derby day', description: 'Ash v Birch', image_url: '/api/media/logos/share/a.png' }) });
-    await call(env, '/go/harbor');
-    expect(rewritten).toMatchObject({ title: 'Derby day', description: 'Ash v Birch', image: 'https://example.test/api/media/logos/share/a.png' });
-  });
-
-  it('keeps the default tags when the division is unknown or hidden, and for the old hard-coded match addresses', async () => {
+  it('keeps them for a page that is not public (a null answer), and caches that answer', async () => {
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => null });
-    await call(env, '/go/nowhere');
-    expect(rewritten.title).toBe('Super League - IIIT Kottayam');
-    fetchMock.mockClear();
-    await call(env, '/qf1');
-    expect(rewritten.title).toBe('Super League - IIIT Kottayam');
-    expect(fetchMock).not.toHaveBeenCalled();
+    await call('/hidden-cup/one');
+    await call('/hidden-cup/one');
+    expect(rewrite).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('holds no media host or match text in the Pages Function source', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('../../../functions/_middleware.js', import.meta.url), 'utf8');
-    expect(source).not.toMatch(/r2\.dev|Quarter Final|Semifinal|MATCH_METADATA/);
+  it('makes no call without the project address and the publishable key (the old anon key is not read)', async () => {
+    await call('/', { SUPABASE_URL: 'https://project.example.test', SUPABASE_ANON_KEY: 'old-anon' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(rewrite).toBeNull();
+  });
+});
+
+describe('the tag set', () => {
+  it('leaves out an unknown image size and escapes the text', () => {
+    const tags = shareTags({ ...META, title: 'A "quoted" <b>', image: { url: 'https://cdn.example.test/logo.png', alt: 'Crest', type: 'image/png' } }, 'https://example.test');
+    expect(tags.map(([, key]) => key)).not.toContain('og:image:width');
+    expect(renderShareTags({ ...META, title: 'A "quoted" <b>' }, 'https://example.test')).toContain('content="A &quot;quoted&quot; &lt;b&gt;"');
+  });
+});
+
+describe('public staging share preview', () => {
+  const staging = (path, next = vi.fn()) => onRequest({
+    request: new Request(`https://develop.super-league.pages.dev${path}`), next, env: ENV,
+  });
+
+  it('serves tags with a protected destination and the replacement fallback', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ...META, image: { url: '/share/cover.jpg' }, fallback_image: { url: '/share/floodlight-1200x630.jpg' } }) });
+    const next = vi.fn();
+    const response = await staging('/s/Ab3dE5f', next);
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('/share/floodlight-1200x630.jpg');
+    expect(html).toContain('href="https://develop.super-league.pages.dev/matches/x"');
+    expect(html).toContain('og:title');
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('opens the protected invite without caching the token or falling through on invalid paths', async () => {
+    const response = await staging('/j/abCDef1234Abc567');
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(await response.text()).toContain('/join/abCDef1234Abc567');
+    expect(store.size).toBe(0);
+    expect((await staging('/j/too-short')).status).toBe(404);
+    expect((await staging('/s/Ab3dE5f/extra')).status).toBe(404);
   });
 });

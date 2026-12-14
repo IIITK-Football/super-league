@@ -7,6 +7,7 @@
 import { Hono } from 'hono';
 import { devRoutes, routes, type RouteModule } from './routes';
 import { checkRateLimit } from './lib/rate-limit';
+import { edgeCache, mediaCache } from './lib/edgeCache';
 import { boundBucket, isMediaPurpose , portBucket } from './lib/storage';
 import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
 
@@ -124,11 +125,21 @@ export function createApp() {
       if (!allowed.success) return fail(429, 'Too Many Requests');
       return next();
     }
+    // A short link may be asked for by any visitor (its page is public already): counted per device, not signed in.
+    if (c.req.path === '/api/share/link' && method === 'POST') {
+      const device = `share_link_${c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? '127.0.0.1'}_${c.req.header('user-agent') ?? 'unknown-device'}`;
+      if (!checkRateLimit(device, 20, 60_000).success) return fail(429, 'Too Many Requests');
+      return next();
+    }
     const userId = await sessionUserId(c.req.header('authorization'));
     if (!userId) return fail(401, 'Unauthorized: Middleware blocked request. Token missing or invalid.');
     if (!checkRateLimit(`admin_${userId}`, 100, 60_000).success) return fail(429, 'Too Many Requests (Admin Limit Reached)');
     return next();
   });
+
+  // Public reads shared between visitors for a few seconds (lib/edgeCache.ts), after the rate limit.
+  app.use('*', edgeCache);
+  app.use('*', mediaCache);
 
   // Local development only: emulated buckets have no public URL, so wrangler dev serves them here. Disabled
   // everywhere else (staging and production browsers load media straight from the bucket's public URL).

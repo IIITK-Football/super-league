@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Share2, Check } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Button, EmptyState, Skeleton } from '../components/ui';
+import { CopyLinkButton } from '../components/ui/CopyLinkButton';
 import { API_BASE_URL } from '../lib/api';
 import { useSectionPath } from '../hooks/useSectionPath';
 
@@ -13,7 +14,6 @@ export function ArticleView() {
   const newsPath = useSectionPath()('news');
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
 
   // Fetch the specific article when the ID changes
   useEffect(() => {
@@ -31,19 +31,6 @@ export function ArticleView() {
       })
       .finally(() => setLoading(false));
   }, [id]);
-
-  // On a phone, Share opens the system's share sheet; elsewhere it copies the link and says so for two seconds.
-  const handleShare = async () => {
-    if (!id) return;
-    const url = `${window.location.origin}/article/${id}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: article?.title, url }); } catch { /* the visitor closed the sheet */ }
-      return;
-    }
-    await navigator.clipboard?.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   if (loading) return <Skeleton shape="article" label="Loading the article" />;
 
@@ -64,15 +51,12 @@ export function ArticleView() {
     <article className="pb-10">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Button onClick={() => navigate(newsPath)}><ArrowLeft aria-hidden="true" className="size-4" />Back to Newsletter</Button>
-        <Button onClick={handleShare}>
-          {copied ? <Check aria-hidden="true" className="size-4" /> : <Share2 aria-hidden="true" className="size-4" />}
-          {copied ? 'Link copied' : 'Share'}
-        </Button>
+        <CopyLinkButton key={id} path={`/article/${id}`} />
       </div>
 
       {/* On a phone the picture leads, edge to edge; from tablet width it sits in the column with its corners. */}
       {imageUrl && <img src={imageUrl} alt="" decoding="async" fetchPriority="high"
-        className="-mx-gutter mb-5 aspect-[2/1] w-[calc(100%+2*var(--spacing-gutter))] max-w-none bg-surface-card object-cover sm:mx-0 sm:w-full sm:rounded-card" />}
+        className="-mx-gutter mb-5 aspect-[2/1] w-[calc(100%+2*var(--spacing-gutter))] max-w-[512px] bg-surface-card object-cover sm:mx-0 sm:w-full sm:max-w-[512px] sm:rounded-card" />}
       {category && <p className="m-0 text-label font-bold uppercase text-accent">{category}</p>}
       <h1 className="display-italic mt-2 mb-3 text-balance text-[28px] leading-tight sm:text-h1 laptop:text-h1-lg">{title}</h1>
       {(author || date) && <p className="m-0 mb-6 border-b border-rule pb-4 text-cell text-fg-secondary">{[author, date].filter(Boolean).join(' · ')}</p>}

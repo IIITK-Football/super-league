@@ -425,6 +425,83 @@ without a card were refused.
 4. Smoke check: sign in with a non-IIITK `.ac.in` Google account; start a registration and see every card question,
    including the portrait, asked before Register; as a referee on a phone, book a yellow.
 
+## Production release: phase 10 (sharing, posters, team delete, news covers, the registration lock, Google verification)
+
+What ships: short links and one link-preview system with automated or custom previews; fixture and result posters drawn in
+the browser; deleting a team with no fixtures; a required 1024×512 news cover; "Played here before?" asked first at
+registration, where Yes locks the form until a dictator links the player; and the Google site verification file.
+
+### Migrations (forward-only; production applies whichever of these it has not recorded)
+| Migration | What it does |
+|---|---|
+| `20261231001000` | A registered team with no fixtures can be deleted |
+| `20261231001001` | Saving a news article requires a cover |
+| `20261231003000` | Fixture poster columns, staleness triggers and the recorder |
+| `20261231003001` | Link previews, short links and Share settings |
+| `20261231003002` | A returning player's match request comes before the registration form |
+| `20261231003003` | Result posters, stale posters never shown, a short link per poster version, the season's poster background |
+| `20261231003004` | Live matches expire 150 minutes after kickoff and await result confirmation |
+| `20261231003005` | Floodlight replaces Stadium and affected posters are marked stale |
+| `20261231003006` | Registration recovery uses revisions and preserves valid answers |
+
+### Rehearsal on the production-shaped clone (2026-12-13)
+`/Users/kevinmathew/sl-prod-clone` (ports 563xx only) was at `20261231000008` (78 recorded). Applying the first six migrations, each in
+one transaction with its history row, succeeded (84 recorded, last `20261231003003`). Row counts are unchanged: divisions 3,
+seasons 3, teams 18, team entries 18, players 201, roster places 200, matches 29, match events 113, news 11, role grants 10,
+applications 0, sign-in rules 1; the sum of all scores is unchanged (113). No existing match is marked stale or in need of a
+poster. The last three migrations were verified on the guarded local and staged databases. Their production-shaped clone rehearsal is still pending.
+
+### Release steps (the owner)
+1. Run the [restore drill](backups.md#restore-drill-owner-local-only-monthly-and-before-every-production-cutover) with the owner's read-only backup access and offline age key. Rehearse the remaining migrations on that isolated clone and review the results before merging.
+2. When the required `gate` check is green, merge [PR #218](https://github.com/IIITK-Football/super-league/pull/218) with a merge commit.
+3. Wait for the verified pre-migration backup and green Pages and Worker builds, then approve `Database Production` for the current run. Cancel older waiting runs. Verify the job reaches `20261231003006` without seeding.
+4. Google sign-in for other colleges:
+   - Search Console: add a URL-prefix property for the site, choose the HTML file method and press Verify.
+   - Google Cloud, Google Auth Platform, the production client's project: **Audience**, Make external, then Publish app;
+     **Branding**, home page, `/privacy`, `/terms` and authorised domain, then Verify branding.
+   - As a dictator, on **Sign-in access**, add `*.ac.in` (keep `iiitkottayam.ac.in`).
+5. Review post-release counts and references against the rehearsal. Smoke-check that a non-IIITK `.ac.in` Google account signs
+   in, a `gmail.com` account sees the organisers message, returning-player registration locks for review, and a fixture's short
+   link shows its poster in WhatsApp.
+6. Complete the [credential review](plans/SL-074.md), then review the [legacy retirement evidence](plans/SL-102.md) and confirm the rollback window before approving removal of any old media fallbacks.
+
+## Staging release fixes
+
+The follow-up migrations add a 150-minute deadline from kickoff, Floodlight as the default share artwork, and revision-checked
+registration recovery. They run through the existing database deployment workflow. The Worker’s scheduled handler repeats the
+clock sweep every minute. A scorer confirms the result after expiry.
+
+After the staging Pages Function is deployed, the owner adds Cloudflare Access public path overrides for
+`/s/*`, `/j/*`, and `/share/floodlight-1200x630.jpg` on `develop.super-league.pages.dev`. Verify those paths without a session.
+A browser following a share link reaches the protected match, article, registration, or `/join/` page. Remove the three overrides
+to restore full staging protection. The crawler check and a fresh WhatsApp share are separate release checks.
+
+## Home video CDN cutover
+
+The custom video domain requires Cloudflare CDN caching for both HLS playlists and segments. The Worker already
+caches video at the edge and serves it until the custom domain passes the checks below.
+
+1. In the `superleague.dpdns.org` Cloudflare zone, create a Cache Rule with this expression:
+
+   ```text
+   (http.host eq "media-video.superleague.dpdns.org"
+    and starts_with(http.request.uri.path, "/video/home-v")
+    and (ends_with(http.request.uri.path, ".m3u8") or ends_with(http.request.uri.path, ".ts")))
+   ```
+
+   Select **Eligible for cache**. Set Edge TTL to **Ignore cache-control header and use this TTL**, one year. Set
+   status-code TTL for 400–599 to **No store** and browser TTL to **Respect origin**. Publish every new clip in a new
+   `home-v<N>` folder. To verify the rule on staging first, use `stg-media-video.superleague.dpdns.org` in the expression,
+   `https://develop.super-league.pages.dev` as the origin, and a clip in the staging bucket.
+   [Cloudflare Cache Rules settings](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/)
+2. Verify the active production clip is present under `video/` in `sl-prod-media-video`. Send two identical GETs to its
+   master playlist, a variant playlist, and a segment with `Origin: https://super-league.pages.dev`. Check for HTTP 200,
+   `CF-Cache-Status: HIT` on the repeat, and `Access-Control-Allow-Origin: https://super-league.pages.dev`.
+   Check that the playlists reference files within the clip's folder and that the browser can play and seek on a phone.
+3. Once those checks pass, enable `MEDIA_BASE_VIDEO` in the production section of `api/wrangler.jsonc` through the
+   normal release workflow. Verify the home page loads the playlist and segments from the custom domain. To roll back,
+   remove the variable so the site uses the Worker path again.
+
 ## Rebuilding staging
 
 Staging holds only synthetic data, and the seed only adds rows, so a changed seed (new names, images or divisions) does not

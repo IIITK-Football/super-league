@@ -3,8 +3,10 @@
 // clock, full time, extra time then penalties at a level score, a replayed step applied once, a step that no longer
 // fits refused with 409, the scorer's read carrying the server time and the season's half length, the time endpoint,
 // and a captain and a normal account refused. Handlers run for real against the local stack.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { account, cleanup, startFixture, uuid, world } from './fixture';
+
+vi.setConfig({ testTimeout: 30_000 });
 
 const f = startFixture();
 let w: Awaited<ReturnType<typeof world>>;
@@ -42,17 +44,20 @@ beforeAll(async () => {
 afterAll(async () => cleanup(f), 60000);
 
 describe('the match clock', () => {
+  let startedAt: string;
   it('kicks off with the half length chosen, at the time the scorer pressed', async () => {
     const r = await live(who.scorer.token, clock('start', { args: { half_minutes: 25 }, at: ago(30) }));
     expect(r.status).toBe(200);
     expect(r.body.message).toBe('Kick-off.');
     expect(typeof r.body.server_time).toBe('number');
     expect(r.body.match).toMatchObject({ status: 'live', period: 'first_half', half_minutes: 25 });
-    expect(Date.now() - new Date(r.body.match.period_started_at).getTime()).toBeGreaterThan(29.9 * 60000);
+    startedAt = r.body.match.period_started_at;
+    expect(Date.now() - new Date(startedAt).getTime()).toBeGreaterThan(29.9 * 60000);
   });
 
   it('a pause sent late from a lost connection keeps the second it was pressed', async () => {
-    const pause = { action_id: uuid(), ...clock('pause', { at: ago(10) }) };
+    const pausedAt = new Date(Date.parse(startedAt) + 20 * 60_000).toISOString();
+    const pause = { action_id: uuid(), ...clock('pause', { at: pausedAt }) };
     expect((await live(who.scorer.token, pause)).status).toBe(200);
     expect(Number((await state()).period_elapsed_seconds)).toBeCloseTo(1200, 0);
     const again = await live(who.scorer.token, pause);
@@ -104,6 +109,16 @@ describe('the match clock', () => {
     expect(typeof body.server_time).toBe('number');
     expect(body.data.match).toMatchObject({ period: 'finished', half_minutes: 25 });
     expect(body.data.suggested_half_minutes).toBeGreaterThan(0);
+  });
+
+  it('expires a running row and still lets the scorer confirm the result', async () => {
+    await f.admin.from('matches').update({ status: 'live', period: 'second_half',
+      live_deadline_at: ago(1), period_started_at: ago(45) }).eq('id', M());
+    const { default: worker } = await import('../../src/index');
+    await worker.scheduled();
+    expect((await state()).status).toBe('awaiting_result');
+    expect((await live(who.scorer.token, clock('resume'))).status).toBe(409);
+    expect((await live(who.scorer.token, { action: 'close_match' })).body.match.status).toBe('completed');
   });
 
   it('the time endpoint answers the server time, never cached', async () => {

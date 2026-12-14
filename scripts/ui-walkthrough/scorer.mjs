@@ -79,7 +79,7 @@ for (const [engine, width] of [['chromium', 320], ['webkit', 390]]) {
     const upcoming = page.getByRole('region', { name: 'Upcoming' });
     const assigned = upcoming.getByRole('link', { name: label });
     await assigned.waitFor();
-    assert.equal(await upcoming.getByRole('link').count(), 1);
+    assert.equal(await upcoming.getByRole('listitem').count(), 1);
     await fit(page, 'assigned-list');
     await assigned.tap();
     assert.equal(new URL(page.url()).pathname, scopedPath(match.id));

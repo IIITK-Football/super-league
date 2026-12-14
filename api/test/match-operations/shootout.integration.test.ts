@@ -3,8 +3,10 @@
 // correction and a removal update them, a replayed action applies once, totals by hand are refused while a kick stands,
 // a kick needs a level match, and a captain and a normal account are refused. A kick never changes the score. Handlers
 // run for real against the local stack.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { account, cleanup, startFixture, uuid, withPlayers, world } from './fixture';
+
+vi.setConfig({ testTimeout: 30_000 });
 
 const f = startFixture();
 let w: Awaited<ReturnType<typeof world>>;

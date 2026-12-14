@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 
-const COLUMNS = 'id, date, venue, status, home_score, away_score, result_kind, home_team_id, away_team_id, home:teams!home_team_id(id, name, logo_url, team_color), away:teams!away_team_id(id, name, logo_url, team_color)';
+const COLUMNS = 'id, date, venue, status, home_score, away_score, result_kind, home_team_id, away_team_id, home:teams!home_team_id(id, name, logo_url, team_color), away:teams!away_team_id(id, name, logo_url, team_color), share_image_url, poster_stale, poster_needed';
 
 export function useSeasonMatches(seasonId) {
   const [state, setState] = useState({ status: 'loading', matches: [], error: '' });

@@ -3,7 +3,7 @@ import { matchPath } from '../../lib/routes';
 import { EntityLink } from './EntityLink';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
-import { LiveClock } from './LiveClock';
+import { LiveClock, useMatchClock } from './LiveClock';
 import { LiveDot } from './LiveDot';
 import { GoalLabel, MatchScore } from './MatchScore';
 import { matchSummary } from './matchSummary';
@@ -12,7 +12,9 @@ import { useMatchGoal } from './useMatchGoal';
 // match: { status, date, minute, home: { name, shortName, logoUrl }, away, homeScore, awayScore }.
 // A link when it has `href`; a toggle button (for pickers) when it has `onSelect`.
 export function ResultCard({ match, href, onSelect, selected, announceGoals = true, className }) {
-  const { live, scheduled, time, label, winner, clock } = matchSummary(match);
+  const deadline = useMatchClock({ live_deadline_at: match.status === 'live' ? match.clock?.live_deadline_at : null });
+  const effective = match.status === 'live' && deadline.expired ? { ...match, status: 'awaiting_result' } : match;
+  const { live, scheduled, time, label, winner, clock } = matchSummary(effective);
   const goal = useMatchGoal(match);
   const side = (key) => {
     const team = match[key];
@@ -34,7 +36,7 @@ export function ResultCard({ match, href, onSelect, selected, announceGoals = tr
   const body = (
     <>
       <span className={cn('flex items-center justify-center gap-2 text-label font-bold laptop:absolute laptop:left-5 laptop:top-1/2 laptop:-translate-y-1/2', live ? 'text-fg' : 'text-fg-secondary')}>
-        {live && <LiveDot />}{goal ? 'Live' : clock ? <>Live <LiveClock match={match.clock} /></> : time}
+        {live && <LiveDot />}{live && goal ? 'Live' : clock ? <>Live <LiveClock match={match.clock} /></> : time}
       </span>
       <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 laptop:px-24">
         {side('home')}

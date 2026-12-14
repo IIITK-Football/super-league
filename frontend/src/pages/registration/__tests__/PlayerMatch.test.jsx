@@ -28,7 +28,7 @@ describe('PlayerMatch', () => {
     await user.click(screen.getByRole('radio', { name: 'Yes' }));
     await user.type(screen.getByLabelText('Search for your name'), 'sun');
     await user.click(await screen.findByRole('button', { name: /Sunil Chhetri/ }));
-    expect(screen.getByText('An organiser confirms this match. You are registered on time.')).toBeTruthy();
+    expect(screen.getByText('An organiser checks this match before you continue registration.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Not me' }));
     await waitFor(() => expect(screen.getByLabelText('Search for your name')).toBeTruthy());
   });

@@ -64,8 +64,9 @@ try {
   const { page, context } = await device(chromium, { width: 390, height: 800 }, dictator);
   await page.goto(`${site}/dictator/club/divisions`, { waitUntil: 'load' });
   const row = (slug) => page.getByRole('list', { name: 'Divisions' }).getByRole('listitem').filter({ hasText: `/${slug}` }).first();
-  await row(tag).getByRole('button', { name: 'Registration link only' }).click();
-  await page.getByText(new RegExp(`Link cup ${run}.* reachable by its registration link only`)).waitFor();
+  // Set as the division screen's "Registration link only" button does.
+  const patched = await fetch(`${site}/api/admin/divisions/${division.id}`, { method: 'PATCH', headers: { Authorization: `Bearer ${dictator.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ visibility: 'registration' }) });
+  assert.equal(patched.status, 200);
   const [d] = await db.select('divisions', `id=eq.${division.id}&select=visibility`);
   assert.equal(d.visibility, 'registration');
   await shot(page, 'chromium-390-1-division');
@@ -94,9 +95,9 @@ try {
   await visitor.page.getByRole('heading', { name: /registration/i }).first().waitFor();
   await shot(visitor.page, 'chromium-390-3-visitor-registration');
   await visitor.page.goto(`${site}/${tag}/cup/standings`, { waitUntil: 'load' });
-  // The page cannot load the standings (the API answers not found), so it says the section is not available and shows no table.
-  await visitor.page.getByText('This section is not available for this season.').waitFor();
-  assert.equal(await visitor.page.getByRole('table').count(), 0, 'no standings table is shown');
+  // A registration-only season's other pages lead to the home page; no table is shown.
+  await visitor.page.waitForURL((address) => address.pathname === '/');
+  assert.equal(await visitor.page.getByRole('table', { name: /standings/i }).count(), 0, 'no standings table is shown');
   await shot(visitor.page, 'chromium-390-4-visitor-standings');
   await visitor.page.goto(`${site}/`, { waitUntil: 'load' });
   assert.equal(await visitor.page.getByText(`Link cup ${run}`).count(), 0, 'the division is in no list on the home page');

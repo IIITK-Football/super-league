@@ -28,7 +28,7 @@ async function publish(token: string, title: string) {
   const res = await app.request('http://localhost/api/admin/newsletter', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ title, summary: 's', content: [], category: 'Official Editorial' }),
+    body: JSON.stringify({ title, summary: 's', content: [], category: 'Official Editorial', image_url: 'https://pub-staging-news.r2.dev/news/cover.png' }),
   });
   return { status: res.status, body: await res.json() };
 }

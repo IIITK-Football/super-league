@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Save, Trash2, X } from 'lucide-react';
 import { fetchApi } from '../../hooks/useApi';
 import { ghostButton, labelClass, primaryButton } from './adminStyles';
+import { LOGO_SIDE, shrinkImage } from '../../lib/shrinkImage';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -51,9 +52,9 @@ export default function DivisionLogo({ division, onChanged }) {
     }
   };
 
-  const save = () => run('save', () => {
+  const save = () => run('save', async () => {
     const body = new FormData();
-    body.set('logo', file);
+    body.set('logo', await shrinkImage(file, { maxSide: LOGO_SIDE * 2 }));
     return fetchApi(`/admin/divisions/${division.id}/logo`, { method: 'POST', body });
   }, 'Logo saved.');
   const remove = () => run('remove', () => fetchApi(`/admin/divisions/${division.id}/logo`, { method: 'DELETE' }), 'Logo removed.');

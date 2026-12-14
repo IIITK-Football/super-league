@@ -99,6 +99,23 @@ describe('staging deploy command', () => {
     const production = new Set(config.env.production.r2_buckets.map((b: { bucket_name: string }) => b.bucket_name));
     expect(config.env.staging.r2_buckets.some((b: { bucket_name: string }) => production.has(b.bucket_name))).toBe(false);
   });
+
+  it('allows only the staging CDN as the optional public video origin', () => {
+    const staging = structuredClone(readConfig().env.staging);
+    delete staging.vars.MEDIA_BASE_VIDEO;
+    expect(mediaProblems(staging)).toEqual([]);
+    staging.vars.MEDIA_BASE_VIDEO = 'https://stg-media-video.superleague.dpdns.org';
+    expect(mediaProblems(staging)).toEqual([]);
+    for (const invalid of [
+      'https://media-video.superleague.dpdns.org',
+      'http://stg-media-video.superleague.dpdns.org',
+      'https://stg-media-video.superleague.dpdns.org/video',
+      '',
+    ]) {
+      staging.vars.MEDIA_BASE_VIDEO = invalid;
+      expect(mediaProblems(staging).join()).toContain('env.staging.vars.MEDIA_BASE_VIDEO');
+    }
+  });
 });
 
 describe('staging release identity', () => {

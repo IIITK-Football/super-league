@@ -11,7 +11,7 @@ export function ScorerShootout({ teams, shootout, name, blocked, onNew, onOpen, 
   const rows = [{ team: teams[0], kicks: shootout.home, scored: shootout.homeScored }, { team: teams[1], kicks: shootout.away, scored: shootout.awayScored }];
   const level = shootout.homeScored === shootout.awayScored;
   return (
-    <section aria-labelledby="scorer-shootout" className="grid gap-3 rounded-card bg-surface-card p-3">
+    <section aria-labelledby="scorer-shootout" className="grid min-w-0 grid-cols-1 gap-3 rounded-card bg-surface-card p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="scorer-shootout" className="display m-0 text-card-title">Shoot-out</h2>
         {shootout.any && (
@@ -22,9 +22,9 @@ export function ScorerShootout({ teams, shootout, name, blocked, onNew, onOpen, 
       </div>
       {!shootout.any && <p className="m-0 text-cell text-fg-muted">Level at full time. Record each kick as it is taken: who took it, scored or missed.</p>}
       {shootout.any && level && <p className="m-0 text-cell text-fg-muted">Level so far. Keep recording until one side wins.</p>}
-      <ul className="m-0 grid list-none gap-3 p-0">
+      <ul className="m-0 grid min-w-0 grid-cols-1 list-none gap-3 p-0">
         {rows.map(({ team, kicks, scored }) => (
-          <li key={team.id} className="grid gap-2 border-t border-row-line pt-3">
+          <li key={team.id} className="grid min-w-0 grid-cols-1 gap-2 border-t border-row-line pt-3">
             <div className="flex items-center justify-between gap-2">
               <p title={team.name} className="display m-0 min-w-0 truncate text-cell">{team.short}</p>
               <span className="display-italic text-lg tabular-nums">{scored}</span>

@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { MatchScore } from './ui/MatchScore';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { clubPath, playerPath, sectionPath } from '../lib/routes';
 import { Button, Crest, EmptyState, ErrorState, LiveDot, PillTabs, Skeleton, StaleNote, clockSpoken, useMatchClock } from './ui';
 import { fetchApi } from '../hooks/useApi';
+import { loadMatchPage } from '../lib/matchPage';
 import { MatchPitch } from './match/MatchPitch';
 import { MatchTable, matchTableContent, useMatchStandings } from './match/MatchTable';
 import { HeadToHead, useMeetings } from './match/HeadToHead';
@@ -19,27 +20,34 @@ import { GoalBurst } from './celebrate/GoalBurst';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { staleClass } from './ui/useStaleWhileLoading';
 
-async function readTimeline(id, signal) {
-  const { data: match, error: matchError } = await supabase
-    .from('matches')
-    .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
-    .eq('id', id)
-    .eq('season.visibility', 'public').is('season.archived_at', null)
-    .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
-    .abortSignal(signal).single();
+// `usePage`: the first load asks the API for everything in one call. Refreshes while the match is watched read the
+// database directly, so a crowd following a live match does not spend the Worker's daily requests.
+async function readTimeline(id, signal, usePage) {
+  const page = usePage ? await loadMatchPage(id, signal) : null;
+  if (page?.unavailable) return { unavailable: true };
+  if (page) return { ...shapeTimeline(page.match, page.events, page.players, page.places), meetings: page.meetings ?? null };
+  // The API could not answer: read the database directly.
+  // The match and what happened in it (goals, cards, substitutions, missed penalties, half time) are read together; a
+  // voided event is a correction and is never shown. An unpublished match shows neither.
+  const [{ data: match, error: matchError }, { data: rawGoals, error: eventsError }] = await Promise.all([
+    supabase
+      .from('matches')
+      .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, live_deadline_at, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
+      .eq('id', id)
+      .eq('season.visibility', 'public').is('season.archived_at', null)
+      .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
+      .abortSignal(signal).single(),
+    supabase
+      .from('match_events')
+      .select('id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, created_at')
+      .eq('match_id', id)
+      .is('voided_at', null).abortSignal(signal),
+  ]);
 
   if (matchError?.code !== 'PGRST116' && matchError) throw matchError;
   if (!match?.season?.section_flags?.fixtures) {
     return { unavailable: true };
   }
-
-  // What happened in the match (goals, cards, substitutions, missed penalties, half time); a voided event is a
-  // correction and is never shown.
-  const { data: rawGoals, error: eventsError } = await supabase
-    .from('match_events')
-    .select('id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, created_at')
-    .eq('match_id', id)
-    .is('voided_at', null).abortSignal(signal);
   if (eventsError) throw eventsError;
 
   // The players in this match, with their number and position in the match's season (a roster place).
@@ -51,6 +59,11 @@ async function readTimeline(id, signal) {
     ])
     : [{ data: [] }, { data: [] }];
   if (cardsError || placesError) throw cardsError || placesError;
+  return shapeTimeline(match, rawGoals, cards, places);
+}
+
+// The rows as read, made into what the page shows.
+function shapeTimeline(match, rawGoals, cards, places) {
   const placeOf = new Map((places || []).map((r) => [r.player_id, r]));
   const players = (cards || []).map((p) => ({ ...p, jersey_number: placeOf.get(p.id)?.jersey_number, position: placeOf.get(p.id)?.position }));
 
@@ -102,6 +115,7 @@ async function readTimeline(id, signal) {
 // added time once it is up. A match still on the old minute shows the minute it has.
 function MatchClockLine({ match }) {
   const clock = useMatchClock(match);
+  if (clock.expired) return <>Awaiting result</>;
   if (!match.period || match.period === 'not_started') {
     return <><LiveDot />Live {match.minute ? `${String(match.minute).replace(/['\u2032]$/, '')}\u2032` : ''}</>;
   }
@@ -147,12 +161,17 @@ const LINEUP_NOTES = {
 };
 const TABS = [{ key: 'timeline', label: 'Timeline' }, { key: 'lineups', label: 'Line-ups' }, { key: 'table', label: 'Table' }, { key: 'h2h', label: 'H2H' }];
 
-const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled'].includes(snapshot.match?.status);
+const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled', 'awaiting_result'].includes(snapshot.match?.status);
 
 export default function MatchTimeline() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const read = useCallback((signal) => readTimeline(id, signal), [id]);
+  const loaded = useRef(null);
+  const read = useCallback(async (signal) => {
+    const snapshot = await readTimeline(id, signal, loaded.current !== id);
+    if (!signal?.aborted) loaded.current = id;
+    return snapshot;
+  }, [id]);
   const { data, loading, failure, refreshing, staleSince, refetch } = useLiveRead(id, read, watchMatch);
   const matchData = data?.match;
   const goals = data?.goals ?? [];
@@ -162,7 +181,7 @@ export default function MatchTimeline() {
   const squads = useMatchSquads(matchData?.id, matchData?.status);
   const [query, setQuery] = useSearchParams();
   const standings = useMatchStandings(divisionSlug, seasonSlug);
-  const meetings = useMeetings(matchData?.id, matchData?.home_team_id, matchData?.away_team_id);
+  const meetings = useMeetings(matchData?.id, matchData?.home_team_id, matchData?.away_team_id, data?.meetings);
 
   // SMART BACK BUTTON: Reads where the user came from, defaults to 'matches'
   const handleBack = () => {
@@ -225,7 +244,7 @@ export default function MatchTimeline() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button onClick={handleBack}><ArrowLeft aria-hidden="true" className="size-4" />Back</Button>
-        <ShareMatch division={divisionSlug} season={seasonSlug} />
+        <ShareMatch division={divisionSlug} season={seasonSlug} match={id} />
       </div>
       <h1 className="sr-only">{home.name} against {away.name}</h1>
 
@@ -233,7 +252,7 @@ export default function MatchTimeline() {
       <div className={`grid gap-4 ${staleClass(refreshing)}`}>
         <section aria-label="Score" className="stage grid gap-4 rounded-card p-5 sm:p-8">
           <p className="m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary">
-            {live ? <MatchClockLine match={matchData} /> : matchData.status === 'scheduled' ? 'Not started' : 'Full time'}
+            {live ? <MatchClockLine match={matchData} /> : matchData.status === 'scheduled' ? 'Not started' : matchData.status === 'awaiting_result' ? 'Awaiting result' : 'Full time'}
             {matchData.date && !live && <span>· {new Date(matchData.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>}
             {awarded && <span className="text-accent" title={matchData.result_reason || ''}>· {matchData.result_kind} awarded</span>}
           </p>

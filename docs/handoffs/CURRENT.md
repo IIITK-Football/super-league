@@ -1,8 +1,165 @@
 # Current checkpoint
 
 The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex (`../super-league-codex`,
-`codex/work`). The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
+`codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
+
+## Phase 10 release follow-up (2026-12-14)
+
+- Code commit `ad984f07` enforces a 150-minute match deadline and pending result, adds revision-checked registration recovery, restores valid answers, keeps the eight-second scroll cue through incidental gestures, and replaces Stadium and the rejected fallback crest with Floodlight. The staging short-link routes provide anonymous preview HTML with protected destinations.
+- Checks passed on guarded local Supabase 54322: clean reset and 1,729 pgTAP checks, API typecheck, focused API and full frontend suites, frontend build, and strict staged coverage. No tracked files are in flight. Local tests may leave disposable fixture data.
+- Published on `develop`; Pages and the API Worker served `f68f831e`, including migrations through `20261231003006`. The previously runaway Harbor League match no longer had a running clock.
+- The owner confirmed that staging renders a preview in WhatsApp. An anonymous follow-up check got HTTP 200 for a fixture's Open Graph HTML and image and for the Floodlight fallback JPEG. The same fixture's destination returned HTTP 302 to Cloudflare Access. An anonymous request under the invite path received preview HTML with `private, no-store`.
+- Phase 10 passed all 14 test groups in `cf6d12e3`, including the Chromium and WebKit suites. The owner’s link and poster attestations are recorded. The local database is on port 54322 and contains disposable test data. No tracked implementation files are in flight.
+- **Next:** Use the [Phase 10 owner checklist](../release.md#production-release-phase-10-sharing-posters-team-delete-news-covers-the-registration-lock-google-verification). The clone rehearsal record stops at `20261231003003`. It needs to cover the three follow-up migrations through `20261231003006` before release. The owner holds the offline key for the restore drill. After the rehearsal and PR gate pass, the owner merges PR #218, verifies the backup and builds, approves Database Production, then completes the external-college Google setup and smoke checks.
+- **Phase 11:** Use the [updated credential plan](../plans/SL-074.md). The screenshot job was removed in `11f46000`; the older instructions in `~/sl-owner-steps/final-release.md` are superseded. Verify the separately scoped backup credentials before revoking anything. Then confirm the media rollback window and review the retained backup and rollback evidence for SL-102.
+- **Restore drill:** The 2026-12-14 [backup workflow](https://github.com/IIITK-Football/super-league/actions/runs/49255796029) succeeded. The offline drill is pending a local encrypted archive, matching manifest, and offline age identity. The older clone archives do not establish verification of this backup.
+- **Video:** The custom video domain is part of the release handoff. On the staging custom domain, the `home-v4` master playlist, variant playlist, and segment each returned HTTP 200 and the staging CORS header. All six GETs returned `CF-Cache-Status: DYNAMIC`. Follow the [CDN cutover checklist](../release.md#home-video-cdn-cutover) and confirm the Cloudflare rule and playback before changing the production video URL.
+- **Release preparation:** The staging deploy guard accepts only the staging video CDN when configured. A repeat segment check still returned `DYNAMIC` twice, so the Worker remains the video source. The [offline drill](../backups.md#restore-drill-owner-local-only-monthly-and-before-every-production-cutover) accepts the downloaded archive and manifest and requires a dedicated empty clone on port 56352. There is no current local backup pair or matching identity available. SL-074 C1 now reflects the retired screenshot workflow. The 67 focused tests passed. Next, the owner supplies the restore inputs and applies the staging cache rule so Codex can run the restore and rehearse the pending migrations, then verify staging playback before configuring production.
+
+## Earlier: Phase 10 release candidate (2026-12-14, superseded by the checkpoint above)
+
+### State
+- Code head on `develop` and `codex/work`: `537a8313` (this note is one docs commit on top). `main`: `56782166`.
+  Release PR #218 (`develop` → `main`) is open, mergeable, all checks green at `537a8313`, **not merged**.
+- A green PR gate does **not** mean the owner's checks are done. SL-129 is in progress, SL-128 not started, SL-074 in
+  progress; none has the owner's attestation yet.
+- Last full run (2026-12-13, at `b2b79470`, after `pnpm db:reset --yes`): `pnpm db:test` 1722 passed and
+  `pnpm test:all` passed. Later commits are docs, the CORS rule files and one `wrangler.jsonc` comment.
+- Staging (served `cabfb67a`): `posters` and `share-links` walkthroughs pass; a finished match page loads through
+  `/api/matches/:id/page` at 320 px with no errors. Local: the match, scorer, teaming, line-up, registration-link and
+  poster walkthroughs passed after the outdated ones were updated; the phone sweep found no sideways scroll.
+
+### Done in this phase
+- **Posters:** result posters at full time, a Fog or Stadium background per season, custom fixture covers, page covers
+  from the league template, one short link per poster version, long club names kept whole.
+- **Sign-in:** the Google verification file is served; a refused address is told to ask the organisers.
+- **Speed:** public reads and the home video cached at Cloudflare's edge, one `/api/league` call, leader cards arrive
+  with the leaderboard, last answer shown on return, lazy `hls.js`, lighter art, new logos and news pictures scaled
+  before upload (portraits untouched on purpose), the match page read in one call on first load (live refreshes read
+  the database, to stay inside the Workers Free daily limit), divisions list and link previews reused for a minute.
+- **Fix:** 320 px overflow on the scorer screen with long team names.
+
+### Exact next step
+Nothing is half-done and no code work is queued. Wait for the owner, who follows `~/sl-owner-steps/final-release.md`.
+1. If the owner reports a problem from a staging check: fix it here, test, commit, push to `develop`.
+2. When the owner says "attested" (they run `pnpm work attest`, never the agent without them): close SL-129
+   (`pnpm work done SL-129`), `pnpm work start SL-128`, `pnpm work done SL-128`, then
+   `pnpm work phase 10 --base c6d50ebb`; commit what it writes and push.
+3. The owner merges PR #218 with a merge commit and approves `Database Production` (six migrations,
+   `20261231001000` … `20261231003003`, no seed). Then Google screens, `*.ac.in`, optional speed steps.
+4. After the owner rotates the R2 keys and the screenshot upload and backup jobs pass: SL-074, then SL-102. Legacy
+   inventory: the `R2_OLD_*` bindings and `api/src/lib/mediaPort.ts`, the r2.dev host list in `api/src/lib/storage.ts`,
+   the one-off scripts under `scripts/sql/` and `scripts/rehearse-*.mjs`.
+
+### Open, on purpose
+- Video's own domain: needs the owner's Cloudflare cache rule, then uncomment `MEDIA_BASE_VIDEO` (`docs/release.md`).
+  The bucket CORS rules are already applied (`docs/r2-cors/`).
+- Dependency PRs #212 and #213 not applied (launch risk).
+- Not verified: real phone and WhatsApp; posters with real portrait cutouts.
+
+### Working here
+- Push: `git -c credential.helper='!gh auth git-credential' push https://github.com/IIITK-Football/super-league.git codex/work:develop`
+  (SSH has no keys). The local `develop` ref may be stale after this; fetch before syncing.
+- No dev servers are running. The local database (54322) holds test leftovers: run `pnpm db:reset --yes` before
+  `pnpm db:test` (leftover accounts also fail the seed-guard test).
+- Untracked `.pnpm-store/`, `backend/` and `local/` in this worktree are not part of the work; leave them.
+- Local branches `build/a`, `build/b`, `build/c` are merged by cherry-pick and can be ignored.
+
+## Earlier: Phase 10 integration (2026-12-13, Codex; history)
+
+- The three builder tips are integrated on `develop` at `5bff44c3`: team delete and news cover
+  (`41808052`), the Floodlight photography (`140390ce`), and unified link previews (`31f98b6c`).
+  The owner picked Floodlight. The remaining template variants, poster sharing and owner checks are still open.
+- `4fd7cd90` shares the tested header parser across cover and poster uploads. The news regression exercises
+  the editor and scorer through the real local API. API typecheck and 61 focused API and schema inventory tests passed.
+- `5c62e1b1` adds short-link copying in Share settings, including registration. The local walkthrough at `4fd7cd90` plus these
+  sharing changes passed 24 checks in Chromium and WebKit at 320 and 390 px, including all four link types,
+  the legacy addresses, and crawler tags from the Pages Function. The team and news walkthrough passed at
+  Chromium 390 px and WebKit 320 px, including denied team deletes, cover dimensions, and a decoded article cover.
+  The frontend build, 49 focused frontend tests and the Phase 10 strict coverage check passed.
+- The guarded database on 54322 already has all migrations through `20261231003000`. The four Phase 10 pgTAP
+  files passed. The completion check rebuilt the guarded synthetic stack and passed all 1,702 pgTAP tests.
+- `5c62e1b1` was pushed to GitHub and passed CI. The preceding staging database run `49078703851` passed its clean
+  database rehearsal and refused the link-preview migration during its dry run because the fixture-poster migration
+  already had a later version. The unapplied SQL is now ordered as `20261231003001_share_links.sql`.
+- `97661010` applied the reordered migration and verified the staging seed in Database deploy run `49082129845`.
+  Pages and the Worker both served that commit. The staging team-delete and news-cover walkthrough passed in
+  Chromium at 390 px and WebKit at 320 px, including role denials and a decoded cover.
+- `636d2a22` fixed the staging crawler tags by reading metadata through the Pages API binding. Pages
+  `636d2a22` and Worker `97661010` passed all 24 short-link walkthrough checks on staging.
+- The owner verified SL-130 C1 and SL-131 C1 on staging. SL-129 C1 and C2 await the owner's staging and
+  WhatsApp checks. Once SL-129 is done, start SL-128 and
+  continue the remaining Floodlight work below.
+- The owner clarified that sharing copies only the short URL to the clipboard. The fixture, article,
+  registration and invite flows use Copy link on all devices. The earlier native share-sheet plan is superseded.
+- `16f35106` passed the 24 copy-only checks on local Pages and on staging with Worker `97661010`.
+  SL-130 closed in `6ad2c828` and SL-131 closed in `877cb5a0` after the owner checks and the relevant test groups.
+- Registration now asks playing history before identity or card questions. No is stored in the draft.
+  Yes submits a player-match request and locks registration until a dictator links the existing player.
+  The application stays a draft during review. This change needs the local and staging registration walkthroughs.
+
+- SL-130 is closed. The work CLI recorded the passing groups and the owner acceptance.
+
+- SL-131 is closed. The work CLI recorded the passing groups and the owner acceptance.
+
+## Phase 10: sharing, team delete, news covers (2026-12-13, Claude)
+
+**Plan and decisions.**
+- The research and decisions are in `docs/design/research/2026-12-13-fixture-share-posters.md` and the items `backlog/items/SL-128.md` to `SL-131.md` (the new phase 10; the close-out moved to phase 11).
+- Owner rules for this phase:
+  - **Workers Free forever:** nothing renders on the server, and posters are drawn in the browser.
+  - A poster is drawn **once per fixture**, at creation. "Poster needed" shows while one is missing or stale. A dictator, or the assigned scorer, can redraw.
+  - Every shared link is short: `/s/<code>`, and invites use `/j/<16 base62>`.
+  - Every page's preview is automated or custom from Share settings.
+  - Team delete is blocked while the team has any fixture.
+  - The news cover is required and exactly 1024×512 (the cover only).
+  - "Efficient" means token-efficient. Local Docker/Colima stacks are fine.
+
+**Done on `develop` (pushed, last `f823770a`).**
+- **SL-130** (team delete) and **SL-131** (news cover) are built, tested and walked through locally. The database suite passes (1657 tests on 54322).
+  - Both are `in-progress` until the owner attests C1 on staging: `pnpm work attest SL-130 C1` and `SL-131 C1`, then `pnpm work done SL-130` and `SL-131`.
+  - The exact 1024×512 size is checked at upload. Saving an article needs a cover but doesn't recheck its size.
+- **SL-128 part 1** (fixture posters):
+  - `drawPoster`, `posterSlots` and `fitJpeg`;
+  - migration `20261231003000_fixture_posters.sql` (`share_image_url`, poster version and players, `poster_stale` and five stale triggers, `record_match_poster`);
+  - `POST /api/admin/matches/:id/poster`;
+  - the "Poster needed" badge, Redraw / New players / Redraw all stale, drawing on create and bulk create, and the `needsYou` entries;
+  - the "Share template" entry on `/design`.
+
+  `pnpm work start SL-128` was not run because SL-129 isn't done.
+
+**In flight (unmerged branches in local worktrees; integrate them with a rebase onto `develop`, then fast-forward).**
+- **SL-129** (link previews and short links), worktree `.claude/worktrees/agent-a12f2ce2cd206130a`, branch `worktree-agent-a12f2ce2cd206130a`.
+  - Committed: `share_meta` with short links in the database, the API (short links, preview reads, exact-size covers), the Pages route table with the full tag set, the per-page Share settings, and short links in the share controls.
+  - Uncommitted when this was written: `api/src/seasonShare.ts`, `frontend/src/components/admin/SharePreviews.jsx`, `scripts/ui-walkthrough/share-links.mjs`.
+  - Still to do: tests, the walkthrough, `pnpm work done`.
+  - Migrations are in the `20261231002000`–`2099` block.
+- **SL-128 poster redesign**, worktree `.claude/worktrees/agent-a039ce6573fb8e4f7`, branch `worktree-agent-a039ce6573fb8e4f7` (3 commits ahead of `develop`: template-driven effects, rebuilt directions, a 10 MB master limit).
+  - **The owner rejected the drafts as "too basic, ugly, no great images as background".** The new brief:
+    - real photographs, Unsplash or Pexels licence only, credited in `docs/design/research/posters/CREDITS.md`, with no marks, recognisable players or watermarks;
+    - each photo graded into 2400×1260 plates by a committed script, 2–3 plates per layout;
+    - effects over and behind the players (glow, shadow, colour wash, beams, grain) and bold type with depth;
+    - one reusable template with swappable plates;
+    - the OG JPEG under 300 KB;
+    - every render looked at before it is shown.
+  - The owner then picks the direction (SL-128 C1). See memory note `posters-need-real-imagery`.
+
+**Next steps, in order.**
+1. Finish and integrate SL-129. Rebase onto `develop`. Update `api/test/tooling/schema-inventory.test.ts` counts for its new functions and triggers. Reset 54322 with `pnpm db:reset --yes` and run `pnpm db:test`. Run its api and frontend tests and `tsc`. Push `develop`.
+2. Integrate the photo-based poster redesign and show the owner the renders in `docs/design/research/posters/`. After the pick, start SL-128 part 2:
+   - wire the fixture link into `share_meta` and short links (one code per poster version);
+   - `navigator.share({ files })`;
+   - the result variant when the scorer finalises;
+   - the custom per-fixture 1200×630 cover;
+   - per-season plates;
+   - pixel snapshots in Chromium and WebKit;
+   - checks at 320/390 px;
+   - an Impeccable finish review.
+3. Known gap: on staging, logos and portraits load from the bucket URLs (cross-origin), so the canvas can't export them. Read them through a same-origin `/api/media/...` route, or set bucket CORS. Bucket CORS is a Cloudflare setting, so it's the owner's.
+4. Staging R10 walkthroughs for SL-129, SL-130, SL-131 and SL-128. Then the owner's attestations, and `pnpm work phase 10 --base c6d50ebb`.
+
+**Housekeeping.** `core.hooksPath` was fixed by the owner (the audit passes). Local test files numbered 104 and 105 belong to team delete and news cover; the poster tests are 106.
 
 ## Staging check fix and leftover cleanup (2026-12-12, Claude)
 

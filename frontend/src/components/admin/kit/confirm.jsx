@@ -4,7 +4,8 @@
 // panel, takes focus on the safe choice, and Escape or the backdrop answers no. On a phone it is a card at the bottom,
 // in reach of the thumb, with the answer first and Cancel under it as full-width buttons; from tablet width it is
 // centred. It rises in and fades out. With `fields` ([{ key, label, required, inputMode }]) it also asks for short text
-// and answers with an object of the values (or false).
+// and answers with an object of the values (or false); a field with `equals` keeps the answer disabled until the typed
+// text matches it (type the name to delete).
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Field } from '../../ui/Field';
 import { createPortal } from 'react-dom';
@@ -52,7 +53,8 @@ function ConfirmDialog({ ask, onAnswer, leaving = false }) {
   const safe = useRef(null);
   const box = useRef(null);
   const [values, setValues] = useState({});
-  const missing = (ask.fields ?? []).some((f) => f.required && !String(values[f.key] ?? '').trim());
+  const missing = (ask.fields ?? []).some((f) => (f.required && !String(values[f.key] ?? '').trim())
+    || (f.equals != null && String(values[f.key] ?? '').trim().toLowerCase() !== String(f.equals).trim().toLowerCase()));
   useEffect(() => {
     if (leaving) return undefined;
     const opener = document.activeElement;

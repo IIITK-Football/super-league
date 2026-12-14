@@ -207,6 +207,92 @@ async function answerUntilRegister(page, values, onEach) {
   throw new Error('Register never appeared');
 }
 
+async function rememberNo(page) {
+  await page.getByRole('heading', { name: 'Played here before?' }).waitFor();
+  assert.equal(await page.getByLabel('Player name').count(), 0);
+  assert.equal(await page.getByLabel('Roll number').count(), 0);
+  await page.getByRole('radio', { name: 'No, first time' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Player name').waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Player name').waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'Played here before?' }).count(), 0);
+}
+
+async function requestMatch(page, player) {
+  await page.getByRole('heading', { name: 'Played here before?' }).waitFor();
+  await page.getByRole('radio', { name: 'Yes' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Send for review' }).getAttribute('aria-disabled'), 'true');
+  if (player) {
+    await page.getByLabel('Search for your name').fill(player);
+    await page.getByRole('button', { name: new RegExp(player) }).click();
+  } else {
+    await page.getByRole('button', { name: 'I cannot find myself' }).click();
+    await page.getByLabel(/Season \(for example/).fill('2025');
+    await page.getByLabel('Team', { exact: true }).fill('Walkthrough Team');
+  }
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('heading', { name: 'Waiting for a player match' }).waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'Waiting for a player match' }).waitFor();
+  for (const label of ['Player name', 'Roll number', 'Portrait photo']) assert.equal(await page.getByLabel(label).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Continue' }).count(), 0);
+}
+
+if (process.argv.includes('--history-only')) {
+  const localPlayers = [];
+  try {
+    for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
+      const browser = await playwright[engine].launch();
+      try {
+        const first = await db.account(`${tag}-${engine}-first@iiitkottayam.ac.in`);
+        const firstPage = await device(browser, { width, height: 800 }, first);
+        await firstPage.page.goto(`${site}${path}`, { waitUntil: 'domcontentloaded' });
+        await rememberNo(firstPage.page);
+        await firstPage.context.close();
+
+        const returning = await db.account(`${tag}-${engine}-return@iiitkottayam.ac.in`);
+        const previous = target.local ? localInsert('players', [{ first_name: 'Match', last_name: `${tag}-${engine}` }])[0] : null;
+        if (previous) localPlayers.push(previous.id);
+        const returnPage = await device(browser, { width, height: 800 }, returning);
+        await returnPage.page.goto(`${site}${path}`, { waitUntil: 'domcontentloaded' });
+        await requestMatch(returnPage.page, previous?.last_name);
+        const [draft] = await db.select('player_applications', `season_id=eq.${season}&user_id=eq.${returning.id}&select=status,submitted_at,legal_name,roll_number`);
+        assert.deepEqual(draft, { status: 'draft', submitted_at: null, legal_name: null, roll_number: null });
+        const refused = await workerRaw(`/registration/draft?division=${slug}&season=${tag}`, returning.token, 'PUT', { identity: { played: 'no' } });
+        assert.equal(refused.status, 400);
+        assert.match(refused.message, /confirm your player match/);
+        if (previous) {
+          const review = await device(browser, { width: 1280, height: 900 }, dictator);
+          await review.page.goto(`${site}/dictator/${slug}/${tag}/registration#review`, { waitUntil: 'domcontentloaded' });
+          const queue = review.page.getByRole('list', { name: 'Requests to review' });
+          await queue.getByRole('button', { name: new RegExp(`^${returning.email}`) }).click();
+          const panel = review.page.getByRole('dialog');
+          assert.equal(await panel.getByRole('button', { name: 'New player' }).count(), 0);
+          await panel.getByRole('button', { name: `Link Match ${previous.last_name}` }).click();
+          await review.page.getByRole('alertdialog').getByRole('button', { name: 'Link', exact: true }).click();
+          await review.page.getByText(/can continue registration/).waitFor();
+          await returnPage.page.getByRole('button', { name: 'Check status' }).click();
+          await returnPage.page.getByLabel('Roll number').waitFor();
+          assert.equal(await returnPage.page.getByLabel('Player name').count(), 0);
+          await review.context.close();
+        }
+        await returnPage.context.close();
+        step(`${engine} ${width}px: No persisted across reload; Yes stayed locked after reload${previous ? ' and resumed after the dictator linked the player' : ''}`);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await rpc('update_season', { p_season: season, p_fields: { archived: true } });
+    await rpc('update_division', { p_division: divisionId, p_fields: { archived: true } });
+    await target.cleanup();
+    for (const id of localPlayers) await db.remove('players', `id=eq.${id}`);
+  }
+  console.log(JSON.stringify(evidence, null, 2));
+  process.exit(0);
+}
+
 let n = 0;
 let firstApplicant = null;
 for (const engine of ['chromium', 'webkit']) {
@@ -229,7 +315,7 @@ for (const engine of ['chromium', 'webkit']) {
 
     const { page, problemsSeen, context } = await device(browser, viewport, applicant);
     await page.goto(`${site}${path}`, { waitUntil: 'load' });
-    await page.getByLabel('Player name').waitFor();
+    await rememberNo(page);
     await shot(page, `${label}-2-who-you-are`);
     const values = { name: `Walkthrough Player ${n}`, roll: `2030${tag.replace(/[^a-z0-9]/g, '').slice(-10)}${n}`, jersey: '10', rank: '4821', rating: '70', stat: '60', shotPosition: `${label}-4b-position` };
     let sampled = false;
@@ -346,16 +432,7 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   const applicant = await device(browser, { width: 390, height: 800 }, claimer);
   const { page } = applicant;
   await page.goto(`${site}${path}`, { waitUntil: 'load' });
-  await answerUntilRegister(page, { played: 'yes', name: 'Clem C', roll: `2030cl${short}`, phone: '9876500002', jersey: '6', rank: '1300', rating: '66', stat: '57' }, async () => {
-    const search = page.getByLabel('Search for your name');
-    if (await has(search) && !(await search.inputValue())) {
-      await search.fill(`Claimable${short}`);
-      await page.getByRole('button', { name: new RegExp(`Clem Claimable${short}`) }).click();
-    }
-  });
-  await page.getByRole('button', { name: 'Register', exact: true }).click();
-  await page.getByRole('heading', { name: 'Almost there.' }).waitFor();
-  await page.getByText('Please contact the organisers to finish your registration.', { exact: false }).waitFor();
+  await requestMatch(page, `Claimable${short}`);
   await shot(page, 'chromium-390-11-claim-in-review');
 
   // The dictator, in the dashboard: the funnel's figures equal the lists they open, then the claim is linked.
@@ -393,7 +470,7 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   // Registration is one page: the rail jumps to its Review part.
   await a.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: /Review/ }).click();
   const review = a.getByRole('region', { name: 'Review', exact: true });
-  await review.getByRole('list', { name: 'Requests to review' }).getByRole('listitem').filter({ hasText: `2030cl${short}` }).getByRole('button').click();
+  await review.getByRole('list', { name: 'Requests to review' }).getByRole('listitem').filter({ hasText: claimer.email }).getByRole('button').click();
   const panel = a.getByRole('dialog');
   await panel.getByText('Says they played before').waitFor();
   await shot(a, 'chromium-1280-13-review-panel');
@@ -443,6 +520,8 @@ const [claimable] = localInsert('players', [{ first_name: 'Clem', last_name: `Cl
   step('At 390 px the dictator saved the captain applications switch, then retired and restored a hostel from its row');
 
   await page.reload({ waitUntil: 'load' });
+  await answerUntilRegister(page, { roll: `2030cl${short}`, phone: '9876500002', jersey: '6', rank: '1300', rating: '66', stat: '57' });
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
   await page.getByRole('heading', { name: "You're registered." }).waitFor();
   assert.equal(await page.getByRole('heading', { name: 'Almost there.' }).count(), 0, 'the claimer is confirmed');
   await applicant.context.close();

@@ -1,6 +1,7 @@
 // Group: api-services. Media storage through R2 bindings fails closed: a missing binding or public base is refused,
 // production media hosts are refused as public bases outside production, and keys come from the owning record.
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { bindBuckets, keys, PRODUCTION_MEDIA_HOSTS, StorageError, storageFor } from '../../src/lib/storage';
 import { memoryBucket } from './memory-bucket';
@@ -79,15 +80,11 @@ describe('media storage through bindings', () => {
 });
 
 describe('media hosts are configuration, not code', () => {
-  const scan = (pattern: string, paths: string[]) => {
-    try {
-      return execFileSync('git', ['grep', '-l', '-E', pattern, '--', ...paths], { encoding: 'utf8' }).trim().split('\n');
-    } catch {
-      return [];
-    }
-  };
-
-  it('keeps MEDIA_BASE_VIDEO out of the handlers, the Worker, its configuration and its deploy checks', () => {
-    expect(scan('MEDIA_BASE_VIDEO', ['api/src', 'api/scripts', 'api/wrangler.jsonc'])).toEqual([]);
+  it('limits the video CDN setting to the home response, Worker configuration and staging deploy guard', () => {
+    const files = execFileSync('git', ['grep', '-l', 'MEDIA_BASE_VIDEO', '--', 'api/src', 'api/scripts', 'api/wrangler.jsonc'], {
+      cwd: fileURLToPath(new URL('../../../', import.meta.url)),
+      encoding: 'utf8',
+    }).trim().split('\n');
+    expect(files).toEqual(['api/scripts/deploy-staging.mjs', 'api/src/handlers/home-settings.ts', 'api/wrangler.jsonc']);
   });
 });

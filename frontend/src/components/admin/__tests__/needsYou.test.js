@@ -33,8 +33,8 @@ beforeEach(() => {
     season_registration_settings: [{ season_id: 's1', opens_at: null, closes_at: null, squad_min: 7 }],
     season_sections: [{ season_id: 's1', section_key: 'registration', enabled: true }],
     matches: [
-      { id: 'm1', season_id: 's1', status: 'scheduled', date: inHours(5), is_graded: false },
-      { id: 'm2', season_id: 's1', status: 'scheduled', date: inHours(20), is_graded: false },
+      { id: 'm1', season_id: 's1', status: 'scheduled', date: inHours(5), is_graded: false, poster_needed: true },
+      { id: 'm2', season_id: 's1', status: 'scheduled', date: inHours(20), is_graded: false, poster_needed: true },
       { id: 'm3', season_id: 's1', status: 'scheduled', date: inHours(100), is_graded: false },
       { id: 'm4', season_id: 's1', status: 'completed', date: inHours(-30), is_graded: false },
       { id: 'm5', season_id: 's1', status: 'completed', date: inHours(-60), is_graded: true },
@@ -57,6 +57,7 @@ describe('what needs the dictator', () => {
       ['scorers', 1, 'match in the next two days without a scorer', '/dictator/hl/2026/matches'],
       ['captains', 2, 'teams without a captain', '/dictator/hl/2026/teams'],
       ['squads', 2, 'teams below 7 players', '/dictator/hl/2026/teams'],
+      ['posters', 2, 'fixtures need their share poster', '/dictator/hl/2026/matches'],
       ['grading', 2, 'results to grade for fantasy', '/dictator/hl/2026/matches#grading'],
       ['links', 1, 'account ready to link to its player', '/dictator/club/people#links'],
     ]);
@@ -67,7 +68,7 @@ describe('what needs the dictator', () => {
     db.tables.roster_memberships = ['e1', 'e2', 'e3'].flatMap((id) => [...Array(7)].map(() => ({ team_entry_id: id })));
     db.tables.season_registration_settings[0] = { season_id: 's1', opens_at: inHours(1), closes_at: inHours(50), squad_min: 7 };
     db.tables.scorer_assignments = [{ season_id: 's1', match_id: null, expires_at: null }];
-    db.tables.matches = db.tables.matches.filter((m) => m.status !== 'completed');
+    db.tables.matches = db.tables.matches.filter((m) => m.status !== 'completed').map((m) => ({ ...m, poster_needed: false }));
     db.rpcs = {};
     expect(await loadNeedsYou({ id: 's1' }, paths)).toEqual([]);
   });

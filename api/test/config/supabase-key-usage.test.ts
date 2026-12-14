@@ -18,7 +18,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const serverSources = [...walk(join(api, 'src/handlers')), ...walk(join(api, 'src/lib'))].filter(
+const serverSources = [join(api, 'src/index.ts'), ...walk(join(api, 'src/handlers')), ...walk(join(api, 'src/lib'))].filter(
   (p) => !/lib\/(supabase\/keys|supabase\/clients|env)\.ts$/.test(p),
 );
 const rel = (p: string) => relative(api, p).split('\\').join('/');
@@ -28,6 +28,7 @@ const ELEVATED_USE = /jobClient\b|secretKey\(\)|SUPABASE_SECRET_KEY/;
 
 // Files that genuinely use the secret key, with why. Reasons are summarised in docs/supabase-key-usage.md.
 const ELEVATED: Record<string, string> = {
+  'src/index.ts': 'scheduled deadline sweep with no HTTP entry point',
   'src/handlers/dev-session.ts': 'verify and sign in fixed synthetic accounts on local and staging only',
   // World Cup archive reads (frozen, D-02) of tables with no public read policy: owner-approved exceptions to the D-04
   // allowlist (2026-11-26). Read-only; their submissions are closed and no longer write.
@@ -81,9 +82,14 @@ describe('Supabase key usage (backend)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('every elevated route is a server route handler, never a client component', () => {
+  it('elevated code runs only in server handlers or the Worker scheduler', () => {
     for (const file of Object.keys(ELEVATED)) {
-      expect(file).toMatch(/^src\/handlers\/[a-z-]+\.ts$/);
+      if (file === 'src/index.ts') {
+        expect(read(join(api, file))).toMatch(/async scheduled\(\) \{[\s\S]*?jobClient\(\)\.rpc\('expire_match_clocks'\)/);
+        expect(read(join(api, file)).split('fetch:')[1]).not.toContain('jobClient');
+      } else {
+        expect(file).toMatch(/^src\/handlers\/[a-z-]+\.ts$/);
+      }
       expect(read(join(api, file))).not.toMatch(/^['"]use client['"]/m);
     }
   });

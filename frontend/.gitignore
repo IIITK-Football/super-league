@@ -31,3 +31,6 @@ dist-ssr
 # Playwright (e2e)
 test-results/
 playwright-report/
+
+# Share poster photo originals (downloaded by scripts/poster-plates.mjs)
+scripts/.poster-photos/

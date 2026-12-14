@@ -52,3 +52,5 @@ The secret key is never used by shared `lib` code or anything in the frontend (t
    6. Only then check whether the legacy keys still show recent use in the dashboard and **disable them last**. Check whether your dashboard lets you re-enable them; if not, treat this step as irreversible.
 
 **Checks with the new keys before disabling legacy keys:** public pages load data and live scores update; password and Google sign-in work; a newsletter share preview resolves (Pages Function); one role-checked write (captain branding or an admin match update) succeeds and an admin grading call works on staging. The Supabase API logs show no new 401 responses. Any 401 after deploying means a variable is missing: fix it before removing anything.
+
+The Worker’s scheduled clock sweep uses the job client to move overdue matches to Awaiting result. It has no HTTP route.

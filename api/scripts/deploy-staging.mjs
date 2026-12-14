@@ -43,7 +43,7 @@ export function stagingProblems(env, config) {
 // Staging media: exactly the four bindings, each to an sl-staging-* bucket, and a public https base for each that
 // is not a production media host. The Worker has no R2 credentials, so these bindings are its only R2 access.
 export const STAGING_BUCKETS = { R2_NEWS: 1, R2_PLAYERS: 1, R2_LOGOS: 1, R2_VIDEO: 1, R2_PLAYSTYLES: 1, R2_SCREENSHOT: 1, R2_OLD_NEWS: 1, R2_OLD_PLAYERS: 1, R2_OLD_LOGOS: 1, R2_OLD_VIDEO: 1, R2_OLD_PLAYSTYLES: 1, R2_OLD_SCREENSHOT: 1, R2_OLD_FRESHER: 1 };
-// Write targets may not use a production media host. The home video has no public base: it is read through R2_VIDEO.
+// Write targets may not use a production media host. The video CDN is optional and must use the staging hostname.
 const PRODUCTION_HOST = /^pub-(faaac762b0254fb88c3967f021ced499|156b66d0ff7841bc9601620610a8ebd3|b7d837d92cb644838cb24feef9b3329e|44b1a3890e2b40c4836f3a3c8e18f090|5fcbf3326b604a8284068a24252f1585|07c808f42c4640ceb3db8a0ef856e898|2120148333e34c86923298628f99f20f)\.r2\.dev$/;
 
 export function mediaProblems(staging) {
@@ -67,6 +67,10 @@ export function mediaProblems(staging) {
     }
     if (url.protocol !== 'https:') problems.push(`env.staging.vars.${name} must use https.`);
     if (PRODUCTION_HOST.test(url.host)) problems.push(`env.staging.vars.${name} points at a production media host.`);
+  }
+  const videoBase = staging?.vars?.MEDIA_BASE_VIDEO;
+  if (videoBase !== undefined && videoBase !== 'https://stg-media-video.superleague.dpdns.org') {
+    problems.push('env.staging.vars.MEDIA_BASE_VIDEO must be https://stg-media-video.superleague.dpdns.org when configured.');
   }
   return problems;
 }

@@ -1,6 +1,6 @@
 # Sign-in: Google and college email + password
 
-Users sign in with Google or with a website password. Both require an `@iiitkottayam.ac.in` address, and both end up on the **same Supabase user**, so profiles, roles, predictions and sessions are kept.
+Users sign in with Google or with a website password, and both end up on the **same Supabase user**, so profiles, roles, predictions and sessions are kept. Which addresses may sign up is data: a dictator's **Sign-in access** list of addresses and domains (`iiitkottayam.ac.in` to begin with; `*.ac.in` admits every Indian college). A refused address is told to ask the organisers.
 
 ## How it works
 
@@ -13,11 +13,15 @@ Users sign in with Google or with a website password. Both require an `@iiitkott
 
 Code: `frontend/src/lib/authApi.js` (actions), `authRules.js` (domain and password rules), `pages/Login.jsx`, `pages/ResetPassword.jsx`, `components/PasswordSettings.jsx`.
 
-## Where the college-domain rule is enforced
+## Where the access rule is enforced
 
-1. **Frontend**: clear message before any request (`COLLEGE_EMAIL_MESSAGE`).
-2. **Backend login route** (`api/src/handlers/auth/login`): rejects other domains before contacting Supabase (`api/src/lib/auth/collegeEmail.ts`).
-3. **Supabase Auth database triggers** (migration `20261117000000_auth_college_domain_and_new_user_triggers.sql`): `ensure_domain_lock` (new accounts) and `ensure_domain_lock_on_email_change` on `auth.users`. This covers every path: Google, password sign-up, admin API, email change. The same migration restores the profile and default-role triggers that a fresh local database was missing.
+In the database, so it covers every path (Google, password sign-up, admin API, email change): the Auth triggers check the
+new address against the sign-in access rules (`supabase/migrations/20261220000000_signin_access.sql`,
+`20261231000006_signin_access_wildcards.sql`). The login page only explains a refusal; it is not the rule.
+
+Google sign-in for accounts outside the college needs the owner's one-time Google Cloud steps (external audience,
+published app, brand verification): see [release.md](./release.md). The Search Console verification file is served at
+the site root by `frontend/functions/_middleware.js`.
 
 ## Local development
 

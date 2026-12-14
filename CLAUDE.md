@@ -57,7 +57,7 @@ Enforce these boundaries in server authorization and Supabase RLS wherever direc
 
 ## Required sequence
 
-[The tracked release order](backlog/phases.md) and each item's front matter are authoritative. The existing pages are redesigned first, in Phase 5, on the design foundations, together with media and the home page (owner, 2026-11-30). Registration, online match operations, lineups, player self-editing, fantasy and sharing are then built directly in that design. Phase 9 is a quality and accessibility sweep. Deferred items, platform close-out, account extensions and the partner feed come last, in Phase 10.
+[The tracked release order](backlog/phases.md) and each item's front matter are authoritative. The existing pages are redesigned first, in Phase 5, on the design foundations, together with media and the home page (owner, 2026-11-30). Registration, online match operations, lineups, player self-editing, fantasy and sharing are then built directly in that design. Phase 9 is a quality and accessibility sweep. Phase 10 (added 2026-12-13) is sharing (one link-preview system, short links, fixture posters drawn in the browser because the Worker stays on Workers Free), team delete and news covers. Deferred items and the platform close-out come last, in Phase 11.
 
 Each slice ships its migration and preservation checks when needed, API, usable screens, and local and staging evidence. Review user flows and key screens before implementation. Contributors can prepare approved PRs on separate branches while earlier verification runs; integration follows the shared Worker baseline and item prerequisites. The existing phase and status gates still apply.
 

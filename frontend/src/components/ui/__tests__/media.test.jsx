@@ -273,10 +273,10 @@ describe('Showcase', () => {
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   });
 
-  it('plays the HLS video from this visit\'s start time, with nothing on it during the opening', () => {
+  it('plays the HLS video from this visit\'s start time, with nothing on it during the opening', async () => {
     motion(false);
     render(<Showcase footage={footage} />);
-    expect(player.loaded).toEqual(['/clip.m3u8']);
+    await vi.waitFor(() => expect(player.loaded).toEqual(['/clip.m3u8'])); // the player is its own download
     expect(player.configs[0].startPosition).toBe(0);
     expect(screen.getByLabelText('Kick-off').muted).toBe(true);
     expect(screen.getByLabelText('Kick-off').autoplay).toBe(true);
@@ -329,13 +329,16 @@ describe('showcase start times', () => {
     expect(() => rememberVisit(1, blocked)).not.toThrow();
   });
 
-  it('uses one turn per visit although React renders the page twice in development', () => {
+  it('uses one turn per visit although React renders the page twice in development', async () => {
     const footage = { src: '/video/master.m3u8', alt: 'Footage', timestamps: [0, 12, 30] };
-    const counts = [1, 2, 3].map(() => {
+    const counts = [];
+    for (let visit = 0; visit < 3; visit += 1) {
+      const before = player.configs.length;
       render(<StrictMode><Showcase footage={footage} header={<div />}>content</Showcase></StrictMode>);
+      await vi.waitFor(() => expect(player.configs.length).toBeGreaterThan(before));
       cleanup();
-      return window.localStorage.getItem('sl-showcase-start');
-    });
+      counts.push(window.localStorage.getItem('sl-showcase-start'));
+    }
     expect(counts).toEqual(['1', '2', '3']);
     expect([...new Set(player.configs.map((c) => c.startPosition))]).toEqual([0, 12, 30]);
   });
@@ -374,13 +377,25 @@ describe('scroll cue', () => {
     expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
   });
 
-  it('ends for good at the first scroll', () => {
+  it('keeps the eight-second deadline after touch and unsuccessful scrolling', () => {
+    open();
+    wait(3000);
+    fireEvent.touchStart(window);
+    fireEvent.touchMove(window);
+    fireEvent.touchEnd(window);
+    fireEvent.wheel(window);
+    wait(4999);
+    expect(cue()).toBeNull();
+    wait(1);
+    expect(cue()).toBeTruthy();
+  });
+
+  it('hides the cue when the page actually scrolls', () => {
     open();
     wait(CUE.after);
-    act(() => { fireEvent.wheel(window); });
+    window.scrollY = 100;
+    fireEvent.scroll(window);
     expect(cue()).toBeNull();
     expect(page().style.translate).toBe('');
-    wait(CUE.again * 3);
-    expect(cue()).toBeNull();
   });
 });

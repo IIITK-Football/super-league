@@ -7,6 +7,7 @@ import { useStaleWhileLoading } from '../ui/useStaleWhileLoading';
 import { Badge, EditPanel, Facts, Notice, PageHeader, Row, RowList, Section, ShortList, useConfirm } from '../admin/kit';
 import { OFFER_STATUS, TeamName } from '../teaming/teamRows';
 import { fetchApi } from '../../hooks/useApi';
+import { copyLink } from '../../lib/share';
 
 const playerName = (player) => player.name || [player.first_name, player.last_name].filter(Boolean).join(' ');
 const dayTime = (value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -22,12 +23,12 @@ function LinkPanel({ open, onClose, links, run, busy, latest, setLatest, error }
   const [expires, setExpires] = useState('');
   const [notice, setNotice] = useState('');
   const confirm = useConfirm();
-  const share = async () => {
+  const copy = async () => {
     try {
-      if (typeof navigator.share === 'function') await navigator.share({ url: latest.url, title: 'Join my team' });
-      else { await navigator.clipboard.writeText(latest.url); setNotice('Link copied.'); }
-    } catch (failure) {
-      if (failure.name !== 'AbortError') setNotice('Select the link and copy it manually.');
+      await copyLink(latest.url);
+      setNotice('Link copied.');
+    } catch {
+      setNotice('Select the link and copy it manually.');
     }
   };
   return <EditPanel open={open} title="Join links" error={error} notice={notice}
@@ -36,7 +37,7 @@ function LinkPanel({ open, onClose, links, run, busy, latest, setLatest, error }
       event.preventDefault();
       setNotice('');
       run('/links', 'POST', expires ? { expires_at: new Date(expires).toISOString() } : {}, (data) => {
-        setLatest({ ...data, url: new URL(`/join/${data.token}`, window.location.origin).href });
+        setLatest({ ...data, url: new URL(`${data.token.length === 64 ? '/join/' : '/j/'}${data.token}`, window.location.origin).href });
       });
     }}>
       <label className={`grid w-full min-w-0 gap-2 ${fieldLabelClass}`}>Expires (optional)
@@ -48,7 +49,7 @@ function LinkPanel({ open, onClose, links, run, busy, latest, setLatest, error }
       <label className={`grid w-full min-w-0 gap-2 ${fieldLabelClass}`}>New join link
         <input readOnly value={latest.url} className={fieldClass} onFocus={(event) => event.target.select()} />
       </label>
-      <Button onClick={share}>{typeof navigator.share === 'function' ? 'Share link' : 'Copy link'}</Button>
+      <Button onClick={copy}>Copy link</Button>
       <p className="m-0 text-note text-fg-secondary">Expires {dayTime(latest.expires_at)}. Copy it before closing this panel.</p>
     </div>}
     <RowList label="Join links">

@@ -73,7 +73,7 @@ CREATE TEMP TABLE link AS
   SELECT pg_temp.as_user(2, $q$SELECT public.create_join_link('c43d0000-0000-4000-8000-000000000001')::text$q$)::jsonb AS v;
 CREATE FUNCTION pg_temp.token() RETURNS text LANGUAGE sql AS $$ SELECT v ->> 'token' FROM link $$;
 
-SELECT ok(pg_temp.token() ~ '^[0-9a-f]{64}$', 'the captain gets a random token');
+SELECT ok(pg_temp.token() ~ '^[0-9A-Za-z]{16}$', 'the captain gets a random 16-character base62 token');
 SELECT is((SELECT (v ->> 'expires_at')::timestamptz FROM link), (SELECT teaming_closes_at FROM public.season_registration_settings WHERE season_id = 'c43b0000-0000-4000-8000-000000000001'),
   'by default the link expires when teaming closes');
 SELECT is((SELECT token_hash FROM public.team_join_links), encode(sha256(convert_to(pg_temp.token(), 'UTF8')), 'hex'), 'only the token''s hash is stored');

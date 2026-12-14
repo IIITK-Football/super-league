@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
+import { loadLeague } from '../lib/league';
 
 const LeagueContext = createContext(undefined);
 
@@ -58,8 +59,11 @@ export function LeagueProvider({ children, transient = false, initialDivision })
   useEffect(() => {
     if (divisionRef.current) return undefined;
     let cancelled = false;
-    supabase.from('divisions').select('slug').eq('visibility', 'public').is('archived_at', null)
-      .order('sort_order', { ascending: true }).limit(1).maybeSingle()
+    loadLeague()
+      .then((league) => league
+        ? { data: league.record }
+        : supabase.from('divisions').select('slug').eq('visibility', 'public').is('archived_at', null)
+          .order('sort_order', { ascending: true }).limit(1).maybeSingle())
       .then(({ data }) => {
         // A route can select its division before React commits that update.
         if (cancelled || divisionRef.current || !data?.slug) return;
@@ -92,11 +96,14 @@ export function LeagueProvider({ children, transient = false, initialDivision })
     setSeasonState((s) => ({ ...s, loading: true, error: '' }));
     setReachable('');
     (async () => {
-      const [{ data: record, error: divisionError }, types] = await Promise.all([
-        supabase.from('divisions').select('id, slug, name, short_name, logo_url, primary_color')
-          .eq('slug', division).eq('visibility', 'public').is('archived_at', null).maybeSingle(),
-        supabase.from('section_types').select('key, label, default_enabled, default_sort_order'),
-      ]);
+      const league = await loadLeague(division);
+      const [{ data: record, error: divisionError }, types] = league
+        ? [{ data: league.record, error: null }, { data: league.sectionTypes, error: null }]
+        : await Promise.all([
+          supabase.from('divisions').select('id, slug, name, short_name, logo_url, primary_color')
+            .eq('slug', division).eq('visibility', 'public').is('archived_at', null).maybeSingle(),
+          supabase.from('section_types').select('key, label, default_enabled, default_sort_order'),
+        ]);
       if (!record && !divisionError && !transient && storedStart.current === division) {
         storedStart.current = null;
         writeStorage(DIVISION_STORAGE_KEY, null);
@@ -106,9 +113,11 @@ export function LeagueProvider({ children, transient = false, initialDivision })
       let seasons = [];
       let error = divisionError?.message || types.error?.message || '';
       if (record) {
-        const { data, error: seasonsError } = await supabase.from('seasons')
-          .select('id, slug, name, is_current, status, starts_on, ends_on, format, sort_order, season_sections(section_key, label, enabled, nav_visible, sort_order)')
-          .eq('division_id', record.id).eq('visibility', 'public').is('archived_at', null);
+        const { data, error: seasonsError } = league
+          ? { data: league.seasons, error: null }
+          : await supabase.from('seasons')
+            .select('id, slug, name, is_current, status, starts_on, ends_on, format, sort_order, season_sections(section_key, label, enabled, nav_visible, sort_order)')
+            .eq('division_id', record.id).eq('visibility', 'public').is('archived_at', null);
         seasons = orderSeasons(data || []);
         error = seasonsError?.message || error;
       }

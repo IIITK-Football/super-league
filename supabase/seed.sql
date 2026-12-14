@@ -489,7 +489,7 @@ INSERT INTO public.matches (
   id, home_team_id, away_team_id, home_score, away_score,
   status, date, venue, season_id,
   minute, is_graded, timer_start_time, timer_calibration,
-  period, period_started_at, period_elapsed_seconds
+  period, period_started_at, period_elapsed_seconds, live_deadline_at
 )
 SELECT
   m.id,
@@ -507,12 +507,13 @@ SELECT
   (SELECT season_id FROM _mega_seasons s WHERE s.division = m.division),
   CASE m.status WHEN 'completed' THEN '90' WHEN 'live' THEN '67' ELSE '0' END,
   m.status = 'completed',
-  CASE WHEN m.status = 'live' THEN now() - interval '67 minutes' ELSE NULL END,
-  0,
-  -- The clock (20261231000003): the live match is 22 minutes into the second half (67'), running.
+  NULL,
+  CASE WHEN m.status = 'live' THEN 67 ELSE 0 END,
+  -- The clock (20261231000003): the demo stays paused at 67 minutes until a scorer resumes it.
   CASE m.status WHEN 'completed' THEN 'finished' WHEN 'live' THEN 'second_half' ELSE 'not_started' END,
-  CASE WHEN m.status = 'live' THEN now() - interval '22 minutes' ELSE NULL END,
-  0
+  NULL,
+  CASE WHEN m.status = 'live' THEN 1320 ELSE 0 END,
+  CASE WHEN m.status = 'live' THEN now() + interval '83 minutes' ELSE NULL END
 FROM _mega_match_defs m
 -- A rerun refreshes the time-dependent match state (the live match and the upcoming fixtures are
 -- relative to "now"), without ever inserting a second row. Scores are never written here: they follow the match
@@ -527,7 +528,8 @@ ON CONFLICT (id) DO UPDATE SET
   timer_calibration = EXCLUDED.timer_calibration,
   period = EXCLUDED.period,
   period_started_at = EXCLUDED.period_started_at,
-  period_elapsed_seconds = EXCLUDED.period_elapsed_seconds;
+  period_elapsed_seconds = EXCLUDED.period_elapsed_seconds,
+  live_deadline_at = EXCLUDED.live_deadline_at;
 
 -- Match events for completed and live matches (the score columns follow them).
 INSERT INTO public.match_events (

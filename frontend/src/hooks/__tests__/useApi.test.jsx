@@ -3,6 +3,7 @@ import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchApi, useApi } from '../useApi';
 import { holdFor } from '../requestTiming';
+import { forgetPages } from '../pageCache';
 
 const auth = vi.hoisted(() => ({ session: null, refreshed: null, signOut: null }));
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: {
@@ -13,7 +14,7 @@ vi.mock('../../lib/supabase', () => ({ supabase: { auth: {
 vi.mock('../../context/LeagueContext', () => ({ useLeague: () => ({ seasonScope: { ready: true } }), scopeQuery: () => '' }));
 vi.mock('../../lib/api', () => ({ API_BASE_URL: '/api' }));
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); Object.assign(auth, { session: null, refreshed: null, signOut: null }); });
+afterEach(() => { cleanup(); forgetPages(); vi.unstubAllGlobals(); vi.restoreAllMocks(); Object.assign(auth, { session: null, refreshed: null, signOut: null }); });
 
 const answer = (ok, body, status = ok ? 200 : 500) => vi.fn(async () => ({ ok, status, json: async () => body }));
 const load = async (fetch) => {
@@ -44,6 +45,16 @@ it('reports a network failure and clears it after a successful retry', async () 
   expect(result.current.failure.message).toBe('offline');
   await result.current.refetch();
   await waitFor(() => expect(result.current.failure).toBeNull());
+});
+
+it('shows the last answer at once on the next visit, then reads it again', async () => {
+  await load(answer(true, { success: true, matches: [1] }));
+  cleanup();
+  const fetch = answer(true, { success: true, matches: [2] });
+  vi.stubGlobal('fetch', fetch);
+  const view = renderHook(() => useApi('/schedule'));
+  expect(view.result.current).toMatchObject({ loading: false, data: { matches: [1] } });
+  await waitFor(() => expect(view.result.current.data.matches).toEqual([2]));
 });
 
 it('holds an answer only when its loading shape was drawn, until that shape has shown for 400 ms', () => {

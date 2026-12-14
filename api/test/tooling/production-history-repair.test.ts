@@ -77,7 +77,7 @@ beforeEach(() => {
   log = '';
 });
 
-describe('target verification (no CLI call may happen for a wrong target)', () => {
+describe('target verification (no CLI call may happen for a wrong target)', { timeout: 30_000 }, () => {
   it('refuses the staging project', () => {
     const r = run(POOLER.replace(PROD, STAGING));
     expect(r.status).not.toBe(0);

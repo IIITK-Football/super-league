@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-// How a season's matches are shared: which match the link opens, and the title, description, message and picture
+// How a season's matches are shared: which match the link opens, and the title, description and picture
 // people see in the preview. The link and what it opens right now are read as facts; the text is changed in a panel.
 // A stage (quarter-final, final) can have its own text, which wins over the division's for its matches.
 import { useEffect, useState } from 'react';
@@ -12,9 +12,11 @@ import { fieldClass, fieldLabelClass, secondaryClass } from '../ui/controls';
 import { useStaleWhileLoading } from '../ui/useStaleWhileLoading';
 import { Badge, EditPanel, Facts, PageHeader, Row, RowList, Section, useConfirm } from './kit';
 import { useDashboardScope } from './kit/scope';
+import { SharePreviews } from './SharePreviews';
+import { copyLink, shortLinkFor } from '../../lib/share';
 
-const FIELDS = ['title', 'description', 'message', 'image_url'];
-const blank = { title: '', description: '', message: '', image_url: '', pinned_match_id: '', destination: 'match' };
+const FIELDS = ['title', 'description', 'image_url'];
+const blank = { title: '', description: '', image_url: '', pinned_match_id: '', destination: 'match' };
 const fromRow = (row) => ({ ...blank, ...Object.fromEntries(Object.entries(row ?? {}).filter(([, v]) => v != null)) });
 const matchName = (m) => `${m.home?.name ?? 'TBD'} v ${m.away?.name ?? 'TBD'} · ${new Date(m.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${m.status === 'live' ? ' · live' : ''}`;
 
@@ -74,7 +76,7 @@ export default function ShareWorkspace({ season }) {
   };
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`${window.location.origin}${data.link}`); toast('Link copied.'); } catch { toast('The link could not be copied.'); }
+    try { await copyLink(shortLinkFor(data.link)); toast('Link copied.'); } catch { toast('The link could not be copied.'); }
   };
 
   let body;
@@ -88,6 +90,7 @@ export default function ShareWorkspace({ season }) {
     const label = `grid gap-2 ${fieldLabelClass}`;
     body = (
       <div className="grid grid-cols-1 gap-8">
+        <SharePreviews data={data} season={season} divisionName={scope.division?.name} base={base} onSaved={load.reload} />
         <Section title="Share link" action={<button type="button" onClick={copy} className={secondaryClass}>Copy link</button>}>
           <Facts items={[
             ['Link', <span key="l" className="break-all font-mono text-cell">{data.link}</span>],
@@ -102,7 +105,6 @@ export default function ShareWorkspace({ season }) {
             ['Opens', (division?.destination ?? 'match') === 'match' ? 'The match' : 'The fixtures'],
             ['Title', division?.title ?? 'The teams'],
             ['Description', division?.description ?? 'The division and kick-off'],
-            ['Message', division?.message ?? 'None'],
             ['Picture', division?.image_url ? <img key="i" src={division.image_url} alt="" className="h-16 w-28 rounded-input object-cover" /> : 'The site picture'],
           ]} />
         </Section>
@@ -136,7 +138,6 @@ export default function ShareWorkspace({ season }) {
               )}
               <label className={label}>Title<input value={draft.title} maxLength={90} onChange={set('title')} placeholder="The teams" className={`${fieldClass} normal-case`} /></label>
               <label className={label}>Description<textarea rows={3} value={draft.description} maxLength={300} onChange={set('description')} className={`${fieldClass} py-3 normal-case`} /></label>
-              <label className={label}>Message people send<textarea rows={3} value={draft.message} maxLength={500} onChange={set('message')} className={`${fieldClass} py-3 normal-case`} /></label>
               <div className="grid gap-2">
                 <span className={fieldLabelClass}>Picture</span>
                 {draft.image_url && <img src={draft.image_url} alt="Share preview" className="aspect-[1.91/1] w-full rounded-input bg-surface-card object-cover" />}

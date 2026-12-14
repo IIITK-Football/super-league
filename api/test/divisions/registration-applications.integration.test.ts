@@ -249,7 +249,13 @@ describe('registering', () => {
     const after = (await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application;
     expect(after).toMatchObject({ foot: 'right', phone: '+919123456789', submitted_at: before });
     expect((await call('alice', 'registrationMine', 'DELETE')).status).toBe(200);
-    expect((await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application.status).toBe('withdrawn');
+    const withdrawn = (await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application;
+    expect(withdrawn.status).toBe('withdrawn');
+    const body = { action: 'resume', data: {}, revision: withdrawn.revision };
+    expect((await call('alice', 'registrationWrite', 'POST', { ...body, revision: withdrawn.revision - 1 }, '/write')).status).toBe(409);
+    expect((await call('alice', 'registrationWrite', 'POST', body, '/write')).status).toBe(200);
+    const reopened = (await call('alice', 'registrationMine', 'GET', undefined, '/me')).data.application;
+    expect(reopened).toMatchObject({ id: withdrawn.id, submitted_at: before, phone: '+919123456789', draft: { resumed: true } });
   });
 });
 

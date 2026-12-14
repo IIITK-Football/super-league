@@ -16,6 +16,8 @@ export function TestMode({ children }) {
   const switching = useRef(false);
 
   useEffect(() => {
+    // Test personas exist only on local and staging; production does not ask.
+    if (window.location.hostname === 'super-league.pages.dev') { setPersonas(null); return undefined; }
     const controller = new AbortController();
     fetch('/api/dev/personas', { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)

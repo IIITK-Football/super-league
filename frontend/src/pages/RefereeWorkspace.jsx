@@ -19,7 +19,7 @@ export function RefereeWorkspace() {
     <WorkspaceShell title="Referee" onSignOut={signOut}>
       <div className="mx-auto grid w-full max-w-[480px] grid-cols-[minmax(0,1fr)]">
         {matchId ? <RefereeMatch key={matchId} matchId={matchId} />
-          : <ScorerMatchList readPath="/referee/matches" linkBase="/workspaces/referee" verb="Referee" empty={EMPTY} />}
+          : <ScorerMatchList readPath="/referee/matches" linkBase="/workspaces/referee" verb="Referee" empty={EMPTY} posters={false} />}
       </div>
     </WorkspaceShell>
   );

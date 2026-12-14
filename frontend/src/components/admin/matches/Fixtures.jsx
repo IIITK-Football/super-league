@@ -1,6 +1,8 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // The season's fixtures by match day. A row opens the fixture in a sheet to reschedule it or fix the teams; "Add a
 // fixture" opens the same sheet empty. A walkover or forfeit is awarded when the fixture is added (it needs a reason).
+// Adding a fixture also draws its share poster before success is shown; if that fails the fixture stays saved and the
+// sheet offers Try again. A fixture without a poster, or with a stale one, shows Poster needed.
 import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { API_BASE_URL } from '../../../lib/api';
@@ -8,6 +10,10 @@ import { Button, Choices, EmptyState, ErrorState, Field, Skeleton, Switch } from
 import { Badge, EditPanel, Row, RowList, Section, useConfirm } from '../kit';
 import { useDashboardScope } from '../kit/scope';
 import { byDay, teamName, useSeasonMatches } from './useSeasonMatches';
+import { PosterBatch } from '../../poster/PosterBatch';
+import { PosterNeeded, PosterPanel } from '../../poster/PosterPanel';
+import { CustomCover } from '../../poster/CustomCover';
+import { makeMatchPoster } from '../../../lib/poster/posterFlow';
 
 const timeOf = (value) => (value ? new Date(value).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Kickoff to be set');
 const local = (iso) => {
@@ -16,7 +22,7 @@ const local = (iso) => {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const STATUS = { scheduled: ['Scheduled', 'quiet'], live: ['Live', 'good'], completed: ['Full time', 'plain'] };
+const STATUS = { scheduled: ['Scheduled', 'quiet'], live: ['Live', 'good'], awaiting_result: ['Awaiting result', 'plain'], completed: ['Full time', 'plain'] };
 
 async function send(method, path, body) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -35,6 +41,7 @@ function FixtureSheet({ match, teams, division, season, onClose, onSaved }) {
   const [form, setForm] = useState(start);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [created, setCreated] = useState(null); // a saved fixture whose poster still has to be made
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setError(''); };
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
   const options = [{ value: '', label: 'Choose a team' }, ...teams.map((t) => ({ value: t.id, label: t.name }))];
@@ -48,8 +55,11 @@ function FixtureSheet({ match, teams, division, season, onClose, onSaved }) {
     try {
       const date = form.date ? new Date(form.date).toISOString() : null;
       if (adding) {
-        await send('POST', '/admin/matches', { home_team_id: form.home, away_team_id: form.away, date, venue: form.venue.trim() || null, division: division.slug, season: season.id,
+        const answer = await send('POST', '/admin/matches', { home_team_id: form.home, away_team_id: form.away, date, venue: form.venue.trim() || null, division: division.slug, season: season.id,
           ...(form.award ? { is_walkover: true, walkover_winner: form.winner, walkover_reason: form.reason.trim() } : {}) });
+        const id = answer?.data?.id;
+        // An awarded result is not a fixture to share.
+        if (id && !form.award) { setBusy(''); await poster(id); return; }
       } else {
         await send('PUT', '/admin/matches', { id: match.id, home_team_id: form.home, away_team_id: form.away, date, venue: form.venue.trim() || null });
       }
@@ -58,6 +68,18 @@ function FixtureSheet({ match, teams, division, season, onClose, onSaved }) {
     } catch (failure) {
       setError(`The fixture was not saved: ${String(failure.message).replace(/\.$/, '')}.`);
     } finally { setBusy(''); }
+  };
+  // Draw and upload the new fixture's poster; success is reported only once it is stored.
+  const poster = async (id) => {
+    setCreated(id); setBusy('poster'); setError('');
+    try {
+      await makeMatchPoster(id);
+      await onSaved('Fixture added with its share poster.');
+      onClose();
+    } catch (failure) {
+      setError(`The fixture is saved, but its poster was not made: ${String(failure.message).replace(/\.$/, '')}.`);
+      setBusy('');
+    }
   };
   const remove = async () => {
     if (!(await confirm({ title: `Delete ${teamName(match.home)} vs ${teamName(match.away)}?`, body: 'The fixture and anything recorded on it are removed for good.', confirmLabel: 'Delete', danger: true }))) return;
@@ -74,10 +96,14 @@ function FixtureSheet({ match, teams, division, season, onClose, onSaved }) {
   return (
     <EditPanel open id="fixture" title={adding ? 'Add a fixture' : `${teamName(match.home)} vs ${teamName(match.away)}`} onClose={onClose} dirty={dirty} error={error}
       footer={<>
-        <Button variant="primary" type="submit" form="fixture-form" loading={busy === 'save'} disabled={!dirty || Boolean(busy && busy !== 'save')}>{adding ? 'Add fixture' : 'Save'}</Button>
+        {created
+          ? <Button variant="primary" loading={busy === 'poster'} disabled={busy === 'poster'} onClick={() => poster(created)}>Try again</Button>
+          : <Button variant="primary" type="submit" form="fixture-form" loading={busy === 'save' || busy === 'poster'} disabled={!dirty || Boolean(busy && busy !== 'save')}>{adding ? 'Add fixture' : 'Save'}</Button>}
+        {created && <Button disabled={busy === 'poster'} onClick={async () => { await onSaved('Fixture added. It needs a poster.'); onClose(); }}>Close</Button>}
         {!adding && <Button variant="danger" className="ml-auto" loading={busy === 'delete'} disabled={Boolean(busy)} onClick={remove}>Delete</Button>}
       </>}>
-      <form id="fixture-form" onSubmit={save} className="grid gap-4">
+      {busy === 'poster' && <p role="status" className="m-0 text-cell text-fg-secondary">Making the poster…</p>}
+      <form id="fixture-form" onSubmit={save} className="grid gap-4" inert={created ? '' : undefined}>
         <Field label="Home team" value={form.home} onChange={(e) => set({ home: e.target.value })} options={options} />
         <Field label="Away team" value={form.away} onChange={(e) => set({ away: e.target.value })} options={options} />
         <Field label="Kickoff" type="datetime-local" value={form.date} onChange={(e) => set({ date: e.target.value })} />
@@ -92,6 +118,8 @@ function FixtureSheet({ match, teams, division, season, onClose, onSaved }) {
           </div>
         )}
       </form>
+      {!adding && (match.status === 'scheduled' || match.status === 'completed') && <PosterPanel matchId={match.id} onChanged={() => onSaved('')} />}
+      {!adding && <CustomCover matchId={match.id} seasonId={season.id} />}
     </EditPanel>
   );
 }
@@ -117,6 +145,7 @@ export default function Fixtures() {
     <div className="grid min-w-0 gap-6">
       <Section title="Fixtures" action={<Button variant="primary" disabled={teams.length < 2} reason="A season needs two teams before it has fixtures." onClick={() => { setNotice(''); setOpen('new'); }}>Add a fixture</Button>}>
         {notice && <p role="status" className="m-0 text-cell text-accent">{notice}</p>}
+        {status === 'ready' && <PosterBatch ids={matches.filter((m) => m.poster_needed).map((m) => m.id)} onDone={reload} />}
         {status === 'loading' ? <Skeleton shape="row" count={4} label="Loading fixtures" />
           : status === 'error' ? <ErrorState thing="the fixtures" problem={error} onRetry={reload} />
             : matches.length === 0 ? <EmptyState body={`${season.name} has no fixtures yet.`} /> : null}
@@ -128,7 +157,9 @@ export default function Fixtures() {
               const [text, tone] = STATUS[m.status] ?? [m.status, 'quiet'];
               return <Row key={m.id} title={`${teamName(m.home)} vs ${teamName(m.away)}`} label={`${teamName(m.home)} vs ${teamName(m.away)}, ${text}`}
                 meta={[timeOf(m.date), m.venue].filter(Boolean).join(' · ')}
-                aside={m.status === 'scheduled' ? <Badge tone={tone}>{text}</Badge> : `${m.home_score ?? 0}–${m.away_score ?? 0}`} onOpen={() => { setNotice(''); setOpen(m.id); }} />;
+                aside={m.status === 'scheduled'
+                  ? <span className="grid justify-items-end gap-1"><Badge tone={tone}>{text}</Badge><PosterNeeded match={m} /></span>
+                  : `${m.home_score ?? 0}–${m.away_score ?? 0}`} onOpen={() => { setNotice(''); setOpen(m.id); }} />;
             })}
           </RowList>
         </Section>

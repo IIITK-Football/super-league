@@ -41,7 +41,7 @@ describe('share settings', () => {
     fetchApi.mockResolvedValueOnce({ data: state() }).mockResolvedValueOnce({ data: state([{ kind: 'division', title: 'Derby day' }]) });
     fireEvent.click(panel.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(fetchApi).toHaveBeenCalledWith(base, { method: 'PUT', body: JSON.stringify({ kind: 'division', ref: null, fields: {
-      title: 'Derby day', description: '', message: '', image_url: '', pinned_match_id: 'm1', destination: 'match' } }) }));
+      title: 'Derby day', description: '', image_url: '', pinned_match_id: 'm1', destination: 'match' } }) }));
     expect(await screen.findByText('Derby day')).toBeTruthy();
   });
 

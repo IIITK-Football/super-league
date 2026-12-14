@@ -62,7 +62,7 @@ const CLOCK_MESSAGES: Record<string, string> = {
 const EVENT_COLUMNS = 'id, match_id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, version, source, created_at, updated_at, voided_at, void_reason';
 
 async function currentMatch(supabase: any, matchId: string) {
-  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, period, half_minutes, extra_half_minutes, after_level, added_minutes, period_started_at, period_elapsed_seconds, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
+  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, period, half_minutes, extra_half_minutes, after_level, added_minutes, period_started_at, period_elapsed_seconds, live_deadline_at, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
   return data;
 }
 

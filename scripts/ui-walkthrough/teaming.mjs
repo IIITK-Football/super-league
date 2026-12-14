@@ -189,7 +189,7 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await page.getByRole('button', { name: 'Join links' }).click();
     await page.getByRole('button', { name: 'Create join link' }).click();
     const link = await page.locator('input[readonly]').inputValue();
-    assert.match(link, /\/join\/[A-Za-z0-9_-]{16,}$/);
+    assert.match(link, /\/j(oin)?\/[A-Za-z0-9_-]{8,}$/);
     await shot(page, `${label}-6-join-link`);
     evidence.database[`${label}-link`] = 'created';
     assert.deepEqual(seen, [], `${label}: squad building problems`);
