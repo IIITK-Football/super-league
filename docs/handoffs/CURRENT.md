@@ -10,9 +10,11 @@ handoff steps.
 - Checks passed on guarded local Supabase 54322: clean reset and 1,729 pgTAP checks, API typecheck, focused API and full frontend suites, frontend build, and strict staged coverage. No tracked files are in flight. Local tests may leave disposable fixture data.
 - Published on `develop`; Pages and the API Worker served `f68f831e`, including migrations through `20261231003006`. The previously runaway Harbor League match no longer had a running clock.
 - The owner confirmed that staging renders a preview in WhatsApp. An anonymous follow-up check got HTTP 200 for a fixture's Open Graph HTML and image and for the Floodlight fallback JPEG. The same fixture's destination returned HTTP 302 to Cloudflare Access. An anonymous request under the invite path received preview HTML with `private, no-store`.
-- Phase 10 passed its full closeout gate in `cf6d12e3` with the owner’s link and poster attestations. The staged link and poster walkthroughs passed in Chromium and WebKit. PR #218 is ready for owner review. After its required checks pass, the owner merges with a merge commit, waits for the verified backup, and approves the Database Production environment. Phase 11 continues with replacement R2 credentials and the final legacy sweep.
+- Phase 10 passed all 14 test groups in `cf6d12e3`, including the Chromium and WebKit suites. The owner’s link and poster attestations are recorded. The local database is on port 54322 and contains disposable test data. No tracked implementation files are in flight.
+- **Next:** Use the [Phase 10 owner checklist](../release.md#production-release-phase-10-sharing-posters-team-delete-news-covers-the-registration-lock-google-verification). The clone rehearsal record stops at `20261231003003`. It needs to cover the three follow-up migrations through `20261231003006` before release. The owner holds the offline key for the restore drill. After the rehearsal and PR gate pass, the owner merges PR #218, verifies the backup and builds, approves Database Production, then completes the external-college Google setup and smoke checks.
+- **Phase 11:** Use the [updated credential plan](../plans/SL-074.md). The screenshot job was removed in `11f46000`; the older instructions in `~/sl-owner-steps/final-release.md` are superseded. Verify the separately scoped backup credentials before revoking anything. Then confirm the media rollback window and review the retained backup and rollback evidence for SL-102.
 
-## Phase 10 release candidate (2026-12-14, handed to Codex; resume here)
+## Earlier: Phase 10 release candidate (2026-12-14, superseded by the checkpoint above)
 
 ### State
 - Code head on `develop` and `codex/work`: `537a8313` (this note is one docs commit on top). `main`: `56782166`.
