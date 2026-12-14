@@ -8,8 +8,9 @@ handoff steps.
 
 - Code commit `ad984f07` enforces a 150-minute match deadline and pending result, adds revision-checked registration recovery, restores valid answers, keeps the eight-second scroll cue through incidental gestures, and replaces Stadium and the rejected fallback crest with Floodlight. The staging short-link routes provide anonymous preview HTML with protected destinations.
 - Checks passed on guarded local Supabase 54322: clean reset and 1,729 pgTAP checks, API typecheck, focused API and full frontend suites, frontend build, and strict staged coverage. No tracked files are in flight. Local tests may leave disposable fixture data.
-- Publish this checkpoint and code to `develop`; verify the served Pages and Worker commits and migration workflow. PR #218 stays open. Owner-only setting once the Pages build is serving: add Cloudflare Access public path overrides for `/s/*`, `/j/*`, and `/share/floodlight-1200x630.jpg` on the staging hostname. See release notes. Then verify crawler HTML, images, protected destinations and real-phone WhatsApp, and resume Phase 10 acceptance. The release adds migrations through `20261231003006`.
-- No owner attestations recorded. Leave the unrelated untracked folders alone.
+- Published on `develop`; Pages and the API Worker served `f68f831e`, including migrations through `20261231003006`. The previously runaway Harbor League match no longer had a running clock.
+- The owner confirmed that staging renders a preview in WhatsApp. An anonymous follow-up check got HTTP 200 for a fixture's Open Graph HTML and image and for the Floodlight fallback JPEG. The same fixture's destination returned HTTP 302 to Cloudflare Access. An anonymous request under the invite path received preview HTML with `private, no-store`.
+- PR #218 remains the Phase 10 release PR. Resume from the owner acceptance checks below. The confirmed WhatsApp rendering is evidence for the preview checks; the formal attestations are still pending. Leave the unrelated untracked folders alone.
 
 ## Phase 10 release candidate (2026-12-14, handed to Codex; resume here)
 
