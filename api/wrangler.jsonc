@@ -47,8 +47,8 @@
     // Staging: deployed only by Cloudflare Workers Builds from develop (api/scripts/deploy-staging.mjs,
     // docs/worker-staging.md). Reached only through the staging Pages project's service binding, so it needs no
     // public URL. SL_PRODUCTION_SUPABASE_REF is the production project's public reference: the Worker refuses to
-    // serve anything if its SUPABASE_URL ever points there. The home video is read from its own
-    // bucket through its binding alone.
+    // serve anything if its SUPABASE_URL ever points there. Browsers use the staging video CDN;
+    // the Worker validates clip files through the bucket binding.
     "staging": {
       "name": "super-league-api-staging",
       "preview_urls": false,
@@ -77,6 +77,7 @@
         "MEDIA_BASE_NEWS": "https://stg-media-news.superleague.dpdns.org",
         "MEDIA_BASE_PLAYERS": "https://stg-media-players.superleague.dpdns.org",
         "MEDIA_BASE_LOGOS": "https://stg-media-logos.superleague.dpdns.org",
+        "MEDIA_BASE_VIDEO": "https://stg-media-video.superleague.dpdns.org",
         "MEDIA_BASE_PLAYSTYLES": "https://stg-media-playstyles.superleague.dpdns.org",
         "MEDIA_BASE_SCREENSHOTS": "https://stg-media-screenshots.superleague.dpdns.org"
       }
