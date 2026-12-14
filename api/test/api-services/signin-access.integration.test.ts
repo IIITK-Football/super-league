@@ -90,12 +90,15 @@ describe('what Auth accepts follows the rules', () => {
     expect(ok.error).toBeNull();
     made.push(ok.data.user!.id);
 
-    // Password sign-up through the public Auth endpoint follows the same rule.
-    const signup = await f.anon().auth.signUp({ email: `self@${domain}`, password: 'a-long-password-1' });
+    // The guarded local stack uses Turnstile's test secret. Use the matching public dummy token
+    // so this checks the email policy after the CAPTCHA step.
+    const options = { captchaToken: 'XXXX.DUMMY.TOKEN.XXXX' };
+    const signup = await f.anon().auth.signUp({ email: `self@${domain}`, password: 'a-long-password-1', options });
     expect(signup.error).toBeNull();
     if (signup.data.user) made.push(signup.data.user.id);
-    const outside = await f.anon().auth.signUp({ email: uniqueEmail('outside').replace('iiitkottayam.ac.in', 'blocked.example.org'), password: 'a-long-password-1' });
+    const outside = await f.anon().auth.signUp({ email: uniqueEmail('outside').replace('iiitkottayam.ac.in', 'blocked.example.org'), password: 'a-long-password-1', options });
     expect(outside.error).toBeTruthy();
+    expect(outside.error?.message).not.toMatch(/captcha/i);
 
     const removed = await call('signinAccessRule', 'DELETE', tokens.dictator, { id: added.body.data.id });
     expect(removed.status).toBe(200);
