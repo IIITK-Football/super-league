@@ -1,0 +1,11 @@
+{
+  "id": "SL-074",
+  "attestations": [
+    {
+      "checkId": "C1",
+      "by": "oreoruuser",
+      "at": "2026-12-14T18:02:23.234Z",
+      "note": "Owner confirmed backup-only token permissions and revocation of the retired screenshot token, and requested closeout. Backup run 49352855881 passed readback and restore. The December 12 offline restore passed separately. Staging upload and preview evidence is recorded in the poster walkthrough."
+    }
+  ]
+}
