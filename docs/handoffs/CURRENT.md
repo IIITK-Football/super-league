@@ -4,6 +4,13 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Phase 10 release follow-up (2026-12-14)
+
+- Code commit `ad984f07` enforces a 150-minute match deadline and pending result, adds revision-checked registration recovery, restores valid answers, keeps the eight-second scroll cue through incidental gestures, and replaces Stadium and the rejected fallback crest with Floodlight. The staging short-link routes provide anonymous preview HTML with protected destinations.
+- Checks passed on guarded local Supabase 54322: clean reset and 1,729 pgTAP checks, API typecheck, focused API and full frontend suites, frontend build, and strict staged coverage. No tracked files are in flight. Local tests may leave disposable fixture data.
+- Publish this checkpoint and code to `develop`; verify the served Pages and Worker commits and migration workflow. PR #218 stays open. Owner-only setting once the Pages build is serving: add Cloudflare Access public path overrides for `/s/*`, `/j/*`, and `/share/floodlight-1200x630.jpg` on the staging hostname. See release notes. Then verify crawler HTML, images, protected destinations and real-phone WhatsApp, and resume Phase 10 acceptance. The release adds migrations through `20261231003006`.
+- No owner attestations recorded. Leave the unrelated untracked folders alone.
+
 ## Phase 10 release candidate (2026-12-14, handed to Codex; resume here)
 
 ### State
