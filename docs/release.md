@@ -456,9 +456,12 @@ poster. The last three migrations were verified on the guarded local and staged 
 2. When the required `gate` check is green, merge [PR #218](https://github.com/IIITK-Football/super-league/pull/218) with a merge commit.
 3. Wait for the verified pre-migration backup and green Pages and Worker builds, then approve `Database Production` for the current run. Cancel older waiting runs. Verify the job reaches `20261231003006` without seeding.
 4. Google sign-in for other colleges:
-   - Search Console: add a URL-prefix property for the site, choose the HTML file method and press Verify.
+   - Search Console: use the production URL-prefix property `https://super-league.pages.dev/`, choose the HTML file
+     method and press Verify. The production release contains the matching Pages verification endpoint. Staging is
+     behind Cloudflare Access and serves the file to authenticated requests.
    - Google Cloud, Google Auth Platform, the production client's project: **Audience**, Make external, then Publish app;
-     **Branding**, home page, `/privacy`, `/terms` and authorised domain, then Verify branding.
+     **Branding**, home page, `/privacy`, `/terms` and authorised domain, then Verify branding. When the status is
+     **Ready to publish**, select **Publish branding**.
    - As a dictator, on **Sign-in access**, add `*.ac.in` (keep `iiitkottayam.ac.in`).
 5. Review post-release counts and references against the rehearsal. Smoke-check that a non-IIITK `.ac.in` Google account signs
    in, a `gmail.com` account sees the organisers message, returning-player registration locks for review, and a fixture's short

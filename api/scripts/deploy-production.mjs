@@ -43,6 +43,10 @@ export function productionProblems(env, config) {
     }
     if (url.protocol !== 'https:') problems.push(`env.production.vars.${name} must use https.`);
   }
+  const videoBase = prod?.vars?.MEDIA_BASE_VIDEO;
+  if (videoBase !== undefined && videoBase !== 'https://media-video.superleague.dpdns.org') {
+    problems.push('env.production.vars.MEDIA_BASE_VIDEO must be https://media-video.superleague.dpdns.org when configured.');
+  }
   return problems;
 }
 

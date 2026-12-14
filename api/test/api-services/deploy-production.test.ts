@@ -36,6 +36,16 @@ describe('production deploy command', () => {
     expect(check({ WORKERS_CI_BRANCH: 'main' }).status).toBe(1);
   });
 
+  it('accepts the production video CDN or the Worker fallback, and refuses the staging video CDN', () => {
+    const config = readConfig();
+    config.env.production.vars.MEDIA_BASE_VIDEO = 'https://media-video.superleague.dpdns.org';
+    expect(productionProblems(ci, config)).toEqual([]);
+    delete config.env.production.vars.MEDIA_BASE_VIDEO;
+    expect(productionProblems(ci, config)).toEqual([]);
+    config.env.production.vars.MEDIA_BASE_VIDEO = 'https://stg-media-video.superleague.dpdns.org';
+    expect(productionProblems(ci, config).join()).toContain('env.production.vars.MEDIA_BASE_VIDEO');
+  });
+
   it('refuses a staging bucket, a missing binding, a wrong name or a non-production environment', () => {
     const good = readConfig();
     expect(productionProblems(ci, good)).toEqual([]);

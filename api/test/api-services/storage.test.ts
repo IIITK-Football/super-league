@@ -85,6 +85,6 @@ describe('media hosts are configuration, not code', () => {
       cwd: fileURLToPath(new URL('../../../', import.meta.url)),
       encoding: 'utf8',
     }).trim().split('\n');
-    expect(files).toEqual(['api/scripts/deploy-staging.mjs', 'api/src/handlers/home-settings.ts', 'api/wrangler.jsonc']);
+    expect(files).toEqual(['api/scripts/deploy-production.mjs', 'api/scripts/deploy-staging.mjs', 'api/src/handlers/home-settings.ts', 'api/wrangler.jsonc']);
   });
 });
