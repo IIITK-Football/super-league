@@ -77,7 +77,7 @@ $$;
 
 -- The site and home page
 SELECT is(pg_temp.meta('home', '{}') ->> 'title', 'Super League', 'home, automated: the site name');
-SELECT is(pg_temp.meta('home', '{}') -> 'image', '{"url": "/share/cover.jpg", "width": 1200, "height": 630, "type": "image/jpeg", "alt": "The Super League crest on black"}'::jsonb,
+SELECT is(pg_temp.meta('home', '{}') -> 'image', '{"url": "/share/floodlight-1200x630.jpg", "width": 1200, "height": 630, "type": "image/jpeg", "alt": "Super League under floodlights"}'::jsonb,
   'the site cover carries its size, type and alt text');
 SELECT is(pg_temp.meta('home', '{}') ->> 'url', '/', 'the canonical address is the real path');
 SELECT throws_ok($$SELECT pg_temp.as_user(3, $q$SELECT public.save_share_page('home', NULL, NULL, '{"custom": true, "title": "x", "description": "y"}')::text$q$)$$,
@@ -106,7 +106,7 @@ SELECT is(pg_temp.meta('section', '{"division": "sl129-cup", "season": "one", "s
 SELECT is(pg_temp.meta('registration', '{"division": "sl129-cup", "season": "one"}') ->> 'title', 'Registration · Link Cup One', 'registration, automated');
 
 -- Cover precedence for a fixture: site, division, season, poster, fixture custom cover
-SELECT is(pg_temp.fixture() #>> '{image,url}', '/share/cover.jpg', 'a fixture with nothing set falls back to the site cover');
+SELECT is(pg_temp.fixture() #>> '{image,url}', '/share/floodlight-1200x630.jpg', 'a fixture with nothing set falls back to the site cover');
 SELECT is(pg_temp.fixture() ->> 'title', 'North vs South', 'and an automated title');
 SELECT pg_temp.page('division', '{"custom": true, "title": "Link Cup", "description": "The cup.", "image_url": "/api/media/share/div-1200x630.jpg"}', NULL, 'd129a000-0000-4000-8000-000000000001');
 SELECT is(pg_temp.fixture() #>> '{image,url}', '/api/media/share/div-1200x630.jpg', 'the division cover beats the site cover');
@@ -123,7 +123,7 @@ SELECT is(pg_temp.meta('match', '{"id": "d129e000-0000-4000-8000-000000000002"}'
 
 -- Articles: the article's own text; an inline picture gives way to the next cover
 SELECT is(pg_temp.meta('article', '{"id": "d129f000-0000-4000-8000-000000000001"}') ->> 'description', 'North edge it. South regroup.', 'the summary on one line');
-SELECT is(pg_temp.meta('article', '{"id": "d129f000-0000-4000-8000-000000000001"}') #>> '{image,url}', '/share/cover.jpg', 'an inline picture is never a preview image');
+SELECT is(pg_temp.meta('article', '{"id": "d129f000-0000-4000-8000-000000000001"}') #>> '{image,url}', '/share/floodlight-1200x630.jpg', 'an inline picture is never a preview image');
 
 -- Short links
 CREATE TEMP TABLE _link AS SELECT pg_temp.short('match', '{"id": "d129e000-0000-4000-8000-000000000001"}') AS v;
@@ -133,7 +133,9 @@ SELECT isnt(pg_temp.short('match', '{"id": "d129e000-0000-4000-8000-000000000001
 SELECT throws_ok($$SELECT pg_temp.short('match', '{"id": "d129e000-0000-4000-8000-000000000002"}')$$, 'P0002', NULL, 'never for a hidden season''s fixture');
 SELECT throws_ok($$SELECT pg_temp.short('join', '{"token": "abc"}')$$, '22023', NULL, 'never for a team invite');
 SELECT is(pg_temp.meta('short', jsonb_build_object('code', (SELECT v ->> 'code' FROM _link))) - 'image' - 'description' - 'site_name',
-  jsonb_build_object('title', 'The derby', 'url', '/s/' || (SELECT v ->> 'code' FROM _link), 'path', '/matches/d129e000-0000-4000-8000-000000000001'),
+  jsonb_build_object('title', 'The derby', 'url', '/s/' || (SELECT v ->> 'code' FROM _link),
+    'path', '/matches/d129e000-0000-4000-8000-000000000001',
+    'fallback_image', '{"url":"/share/floodlight-1200x630.jpg","width":1200,"height":630,"type":"image/jpeg","alt":"Super League under floodlights"}'::jsonb),
   'a short link previews its target, shows its short address and opens the full path');
 SELECT throws_ok($$SELECT pg_temp.as_anon('SELECT count(*)::text FROM public.short_links')$$, '42501', NULL, 'nobody reads the short-link table directly');
 

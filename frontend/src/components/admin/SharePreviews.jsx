@@ -40,7 +40,8 @@ function Count({ value, limit }) {
 
 // The tags a crawler receives for `path`: the page is fetched as HTML and its head read, as WhatsApp would.
 async function crawl(path) {
-  const response = await fetch(path, { headers: { Accept: 'text/html' }, cache: 'no-store' });
+  const response = await fetch(path, { headers: { Accept: 'text/html' }, cache: 'no-store', credentials: 'omit', redirect: 'manual' });
+  if (response.type === 'opaqueredirect' || response.status === 302) throw new Error('This shared link redirects before its preview can load.');
   if (!response.ok) throw new Error(`The page answered ${response.status}.`);
   const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
   const tags = [...doc.head.querySelectorAll('meta[property], meta[name]')]
@@ -55,7 +56,7 @@ function CheckLink({ path, meta }) {
   const [copying, setCopying] = useState(false);
   const check = async () => {
     setState({ busy: true, tags: null, error: '' });
-    try { setState({ busy: false, tags: await crawl(path), error: '' }); } catch (failure) { setState({ busy: false, tags: null, error: failure.message }); }
+    try { setState({ busy: false, tags: await crawl(await shortLink(...meta)), error: '' }); } catch (failure) { setState({ busy: false, tags: null, error: failure.message }); }
   };
   const copy = async () => {
     setCopying(true);

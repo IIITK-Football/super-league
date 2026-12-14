@@ -99,14 +99,10 @@ try {
       const base = `${site}/dictator/${division}/${season}`;
 
       await page.goto(`${base}/share`);
-      await page.getByRole('radio', { name: 'Stadium', exact: true }).click();
-      await until(async () => (await db.select('seasons', `id=eq.${found.id}&select=poster_plate`))[0].poster_plate === 'stadium', 'the background is saved');
-      // The choice is shown once the screen has read it back.
-      await page.getByRole('radio', { name: 'Stadium', exact: true, checked: true }).waitFor();
-      await page.getByRole('radio', { name: 'Fog', exact: true }).click();
-      await until(async () => (await db.select('seasons', `id=eq.${found.id}&select=poster_plate`))[0].poster_plate === 'fog', 'the background is restored');
+      assert.equal((await db.select('seasons', `id=eq.${found.id}&select=poster_plate`))[0].poster_plate, 'fog');
+      assert.equal(await page.getByRole('radio', { name: 'Stadium', exact: true }).count(), 0);
       await fits(page, `${at} share`);
-      step(`${at}: the dictator changed the season's poster background and put it back`);
+      step(`${at}: the season uses Floodlight and the retired background is absent`);
 
       await page.goto(`${base}/matches/fixtures`);
       await page.getByRole('button', { name: 'Add a fixture' }).click();

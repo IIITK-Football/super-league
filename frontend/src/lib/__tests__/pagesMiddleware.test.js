@@ -178,3 +178,31 @@ describe('the tag set', () => {
     expect(renderShareTags({ ...META, title: 'A "quoted" <b>' }, 'https://example.test')).toContain('content="A &quot;quoted&quot; &lt;b&gt;"');
   });
 });
+
+describe('public staging share preview', () => {
+  const staging = (path, next = vi.fn()) => onRequest({
+    request: new Request(`https://develop.super-league.pages.dev${path}`), next, env: ENV,
+  });
+
+  it('serves tags with a protected destination and the replacement fallback', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ...META, image: { url: '/share/cover.jpg' }, fallback_image: { url: '/share/floodlight-1200x630.jpg' } }) });
+    const next = vi.fn();
+    const response = await staging('/s/Ab3dE5f', next);
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('/share/floodlight-1200x630.jpg');
+    expect(html).toContain('href="https://develop.super-league.pages.dev/matches/x"');
+    expect(html).toContain('og:title');
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('opens the protected invite without caching the token or falling through on invalid paths', async () => {
+    const response = await staging('/j/abCDef1234Abc567');
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(await response.text()).toContain('/join/abCDef1234Abc567');
+    expect(store.size).toBe(0);
+    expect((await staging('/j/too-short')).status).toBe(404);
+    expect((await staging('/s/Ab3dE5f/extra')).status).toBe(404);
+  });
+});

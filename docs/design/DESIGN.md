@@ -201,9 +201,9 @@ video it cuts to; on a laptop it stands upright. `index.html` draws the same pic
 using the logo that address opened with last time (none yet: the line alone); every other page lets it go after its
 first render. It follows the loading timing: nothing before 300 ms, at least 400 ms once shown.
 
-**The scroll cue.** After about eight seconds on the opening without a scroll, a small "Scroll" sign appears while the
-top of the page below creeps up 96px and sinks back; it returns every so often until the first scroll, which ends it.
-Never sooner: the footage is watched first (owner, 2026-11-30).
+**The scroll cue.** Eight seconds after the opening appears, a small "Scroll" sign appears while the top of the page
+below creeps up 96px and sinks back. Taps and scroll gestures that leave the visitor at the opening keep that deadline.
+If the visitor is mid-scroll, the cue can appear once they return to the opening. Docking ends the cue.
 
 **The opening.** The footage fills the whole screen, including behind the browser's bars and a notch, with nothing on
 it. Scrolling brings the header down and, on phones, turns the footage upright. Once the scroll rests there it docks,

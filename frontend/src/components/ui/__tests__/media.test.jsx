@@ -377,13 +377,25 @@ describe('scroll cue', () => {
     expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
   });
 
-  it('ends for good at the first scroll', () => {
+  it('keeps the eight-second deadline after touch and unsuccessful scrolling', () => {
+    open();
+    wait(3000);
+    fireEvent.touchStart(window);
+    fireEvent.touchMove(window);
+    fireEvent.touchEnd(window);
+    fireEvent.wheel(window);
+    wait(4999);
+    expect(cue()).toBeNull();
+    wait(1);
+    expect(cue()).toBeTruthy();
+  });
+
+  it('hides the cue when the page actually scrolls', () => {
     open();
     wait(CUE.after);
-    act(() => { fireEvent.wheel(window); });
+    window.scrollY = 100;
+    fireEvent.scroll(window);
     expect(cue()).toBeNull();
     expect(page().style.translate).toBe('');
-    wait(CUE.again * 3);
-    expect(cue()).toBeNull();
   });
 });

@@ -172,8 +172,8 @@ SELECT throws_ok($$ SELECT pg_temp.as_user('f1000000-0000-4000-8000-000000000a02
 SELECT throws_ok($$ SELECT pg_temp.as_user('f1000000-0000-4000-8000-000000000a01', format('SELECT public.set_season_poster_plate(%L, ''neon'')::text', (SELECT season_id FROM _w))) $$,
   '22023', NULL, 'only the template''s backgrounds are accepted');
 SELECT lives_ok($$ SELECT pg_temp.as_user('f1000000-0000-4000-8000-000000000a01', format('SELECT public.set_season_poster_plate(%L, ''stadium'')::text', (SELECT season_id FROM _w))) $$,
-  'a dictator changes it');
-SELECT is((SELECT poster_plate FROM public.seasons WHERE id = (SELECT season_id FROM _w)), 'stadium', 'the season keeps its background');
+  'an older dictator client can still send the retired value');
+SELECT is((SELECT poster_plate FROM public.seasons WHERE id = (SELECT season_id FROM _w)), 'fog', 'the season keeps Floodlight');
 
 -- A captain's logo change reaches matches they cannot write -------------------------------------------------------
 UPDATE public.matches SET status = 'scheduled' WHERE id = 'f1000000-0000-4000-8000-000000000001';

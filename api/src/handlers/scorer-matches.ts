@@ -7,7 +7,7 @@ import { requestClient } from '../lib/supabase/clients';
 // empty list, a signed-out caller a 401. The client groups them (live, upcoming, recent).
 export const MATCH_COLUMNS = `
   id, status, date, venue, minute, period, half_minutes, extra_half_minutes, after_level, added_minutes,
-  period_started_at, period_elapsed_seconds, home_score, away_score, home_penalties,
+  period_started_at, period_elapsed_seconds, live_deadline_at, home_score, away_score, home_penalties,
   away_penalties, result_kind, result_reason, events_version, season_id, home_team_id, away_team_id,
   share_image_url, poster_stale, poster_needed,
   home:teams!home_team_id ( id, name, short_name, logo_url, team_color ),

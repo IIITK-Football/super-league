@@ -8,7 +8,7 @@ import { cn } from '../../utils/cn';
 export const CUE = { after: 8000, shown: 4200, again: 11000, peek: 96 };
 
 // A quiet "Scroll" sign over the opening footage. While it shows, the top of the page below rises a little into view
-// and sinks back, so nobody is left wondering whether there is more. The first scroll ends it for good.
+// and sinks back, so nobody is left wondering whether there is more. Docking the opening ends it.
 // `content` is the page below the footage; it starts at the bottom edge of the opening, `screen()` pixels tall.
 export function ScrollCue({ content, screen, onGo }) {
   const [shown, setShown] = useState(false);
@@ -22,7 +22,7 @@ export function ScrollCue({ content, screen, onGo }) {
       if (page) page.style.translate = '';
     };
     const show = () => {
-      if (window.scrollY > 4 || document.hidden) { timer = setTimeout(show, CUE.again); return; }
+      if (window.scrollY > 4 || document.hidden) { timer = setTimeout(show, 250); return; }
       // The opening is as tall as the screen with the browser's bars away, so the hidden part is added.
       const lift = Math.max(0, screen() - window.innerHeight) + CUE.peek;
       setRise(CUE.peek);
@@ -38,12 +38,15 @@ export function ScrollCue({ content, screen, onGo }) {
       if (page) page.style.transition = '';
       settle();
     };
-    const ends = ['scroll', 'wheel', 'touchmove', 'keydown'];
+    const moved = () => {
+      if (window.scrollY <= 4) return;
+      settle();
+    };
     timer = setTimeout(show, CUE.after);
-    for (const type of ends) window.addEventListener(type, stop, { passive: true, once: true });
+    window.addEventListener('scroll', moved, { passive: true });
     return () => {
       stop();
-      for (const type of ends) window.removeEventListener(type, stop);
+      window.removeEventListener('scroll', moved);
     };
   }, [content, screen]);
 

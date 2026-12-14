@@ -34,7 +34,8 @@ function playedProblem(identity) {
 // Everything the page holds belongs to one account, so switching account (test mode, signing out and in) starts it afresh.
 export function RegistrationPage() {
   const { user } = useAuth();
-  return <ConfirmProvider><RegistrationFor key={user?.id ?? 'visitor'} /></ConfirmProvider>;
+  const { seasonScope } = useLeague();
+  return <ConfirmProvider><RegistrationFor key={`${user?.id ?? 'visitor'}:${scopeQuery(seasonScope)}`} /></ConfirmProvider>;
 }
 
 function RegistrationFor() {
@@ -52,7 +53,7 @@ function RegistrationFor() {
   const application = state?.application;
   const saved = state?.identity;
   const matchRequest = state?.requests?.find((request) => request.kind === 'played_before' && request.details?.pre_registration);
-  const waitingForMatch = state?.requests?.some((request) => request.kind === 'played_before' && request.status === 'open');
+  const waitingForMatch = !state?.player && !state?.legacyPlayerFound && state?.requests?.some((request) => request.kind === 'played_before' && request.status === 'open');
   const matchRefused = matchRequest?.decision === 'refuse' && !state?.player;
 
   const [identity, setIdentity] = useState({ name: '', roll_number: '', played: '', claim: null, cannotFind: false, played_season: '', played_team: '' });
@@ -63,13 +64,14 @@ function RegistrationFor() {
   const [fill, setFill] = useState(blankFill);
   const [uploading, setUploading] = useState(false);
   const [fillErrors, setFillErrors] = useState({});
-  const [again, setAgain] = useState(false); // registering again after a withdrawal or a refusal
+  const again = application?.draft?.resumed === true;
   const [plan, setPlan] = useState(null); // which steps this person actually has to answer
   const [errors, setErrors] = useState({});
   const [identityErrors, setIdentityErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [failure, setFailure] = useState('');
+  const [conflict, setConflict] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draftSaved, setDraftSaved] = useState(null); // true saved, false failed, null nothing yet
   const [correction, setCorrection] = useState(null);
@@ -81,12 +83,15 @@ function RegistrationFor() {
   const [landed, setLanded] = useState(0); // counts answers landing on the card
   const hydrated = useRef(false);
   const touched = useRef(false);
+  const revision = useRef(null);
+  const writes = useRef(Promise.resolve());
   const submitting = useRef(false); // a draft never races the submission it would overwrite
 
   // Restore a saved draft, or the details of the last season, once the account's state arrives.
   useEffect(() => {
     if (!state || !info?.form || hydrated.current) return;
     hydrated.current = true;
+    revision.current = application?.revision ?? null;
     const draft = application?.draft;
     const last = state.last;
     // What the account already holds, and an earlier season's answers: nothing known is asked again.
@@ -97,9 +102,22 @@ function RegistrationFor() {
     // The card is the source of the foot once the player has one.
     const cardFoot = state.player?.attributes?.bio?.preferredFoot;
     if (cardFoot) held.foot = String(cardFoot).toLowerCase();
-    const start = draft
-      ? { ...emptyAnswers(), ...held, ...(draft.answers || {}), custom: { ...(draft.answers?.custom || {}) } }
-      : { ...emptyAnswers(), ...held };
+    const previous = application?.submitted_at ? answersFromApplication(application) : {};
+    const savedCustom = {};
+    for (const question of info.form.questions) {
+      const stored = state.savedQuestions?.find((old) => old.id === question.id);
+      if (application?.form_version_id === info.form.id || (stored && JSON.stringify(stored) === JSON.stringify(question))) {
+        savedCustom[question.id] = previous.custom?.[question.id];
+      }
+    }
+    const draftAnswers = draft?.answers ?? {};
+    const start = {
+      ...emptyAnswers(), ...held, ...previous, ...draftAnswers,
+      custom: { ...savedCustom, ...(draft?.formVersion === info.form.id ? draftAnswers.custom : {}) },
+    };
+    if (saved?.phone) start.phone = saved.phone;
+    if (saved?.hostel_id) start.hostel = saved.hostel_id;
+    if (held.foot && cardFoot) start.foot = held.foot;
     setAnswers(start);
     if (draft) setIdentity((i) => ({ ...i, ...(draft.identity || {}), roll_number: draft.identity?.roll_number || i.roll_number }));
     if (saved) setIdentity((i) => ({ ...i, roll_number: i.roll_number || saved.roll_number }));
@@ -119,12 +137,13 @@ function RegistrationFor() {
     const issues = problems(info.form, start, rollNow, info.hostels ?? []);
     // Someone without a player record names the player they will be; the card takes that name. A record waiting for
     // this account (legacy) or a locked identity already has one.
-    const askName = !state.player && !state.legacyPlayerFound && !saved?.locked_at;
+    const askName = !state.player && !state.legacyPlayerFound && !saved?.legal_name;
     const needIdentity = askName || !saved?.roll_number;
     const needDetails = missingCard(state.player).any || askable.length > 0 || askedQuestions.length > 0 || Object.keys(issues).length > 0;
     // Fields the account already holds are not asked again; they are edited later under Your details.
     const hidden = FIELD_KEYS.filter((k) => !blank(start[k]) && !issues[k]);
-    setPlan({ identity: needIdentity, details: needDetails, hidden, rollKnown: Boolean(saved?.roll_number), askName });
+    const answered = info.form.questions.filter((question) => !blank(start.custom[question.id]) && !issues[question.id]).map((question) => question.id);
+    setPlan({ identity: needIdentity, details: needDetails, hidden, answered, rollKnown: Boolean(saved?.roll_number), askName });
     setStep(eligible && !rememberedHistory ? 'history' : needIdentity ? 'identity' : needDetails ? 'details' : 'review');
     setSub(0);
   }, [state, info, application, saved, matchRequest]);
@@ -136,7 +155,18 @@ function RegistrationFor() {
   const hostels = useMemo(() => info?.hostels ?? [], [info]);
   const registered = application && ['review', 'confirmed'].includes(application.status);
   const formMode = open && form && !registered && !editing ? 'new' : open && form && registered && editing ? 'edit' : null;
-  const saveDraft = () => fetchApi(q('/registration/draft'), { method: 'PUT', body: JSON.stringify({ identity, answers }) });
+  const write = (action, data = {}) => {
+    const pending = writes.current.then(async () => {
+      const result = await fetchApi(q('/registration/write'), {
+        method: 'POST', body: JSON.stringify({ action, data, revision: revision.current }),
+      });
+      revision.current = result.data?.revision ?? null;
+      return result;
+    });
+    writes.current = pending.catch(() => {});
+    return pending;
+  };
+  const saveDraft = () => write('draft', { identity, answers, formVersion: form?.id });
 
   // Drafts save to the server as the person answers, and do not count until submitted.
   useEffect(() => {
@@ -146,7 +176,10 @@ function RegistrationFor() {
       try {
         await saveDraft();
         setDraftSaved(true);
-      } catch { setDraftSaved(false); }
+      } catch (error) {
+        setDraftSaved(false);
+        if (error.status === 409) { setConflict(true); setFailure(error.message); }
+      }
     }, 1200);
     return () => clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,7 +263,10 @@ function RegistrationFor() {
 
   const run = async (action) => {
     setBusy(true); setFailure(''); setNotice('');
-    try { await action(); } catch (error) { setFailure(error.message); } finally { setBusy(false); }
+    try { await action(); } catch (error) {
+      if (error.status === 409) setConflict(true);
+      setFailure(error.message);
+    } finally { setBusy(false); }
   };
 
   const submitNow = async (opts) => {
@@ -252,10 +288,9 @@ function RegistrationFor() {
       answers: answerBody(form, answers, roll),
       rulesVersion: state?.rules?.id,
     };
-    const result = await fetchApi(q('/registration/submit'), { method: 'POST', body: JSON.stringify(body) });
+    const result = await write('submit', body);
     setFill(blankFill());
     await me.refetch();
-    setAgain(false);
     setSigned(result.data.status === 'confirmed');
   };
   const submit = (opts = {}) => run(async () => {
@@ -266,7 +301,7 @@ function RegistrationFor() {
   const saveEdit = () => run(async () => {
     const found = problems(form, answers, roll, hostels);
     if (Object.keys(found).length) { setErrors(found); focusFirstError(); return; }
-    await fetchApi(q('/registration/me'), { method: 'PUT', body: JSON.stringify({ answers: answerBody(form, answers, roll) }) });
+    await write('edit', { answers: answerBody(form, answers, roll) });
     await me.refetch();
     setEditing(false);
     setPanel('details');
@@ -275,7 +310,7 @@ function RegistrationFor() {
 
   const withdraw = async () => {
     if (!(await confirm({ title: 'Withdraw your registration?', body: 'You can register again while registration is open.', confirmLabel: 'Withdraw', danger: true }))) return;
-    run(async () => { await fetchApi(q('/registration/me'), { method: 'DELETE' }); hydrated.current = false; setPanel(null); await me.refetch(); });
+    run(async () => { await write('withdraw'); hydrated.current = false; setPanel(null); await me.refetch(); });
   };
 
   const requestCorrection = () => run(async () => {
@@ -331,7 +366,7 @@ function RegistrationFor() {
     const skip = ['residence', ...(plan?.hidden ?? []), ...(state?.player ? ['foot'] : [])];
     const PROMPTS = { phone: 'Mobile', residence: 'Where you stay', hostel: 'Hostel', positions: 'Position', foot: 'Stronger foot', jersey: 'Shirt number' };
     for (const key of FIELD_KEYS) if (v[key] && !skip.includes(key)) questions.push({ id: key, step: 'details', keys: [key], prompt: PROMPTS[key] });
-    for (const q of form.questions) if (v[q.id]) questions.push({ id: q.id, step: 'details', keys: [q.id], prompt: q.label });
+    for (const q of form.questions) if (v[q.id] && !plan.answered?.includes(q.id)) questions.push({ id: q.id, step: 'details', keys: [q.id], prompt: q.label });
   }
   function jumpTo(name, keys, dir = -1) {
     const list = questions.filter((q) => q.step === name);
@@ -344,6 +379,17 @@ function RegistrationFor() {
   if (publicData.loading || (user && me.loading && !state) || authLoading) {
     return <><PageHead title="Registration" season /><Skeleton shape="card" count={2} label="Loading registration" /></>;
   }
+  if (conflict) return (
+    <><PageHead title="Registration" season />
+      <ErrorState problem={failure} onRetry={async () => {
+        hydrated.current = false;
+        touched.current = false;
+        await me.refetch();
+        setConflict(false);
+        setFailure('');
+      }} />
+    </>
+  );
   if (!info) return <><PageHead title="Registration" season /><ErrorState problem={publicData.failure?.message || 'Registration could not be loaded.'} onRetry={publicData.refetch} /></>;
   const w = info.window;
   if (!w || w.phase === 'unset') return <><PageHead title="Registration" season /><EmptyState body="Registration has not been scheduled for this season yet." /></>;
@@ -416,7 +462,7 @@ function RegistrationFor() {
         </div>
         {failure && !panel && <p role="alert" className="m-0 text-cell text-fg">{failure}</p>}
         {!registered && open && (
-          <div><Button variant="primary" onClick={() => { hydrated.current = false; setPlan(null); setPanel(null); setNotice(''); setAgain(true); me.refetch(); }}>{refused ? 'Correct and register again' : 'Register again'}</Button></div>
+          <div><Button variant="primary" loading={busy} onClick={() => run(async () => { await write('resume'); hydrated.current = false; setPlan(null); setPanel(null); await me.refetch(); })}>{refused ? 'Correct and register again' : 'Register again'}</Button></div>
         )}
         {registered && (
           // One list: details, card, rules, then captaincy and the team once they apply.

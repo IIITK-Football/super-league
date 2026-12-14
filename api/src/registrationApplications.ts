@@ -11,7 +11,7 @@ type Client = ReturnType<typeof requestClient>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const LIST_FIELDS = 'id, user_id, player_id, status, submitted_at, created_at, form_version_id, rules_version_id, name, legal_name, roll_number, roll_year, phone, hostel_id, hostel_name, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
-const APPLICATION_FIELDS = 'id, status, draft, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
+const APPLICATION_FIELDS = 'id, status, draft, revision, submitted_at, form_version_id, rules_version_id, legal_name, roll_number, phone, residence, hostel_id, positions, foot, jersey, custom, played_before, refusal_reason, updated_at';
 
 async function jsonBody(request: Request) {
   const parsed = await request.json().catch(() => null);
@@ -65,7 +65,7 @@ const accountName = (realName: unknown, user: { user_metadata?: Record<string, u
 const mine = applicantRoute('registration_me', async ({ supabase, user, season }) => {
   const [application, profile, requests, rules] = await Promise.all([
     supabase.from('player_applications').select(APPLICATION_FIELDS).eq('season_id', season).eq('user_id', user.id).maybeSingle(),
-    supabase.from('account_private_profiles').select('legal_name, roll_number, phone, residence, hostel_id').eq('user_id', user.id).maybeSingle(),
+    supabase.from('account_private_profiles').select('legal_name, roll_number, phone, residence, hostel_id, locked_at').eq('user_id', user.id).maybeSingle(),
     supabase.from('application_identity_requests').select('id, kind, status, details, decision, created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
     supabase.rpc('season_rules', { p_season: season }),
   ]);
@@ -77,15 +77,19 @@ const mine = applicantRoute('registration_me', async ({ supabase, user, season }
   ]);
   for (const result of [player, hint, account]) if (result.error) throw result.error;
   // What the account already told us: last season's answers (to prefill), and the player's goals and assists so far.
-  const [last, stats] = await Promise.all([
+  const [last, stats, priorForm] = await Promise.all([
     supabase.from('player_applications').select('positions, foot, jersey, custom').eq('user_id', user.id).neq('season_id', season)
       .in('status', ['confirmed', 'review']).order('submitted_at', { ascending: false }).limit(1).maybeSingle(),
     player.data?.id ? supabase.from('season_player_stats').select('goals, assists').eq('player_id', player.data.id) : Promise.resolve({ data: [], error: null }),
+    application.data?.form_version_id
+      ? supabase.rpc('my_previous_registration_questions', { p_season: season })
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  for (const result of [last, stats]) if (result.error) throw result.error;
+  for (const result of [last, stats, priorForm]) if (result.error) throw result.error;
   const career = (stats.data ?? []).reduce((sum, row) => ({ goals: sum.goals + (row.goals ?? 0), assists: sum.assists + (row.assists ?? 0) }), { goals: 0, assists: 0 });
   return {
     last: last.data,
+    savedQuestions: priorForm.data ?? [],
     career,
     application: application.data,
     identity: profile.data,
@@ -184,6 +188,19 @@ const submit = applicantRoute('registration_submit', async ({ supabase, season }
   if (error) throw error;
   return data;
 });
+
+export const registrationWrite = {
+  POST: applicantRoute('registration_write', async ({ supabase, season }, request) => {
+    const body = await jsonBody(request);
+    if (body.revision !== null && (typeof body.revision !== 'number' || !Number.isSafeInteger(body.revision) || body.revision < 0)) throw { status: 400 };
+    if (typeof body.action !== 'string' || !isObject(body.data)) throw { status: 400 };
+    const { data, error } = await supabase.rpc('write_my_registration', {
+      p_season: season, p_revision: body.revision, p_action: body.action, p_body: body.data,
+    });
+    if (error) throw error;
+    return data;
+  }),
+};
 
 // The applicant's card portrait, uploaded before they have a player (multipart { image }, a 500 x 500 PNG). It is stored
 // under the account and goes on the card only when the registration is submitted; registration must be open.

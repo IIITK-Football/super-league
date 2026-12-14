@@ -459,6 +459,17 @@ poster.
 4. Smoke check: a non-IIITK `.ac.in` Google account signs in; a `gmail.com` account is told to ask the organisers;
    a returning player answering Yes sees the lock; a fixture's short link shows its poster in WhatsApp.
 
+## Staging release fixes
+
+The follow-up migrations add a 150-minute deadline from kickoff, Floodlight as the default share artwork, and revision-checked
+registration recovery. They run through the existing database deployment workflow. The Worker’s scheduled handler repeats the
+clock sweep every minute. A scorer confirms the result after expiry.
+
+After the staging Pages Function is deployed, the owner adds Cloudflare Access public path overrides for
+`/s/*`, `/j/*`, and `/share/floodlight-1200x630.jpg` on `develop.super-league.pages.dev`. Verify those paths without a session.
+A browser following a share link reaches the protected match, article, registration, or `/join/` page. Remove the three overrides
+to restore full staging protection. The crawler check and a fresh WhatsApp share are separate release checks.
+
 ## Video from its own domain (optional, later)
 
 The home video is served through the Worker and kept at Cloudflare's edge. To serve it from the bucket's domain with no

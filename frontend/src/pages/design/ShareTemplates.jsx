@@ -38,15 +38,12 @@ function Poster({ pack, layout, label, match = SAMPLE, slots }) {
   );
 }
 
-// Floodlight's other variants: the result, a page cover, and the second background plate.
+// Floodlight's other variants: the result, a page cover, and the logos-only design.
 function Variants({ pack }) {
-  const [stadium, setStadium] = useState(null);
-  useEffect(() => { loadPack('/share-templates/floodlight/', { plate: 'stadium' }).then(setStadium, () => {}); }, []);
   return (
     <div className="grid gap-4 laptop:grid-cols-2">
       <Poster pack={pack} layout="players" match={RESULT} label="Floodlight: the result at full time" />
       <Poster pack={pack} layout="page" slots={PAGE} label="Floodlight: a page cover" />
-      {stadium && <Poster pack={stadium} layout="players" label="Floodlight: the Stadium background" />}
     </div>
   );
 }

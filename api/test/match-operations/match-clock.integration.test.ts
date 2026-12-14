@@ -106,6 +106,16 @@ describe('the match clock', () => {
     expect(body.data.suggested_half_minutes).toBeGreaterThan(0);
   });
 
+  it('expires a running row and still lets the scorer confirm the result', async () => {
+    await f.admin.from('matches').update({ status: 'live', period: 'second_half',
+      live_deadline_at: ago(1), period_started_at: ago(45) }).eq('id', M());
+    const { default: worker } = await import('../../src/index');
+    await worker.scheduled();
+    expect((await state()).status).toBe('awaiting_result');
+    expect((await live(who.scorer.token, clock('resume'))).status).toBe(409);
+    expect((await live(who.scorer.token, { action: 'close_match' })).body.match.status).toBe('completed');
+  });
+
   it('the time endpoint answers the server time, never cached', async () => {
     const { createApp } = await import('../../src/app');
     const res = await createApp().request('/api/time');

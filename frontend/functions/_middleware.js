@@ -5,7 +5,7 @@
 // load rarely waits on the database. An invite's address holds a secret, so it is never cached. When the call fails,
 // the neutral defaults of index.html stay. Nothing is rendered here (Workers Free).
 import { matchShareRoute } from './share/routes.js';
-import { renderShareTags } from './share/tags.js';
+import { escape, renderShareTags } from './share/tags.js';
 
 const CACHE_SECONDS = 60;
 
@@ -63,6 +63,33 @@ async function resolve(context, route, url) {
 
 const removeTag = { element(element) { element.remove(); } };
 
+const STAGING_HOST = 'develop.super-league.pages.dev';
+
+async function publicPreview(context, route, url) {
+    const headers = {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'private, no-store',
+        'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex',
+    };
+    const { method } = context.request;
+    if (method !== 'GET' && method !== 'HEAD') return new Response(null, { status: 405, headers });
+    if (!route || !['/s/:code', '/j/:token'].includes(route.path)) return new Response(null, { status: 404, headers });
+    const meta = await resolve(context, route, url);
+    if (!meta) return new Response(null, { status: 404, headers });
+    const path = route.private ? `/join/${route.params.token}` : meta.path;
+    if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
+        return new Response(null, { status: 404, headers });
+    }
+    const target = new URL(path, url.origin);
+    if (target.origin !== url.origin || /^\/(s|j)\//.test(target.pathname)) return new Response(null, { status: 404, headers });
+    const imageUrl = meta.image?.url ? new URL(meta.image.url, url.origin) : null;
+    const fallback = meta.fallback_image;
+    if (!imageUrl || (imageUrl.origin === url.origin && imageUrl.pathname !== fallback?.url)) meta.image = fallback;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(meta.title)}</title>${renderShareTags(meta, url.origin)}</head><body><a id="open" href="${escape(target.href)}">Open</a><script>location.replace(document.getElementById('open').href)</script></body></html>`;
+    return new Response(method === 'HEAD' ? null : html, { headers });
+}
+
 export async function onRequest(context) {
     const { request, next } = context;
     const url = new URL(request.url);
@@ -72,6 +99,7 @@ export async function onRequest(context) {
         });
     }
     const route = matchShareRoute(url.pathname);
+    if (url.hostname === STAGING_HOST && /^\/(s|j)\//.test(url.pathname)) return publicPreview(context, route, url);
     let response = await next();
     if (route?.private) {
         response = new Response(response.body, response);

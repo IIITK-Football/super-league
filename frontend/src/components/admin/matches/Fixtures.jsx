@@ -22,7 +22,7 @@ const local = (iso) => {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const STATUS = { scheduled: ['Scheduled', 'quiet'], live: ['Live', 'good'], completed: ['Full time', 'plain'] };
+const STATUS = { scheduled: ['Scheduled', 'quiet'], live: ['Live', 'good'], awaiting_result: ['Awaiting result', 'plain'], completed: ['Full time', 'plain'] };
 
 async function send(method, path, body) {
   const { data: { session } } = await supabase.auth.getSession();

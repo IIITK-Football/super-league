@@ -2,7 +2,7 @@
 -- unlinked players, nothing to an account that already has a player, a claim must be an unlinked player, and the dictator's
 -- link defaults to the claimed player. A unique legacy email match is reported as a hint without a name. Rolled back.
 BEGIN;
-SELECT plan(25);
+SELECT plan(28);
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 SELECT ('c3100000-0000-4000-8000-00000000000' || n)::uuid, 'authenticated', 'authenticated',
@@ -88,5 +88,16 @@ SELECT is((SELECT status FROM public.player_applications WHERE user_id = 'c31000
 SELECT is((pg_temp.submit(5, '{"legal_name":"Early Player","roll_number":"2025pm0005"}'))::jsonb ->> 'status',
   'confirmed', 'the applicant can register after the player is linked');
 
+SELECT throws_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.write_my_registration(
+  'c31b0000-0000-4000-8000-000000000001', -1, 'withdraw', '{}')::text$q$)$$,
+  'PT409', NULL, 'a stale tab cannot withdraw the current application');
+SELECT lives_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.write_my_registration(
+  'c31b0000-0000-4000-8000-000000000001',
+  (SELECT revision FROM public.player_applications WHERE user_id = auth.uid()), 'withdraw', '{}')::text$q$)$$,
+  'withdrawal keeps the current application without leaving an active draft');
+SELECT lives_ok($$SELECT pg_temp.as_user(5, $q$SELECT public.write_my_registration(
+  'c31b0000-0000-4000-8000-000000000001',
+  (SELECT revision FROM public.player_applications WHERE user_id = auth.uid()), 'resume', '{}')::text$q$)$$,
+  'reopening a withdrawn application reuses its saved row');
 SELECT * FROM finish();
 ROLLBACK;

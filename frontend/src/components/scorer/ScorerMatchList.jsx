@@ -15,7 +15,7 @@ import { PosterNeeded, PosterPanel } from '../poster/PosterPanel';
 
 function MatchRow({ match, linkBase, verb, posters, onPoster }) {
   const [posterOpen, setPosterOpen] = useState(false);
-  const upcoming = match.status !== 'live' && match.status !== 'completed';
+  const upcoming = match.status !== 'live' && match.status !== 'completed' && match.status !== 'awaiting_result';
   const where = [match.division?.name, match.season?.name].filter(Boolean).join(' · ');
   return (
     <li>
@@ -39,7 +39,7 @@ function MatchRow({ match, linkBase, verb, posters, onPoster }) {
           ) : (
             <>
               <span><span className="sr-only">{match.home_score ?? 0} to {match.away_score ?? 0}</span><MatchScore home={match.home_score ?? 0} away={match.away_score ?? 0} className="text-score" /></span>
-              {match.status === 'live' ? <span className="flex items-center gap-1 font-bold uppercase"><LiveDot />Live</span>
+              {match.status === 'awaiting_result' ? 'Awaiting result' : match.status === 'live' ? <span className="flex items-center gap-1 font-bold uppercase"><LiveDot />Live</span>
                 : <span className="font-bold uppercase">{match.result_kind && match.result_kind !== 'played' ? match.result_kind : 'Full time'}</span>}
             </>
           )}

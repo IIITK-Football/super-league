@@ -38,6 +38,7 @@ export function clockFields(row) {
     extraHalfMinutes: src.extra_half_minutes == null ? null : Number(src.extra_half_minutes),
     addedMinutes: src.added_minutes == null ? null : Number(src.added_minutes),
     startedAt: src.period_started_at ? Date.parse(src.period_started_at) : null,
+    deadline: src.live_deadline_at ? Date.parse(src.live_deadline_at) : null,
     elapsed: Number(src.period_elapsed_seconds ?? 0),
   };
 }
@@ -127,8 +128,10 @@ export function minuteAt(period, halfMinutes, extraHalfMinutes, elapsed) {
  */
 export function clockAt(row, now = serverNow()) {
   const c = clockFields(row);
-  const running = c.startedAt !== null && PLAY_PERIODS.includes(c.period);
-  const elapsed = Math.max(0, c.elapsed + (running ? (now - c.startedAt) / 1000 : 0));
+  const expired = row?.status === 'awaiting_result' || (c.deadline !== null && now >= c.deadline && row?.status !== 'completed');
+  const counts = c.startedAt !== null && PLAY_PERIODS.includes(c.period);
+  const running = counts && !expired;
+  const elapsed = Math.max(0, c.elapsed + (counts ? (Math.min(now, c.deadline ?? now) - c.startedAt) / 1000 : 0));
   const span = periodSpan(c.period, c.halfMinutes, c.extraHalfMinutes);
   let display = '';
   let injury = false;
@@ -145,6 +148,7 @@ export function clockAt(row, now = serverNow()) {
     elapsed,
     display,
     injury,
+    expired,
     minute: at?.minute ?? null,
     added: at?.added ?? null,
     label: PERIOD_LABELS[c.period] ?? '',
@@ -160,7 +164,7 @@ export function untilNextSecond(row, now = serverNow()) {
   return 1000 - (ms < 0 ? ms + 1000 : ms);
 }
 
-const CLOCK_KEYS = ['period', 'half_minutes', 'extra_half_minutes', 'added_minutes', 'period_started_at', 'period_elapsed_seconds'];
+const CLOCK_KEYS = ['period', 'half_minutes', 'extra_half_minutes', 'added_minutes', 'period_started_at', 'period_elapsed_seconds', 'live_deadline_at'];
 /** The clock fields of an API row, kept as they came, for a mapped match (`clock`); null when the row has none. */
 export const pickClock = (row) => (row && row.period ? Object.fromEntries(CLOCK_KEYS.map((k) => [k, row[k] ?? null])) : null);
 
@@ -171,6 +175,7 @@ export const pickClock = (row) => (row && row.period ? Object.fromEntries(CLOCK_
  */
 export function applyClockStep(match, step, args = {}, atIso = null, level = true) {
   const c = clockFields(match);
+  if (clockAt(match).expired) return null;
   const at = Math.min(atIso ? Date.parse(atIso) : serverNow(), serverNow());
   const elapsed = Math.round(clockAt(match, Math.max(at, c.startedAt ?? at)).elapsed * 1000) / 1000;
   const playing = PLAY_PERIODS.includes(c.period);

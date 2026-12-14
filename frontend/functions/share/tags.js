@@ -2,7 +2,7 @@
 // lets WhatsApp and others show the large preview on the first share) and the matching Twitter tags. Every value comes
 // from the answer; nothing is written here.
 
-const escape = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\x22/g, '&quot;').replace(/\x27/g, '&#39;');
+export const escape = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\x22/g, '&quot;').replace(/\x27/g, '&#39;');
 
 // [attribute, key, value] for each tag, in a stable order; empty values are left out.
 export function shareTags(meta, origin) {

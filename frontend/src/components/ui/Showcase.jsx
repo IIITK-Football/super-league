@@ -179,6 +179,7 @@ export function Showcase({ footage, logo, header, band, children, className, sta
     window.addEventListener('resize', render);
     window.addEventListener('touchstart', down, { passive: true });
     window.addEventListener('touchend', up, { passive: true });
+    window.addEventListener('touchcancel', up, { passive: true });
     // The live bar grows when its matches arrive; the layout follows without waiting for a scroll.
     const sizes = window.ResizeObserver ? new window.ResizeObserver(render) : null;
     sizes?.observe(chrome.current);
@@ -192,6 +193,7 @@ export function Showcase({ footage, logo, header, band, children, className, sta
       window.removeEventListener('resize', render);
       window.removeEventListener('touchstart', down);
       window.removeEventListener('touchend', up);
+      window.removeEventListener('touchcancel', up);
     };
   }, [docked, footage, ready, dock]);
 

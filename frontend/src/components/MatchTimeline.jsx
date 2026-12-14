@@ -32,7 +32,7 @@ async function readTimeline(id, signal, usePage) {
   const [{ data: match, error: matchError }, { data: rawGoals, error: eventsError }] = await Promise.all([
     supabase
       .from('matches')
-      .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
+      .select('id, season_id, status, date, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds, live_deadline_at, result_kind, result_reason, home_team_id, away_team_id, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url), season:seasons!inner(slug, section_flags, division:divisions!inner(id, slug))')
       .eq('id', id)
       .eq('season.visibility', 'public').is('season.archived_at', null)
       .eq('season.division.visibility', 'public').is('season.division.archived_at', null)
@@ -115,6 +115,7 @@ function shapeTimeline(match, rawGoals, cards, places) {
 // added time once it is up. A match still on the old minute shows the minute it has.
 function MatchClockLine({ match }) {
   const clock = useMatchClock(match);
+  if (clock.expired) return <>Awaiting result</>;
   if (!match.period || match.period === 'not_started') {
     return <><LiveDot />Live {match.minute ? `${String(match.minute).replace(/['\u2032]$/, '')}\u2032` : ''}</>;
   }
@@ -160,7 +161,7 @@ const LINEUP_NOTES = {
 };
 const TABS = [{ key: 'timeline', label: 'Timeline' }, { key: 'lineups', label: 'Line-ups' }, { key: 'table', label: 'Table' }, { key: 'h2h', label: 'H2H' }];
 
-const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled'].includes(snapshot.match?.status);
+const watchMatch = (snapshot) => !snapshot || ['live', 'scheduled', 'awaiting_result'].includes(snapshot.match?.status);
 
 export default function MatchTimeline() {
   const navigate = useNavigate();
@@ -251,7 +252,7 @@ export default function MatchTimeline() {
       <div className={`grid gap-4 ${staleClass(refreshing)}`}>
         <section aria-label="Score" className="stage grid gap-4 rounded-card p-5 sm:p-8">
           <p className="m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-label font-bold uppercase text-fg-secondary">
-            {live ? <MatchClockLine match={matchData} /> : matchData.status === 'scheduled' ? 'Not started' : 'Full time'}
+            {live ? <MatchClockLine match={matchData} /> : matchData.status === 'scheduled' ? 'Not started' : matchData.status === 'awaiting_result' ? 'Awaiting result' : 'Full time'}
             {matchData.date && !live && <span>· {new Date(matchData.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>}
             {awarded && <span className="text-accent" title={matchData.result_reason || ''}>· {matchData.result_kind} awarded</span>}
           </p>

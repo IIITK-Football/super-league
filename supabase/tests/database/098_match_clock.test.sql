@@ -4,7 +4,7 @@
 -- the minute cache follows the clock; a completed match is finished; a captain and a normal user are refused and
 -- nobody writes the clock columns directly. Rolled back.
 BEGIN;
-SELECT plan(35);
+SELECT plan(39);
 
 -- The minute a period's seconds stand for ---------------------------------------------------------------------
 SELECT is(public.clock_minute('first_half', 45, NULL, 0), ARRAY[1, NULL]::integer[], 'kick-off is the first minute');
@@ -141,5 +141,17 @@ SELECT throws_ok($$ SELECT pg_temp.clock('half_minutes', '{"minutes": 30}', '0',
 SELECT throws_ok($$ SELECT pg_temp.as_user('e0980000-0000-4000-8000-000000000c01',
   'UPDATE public.matches SET period = ''finished'' WHERE id = ''e0980000-0000-4000-8000-000000000001'' RETURNING id') $$,
   '42501', NULL, 'nobody writes the clock columns directly, the scorer included');
+-- Expiration keeps the recorded result for a scorer to confirm.
+UPDATE public.matches SET status = 'live', period = 'second_half',
+  period_started_at = now() - interval '2 hours', live_deadline_at = now() - interval '1 second'
+WHERE id = 'e0980000-0000-4000-8000-000000000002';
+SELECT is((pg_temp.m('e0980000-0000-4000-8000-000000000002')).status::text,
+  'awaiting_result', 'an elapsed match cannot remain live when written');
+SELECT is((pg_temp.m('e0980000-0000-4000-8000-000000000002')).period_started_at,
+  NULL::timestamptz, 'expiration freezes the clock');
+SELECT throws_ok($$ SELECT pg_temp.clock('resume', '{}', '0',
+  'e0980000-0000-4000-8000-000000000c01', 'e0980000-0000-4000-8000-000000000002') $$,
+  '22023', NULL, 'a delayed action cannot resume an expired match');
+SELECT is(public.expire_match_clocks(), 0, 'a repeat expiry is a no-op');
 SELECT * FROM finish();
 ROLLBACK;

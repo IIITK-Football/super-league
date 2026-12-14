@@ -55,6 +55,13 @@ describe('GET /api/matches/:id/page', () => {
     ]));
   });
 
+  it('includes the server deadline and carries the unconfirmed result state', async () => {
+    const expired = { ...match, status: 'awaiting_result', live_deadline_at: '2026-12-14T10:00:00Z' };
+    state.results = { matches: ok(expired) };
+    expect((await get()).body.data.match).toMatchObject(expired);
+    expect(state.calls.some((call) => call.startsWith('matches select ') && call.includes('live_deadline_at'))).toBe(true);
+  });
+
   it('answers unavailable, and nothing else, for a hidden match or a season without fixtures', async () => {
     for (const found of [null, { ...match, season: { section_flags: { fixtures: false } } }]) {
       state.results = { matches: ok(found), match_events: ok(events) };

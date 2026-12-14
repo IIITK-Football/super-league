@@ -28,6 +28,13 @@ export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFi
   };
   const shift = (seconds) => onStep('set_clock', { seconds: Math.max(0, Math.round(clock.elapsed + seconds)) }, 'Clock corrected.');
 
+  if (clock.expired) return (
+    <section aria-label="Clock" className="grid gap-3 rounded-card bg-surface-card p-3">
+      <p role="status" className="m-0">Match time limit reached. Awaiting result.</p>
+      {canFinish && <Button variant="primary" {...blocked('clock')} onClick={onFinish}>Confirm result</Button>}
+    </section>
+  );
+
   return (
     <section aria-label="Clock" className="grid gap-3 rounded-card bg-surface-card p-3">
       <div className="flex flex-wrap items-end justify-between gap-3">

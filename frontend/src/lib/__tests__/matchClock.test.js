@@ -112,3 +112,12 @@ describe('a clock step on the phone', () => {
     expect(applyClockStep(match({ period: 'full_time_pending' }), 'choose', { choice: 'extra_time' }, null, false)).toBeNull();
   });
 });
+
+it('freezes at the 150-minute deadline, even in a half that is still running', () => {
+  const row = match({ status: 'live', live_deadline_at: new Date(T).toISOString(),
+    period: 'second_half', period_started_at: new Date(T - 2700000).toISOString() });
+  expect(clockAt(row, T - 1000)).toMatchObject({ running: true, expired: false, elapsed: 2699 });
+  expect(clockAt(row, T)).toMatchObject({ running: false, expired: true, elapsed: 2700 });
+  expect(clockAt(row, T + 10000000).elapsed).toBe(2700);
+  expect(clockAt({ ...row, period: 'half_time', period_started_at: null }, T).expired).toBe(true);
+});

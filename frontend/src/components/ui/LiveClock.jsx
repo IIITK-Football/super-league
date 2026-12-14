@@ -11,19 +11,20 @@ export function useMatchClock(row) {
   useEffect(() => { startServerTimeSync(); }, []);
   useEffect(() => {
     setNow(serverNow());
-    if (fields.startedAt === null) return undefined;
-    const wait = () => (untilNextSecond(fields) ?? 1000) + 5;
+    if (fields.startedAt === null && (fields.deadline === null || fields.deadline <= serverNow())) return undefined;
+    const wait = () => Math.max(1, Math.min((untilNextSecond(fields) ?? Infinity) + 5, (fields.deadline ?? Infinity) - serverNow()));
     let timer;
-    const tick = () => { setNow(serverNow()); timer = setTimeout(tick, wait()); };
+    const tick = () => { setNow(serverNow()); if (fields.deadline === null || serverNow() < fields.deadline) timer = setTimeout(tick, wait()); };
     timer = setTimeout(tick, wait());
     return () => clearTimeout(timer);
     // Only the fields that move the clock: a fresh read of the same match changes the object, not these.
-  }, [fields.startedAt, fields.elapsed, fields.period]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fields.startedAt, fields.elapsed, fields.period, fields.deadline]); // eslint-disable-line react-hooks/exhaustive-deps
   return clockAt(row, now);
 }
 
 /** What a screen reader hears for a clock: the period and the minute, never every second. */
 export function clockSpoken(clock) {
+  if (clock.expired) return 'Awaiting result';
   if (!clock.playing) return clock.label;
   const minute = clock.added ? `${clock.minute} plus ${clock.added}` : `${clock.minute}`;
   return `${clock.label}, minute ${minute}${clock.running ? '' : ', clock stopped'}`;

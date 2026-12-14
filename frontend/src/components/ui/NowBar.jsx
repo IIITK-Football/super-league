@@ -6,7 +6,7 @@ import { EntityLink } from './EntityLink';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Crest } from './Crest';
-import { LiveClock } from './LiveClock';
+import { LiveClock, useMatchClock } from './LiveClock';
 import { LiveDot } from './LiveDot';
 import { StaleNote, Skeleton } from './states';
 import { dayLabel } from './matchDays';
@@ -18,7 +18,7 @@ import { staleClass } from './useStaleWhileLoading';
 const HEADINGS = { live: () => 'Live now', next: (day) => `Up next · ${day}`, latest: (day) => `Latest result · ${day}` };
 
 function NowMatch({ match, href, className }) {
-  const { live, scheduled, minute, time, label, winner, clock } = matchSummary(match);
+  const { live, awaiting, scheduled, minute, time, label, winner, clock } = matchSummary(match);
   const goal = useMatchGoal(match);
   const side = (key) => {
     const team = match[key];
@@ -41,7 +41,7 @@ function NowMatch({ match, href, className }) {
         <span className="grid justify-items-center">
           {scheduled ? <b className="display-italic text-lg text-fg">{time}</b>
             : <MatchScore home={match.homeScore} away={match.awayScore} className="text-score leading-none min-[360px]:text-livescore" />}
-          <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && (clock ? <LiveClock match={match.clock} /> : minute) : 'FT'}</small>
+          <small className="text-note font-bold uppercase text-fg-secondary empty:hidden">{scheduled ? dayLabel(match.date) : live ? !goal && (clock ? <LiveClock match={match.clock} /> : minute) : awaiting ? 'Awaiting result' : 'FT'}</small>
         </span>
         {side('away')}
       </EntityLink>
@@ -53,6 +53,8 @@ function NowMatch({ match, href, className }) {
 // The live, next or latest matches. Matches have the ResultCard shape. Hidden when there are none.
 export function NowBar({ kind, matches, allHref, matchHref = (match) => matchPath(match.id), staleSince, loading, refreshing, className }) {
   const heading = useId();
+  const clock = useMatchClock({ live_deadline_at: kind === 'live' ? matches?.[0]?.clock?.live_deadline_at : null });
+  if (kind === 'live' && clock.expired) return null;
   if (loading) return <Skeleton shape="nowbar" className={className} label="Loading matches" />;
   if (!kind || !matches?.length) return null;
   return (
