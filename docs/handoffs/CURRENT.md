@@ -4,6 +4,12 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Project closeout
+
+- Phase 11 passed its full local gate and both backlog items are closed at `da9e7920`.
+- The owner confirmed retirement of the old screenshot token. The backup workflow passed and the December 12 offline restore and migration rehearsal matched the manifest and preservation checks.
+- Legacy media fallbacks and archived objects remain for existing URLs and rollback. Google OAuth branding remains deferred by the owner.
+
 ## Phase 10 release follow-up (2026-12-14)
 
 - **Phase 11 preparation:** Reused the retired-runtime regression from prototype `77c733d7` and added checks for obsolete screenshot workflow credentials and the retired share image path. The 34 focused retirement and backup tests passed. The active R2 secret references belong to the database backup and production backup confirmation workflows. SL-074 C1 still needs owner evidence that the active backup credentials are scoped and verified, and that the retired shared key is revoked. SL-102 remains gated on SL-074 and the owner's media rollback decision. No legacy bucket bindings or objects were removed.
