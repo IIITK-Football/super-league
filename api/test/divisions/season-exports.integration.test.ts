@@ -10,7 +10,7 @@ import { clients, localKeys, uniqueEmail } from '../auth/local-supabase';
 // Applications are written only by the registration functions; a direct local session sets them up in any state.
 const DB = `postgresql://postgres:postgres@127.0.0.1:${54322 + (({ a: 100, b: 200, c: 300 } as Record<string, number>)[process.env.SL_STREAM ?? ''] ?? 0)}/postgres`;
 function insertApplications(rows: Record<string, unknown>[]) {
-  const json = JSON.stringify(rows.map((r) => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...r }))).replace(/'/g, "''");
+  const json = JSON.stringify(rows.map((r) => ({ id: crypto.randomUUID(), revision: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...r }))).replace(/'/g, "''");
   const sql = `INSERT INTO public.player_applications SELECT (jsonb_populate_record(NULL::public.player_applications, e)).* FROM jsonb_array_elements('${json}'::jsonb) e`;
   const res = spawnSync('psql', [DB, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
   if (res.status !== 0) throw new Error(res.stderr);

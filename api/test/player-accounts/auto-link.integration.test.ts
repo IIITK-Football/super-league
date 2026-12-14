@@ -85,14 +85,14 @@ describe('automatic link on verification', () => {
     const email = emailFor('shared');
     const one = legacy('SharedOne', email);
     const two = legacy('SharedTwo', email);
-    const before = (await admin.from('players').select('id', { count: 'exact', head: true })).count;
     const shared = await createAccount(email, false);
     expect((await confirmByLink(email)).error).toBeNull();
     expect(await confirmed(shared)).toBe(true);
     expect([await linkOf(one), await linkOf(two)]).toEqual([null, null]);
     const lonely = await createAccount(emailFor('lonely'), true);
-    expect((await admin.from('players').select('id', { count: 'exact', head: true })).count).toBe(before);
-    expect((await admin.from('players').select('id').eq('user_id', lonely)).data ?? []).toEqual([]);
+    const linked = await admin.from('players').select('id').in('user_id', [shared, lonely]);
+    expect(linked.error).toBeNull();
+    expect(linked.data).toEqual([]);
     const preview = (await dictator.rpc('account_link_matches')).data as { player_id: string; status: string; user_id: string }[];
     expect(preview.filter((m) => m.player_id === one || m.player_id === two)).toEqual([
       expect.objectContaining({ status: 'duplicate', user_id: shared }), expect.objectContaining({ status: 'duplicate', user_id: shared }),

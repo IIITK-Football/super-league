@@ -101,16 +101,20 @@ describe('home settings', () => {
   });
 
   it('never opens the home page on a division reachable only by its registration link', async () => {
-    const made = await admin.from('divisions').insert({ slug: `home-link-${Date.now().toString(36)}`, name: 'Home link test', visibility: 'public' }).select('id').single();
+    const made = await admin.from('divisions').insert({ slug: `home-link-${Date.now().toString(36)}`, name: 'Home link test', visibility: 'public', sort_order: 10000 }).select('id').single();
     if (made.error) throw made.error;
     try {
       expect(await save('dictator', settings({ current_division_id: made.data.id }))).toMatchObject({ status: 200 });
       // Chosen while public, then switched to link mode: the home page falls back to the first public division.
-      await admin.from('divisions').update({ visibility: 'registration' }).eq('id', made.data.id);
+      const hidden = await admin.from('divisions').update({ visibility: 'registration' }).eq('id', made.data.id).select('visibility').single();
+      expect(hidden.error).toBeNull();
+      expect(hidden.data?.visibility).toBe('registration');
       expect((await read()).currentDivision).toBeNull();
     } finally {
       await save('dictator', settings());
-      await admin.from('divisions').delete().eq('id', made.data.id);
+      const removed = await admin.from('divisions').delete().eq('id', made.data.id).select('id');
+      expect(removed.error).toBeNull();
+      expect(removed.data).toEqual([{ id: made.data.id }]);
     }
   });
 
