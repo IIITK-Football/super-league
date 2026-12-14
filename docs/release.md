@@ -449,7 +449,16 @@ registration, where Yes locks the form until a dictator links the player; and th
 one transaction with its history row, succeeded (84 recorded, last `20261231003003`). Row counts are unchanged: divisions 3,
 seasons 3, teams 18, team entries 18, players 201, roster places 200, matches 29, match events 113, news 11, role grants 10,
 applications 0, sign-in rules 1; the sum of all scores is unchanged (113). No existing match is marked stale or in need of a
-poster. The last three migrations were verified on the guarded local and staged databases. Their production-shaped clone rehearsal is still pending.
+poster. The last three migrations were also verified on the guarded local and staged databases.
+
+### Offline restore and full rehearsal
+
+The [December 12 pre-migration backup](https://github.com/IIITK-Football/super-league/actions/runs/48965480558/attempts/3)
+was decrypted offline and restored with sanitization into the dedicated local clone on port 56352. The encrypted
+checksum and all 64 table counts matched the manifest, as did the migration count (73) and latest version. The rehearsal applied all 14 pending
+migrations through `20261231003006` (87 versions). Every original table count, match score, role grant and registration
+application identity was unchanged. No expired LIVE matches or Stadium settings remained. This is a restore of the
+December 12 backup, with the pending migrations rehearsed on the restored data.
 
 ### Release steps (the owner)
 1. Run the [restore drill](backups.md#restore-drill-owner-local-only-monthly-and-before-every-production-cutover) with the owner's read-only backup access and offline age key. Rehearse the remaining migrations on that isolated clone and review the results before merging.
