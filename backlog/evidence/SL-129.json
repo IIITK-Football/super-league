@@ -1,0 +1,94 @@
+{
+  "head": "705397817cfafac6586a4fda3fbe9b8d77425225",
+  "tree": "6a91630950285a64bd8f8c44dbcf7f6b9561d573",
+  "clean": true,
+  "dryRun": false,
+  "at": "2026-12-14T11:16:19.329Z",
+  "groups": [
+    {
+      "name": "api-services",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 1764
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/api-services",
+          "exit": 0,
+          "ms": 27751
+        }
+      ]
+    },
+    {
+      "name": "database",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh reset --yes",
+          "exit": 0,
+          "ms": 39501
+        },
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh test",
+          "exit": 0,
+          "ms": 15055
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 60903
+        }
+      ]
+    },
+    {
+      "name": "config",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/config",
+          "exit": 0,
+          "ms": 1152
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run src/lib",
+          "exit": 0,
+          "ms": 3463
+        },
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec tsc --noEmit",
+          "exit": 0,
+          "ms": 2200
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "api-services",
+    "database",
+    "frontend-components",
+    "config"
+  ],
+  "commandChecks": {},
+  "id": "SL-129",
+  "base": "c6d50ebb"
+}
