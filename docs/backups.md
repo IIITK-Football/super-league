@@ -101,6 +101,19 @@ The drill:
 
 It never connects to production. Inspect the result in Studio at http://127.0.0.1:56323.
 
+For a release drill using local files, download the encrypted archive and its matching manifest with read-only access. Use a
+new local PostgreSQL 17 Supabase workdir with project ID `sl-release-restore`, database port 56352, an empty public schema,
+and seeding disabled. Start only the database services using the disposable-stack pattern in `scripts/backup/database-backup.sh`.
+Use the local Docker context and verify the local database port before restoring. The offline mode preserves existing clones.
+
+```bash
+CLONE_WORKDIR=/path/to/local/sl-release-restore \
+  bash scripts/backup/restore-drill.sh --offline /path/to/backup.dump.age /path/to/backup.manifest.json /path/to/age-key.txt
+```
+
+The offline drill verifies the encrypted archive against the manifest, restores with sanitization, and checks row counts and
+migration history. The private key and backup files stay outside the repository.
+
 ## Recovering production (owner only; never automatic)
 1. Stop writes to the app. Run a **manual backup** of the current state, even if it's damaged.
 2. Choose the backup to recover from, and **drill it** into the clone first. Confirm the data you need is there.

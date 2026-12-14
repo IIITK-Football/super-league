@@ -108,6 +108,33 @@ describe('database-backup.sh guards (before anything is contacted)', () => {
   }
 });
 
+describe('offline restore drill guards', () => {
+  it.each([
+    [{ target: 'staging' }, /manifest is not a verified production backup/],
+    [{ restore_test_passed: false }, /manifest is not a verified production backup/],
+    [{}, /offline clone must be the dedicated sl-release-restore project/],
+  ])('refuses unsafe inputs before connecting to a database (%j)', (overrides, message) => {
+    const dir = mkdtempSync(join(tmpdir(), 'offline-restore-'));
+    const archive = join(dir, 'backup.dump.age');
+    const manifest = join(dir, 'backup.manifest.json');
+    writeFileSync(archive, 'test archive');
+    writeFileSync(manifest, JSON.stringify({
+      target: 'production',
+      key: 'automated-prod/scheduled/20261214T010203Z-123-1.dump.age',
+      sha256: 'a'.repeat(64),
+      restore_test_passed: true,
+      row_counts: { 'public.players': 1 },
+      migration_history: '1 versions, latest 20261231000008',
+      ...overrides,
+    }));
+    const result = spawnSync('bash', [join(root, 'scripts/backup/restore-drill.sh'), '--offline', archive, manifest, join(dir, 'key.txt')], {
+      encoding: 'utf8', env: { PATH: process.env.PATH!, CLONE_WORKDIR: dir },
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(message);
+  });
+});
+
 describe('confirm-backup.sh', () => {
   const KEY = 'automated-prod/pre-migration/20261120T010203Z-123-1.dump.age';
   function store(manifest: Record<string, unknown>, body = 'encrypted-backup') {
