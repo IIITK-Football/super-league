@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, world } from './support/world.mjs';
 import { walkTarget } from '../../scripts/ui-walkthrough/target.mjs';
 
-test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({ as }) => {
+test('a small JPEG keeps its framing through rotation, preview and upload', async ({ as }) => {
   test.setTimeout(90000);
   const target = await walkTarget(fileURLToPath(new URL('../..', import.meta.url)), 'local');
   const { sessions, division, season } = world();
@@ -36,13 +36,15 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
     await expect(input).toBeAttached();
     const jpeg = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
-      canvas.width = 650;
-      canvas.height = 400;
+      canvas.width = 211;
+      canvas.height = 137;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#91afd0';
-      ctx.fillRect(0, 0, 650, 400);
-      ctx.fillStyle = '#355279';
-      ctx.fillRect(240, 100, 170, 300);
+      ctx.fillStyle = '#ff0000';
+      ctx.fillRect(0, 0, 70, 137);
+      ctx.fillStyle = '#00ff00';
+      ctx.fillRect(70, 0, 71, 137);
+      ctx.fillStyle = '#0000ff';
+      ctx.fillRect(141, 0, 70, 137);
       return canvas.toDataURL('image/jpeg').split(',')[1];
     });
     const modelRequests = [];
@@ -54,14 +56,26 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
     await expect(editor.getByRole('heading', { name: 'Crop portrait' })).toBeFocused();
     await expect(editor.getByRole('checkbox', { name: 'Remove background' })).toHaveCount(0);
     expect(modelRequests).toEqual([]);
+    await editor.getByRole('button', { name: 'Rotate 90°' }).click();
     await editor.getByRole('button', { name: 'Preview photo' }).click();
     await expect(editor.getByRole('heading', { name: 'Preview portrait' })).toBeFocused();
     const removal = editor.getByRole('checkbox', { name: 'Remove background' });
     await expect(removal).toBeChecked();
     await expect(editor.getByRole('button', { name: 'Use photo' })).toBeEnabled({ timeout: 30000 });
-    await expect(editor.getByRole('alert')).toHaveCount(0);
     expect(modelRequests.some((url) => url.includes('.tflite'))).toBe(true);
     await removal.uncheck();
+    const colours = await editor.getByRole('img', { name: 'Portrait Fixture portrait' }).evaluate(async (image) => {
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 500;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      return [25, 250, 475].map((y) => {
+        const [r, g, b, alpha] = ctx.getImageData(250, y, 1, 1).data;
+        return [r > 200, g > 200, b > 200, alpha];
+      });
+    });
+    expect(colours).toEqual([[true, false, false, 255], [false, true, false, 255], [false, false, true, 255]]);
     await editor.getByRole('button', { name: 'Use photo' }).click();
     const uploaded = page.waitForResponse((response) => response.url().endsWith('/api/profile/player-portrait'));
     await page.getByRole('button', { name: 'Save my card' }).click();

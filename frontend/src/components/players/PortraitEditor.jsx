@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { Button } from '../ui';
-import CardShowcase from './CardShowcase';
+import FutCard from './FutCard';
 import { PORTRAIT_ACCEPT, loadSavedPortrait, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
 
 const centre = { x: 0, y: 0 };
@@ -30,7 +30,7 @@ function Editing({ source, card, onUse, onCancel }) {
     if (!cropArea || cropArea.rotation !== rotation) return undefined;
     let active = true;
     let url;
-    renderPortrait(source.image, cropArea.pixels, rotation).then((file) => {
+    renderPortrait(source.image, cropArea.percentages, rotation).then((file) => {
       if (!active) return;
       url = URL.createObjectURL(file);
       setPreview({ file, url, cropArea });
@@ -72,7 +72,7 @@ function Editing({ source, card, onUse, onCancel }) {
   if (step === 'preview') return (
     <section className="grid w-full gap-4" aria-label="Portrait editor">
       <h3 ref={heading} tabIndex={-1} className="display m-0 text-card-title">Preview portrait</h3>
-      {framed && <CardShowcase {...card} light={false} size={176} portrait={result} />}
+      {framed && <div className="justify-self-center"><FutCard {...card} size={176} portrait={result} /></div>}
       <label className="flex min-h-target items-center gap-3 text-cell">
         <input type="checkbox" checked={removeBackground} className="size-5 accent-accent"
           onChange={(event) => { setRemoval(null); setRemoveBackground(event.target.checked); }} />
@@ -81,7 +81,7 @@ function Editing({ source, card, onUse, onCancel }) {
       {removing && <p className="m-0 text-note" role="status">Removing background…</p>}
       {outcome?.failed && (
         <div className="grid justify-items-start gap-2">
-          <p className="m-0 text-cell text-danger" role="alert">Background removal is unavailable. Your original background is shown.</p>
+          <p className="m-0 text-cell text-danger" role="alert">The cutout could not be prepared. Your original background is shown.</p>
           <Button onClick={() => setAttempt((value) => value + 1)}>Retry removal</Button>
         </div>
       )}
@@ -97,13 +97,13 @@ function Editing({ source, card, onUse, onCancel }) {
     <section className="grid w-full gap-3" aria-label="Portrait editor">
       <h3 ref={heading} tabIndex={-1} className="display m-0 text-card-title">Crop portrait</h3>
       <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-card bg-black">
-        <Cropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspect={1}
+        <Cropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspect={1} objectFit="cover"
           onCropChange={setCrop} onZoomChange={setZoom} disableAutomaticStylesInjection
           cropperProps={{ 'aria-label': 'Photo framing. Use arrow keys to move the photo.' }}
           onInteractionStart={() => setInteracting(true)} onInteractionEnd={() => setInteracting(false)}
-          onCropComplete={(_, pixels) => setCropArea((old) => {
-            if (old?.rotation === rotation && Object.keys(pixels).every((key) => old.pixels[key] === pixels[key])) return old;
-            return { pixels, rotation };
+          onCropComplete={(percentages) => setCropArea((old) => {
+            if (old?.rotation === rotation && Object.keys(percentages).every((key) => old.percentages[key] === percentages[key])) return old;
+            return { percentages, rotation };
           })} />
       </div>
       <label className="flex min-h-target items-center gap-3 text-cell">Zoom

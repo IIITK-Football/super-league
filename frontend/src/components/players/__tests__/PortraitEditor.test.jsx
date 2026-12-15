@@ -4,13 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import PortraitEditor from '../PortraitEditor';
 import { loadSavedPortrait, removePortraitBackground, renderPortrait } from '../../../lib/portraitImage';
 
-vi.mock('../CardShowcase', () => ({
+vi.mock('../FutCard', () => ({
   default: ({ portrait }) => <img src={portrait.url} alt="Card portrait preview" />,
 }));
 vi.mock('react-easy-crop', async () => {
   const { useEffect } = await import('react');
   return { default: ({ onCropComplete, rotation }) => {
-    useEffect(() => { onCropComplete(null, { x: 20, y: 0, width: 400, height: 400 }); }, [rotation]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { onCropComplete({ x: 20, y: 0, width: 80, height: 80 }); }, [rotation]); // eslint-disable-line react-hooks/exhaustive-deps
     return <div />;
   } };
 });
