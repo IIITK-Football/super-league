@@ -51,12 +51,12 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
     });
     await input.setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
     const editor = page.getByRole('region', { name: 'Portrait editor' });
-    await expect(editor.getByRole('button', { name: 'Use photo' })).toBeEnabled();
-    expect(modelRequests).toEqual([]);
-    await editor.getByRole('button', { name: 'Remove background' }).click();
-    await expect(editor.getByRole('button', { name: 'Keep background' })).toBeVisible({ timeout: 30000 });
+    const removal = editor.getByRole('checkbox', { name: 'Remove background' });
+    await expect(removal).toBeChecked();
+    await expect(editor.getByRole('button', { name: 'Use photo' })).toBeEnabled({ timeout: 30000 });
+    await expect(editor.getByRole('alert')).toHaveCount(0);
     expect(modelRequests.some((url) => url.includes('.tflite'))).toBe(true);
-    await editor.getByRole('button', { name: 'Keep background' }).click();
+    await removal.uncheck();
     await editor.getByRole('button', { name: 'Use photo' }).click();
     const uploaded = page.waitForResponse((response) => response.url().endsWith('/api/profile/player-portrait'));
     await page.getByRole('button', { name: 'Save my card' }).click();

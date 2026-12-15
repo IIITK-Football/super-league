@@ -40,7 +40,9 @@ it('previews the framed photo, rotates it, and only emits the prepared PNG on co
   choose();
   await screen.findByAltText('Card portrait preview');
   expect(onUse).not.toHaveBeenCalled();
-  expect(removePortraitBackground).not.toHaveBeenCalled();
+  const toggle = screen.getByRole('checkbox', { name: 'Remove background' });
+  expect(toggle.checked).toBe(true);
+  fireEvent.click(toggle);
   click('Rotate 90°');
   await waitFor(() => expect(renderPortrait).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), 90));
   await screen.findByAltText('Card portrait preview');
@@ -55,10 +57,9 @@ it('can keep the background again after previewing a cutout', async () => {
   render(<PortraitEditor onUse={onUse} />);
   choose();
   await screen.findByAltText('Card portrait preview');
-  click('Remove background');
-  await screen.findByRole('button', { name: 'Keep background' });
+  await waitFor(() => expect(screen.getByAltText('Card portrait preview').getAttribute('src')).toBe('blob:cutout'));
   expect(screen.getByAltText('Card portrait preview').getAttribute('src')).toBe('blob:cutout');
-  click('Keep background');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Remove background' }));
   click('Use photo');
   expect(onUse).toHaveBeenCalledExactlyOnceWith(cropped);
 });
@@ -69,8 +70,22 @@ it('keeps the prepared crop available when removal fails', async () => {
   render(<PortraitEditor onUse={onUse} />);
   choose();
   await screen.findByAltText('Card portrait preview');
-  click('Remove background');
-  expect((await screen.findByRole('alert')).textContent).toMatch(/try again/i);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/original background/i);
+  click('Use photo');
+  expect(onUse).toHaveBeenCalledExactlyOnceWith(cropped);
+});
+
+it('cancels in-flight automatic removal when switched off and lets the original crop save', async () => {
+  removePortraitBackground.mockImplementation(() => new Promise(() => {}));
+  const onUse = vi.fn();
+  render(<PortraitEditor onUse={onUse} />);
+  choose();
+  await waitFor(() => expect(removePortraitBackground).toHaveBeenCalledTimes(1));
+  const [, signal] = removePortraitBackground.mock.calls[0];
+  const toggle = screen.getByRole('checkbox', { name: 'Remove background' });
+  expect(toggle.checked).toBe(true);
+  fireEvent.click(toggle);
+  expect(signal.aborted).toBe(true);
   click('Use photo');
   expect(onUse).toHaveBeenCalledExactlyOnceWith(cropped);
 });

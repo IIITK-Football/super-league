@@ -141,6 +141,7 @@ async function answerPortrait(page) {
   const input = page.getByLabel('Portrait photo');
   if (!(await has(input)) || await has(page.getByAltText('Your portrait'))) return;
   await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: sourcePortrait });
+  await page.getByRole('checkbox', { name: 'Remove background' }).uncheck();
   const use = page.getByRole('button', { name: 'Use photo' });
   const uploaded = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
   await use.click();
@@ -332,7 +333,11 @@ for (const engine of ['chromium', 'webkit']) {
     const submitted = page.waitForResponse((response) => response.url().includes('/api/registration/write')
       && response.request().method() === 'POST' && response.request().postDataJSON()?.action === 'submit');
     await page.getByRole('button', { name: 'Register', exact: true }).click();
-    const answer = await submitted;
+    const answer = await submitted.catch(async (error) => {
+      const alerts = await page.getByRole('alert').allTextContents();
+      const question = await page.locator('[data-question]').getAttribute('data-question');
+      throw new Error(`Registration did not submit on question "${question}". ${alerts.join(' ')}`, { cause: error });
+    });
     assert.ok(answer.ok(), `submit answered ${answer.status()}: ${await answer.text()}`);
     // The signing moment, sampled while it plays.
     await page.getByRole('status', { name: 'Registered' }).waitFor();

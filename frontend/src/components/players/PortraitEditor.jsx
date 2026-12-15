@@ -13,17 +13,16 @@ function Editing({ source, card, onUse, onCancel }) {
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [preview, setPreview] = useState(null);
-  const [cutout, setCutout] = useState(null);
+  const [removeBackground, setRemoveBackground] = useState(true);
+  const [removal, setRemoval] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [cropArea, setCropArea] = useState(null);
   const [interacting, setInteracting] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const [error, setError] = useState('');
-  const work = useRef(null);
   const heading = useRef(null);
 
   useEffect(() => {
     heading.current?.focus();
-    return () => work.current?.abort();
   }, []);
 
   useEffect(() => {
@@ -38,51 +37,45 @@ function Editing({ source, card, onUse, onCancel }) {
     return () => { active = false; if (url) URL.revokeObjectURL(url); };
   }, [source, cropArea, rotation]);
 
-  useEffect(() => () => { if (cutout) URL.revokeObjectURL(cutout.url); }, [cutout]);
-
-  const clearRemoval = () => {
-    work.current?.abort();
-    work.current = null;
-    setRemoving(false);
-    setCutout(null);
-    setError('');
-  };
-
-  const change = (setter) => (value) => {
-    clearRemoval();
-    setter(value);
-  };
+  const framed = !interacting && cropArea && preview?.cropArea === cropArea && cropArea.rotation === rotation;
+  const job = removeBackground && framed ? preview : null;
+  useEffect(() => {
+    if (!job) return undefined;
+    const controller = new AbortController();
+    let url;
+    const timer = setTimeout(async () => {
+      try {
+        const file = await removePortraitBackground(job.file, controller.signal);
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(file);
+        setRemoval({ job, attempt, file, url });
+      } catch {
+        if (!controller.signal.aborted) setRemoval({ job, attempt, failed: true });
+      }
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [job, attempt]);
 
   const reset = () => {
-    clearRemoval();
+    setError('');
     setCrop(centre); setZoom(1); setRotation(0);
   };
 
-  const remove = async () => {
-    clearRemoval();
-    const controller = new AbortController();
-    work.current = controller;
-    setRemoving(true);
-    try {
-      const file = await removePortraitBackground(preview.file, controller.signal);
-      if (!controller.signal.aborted) setCutout({ file, url: URL.createObjectURL(file), cropArea });
-    } catch {
-      if (!controller.signal.aborted) setError('Background removal is unavailable. Try again or use this photo with its background.');
-    } finally {
-      if (!controller.signal.aborted) setRemoving(false);
-    }
-  };
-
-  const result = cutout || preview;
-  const ready = !interacting && cropArea && result?.cropArea === cropArea && cropArea.rotation === rotation;
+  const outcome = job && removal?.job === job && removal.attempt === attempt ? removal : null;
+  const removing = Boolean(job && !outcome);
+  const result = outcome?.file ? outcome : preview;
   return (
     <section className="grid w-full gap-3" aria-label="Portrait editor">
       <h3 ref={heading} tabIndex={-1} className="m-0 text-cell font-semibold">Frame your portrait</h3>
       <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-card bg-black">
         <Cropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspect={1}
-          onCropChange={change(setCrop)} onZoomChange={change(setZoom)} disableAutomaticStylesInjection
+          onCropChange={setCrop} onZoomChange={setZoom} disableAutomaticStylesInjection
           cropperProps={{ 'aria-label': 'Photo framing. Use arrow keys to move the photo.' }}
-          onInteractionStart={() => setInteracting(true)} onInteractionEnd={() => setInteracting(false)}
+          onInteractionStart={() => { setRemoval(null); setInteracting(true); }} onInteractionEnd={() => setInteracting(false)}
           onCropComplete={(_, pixels) => setCropArea((old) => {
             if (old?.rotation === rotation && Object.keys(pixels).every((key) => old.pixels[key] === pixels[key])) return old;
             return { pixels, rotation };
@@ -90,21 +83,29 @@ function Editing({ source, card, onUse, onCancel }) {
       </div>
       <label className="flex min-h-target items-center gap-3 text-cell">Zoom
         <input className="min-w-0 flex-1 accent-accent" type="range" min="1" max="3" step="0.01" value={zoom}
-          onChange={(event) => change(setZoom)(Number(event.target.value))} />
+          onChange={(event) => setZoom(Number(event.target.value))} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => { clearRemoval(); setRotation((angle) => (angle + 90) % 360); setCrop(centre); }}>Rotate 90°</Button>
+        <Button onClick={() => { setError(''); setRotation((angle) => (angle + 90) % 360); setCrop(centre); }}>Rotate 90°</Button>
         <Button onClick={reset}>Reset</Button>
       </div>
-      {ready && <CardShowcase {...card} light={false} size={160} portrait={result} />}
+      <label className="flex min-h-target items-center gap-3 text-cell">
+        <input type="checkbox" checked={removeBackground} className="size-5 accent-accent"
+          onChange={(event) => { setRemoval(null); setRemoveBackground(event.target.checked); }} />
+        Remove background
+      </label>
+      {framed && <CardShowcase {...card} light={false} size={160} portrait={result} />}
+      {removing && <p className="m-0 text-note" role="status">Removing background…</p>}
+      {outcome?.failed && (
+        <div className="grid justify-items-start gap-2">
+          <p className="m-0 text-cell text-danger" role="alert">Background removal is unavailable. Your original background is shown.</p>
+          <Button onClick={() => setAttempt((value) => value + 1)}>Retry removal</Button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
-        {removing ? <Button onClick={clearRemoval}>Cancel removal</Button> : cutout
-          ? <Button onClick={clearRemoval}>Keep background</Button>
-          : <Button disabled={!ready} onClick={remove}>Remove background</Button>}
-        <Button variant="primary" disabled={!ready} onClick={() => onUse(result.file)}>Use photo</Button>
+        <Button variant="primary" disabled={!framed || removing} onClick={() => onUse(result.file)}>Use photo</Button>
         <Button onClick={onCancel}>Cancel</Button>
       </div>
-      {removing && <p className="m-0 text-note" role="status">Removing background…</p>}
       {error && <p className="m-0 text-cell text-danger" role="alert">{error}</p>}
     </section>
   );
