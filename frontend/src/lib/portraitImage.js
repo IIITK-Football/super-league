@@ -1,3 +1,5 @@
+import { API_BASE_URL } from './api.js';
+import { supabase } from './supabase.js';
 import { PORTRAIT_SIZE } from './portraitSize.js';
 export const PORTRAIT_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
 
@@ -40,4 +42,23 @@ export function removePortraitBackground(photo, signal) {
     worker.onerror = () => finish(new Error('Background removal is unavailable.'));
     worker.postMessage(photo);
   });
+}
+
+export async function loadSavedPortrait(url, playerId, signal) {
+  if (playerId && !url.startsWith('blob:')) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session && !signal.aborted) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/profile/player-portrait?player=${encodeURIComponent(playerId)}`, {
+          headers: { Authorization: `Bearer ${session.access_token}` }, signal,
+        });
+        if (response.ok) return await response.blob();
+      } catch (error) {
+        if (signal.aborted) throw error;
+      }
+    }
+  }
+  const response = await fetch(url, { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('Portrait unavailable.');
+  return response.blob();
 }

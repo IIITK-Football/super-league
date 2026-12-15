@@ -113,6 +113,13 @@ describe('a linked player edits their own card', () => {
     expect(uploaded).toEqual([`players/${made.player}.png`]);
   });
 
+  it('requires authentication and a player ID to reopen a saved image', async () => {
+    const { GET } = await import('../../src/handlers/profile-player-portrait');
+    const url = 'http://localhost/api/profile/player-portrait?player=not-a-player-id';
+    expect((await GET(new Request(url))).status).toBe(401);
+    expect((await GET(new Request(url, { headers: { Authorization: `Bearer ${as.player.token}` } }))).status).toBe(404);
+  });
+
   it('saves the card fields a player may edit; identity name, jersey, position and the account link stay', async () => {
     const card = (over: Record<string, unknown> = {}) => ({ p_image_url: `https://media.example/players/${made.player}.png`, p_display_name: null, p_overall_rating: 70, p_stats: { Pace: 80 }, p_preferred_foot: 'Left', p_play_style: 'Power Shot', ...over });
     must(await as.player.db.rpc('update_my_player', card()));

@@ -188,7 +188,7 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
               <div className="grid justify-items-start gap-3">
                 <CardShowcase light={false} player={previewPlayer(draft, null)} portrait={picture?.status === 'local' ? picture : undefined} />
                 <div className="flex flex-wrap items-center gap-3">
-                  <PortraitEditor card={{ player: previewPlayer(draft, null) }} label="New portrait file"
+                  <PortraitEditor currentUrl={picture?.status === 'local' ? picture.url : null} card={{ player: previewPlayer(draft, null) }} label="New portrait file"
                     text={picture?.status === 'local' ? 'Change portrait' : 'Choose portrait'}
                     disabled={state.busy} onEditingChange={setEditingPortrait}
                     onUse={(file) => setPicture({ file, url: URL.createObjectURL(file), status: 'local' })} />

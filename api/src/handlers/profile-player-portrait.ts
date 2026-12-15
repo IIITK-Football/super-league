@@ -1,5 +1,6 @@
-import { isResponse, jsonError, requireUser } from '../lib/roster/access';
-import { ImageError, portraitKey, readPortrait, uploadPortrait } from '../lib/roster/playerImage';
+import { handleError } from '../lib/errorHandler';
+import { isResponse, jsonError, requireUser, UUID } from '../lib/roster/access';
+import { ImageError, portraitKey, readPortrait, readPortraitSource, uploadPortrait } from '../lib/roster/playerImage';
 
 export const runtime = 'nodejs';
 
@@ -26,5 +27,23 @@ export async function POST(request: Request) {
     if (error instanceof ImageError) return jsonError(error.message, error.status);
     console.error('Own portrait upload failed:', error);
     return Response.json({ success: false, message: 'Your portrait could not be uploaded.' }, { status: 500 });
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    const caller = await requireUser(request);
+    if (isResponse(caller)) return caller;
+    const playerId = new URL(request.url).searchParams.get('player');
+    const missing = () => jsonError('The saved portrait could not be opened.', 404);
+    if (!playerId || !UUID.test(playerId)) return missing();
+    // Read only the image currently attached to a card the caller can see through RLS.
+    const { data, error } = await caller.supabase.from('players').select('image_url').eq('id', playerId).maybeSingle();
+    if (error) throw error;
+    if (!data?.image_url) return missing();
+    return await readPortraitSource(data.image_url) ?? missing();
+  } catch (error) {
+    if (error instanceof ImageError) return jsonError(error.message, error.status);
+    return handleError(error, 'player_portrait_source');
   }
 }

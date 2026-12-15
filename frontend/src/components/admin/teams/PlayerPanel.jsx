@@ -111,7 +111,8 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
       <div className="grid justify-items-start gap-3">
         <CardShowcase light={false} player={previewPlayer(draft, place.player?.image_url)} portrait={portrait ?? undefined} />
         <div className="flex flex-wrap items-center gap-3">
-          <PortraitEditor card={{ player: previewPlayer(draft, place.player?.image_url) }}
+          <PortraitEditor currentUrl={portrait?.url || place.player?.image_url} playerId={place.player_id}
+            card={{ player: previewPlayer(draft, place.player?.image_url) }}
             text={state.busy === 'portrait' ? 'Uploading…' : 'Choose portrait'} disabled={busy} onUse={upload} />
           {portrait?.status === 'failed' && (
             <button type="button" onClick={() => upload(portrait.file)} className={secondaryClass}>Retry portrait upload</button>

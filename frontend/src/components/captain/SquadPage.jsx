@@ -85,7 +85,7 @@ function PlayerSheet({ player, readOnly, onClose, onSaved }) {
       <div className="grid justify-items-center gap-3">
         <CardShowcase light={false} size={180} player={asCard(draft)} portrait={portrait || undefined} position={draft.position || undefined} jersey={draft.jerseyNumber === '' ? undefined : draft.jerseyNumber} />
         {!readOnly && (
-          <PortraitEditor card={{ player: asCard(draft), position: draft.position }}
+          <PortraitEditor currentUrl={portrait?.url || draft.imageUrl} playerId={draft.playerId} card={{ player: asCard(draft), position: draft.position }}
             disabled={Boolean(busy)} text={draft.imageUrl || portrait ? 'Change portrait' : 'Add portrait'}
             onEditingChange={setEditingPortrait}
             onUse={(file) => { setError(''); setNotice(''); setPortrait({ file, url: URL.createObjectURL(file), status: 'local' }); }} />

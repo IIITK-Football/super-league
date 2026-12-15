@@ -137,10 +137,12 @@ async function shot(page, label) {
 const has = async (locator) => (await locator.count()) > 0;
 // The UI prepares an ordinary source image. Direct uploads still enforce the PNG contract.
 const sourcePortrait = await syntheticPortrait(400);
+let portraitUploads = 0;
 async function answerPortrait(page) {
   const input = page.getByLabel('Portrait photo');
   if (!(await has(input)) || await has(page.getByAltText('Your portrait'))) return;
   await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: sourcePortrait });
+  await page.getByRole('button', { name: 'Preview photo' }).click();
   await page.getByRole('checkbox', { name: 'Remove background' }).uncheck();
   const use = page.getByRole('button', { name: 'Use photo' });
   const uploaded = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
@@ -153,6 +155,7 @@ async function answerPortrait(page) {
     return [image.naturalWidth, image.naturalHeight];
   });
   assert.deepEqual(dimensions, [500, 500]);
+  portraitUploads += 1;
 }
 async function answerShown(page, values) {
   const fill = async (label, value, exact = false) => { const f = page.getByLabel(label, { exact }); if (value != null && await has(f) && !(await f.inputValue())) await f.fill(value); };
@@ -181,7 +184,8 @@ async function answerShown(page, values) {
     if (await has(radio) && (await radio.getAttribute('aria-checked')) === 'false') await radio.click();
   }
 }
-async function answerUntilRegister(page, values, onEach) {
+async function answerUntilRegister(page, values, onEach, stopAtPortrait = false) {
+  const beforeUpload = portraitUploads;
   for (let i = 0; i < 25; i += 1) {
     await page.getByRole('region', { name: 'Your registration' }).waitFor({ timeout: 15000 }).catch(async (e) => {
       if (shots) await page.screenshot({ path: join(shots, `no-region-${Date.now()}.png`), fullPage: true });
@@ -189,6 +193,7 @@ async function answerUntilRegister(page, values, onEach) {
     });
     await page.waitForTimeout(650); // the question has finished arriving
     await answerShown(page, values);
+    if (stopAtPortrait && portraitUploads > beforeUpload) return;
     await onEach?.(i);
     if (await has(page.getByRole('button', { name: 'Register', exact: true }))) return;
     const before = await page.locator('[data-question]').innerText({ timeout: 15000 }).catch(async (e) => {
@@ -286,6 +291,36 @@ if (process.argv.includes('--history-only')) {
     await rpc('update_division', { p_division: divisionId, p_fields: { archived: true } });
     await target.cleanup();
     for (const id of localPlayers) await db.remove('players', `id=eq.${id}`);
+  }
+  console.log(JSON.stringify(evidence, null, 2));
+  process.exit(0);
+}
+
+if (process.argv.includes('--portrait-only')) {
+  try {
+    for (const engine of ['chromium', 'webkit']) {
+      const browser = await playwright[engine].launch();
+      try {
+        const applicant = await db.account(`${tag}-portrait-${engine}@iiitkottayam.ac.in`);
+        const { page } = await device(browser, { width: 390, height: 800 }, applicant);
+        await page.goto(`${site}${path}`, { waitUntil: 'load' });
+        await rememberNo(page);
+        const beforeUpload = portraitUploads;
+        await answerUntilRegister(page, {
+          name: 'Portrait Walkthrough', roll: `2030${tag.replace(/[^a-z0-9]/g, '').slice(-8)}${beforeUpload}`,
+          jersey: '10', rank: '4821', rating: '70', stat: '60', phone: '9876543210',
+        }, undefined, true);
+        assert.equal(portraitUploads, beforeUpload + 1, 'the applicant used the shared editor and uploaded a 500 × 500 PNG');
+        await shot(page, `${engine}-registration-portrait`);
+        step(`${engine} at 390px: cropped, previewed, kept the background and uploaded a 500 × 500 PNG`);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await rpc('update_season', { p_season: season, p_fields: { archived: true } });
+    await rpc('update_division', { p_division: divisionId, p_fields: { archived: true } });
+    await target.cleanup();
   }
   console.log(JSON.stringify(evidence, null, 2));
   process.exit(0);
@@ -636,7 +671,7 @@ const incomplete = cards.filter((c) => !c.image_url || c.overall_rating == null 
   || ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].some((k) => c.attributes?.stats?.[k]?.total == null));
 evidence.database.incompleteCards = incomplete.length;
 assert.equal(incomplete.length, 0, `every registered player has a complete card: ${JSON.stringify(incomplete)}`);
-assert.ok(wrongSizeShown, 'the wrong-size portrait was refused on screen');
+assert.ok(portraitUploads > 0, 'the shared editor uploaded a prepared portrait');
 evidence.database.roles = (await db.select('user_roles', `user_id=in.(${ids.filter((i) => i !== dictator.id).join(',')})&select=role`)).length;
 const expected = target.local ? 10 : 8; // eight applicants, plus the legacy player and the claimer locally
 assert.equal(evidence.database.applications, expected, 'one application per applicant');

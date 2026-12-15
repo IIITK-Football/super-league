@@ -51,6 +51,11 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
     });
     await input.setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
     const editor = page.getByRole('region', { name: 'Portrait editor' });
+    await expect(editor.getByRole('heading', { name: 'Crop portrait' })).toBeFocused();
+    await expect(editor.getByRole('checkbox', { name: 'Remove background' })).toHaveCount(0);
+    expect(modelRequests).toEqual([]);
+    await editor.getByRole('button', { name: 'Preview photo' }).click();
+    await expect(editor.getByRole('heading', { name: 'Preview portrait' })).toBeFocused();
     const removal = editor.getByRole('checkbox', { name: 'Remove background' });
     await expect(removal).toBeChecked();
     await expect(editor.getByRole('button', { name: 'Use photo' })).toBeEnabled({ timeout: 30000 });
@@ -70,6 +75,18 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
     expect(bytes.readUInt32BE(16)).toBe(500);
     expect(bytes.readUInt32BE(20)).toBe(500);
     await page.reload();
+    await expect(page.getByRole('img', { name: 'Portrait Fixture portrait' })).toBeVisible();
+    const loaded = page.waitForResponse((response) => response.url().includes('/profile/player-portrait?player='));
+    await page.getByRole('button', { name: 'Edit current photo' }).click();
+    expect((await loaded).ok()).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Crop portrait' })).toBeVisible();
+    await page.getByRole('button', { name: 'Preview photo' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Remove background' })).toBeChecked();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('tab', { name: 'Registrations' }).click();
+    await expect(page.getByRole('tabpanel', { name: 'Registrations' }).getByRole('heading', { name: 'Your registrations' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Open registrations' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Player card' }).click();
     await expect(page.getByRole('img', { name: 'Portrait Fixture portrait' })).toBeVisible();
   } finally {
     if (playerId) {

@@ -616,7 +616,7 @@ function RegistrationFor() {
     }
     body = (
       <div className="grid gap-4">
-        <QuestionDeck id={question?.id ?? 'ready'} ready={answered(question)}
+        <QuestionDeck id={question?.id ?? 'ready'} ready={answered(question)} editingPortrait={editingPortrait}
           prompt={question ? question.prompt : 'Ready to register'} at={index} total={Math.max(1, questions.length)}
           direction={direction} moved={moved} onBack={back} onNext={advance} busy={busy}
           nextLabel={registers ? 'Register' : sendsMatch ? 'Send for review' : 'Continue'}
@@ -637,7 +637,7 @@ function RegistrationFor() {
     body = <EmptyState body={w.phase === 'closed' ? 'Registration has closed.' : 'Registration opens soon.'} />;
   }
 
-  const showCard = !user || (!waitingForMatch && step !== 'history');
+  const showCard = !editingPortrait && (!user || (!waitingForMatch && step !== 'history'));
   return (
     <>
       <PageHead title="Registration" season />

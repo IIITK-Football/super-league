@@ -125,9 +125,9 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   return (
     <div className="grid gap-8 laptop:grid-cols-[260px_minmax(0,1fr)] laptop:gap-12">
       <div className="grid content-start justify-items-start gap-4 laptop:sticky laptop:top-24 laptop:justify-items-center">
-        <CardShowcase details player={preview} position={position} portrait={portrait || undefined} />
+        {!editingPortrait && <CardShowcase details player={preview} position={position} portrait={portrait || undefined} />}
         <div className="flex flex-wrap gap-2">
-          <PortraitEditor card={{ player: preview, position }} disabled={saving} onEditingChange={setEditingPortrait}
+          <PortraitEditor currentUrl={portrait?.url || preview.image_url} card={{ player: preview, position }} disabled={saving} onEditingChange={setEditingPortrait}
             text={portrait ? 'Choose another' : 'Add portrait'} onUse={choose} />
           {portrait?.file && <Button onClick={() => setPortrait(null)}>Discard</Button>}
         </div>

@@ -15,7 +15,7 @@ function PortraitPick({ fill, error, uploading, onPortrait, portraitCard, onEdit
   return (
     <div className="grid justify-items-start gap-3">
       {fill.portraitPreview && <img src={fill.portraitPreview} alt="Your portrait" className="size-32 rounded-card border border-rule object-cover" />}
-      <PortraitEditor label="Portrait photo" card={portraitCard} disabled={uploading} onUse={send} onEditingChange={onEditingChange}
+      <PortraitEditor currentUrl={fill.portraitPreview || fill.portrait} label="Portrait photo" card={portraitCard} disabled={uploading} onUse={send} onEditingChange={onEditingChange}
         text={uploading ? 'Uploading…' : fill.portrait ? 'Choose another photo' : 'Choose photo'} />
       {error && <p role="alert" className="m-0 text-cell text-fg">{error}</p>}
       {error && pending && !uploading && <Button onClick={() => send(pending)}>Retry portrait upload</Button>}

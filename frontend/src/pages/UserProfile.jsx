@@ -7,6 +7,7 @@ import { useDivisions } from '../hooks/useDivisions';
 import { supabase } from '../lib/supabase';
 import { PasswordSettings } from '../components/PasswordSettings';
 import MyPlayerCard from '../components/players/MyPlayerCard';
+import { OpenRegistrations } from './registration/OpenRegistrations';
 import { MyRegistrations } from './registration/MyRegistrations';
 import { Link } from 'react-router-dom';
 import { useLeague } from '../context/LeagueContext';
@@ -27,7 +28,8 @@ export function UserProfile() {
   const { seasonScope } = useLeague();
   // The account cell leads to the card; `picked` is the reader's own choice since arriving.
   const [picked, setPicked] = useState({ at: null, key: null });
-  const tab = picked.at === location.key ? picked.key : location.hash === '#player-card' ? 'card' : 'details';
+  const linkedTab = { '#player-card': 'card', '#registrations': 'registrations' }[location.hash];
+  const tab = picked.at === location.key ? picked.key : linkedTab ?? 'details';
   const navigate = useNavigate();
   const { data: board, loading: boardLoading } = useApi('/predictions/leaderboard');
   const ranking = board?.data?.overall || [];
@@ -111,7 +113,7 @@ export function UserProfile() {
       </header>
 
       <div className="flex flex-wrap gap-3">
-        <PillTabs tabs={[{ key: 'card', label: 'Player card' }, { key: 'details', label: 'Details' }, { key: 'password', label: 'Password' }]}
+        <PillTabs tabs={[{ key: 'card', label: 'Player card' }, { key: 'registrations', label: 'Registrations' }, { key: 'details', label: 'Details' }, { key: 'password', label: 'Password' }]}
           value={tab} onChange={(key) => setPicked({ at: location.key, key })} label="Your account" idPrefix="account" />
         {elsewhere.length > 0 && (
           <nav aria-label="Elsewhere" className="flex flex-wrap gap-3">
@@ -142,7 +144,12 @@ export function UserProfile() {
             {status.busy ? 'Saving...' : changed ? 'Save changes' : 'No changes'}
           </button>
         </form>
-        <div className={`${panel} mt-6`}><MyRegistrations /></div>
+      </div>
+      <div {...part('registrations')}>
+        <div className={`${panel} grid gap-6`}>
+          {tab === 'registrations' && <OpenRegistrations />}
+          <MyRegistrations />
+        </div>
       </div>
       <div {...part('password')}><div className={panel}><PasswordSettings /></div></div>
     </div>

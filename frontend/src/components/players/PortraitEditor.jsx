@@ -4,11 +4,12 @@ import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { Button } from '../ui';
 import CardShowcase from './CardShowcase';
-import { PORTRAIT_ACCEPT, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
+import { PORTRAIT_ACCEPT, loadSavedPortrait, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
 
 const centre = { x: 0, y: 0 };
 
 function Editing({ source, card, onUse, onCancel }) {
+  const [step, setStep] = useState('crop');
   const [crop, setCrop] = useState(centre);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -23,7 +24,7 @@ function Editing({ source, card, onUse, onCancel }) {
 
   useEffect(() => {
     heading.current?.focus();
-  }, []);
+  }, [step]);
 
   useEffect(() => {
     if (!cropArea || cropArea.rotation !== rotation) return undefined;
@@ -38,7 +39,7 @@ function Editing({ source, card, onUse, onCancel }) {
   }, [source, cropArea, rotation]);
 
   const framed = !interacting && cropArea && preview?.cropArea === cropArea && cropArea.rotation === rotation;
-  const job = removeBackground && framed ? preview : null;
+  const job = step === 'preview' && removeBackground && framed ? preview : null;
   useEffect(() => {
     if (!job) return undefined;
     const controller = new AbortController();
@@ -68,14 +69,38 @@ function Editing({ source, card, onUse, onCancel }) {
   const outcome = job && removal?.job === job && removal.attempt === attempt ? removal : null;
   const removing = Boolean(job && !outcome);
   const result = outcome?.file ? outcome : preview;
+  if (step === 'preview') return (
+    <section className="grid w-full gap-4" aria-label="Portrait editor">
+      <h3 ref={heading} tabIndex={-1} className="display m-0 text-card-title">Preview portrait</h3>
+      {framed && <CardShowcase {...card} light={false} size={176} portrait={result} />}
+      <label className="flex min-h-target items-center gap-3 text-cell">
+        <input type="checkbox" checked={removeBackground} className="size-5 accent-accent"
+          onChange={(event) => { setRemoval(null); setRemoveBackground(event.target.checked); }} />
+        Remove background
+      </label>
+      {removing && <p className="m-0 text-note" role="status">Removing background…</p>}
+      {outcome?.failed && (
+        <div className="grid justify-items-start gap-2">
+          <p className="m-0 text-cell text-danger" role="alert">Background removal is unavailable. Your original background is shown.</p>
+          <Button onClick={() => setAttempt((value) => value + 1)}>Retry removal</Button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 border-t border-rule pt-3">
+        <Button variant="primary" disabled={!framed || removing} onClick={() => onUse(result.file)}>Use photo</Button>
+        <Button onClick={() => { setRemoval(null); setStep('crop'); }}>Back to crop</Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
+    </section>
+  );
+
   return (
     <section className="grid w-full gap-3" aria-label="Portrait editor">
-      <h3 ref={heading} tabIndex={-1} className="m-0 text-cell font-semibold">Frame your portrait</h3>
+      <h3 ref={heading} tabIndex={-1} className="display m-0 text-card-title">Crop portrait</h3>
       <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-card bg-black">
         <Cropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspect={1}
           onCropChange={setCrop} onZoomChange={setZoom} disableAutomaticStylesInjection
           cropperProps={{ 'aria-label': 'Photo framing. Use arrow keys to move the photo.' }}
-          onInteractionStart={() => { setRemoval(null); setInteracting(true); }} onInteractionEnd={() => setInteracting(false)}
+          onInteractionStart={() => setInteracting(true)} onInteractionEnd={() => setInteracting(false)}
           onCropComplete={(_, pixels) => setCropArea((old) => {
             if (old?.rotation === rotation && Object.keys(pixels).every((key) => old.pixels[key] === pixels[key])) return old;
             return { pixels, rotation };
@@ -89,21 +114,8 @@ function Editing({ source, card, onUse, onCancel }) {
         <Button onClick={() => { setError(''); setRotation((angle) => (angle + 90) % 360); setCrop(centre); }}>Rotate 90°</Button>
         <Button onClick={reset}>Reset</Button>
       </div>
-      <label className="flex min-h-target items-center gap-3 text-cell">
-        <input type="checkbox" checked={removeBackground} className="size-5 accent-accent"
-          onChange={(event) => { setRemoval(null); setRemoveBackground(event.target.checked); }} />
-        Remove background
-      </label>
-      {framed && <CardShowcase {...card} light={false} size={160} portrait={result} />}
-      {removing && <p className="m-0 text-note" role="status">Removing background…</p>}
-      {outcome?.failed && (
-        <div className="grid justify-items-start gap-2">
-          <p className="m-0 text-cell text-danger" role="alert">Background removal is unavailable. Your original background is shown.</p>
-          <Button onClick={() => setAttempt((value) => value + 1)}>Retry removal</Button>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={!framed || removing} onClick={() => onUse(result.file)}>Use photo</Button>
+      <div className="flex flex-wrap gap-2 border-t border-rule pt-3">
+        <Button variant="primary" disabled={!framed} onClick={() => setStep('preview')}>Preview photo</Button>
         <Button onClick={onCancel}>Cancel</Button>
       </div>
       {error && <p className="m-0 text-cell text-danger" role="alert">{error}</p>}
@@ -111,53 +123,67 @@ function Editing({ source, card, onUse, onCancel }) {
   );
 }
 
-export default function PortraitEditor({ card, label = 'Portrait file', text = 'Choose photo', disabled, onUse, onEditingChange }) {
+export default function PortraitEditor({ card, label = 'Portrait file', text = 'Choose photo', disabled, onUse, onEditingChange, currentUrl = card?.player?.image_url, playerId = card?.player?.id }) {
   const [source, setSource] = useState(null);
   const [error, setError] = useState('');
   const [opening, setOpening] = useState(false);
   const picker = useRef(null);
+  const loading = useRef(null);
+  const opener = useRef(null);
   const current = useRef(null);
   const editing = useRef(onEditingChange);
   editing.current = onEditingChange;
 
   useEffect(() => () => {
+    loading.current?.abort();
     if (current.current) URL.revokeObjectURL(current.current);
     current.current = null;
     editing.current?.(false);
   }, []);
 
   const close = () => {
-    URL.revokeObjectURL(current.current);
+    loading.current?.abort();
+    if (current.current) URL.revokeObjectURL(current.current);
     current.current = null;
     setSource(null);
     setOpening(false);
     editing.current?.(false);
-    picker.current?.focus();
+    (opener.current?.isConnected ? opener.current : picker.current)?.focus();
   };
 
-  const select = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
+  const openPhoto = async (getPhoto, control, message) => {
+    loading.current?.abort();
     if (current.current) URL.revokeObjectURL(current.current);
-    const url = URL.createObjectURL(file);
-    current.current = url;
+    current.current = null;
+    const controller = new AbortController();
+    loading.current = controller;
+    opener.current = control;
     setSource(null);
     setError('');
     setOpening(true);
     editing.current?.(true);
-    const image = new Image();
-    image.src = url;
     try {
+      const file = await getPhoto(controller.signal);
+      if (controller.signal.aborted) return;
+      const url = URL.createObjectURL(file);
+      current.current = url;
+      const image = new Image();
+      image.src = url;
       await image.decode();
-      if (url === current.current) setSource({ image, url });
+      if (!controller.signal.aborted) setSource({ image, url });
     } catch {
-      if (url !== current.current) return;
+      if (controller.signal.aborted) return;
       close();
-      setError('This photo could not be opened. Try a JPEG, PNG or WebP.');
+      setError(message);
     } finally {
-      if (url === current.current) setOpening(false);
+      if (!controller.signal.aborted) setOpening(false);
     }
+  };
+
+  const select = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) openPhoto(() => file, picker.current, 'This photo could not be opened. Try a JPEG, PNG or WebP.');
   };
 
   return (
@@ -166,7 +192,16 @@ export default function PortraitEditor({ card, label = 'Portrait file', text = '
         {text}
         <input ref={picker} type="file" accept={PORTRAIT_ACCEPT} className="sr-only" aria-label={label} disabled={disabled} onChange={select} />
       </label>
-      {opening && <p className="m-0 text-note" role="status">Opening photo…</p>}
+      {currentUrl && !source && !opening && (
+        <Button disabled={disabled} onClick={(event) => openPhoto(
+          (signal) => loadSavedPortrait(currentUrl, playerId, signal), event.currentTarget,
+          'The current photo could not be opened. You can try again or choose another photo.',
+        )}>Edit current photo</Button>
+      )}
+      {opening && <div className="flex flex-wrap items-center gap-3">
+        <p className="m-0 text-note" role="status">Opening photo…</p>
+        <Button onClick={close}>Cancel</Button>
+      </div>}
       {error && <p className="m-0 text-cell text-danger" role="alert">{error}</p>}
       {source && <Editing key={source.url} source={source} card={card} onCancel={close}
         onUse={(file) => { close(); onUse(file); }} />}
