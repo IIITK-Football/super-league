@@ -4,7 +4,7 @@ import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { Button } from '../ui';
 import FutCard from './FutCard';
-import { PORTRAIT_ACCEPT, loadSavedPortrait, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
+import { PORTRAIT_ACCEPT, loadSavedPortrait, rasterizePortraitSource, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
 
 const centre = { x: 0, y: 0 };
 
@@ -163,7 +163,7 @@ export default function PortraitEditor({ card, label = 'Portrait file', text = '
     setOpening(true);
     editing.current?.(true);
     try {
-      const file = await getPhoto(controller.signal);
+      const file = await rasterizePortraitSource(await getPhoto(controller.signal));
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(file);
       current.current = url;

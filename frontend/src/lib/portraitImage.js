@@ -46,6 +46,53 @@ export async function renderPortrait(image, area, rotation) {
   return encodePortrait(canvas);
 }
 
+const SVG_LONG_SIDE = 1000;
+
+// A vector portrait (the seeded art is a viewBox-only SVG) has no intrinsic size: the browser lays it out by its
+// viewBox but a canvas draws it into a default 300 x 150 box, which shrinks and lifts the figure. Give it a real
+// size first so the cropper and the renderer see the same picture.
+export function sizedSvg(text) {
+  const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+  if (root?.localName !== 'svg') throw new Error('This image could not be opened.');
+  const box = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  let ratioW = box.length === 4 ? box[2] : parseFloat(root.getAttribute('width'));
+  let ratioH = box.length === 4 ? box[3] : parseFloat(root.getAttribute('height'));
+  if (!(ratioW > 0) || !(ratioH > 0)) throw new Error('This image could not be opened.');
+  const scale = SVG_LONG_SIDE / Math.max(ratioW, ratioH);
+  const width = Math.round(ratioW * scale);
+  const height = Math.round(ratioH * scale);
+  root.setAttribute('width', String(width));
+  root.setAttribute('height', String(height));
+  return { markup: new XMLSerializer().serializeToString(root), width, height };
+}
+
+export async function isSvgBlob(blob) {
+  if (blob.type === 'image/svg+xml') return true;
+  if (blob.type && blob.type !== 'text/plain' && blob.type !== 'application/octet-stream') return false;
+  return /<svg[\s>]/i.test(await blob.slice(0, 2048).text());
+}
+
+// Photos pass through untouched; a vector image becomes a PNG at its real size.
+export async function rasterizePortraitSource(blob) {
+  if (!(await isSvgBlob(blob))) return blob;
+  const { markup, width, height } = sizedSvg(await blob.text());
+  const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('This image could not be opened.'))), 'image/png');
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function removePortraitBackground(photo, signal) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./portraitSegmenter.worker.js', import.meta.url), { type: 'module' });
@@ -66,7 +113,7 @@ export function removePortraitBackground(photo, signal) {
 }
 
 export async function loadSavedPortrait(url, playerId, signal) {
-  if (playerId && !url.startsWith('blob:')) {
+  if (playerId && /^https?:/i.test(url)) {
     const { data: { session } } = await supabase.auth.getSession();
     if (session && !signal.aborted) {
       try {

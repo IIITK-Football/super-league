@@ -2,33 +2,51 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, world } from './support/world.mjs';
 import { walkTarget } from '../../scripts/ui-walkthrough/target.mjs';
 
+// The seeded portraits are viewBox-only SVGs with no intrinsic size.
+const SEEDED_ART = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M12 100c2-24 18-36 38-36s36 12 38 36z" fill="#2563eb"/><ellipse cx="50" cy="38" rx="15" ry="17" fill="#c68642"/></svg>').toString('base64')}`;
+
+// A linked player on a fresh account. Each browser gets its own refresh token and player: reusing the global
+// session can revoke the second browser's token when the first browser refreshes it.
+async function linkedPlayer(target, { imageUrl } = {}) {
+  const { sessions, division, season } = world();
+  const [entry] = await target.db.select('team_entries', `select=id,seasons!inner(slug,divisions!inner(slug))&seasons.slug=eq.${season}&seasons.divisions.slug=eq.${division}&limit=1`);
+  const account = await target.db.account(`portrait-${crypto.randomUUID()}@iiitkottayam.ac.in`);
+  await target.db.must('/rest/v1/user_profiles', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ id: account.id, email: account.email, nickname: 'Portrait fixture' }),
+  });
+  const created = await target.db.as(sessions.dictator.access_token)('/rest/v1/rpc/create_player_for_account', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_user: account.id, p_team_entry_id: entry.id, p_first_name: 'Portrait', p_last_name: 'Fixture',
+      p_overall_rating: 70,
+      p_attributes: {
+        stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((key) => [key, { total: 70 }])),
+        playStyle: 'Rapid', bio: { preferredFoot: 'Right' },
+      },
+    }),
+  });
+  expect(created.status, JSON.stringify(created.data)).toBe(200);
+  if (imageUrl) await target.db.must(`/rest/v1/players?id=eq.${created.data}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ image_url: imageUrl }) });
+  return { account, playerId: created.data };
+}
+
+async function dropPlayer(target, playerId) {
+  if (playerId) {
+    await target.db.remove('roster_memberships', `player_id=eq.${playerId}`);
+    await target.db.remove('players', `id=eq.${playerId}`);
+  }
+  await target.cleanup();
+}
+
 test('a small JPEG keeps its framing through rotation, preview and upload', async ({ as }) => {
   test.setTimeout(90000);
   const target = await walkTarget(fileURLToPath(new URL('../..', import.meta.url)), 'local');
-  const { sessions, division, season } = world();
-  const [entry] = await target.db.select('team_entries', `select=id,seasons!inner(slug,divisions!inner(slug))&seasons.slug=eq.${season}&seasons.divisions.slug=eq.${division}&limit=1`);
-  // Each browser gets its own refresh token and player. Reusing the global session
-  // can revoke the second browser's token when the first browser refreshes it.
-  const account = await target.db.account(`portrait-${crypto.randomUUID()}@iiitkottayam.ac.in`);
   let playerId;
   try {
-    await target.db.must('/rest/v1/user_profiles', {
-      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ id: account.id, email: account.email, nickname: 'Portrait fixture' }),
-    });
-    const created = await target.db.as(sessions.dictator.access_token)('/rest/v1/rpc/create_player_for_account', {
-      method: 'POST',
-      body: JSON.stringify({
-        p_user: account.id, p_team_entry_id: entry.id, p_first_name: 'Portrait', p_last_name: 'Fixture',
-        p_overall_rating: 70,
-        p_attributes: {
-          stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((key) => [key, { total: 70 }])),
-          playStyle: 'Rapid', bio: { preferredFoot: 'Right' },
-        },
-      }),
-    });
-    expect(created.status, JSON.stringify(created.data)).toBe(200);
-    playerId = created.data;
+    const fixture = await linkedPlayer(target);
+    const { account } = fixture;
+    playerId = fixture.playerId;
     const page = await as(null, { width: 390, height: 800 });
     await page.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
     await page.goto('/profile#player-card');
@@ -103,10 +121,39 @@ test('a small JPEG keeps its framing through rotation, preview and upload', asyn
     await page.getByRole('tab', { name: 'Player card' }).click();
     await expect(page.getByRole('img', { name: 'Portrait Fixture portrait' })).toBeVisible();
   } finally {
-    if (playerId) {
-      await target.db.remove('roster_memberships', `player_id=eq.${playerId}`);
-      await target.db.remove('players', `id=eq.${playerId}`);
-    }
-    await target.cleanup();
+    await dropPlayer(target, playerId);
+  }
+});
+
+test('reopening a vector portrait keeps its figure at full size and rests it on the card divider', async ({ as }) => {
+  test.setTimeout(90000);
+  const target = await walkTarget(fileURLToPath(new URL('../..', import.meta.url)), 'local');
+  let playerId;
+  try {
+    const fixture = await linkedPlayer(target, { imageUrl: SEEDED_ART });
+    const { account } = fixture;
+    playerId = fixture.playerId;
+    const page = await as(null, { width: 1280, height: 900 });
+    await page.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
+    await page.goto('/profile#player-card');
+    await page.getByRole('button', { name: 'Edit current photo' }).click();
+    const editor = page.getByRole('region', { name: 'Portrait editor' });
+    await expect(editor.getByRole('heading', { name: 'Crop portrait' })).toBeVisible();
+    await editor.getByRole('button', { name: 'Preview photo' }).click();
+    await editor.getByLabel('Remove background').uncheck();
+    // Unframed, the 100 x 100 art fills the 500 x 500 frame: the shoulders reach both sides of the bottom row and
+    // the bottom edge, and the corner above the figure stays clear.
+    const alpha = await editor.getByRole('img', { name: 'Portrait Fixture portrait' }).evaluate(async (image) => {
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 500;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      return Object.fromEntries([['bottomCentre', 250, 497], ['bottomLeft', 75, 497], ['bottomRight', 425, 497], ['outsideLeft', 20, 497], ['topCentre', 250, 5]]
+        .map(([name, x, y]) => [name, ctx.getImageData(x, y, 1, 1).data[3]]));
+    });
+    expect(alpha).toEqual({ bottomCentre: 255, bottomLeft: 255, bottomRight: 255, outsideLeft: 0, topCentre: 0 });
+  } finally {
+    await dropPlayer(target, playerId);
   }
 });
