@@ -8,9 +8,8 @@ import FutCard from './FutCard';
 import { PORTRAIT_ACCEPT, loadSavedPortrait, rasterizePortraitSource, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
 
 const centre = { x: 0, y: 0 };
-// The frame and the card share one width, so the editor takes the card's place without the page moving.
+// The crop frame and the stationary preview card (192 wide, the largest a bare FutCard may be) sit in the same column.
 const FRAME = 'aspect-square w-full max-w-[320px] rounded-card';
-const CARD_WIDTH = 220;
 // The crop outline is the accent; the shade outside it is the page's own black.
 const cropStyle = { cropAreaStyle: { border: '2px solid var(--color-accent)', color: 'rgb(11 11 11 / 0.72)' } };
 
@@ -79,7 +78,7 @@ function Editing({ source, card, onUse, onCancel, onReplace }) {
     <section className="grid w-full gap-4" aria-label="Portrait editor">
       <h3 ref={heading} tabIndex={-1} className="display m-0 text-card-title">Preview portrait</h3>
       {framed
-        ? <div className={`justify-self-center ${removing ? 'skeleton-breathe' : ''}`} aria-busy={removing || undefined}><FutCard {...card} size={CARD_WIDTH} portrait={result} /></div>
+        ? <div className={`justify-self-center ${removing ? 'skeleton-breathe' : ''}`} aria-busy={removing || undefined}><FutCard {...card} size={192} portrait={result} /></div>
         : <div className={`${FRAME} skeleton-breathe bg-surface-card`} aria-hidden="true" />}
       <Switch checked={removeBackground} className="w-full max-w-[320px]"
         onChange={(event) => { setRemoval(null); setRemoveBackground(event.target.checked); }}>
