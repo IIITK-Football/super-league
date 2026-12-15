@@ -1,0 +1,11 @@
+{
+  "id": "SL-132",
+  "attestations": [
+    {
+      "checkId": "C5",
+      "by": "oreoruuser",
+      "at": "2026-12-15T07:36:07.209Z",
+      "note": "Checked on a real iPhone (Safari) and an Android phone (Chrome) on staging: choose, crop, preview, cutout and crop-only recovery, upload and reload; keyboard operation checked on desktop."
+    }
+  ]
+}

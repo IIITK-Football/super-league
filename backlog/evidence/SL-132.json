@@ -1,0 +1,136 @@
+{
+  "head": "b3ad28d414c732f9312601b7f023c579203ba823",
+  "tree": "311b28007649a45afbfd52e12eb06a02dcda9531",
+  "clean": false,
+  "dryRun": false,
+  "at": "2026-12-15T08:06:53.171Z",
+  "groups": [
+    {
+      "name": "database",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh reset --yes",
+          "exit": 0,
+          "ms": 28770
+        },
+        {
+          "cwd": ".",
+          "cmd": "bash scripts/local-db.sh test",
+          "exit": 0,
+          "ms": 5734
+        }
+      ]
+    },
+    {
+      "name": "tooling",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run test/tooling",
+          "exit": 0,
+          "ms": 65683
+        }
+      ]
+    },
+    {
+      "name": "frontend-components",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "pnpm exec vitest run --passWithNoTests",
+          "exit": 0,
+          "ms": 23918
+        }
+      ]
+    },
+    {
+      "name": "e2e",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "frontend",
+          "cmd": "node e2e/support/run.mjs",
+          "exit": 0,
+          "ms": 344025
+        }
+      ]
+    },
+    {
+      "name": "divisions",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/divisions",
+          "exit": 0,
+          "ms": 46624
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/ManageDivisions.local.test.jsx",
+          "exit": 0,
+          "ms": 5107
+        }
+      ]
+    },
+    {
+      "name": "rosters",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/rosters",
+          "exit": 0,
+          "ms": 30180
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run src/components/admin/__tests__/Teams.local.test.jsx src/components/captain/__tests__/CaptainWorkspace.local.test.jsx",
+          "exit": 0,
+          "ms": 6710
+        }
+      ]
+    },
+    {
+      "name": "player-accounts",
+      "state": "passed",
+      "note": "",
+      "commands": [
+        {
+          "cwd": "api",
+          "cmd": "pnpm exec vitest run --no-file-parallelism test/player-accounts",
+          "exit": 0,
+          "ms": 12305
+        },
+        {
+          "cwd": "frontend",
+          "cmd": "env SL_LOCAL_SUPABASE=1 pnpm exec vitest run --no-file-parallelism src/components/admin/__tests__/ManageRosters.links.local.test.jsx src/pages/__tests__/UserProfile.player.local.test.jsx",
+          "exit": 0,
+          "ms": 8762
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "database",
+    "tooling",
+    "frontend-components",
+    "e2e",
+    "divisions",
+    "rosters",
+    "player-accounts"
+  ],
+  "commandChecks": {},
+  "id": "SL-132",
+  "base": "d4fa475d1a3e73e0f4b6a0462935b4cb6595bfe6"
+}
