@@ -72,16 +72,17 @@ test('a small JPEG keeps its framing through rotation, preview and upload', asyn
     await input.setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
     const editor = page.getByRole('region', { name: 'Portrait editor' });
     await expect(editor.getByRole('heading', { name: 'Crop portrait' })).toBeFocused();
-    await expect(editor.getByRole('checkbox', { name: 'Remove background' })).toHaveCount(0);
+    await expect(editor.getByRole('switch', { name: 'Remove background' })).toHaveCount(0);
     expect(modelRequests).toEqual([]);
     await editor.getByRole('button', { name: 'Rotate 90°' }).click();
     await editor.getByRole('button', { name: 'Preview photo' }).click();
     await expect(editor.getByRole('heading', { name: 'Preview portrait' })).toBeFocused();
-    const removal = editor.getByRole('checkbox', { name: 'Remove background' });
+    const removal = editor.getByRole('switch', { name: 'Remove background' });
     await expect(removal).toBeChecked();
     await expect(editor.getByRole('button', { name: 'Use photo' })).toBeEnabled({ timeout: 30000 });
     expect(modelRequests.some((url) => url.includes('.tflite'))).toBe(true);
-    await removal.uncheck();
+    await editor.getByText('Remove background', { exact: true }).click();
+    await expect(removal).not.toBeChecked();
     const colours = await editor.getByRole('img', { name: 'Portrait Fixture portrait' }).evaluate(async (image) => {
       await image.decode();
       const canvas = document.createElement('canvas');
@@ -113,7 +114,7 @@ test('a small JPEG keeps its framing through rotation, preview and upload', asyn
     expect((await loaded).ok()).toBe(true);
     await expect(page.getByRole('heading', { name: 'Crop portrait' })).toBeVisible();
     await page.getByRole('button', { name: 'Preview photo' }).click();
-    await expect(page.getByRole('checkbox', { name: 'Remove background' })).toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Remove background' })).toBeChecked();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.getByRole('tab', { name: 'Registrations' }).click();
     await expect(page.getByRole('tabpanel', { name: 'Registrations' }).getByRole('heading', { name: 'Your registrations' })).toBeVisible();
@@ -140,7 +141,8 @@ test('reopening a vector portrait keeps its figure at full size and rests it on 
     const editor = page.getByRole('region', { name: 'Portrait editor' });
     await expect(editor.getByRole('heading', { name: 'Crop portrait' })).toBeVisible();
     await editor.getByRole('button', { name: 'Preview photo' }).click();
-    await editor.getByLabel('Remove background').uncheck();
+    await editor.getByText('Remove background', { exact: true }).click();
+    await expect(editor.getByRole('switch', { name: 'Remove background' })).not.toBeChecked();
     // Unframed, the 100 x 100 art fills the 500 x 500 frame: the shoulders reach both sides of the bottom row and
     // the bottom edge, and the corner above the figure stays clear.
     const alpha = await editor.getByRole('img', { name: 'Portrait Fixture portrait' }).evaluate(async (image) => {

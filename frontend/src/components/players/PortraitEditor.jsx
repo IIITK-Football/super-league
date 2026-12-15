@@ -3,10 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { Button } from '../ui';
+import { Switch } from '../ui/Switch';
+import { secondaryClass } from '../ui/controls';
 import FutCard from './FutCard';
 import { PORTRAIT_ACCEPT, loadSavedPortrait, rasterizePortraitSource, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
 
 const centre = { x: 0, y: 0 };
+// The frame and the card share one width, so the editor takes the card's place without the page moving.
+const FRAME = 'aspect-square w-full max-w-[320px] rounded-card';
+const CARD_WIDTH = 220;
+// The crop outline is the accent; the shade outside it is the page's own black.
+const cropStyle = { cropAreaStyle: { border: '2px solid var(--color-accent)', color: 'rgb(11 11 11 / 0.72)' } };
 
 function Editing({ source, card, onUse, onCancel }) {
   const [step, setStep] = useState('crop');
@@ -72,13 +79,14 @@ function Editing({ source, card, onUse, onCancel }) {
   if (step === 'preview') return (
     <section className="grid w-full gap-4" aria-label="Portrait editor">
       <h3 ref={heading} tabIndex={-1} className="display m-0 text-card-title">Preview portrait</h3>
-      {framed && <div className="justify-self-center"><FutCard {...card} size={176} portrait={result} /></div>}
-      <label className="flex min-h-target items-center gap-3 text-cell">
-        <input type="checkbox" checked={removeBackground} className="size-5 accent-accent"
-          onChange={(event) => { setRemoval(null); setRemoveBackground(event.target.checked); }} />
+      {framed
+        ? <div className={`justify-self-center ${removing ? 'skeleton-breathe' : ''}`} aria-busy={removing || undefined}><FutCard {...card} size={CARD_WIDTH} portrait={result} /></div>
+        : <div className={`${FRAME} skeleton-breathe bg-surface-card`} aria-hidden="true" />}
+      <Switch checked={removeBackground} className="w-full max-w-[320px]"
+        onChange={(event) => { setRemoval(null); setRemoveBackground(event.target.checked); }}>
         Remove background
-      </label>
-      {removing && <p className="m-0 text-note" role="status">Removing background…</p>}
+      </Switch>
+      <p className="sr-only" role="status">{removing ? 'Removing background' : ''}</p>
       {outcome?.failed && (
         <div className="grid justify-items-start gap-2">
           <p className="m-0 text-cell text-danger" role="alert">The cutout could not be prepared. Your original background is shown.</p>
@@ -96,9 +104,9 @@ function Editing({ source, card, onUse, onCancel }) {
   return (
     <section className="grid w-full gap-3" aria-label="Portrait editor">
       <h3 ref={heading} tabIndex={-1} className="display m-0 text-card-title">Crop portrait</h3>
-      <div className="relative aspect-square w-full max-w-[280px] overflow-hidden rounded-card bg-black">
+      <div className={`relative ${FRAME} overflow-hidden bg-surface-card`}>
         <Cropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspect={1} objectFit="cover"
-          onCropChange={setCrop} onZoomChange={setZoom} disableAutomaticStylesInjection
+          onCropChange={setCrop} onZoomChange={setZoom} disableAutomaticStylesInjection style={cropStyle}
           cropperProps={{ 'aria-label': 'Photo framing. Use arrow keys to move the photo.' }}
           onInteractionStart={() => setInteracting(true)} onInteractionEnd={() => setInteracting(false)}
           onCropComplete={(percentages) => setCropArea((old) => {
@@ -106,7 +114,7 @@ function Editing({ source, card, onUse, onCancel }) {
             return { percentages, rotation };
           })} />
       </div>
-      <label className="flex min-h-target items-center gap-3 text-cell">Zoom
+      <label className="flex min-h-target w-full max-w-[320px] items-center gap-3 text-cell">Zoom
         <input className="min-w-0 flex-1 accent-accent" type="range" min="1" max="3" step="0.01" value={zoom}
           onChange={(event) => setZoom(Number(event.target.value))} />
       </label>
@@ -188,18 +196,21 @@ export default function PortraitEditor({ card, label = 'Portrait file', text = '
 
   return (
     <div className="grid w-full min-w-0 justify-items-start gap-3">
-      <label className="display inline-flex min-h-target cursor-pointer items-center rounded-pill border border-rule px-5 text-pill text-fg focus-within:outline-2 focus-within:outline-accent">
-        {text}
-        <input ref={picker} type="file" accept={PORTRAIT_ACCEPT} className="sr-only" aria-label={label} disabled={disabled} onChange={select} />
-      </label>
-      {currentUrl && !source && !opening && (
-        <Button disabled={disabled} onClick={(event) => openPhoto(
-          (signal) => loadSavedPortrait(currentUrl, playerId, signal), event.currentTarget,
-          'The current photo could not be opened. You can try again or choose another photo.',
-        )}>Edit current photo</Button>
-      )}
-      {opening && <div className="flex flex-wrap items-center gap-3">
-        <p className="m-0 text-note" role="status">Opening photo…</p>
+      <div className="flex flex-wrap gap-2">
+        <label className={`${secondaryClass} cursor-pointer focus-within:outline-2 focus-within:outline-accent has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55`}>
+          {text}
+          <input ref={picker} type="file" accept={PORTRAIT_ACCEPT} className="sr-only" aria-label={label} disabled={disabled} onChange={select} />
+        </label>
+        {currentUrl && !source && !opening && (
+          <Button disabled={disabled} onClick={(event) => openPhoto(
+            (signal) => loadSavedPortrait(currentUrl, playerId, signal), event.currentTarget,
+            'The current photo could not be opened. You can try again or choose another photo.',
+          )}>Edit current photo</Button>
+        )}
+      </div>
+      {opening && <div className="grid w-full justify-items-start gap-3">
+        <p className="sr-only" role="status">Opening photo</p>
+        <div className={`${FRAME} skeleton-breathe bg-surface-card`} aria-hidden="true" />
         <Button onClick={close}>Cancel</Button>
       </div>}
       {error && <p className="m-0 text-cell text-danger" role="alert">{error}</p>}

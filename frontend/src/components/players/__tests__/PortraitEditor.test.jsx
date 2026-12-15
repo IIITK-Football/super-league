@@ -51,11 +51,11 @@ it('previews the framed photo, rotates it, and only emits the prepared PNG on co
   click('Rotate 90°');
   await waitFor(() => expect(renderPortrait).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), 90));
   await preview();
-  expect(screen.getByRole('checkbox', { name: 'Remove background' }).checked).toBe(true);
+  expect(screen.getByRole('switch', { name: 'Remove background' }).checked).toBe(true);
   click('Back to crop');
   expect(screen.queryByRole('checkbox', { name: 'Remove background' })).toBeNull();
   await preview();
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Remove background' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Remove background' }));
   click('Use photo');
   expect(onUse).toHaveBeenCalledExactlyOnceWith(cropped);
   expect(screen.queryByRole('region', { name: 'Portrait editor' })).toBeNull();
@@ -69,7 +69,7 @@ it('can keep the background again after previewing a cutout', async () => {
   await preview();
   await waitFor(() => expect(screen.getByAltText('Card portrait preview').getAttribute('src')).toBe('blob:cutout'));
   expect(screen.getByAltText('Card portrait preview').getAttribute('src')).toBe('blob:cutout');
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Remove background' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Remove background' }));
   click('Use photo');
   expect(onUse).toHaveBeenCalledExactlyOnceWith(cropped);
 });
@@ -93,7 +93,7 @@ it('cancels in-flight automatic removal when switched off and lets the original 
   await preview();
   await waitFor(() => expect(removePortraitBackground).toHaveBeenCalledTimes(1));
   const [, signal] = removePortraitBackground.mock.calls[0];
-  const toggle = screen.getByRole('checkbox', { name: 'Remove background' });
+  const toggle = screen.getByRole('switch', { name: 'Remove background' });
   expect(toggle.checked).toBe(true);
   fireEvent.click(toggle);
   expect(signal.aborted).toBe(true);
@@ -110,7 +110,7 @@ it('reopens a saved portrait in the same crop and preview steps without uploadin
   await screen.findByRole('heading', { name: 'Crop portrait' });
   expect(loadSavedPortrait).toHaveBeenCalledWith(saved, 'player', expect.any(AbortSignal));
   await preview();
-  expect(screen.getByRole('checkbox', { name: 'Remove background' }).checked).toBe(true);
+  expect(screen.getByRole('switch', { name: 'Remove background' }).checked).toBe(true);
   click('Cancel');
   expect(onUse).not.toHaveBeenCalled();
 });

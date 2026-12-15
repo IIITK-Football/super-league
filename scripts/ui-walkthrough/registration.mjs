@@ -143,7 +143,8 @@ async function answerPortrait(page) {
   if (!(await has(input)) || await has(page.getByAltText('Your portrait'))) return;
   await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: sourcePortrait });
   await page.getByRole('button', { name: 'Preview photo' }).click();
-  await page.getByRole('checkbox', { name: 'Remove background' }).uncheck();
+  await page.getByText('Remove background', { exact: true }).click();
+  assert.equal(await page.getByRole('switch', { name: 'Remove background' }).isChecked(), false, 'background removal is switched off');
   const use = page.getByRole('button', { name: 'Use photo' });
   const uploaded = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
   await use.click();
