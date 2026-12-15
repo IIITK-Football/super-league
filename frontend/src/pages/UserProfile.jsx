@@ -97,7 +97,7 @@ export function UserProfile() {
   const supported = divisions.filter((d) => savedFlairs[d.id]).map((d) => ({ division: d, team: (teamsByDivision[d.id] || []).find((t) => t.name === savedFlairs[d.id]) ?? { name: savedFlairs[d.id] } }));
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <header className="stage flex flex-wrap items-center gap-4 rounded-card p-5 laptop:p-6">
         <Crest name={name} size={72} />
         <div className="min-w-[10rem] flex-1">

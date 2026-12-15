@@ -110,7 +110,7 @@ test('a small JPEG keeps its framing through rotation, preview and upload', asyn
     await page.reload();
     await expect(page.getByRole('img', { name: 'Portrait Fixture portrait' })).toBeVisible();
     const loaded = page.waitForResponse((response) => response.url().includes('/profile/player-portrait?player='));
-    await page.getByRole('button', { name: 'Edit current photo' }).click();
+    await page.getByRole('button', { name: 'Edit photo' }).click();
     expect((await loaded).ok()).toBe(true);
     await expect(page.getByRole('heading', { name: 'Crop portrait' })).toBeVisible();
     await page.getByRole('button', { name: 'Preview photo' }).click();
@@ -137,7 +137,7 @@ test('reopening a vector portrait keeps its figure at full size and rests it on 
     const page = await as(null, { width: 1280, height: 900 });
     await page.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
     await page.goto('/profile#player-card');
-    await page.getByRole('button', { name: 'Edit current photo' }).click();
+    await page.getByRole('button', { name: 'Edit photo' }).click();
     const editor = page.getByRole('region', { name: 'Portrait editor' });
     await expect(editor.getByRole('heading', { name: 'Crop portrait' })).toBeVisible();
     await editor.getByRole('button', { name: 'Preview photo' }).click();

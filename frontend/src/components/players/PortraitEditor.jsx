@@ -4,7 +4,6 @@ import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { Button } from '../ui';
 import { Switch } from '../ui/Switch';
-import { secondaryClass } from '../ui/controls';
 import FutCard from './FutCard';
 import { PORTRAIT_ACCEPT, loadSavedPortrait, rasterizePortraitSource, removePortraitBackground, renderPortrait } from '../../lib/portraitImage';
 
@@ -15,7 +14,7 @@ const CARD_WIDTH = 220;
 // The crop outline is the accent; the shade outside it is the page's own black.
 const cropStyle = { cropAreaStyle: { border: '2px solid var(--color-accent)', color: 'rgb(11 11 11 / 0.72)' } };
 
-function Editing({ source, card, onUse, onCancel }) {
+function Editing({ source, card, onUse, onCancel, onReplace }) {
   const [step, setStep] = useState('crop');
   const [crop, setCrop] = useState(centre);
   const [zoom, setZoom] = useState(1);
@@ -124,6 +123,7 @@ function Editing({ source, card, onUse, onCancel }) {
       </div>
       <div className="flex flex-wrap gap-2 border-t border-rule pt-3">
         <Button variant="primary" disabled={!framed} onClick={() => setStep('preview')}>Preview photo</Button>
+        <Button onClick={onReplace}>Choose another photo</Button>
         <Button onClick={onCancel}>Cancel</Button>
       </div>
       {error && <p className="m-0 text-cell text-danger" role="alert">{error}</p>}
@@ -196,17 +196,17 @@ export default function PortraitEditor({ card, label = 'Portrait file', text = '
 
   return (
     <div className="grid w-full min-w-0 justify-items-start gap-3">
+      {/* One way in: a person with no photo adds one; a person with a photo edits it and picks another inside the editor. */}
       <div className="flex flex-wrap gap-2">
-        <label className={`${secondaryClass} cursor-pointer focus-within:outline-2 focus-within:outline-accent has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55`}>
-          {text}
-          <input ref={picker} type="file" accept={PORTRAIT_ACCEPT} className="sr-only" aria-label={label} disabled={disabled} onChange={select} />
-        </label>
-        {currentUrl && !source && !opening && (
+        {!source && !opening && (currentUrl && !error ? (
           <Button disabled={disabled} onClick={(event) => openPhoto(
             (signal) => loadSavedPortrait(currentUrl, playerId, signal), event.currentTarget,
             'The current photo could not be opened. You can try again or choose another photo.',
-          )}>Edit current photo</Button>
-        )}
+          )}>Edit photo</Button>
+        ) : (
+          <Button disabled={disabled} onClick={() => picker.current?.click()}>{text}</Button>
+        ))}
+        <input ref={picker} type="file" accept={PORTRAIT_ACCEPT} className="sr-only" tabIndex={-1} aria-label={label} disabled={disabled} onChange={select} />
       </div>
       {opening && <div className="grid w-full justify-items-start gap-3">
         <p className="sr-only" role="status">Opening photo</p>
@@ -214,7 +214,7 @@ export default function PortraitEditor({ card, label = 'Portrait file', text = '
         <Button onClick={close}>Cancel</Button>
       </div>}
       {error && <p className="m-0 text-cell text-danger" role="alert">{error}</p>}
-      {source && <Editing key={source.url} source={source} card={card} onCancel={close}
+      {source && <Editing key={source.url} source={source} card={card} onCancel={close} onReplace={() => picker.current?.click()}
         onUse={(file) => { close(); onUse(file); }} />}
     </div>
   );

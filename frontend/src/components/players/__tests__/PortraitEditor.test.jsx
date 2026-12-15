@@ -106,11 +106,30 @@ it('reopens a saved portrait in the same crop and preview steps without uploadin
   const saved = 'https://media.example/players/saved.png';
   loadSavedPortrait.mockResolvedValueOnce(jpeg);
   render(<PortraitEditor card={{ player: { id: 'player', image_url: saved } }} onUse={onUse} />);
-  click('Edit current photo');
+  click('Edit photo');
   await screen.findByRole('heading', { name: 'Crop portrait' });
   expect(loadSavedPortrait).toHaveBeenCalledWith(saved, 'player', expect.any(AbortSignal));
   await preview();
   expect(screen.getByRole('switch', { name: 'Remove background' }).checked).toBe(true);
   click('Cancel');
   expect(onUse).not.toHaveBeenCalled();
+});
+
+it('offers one way in: add with no photo, edit with one, and choose another from inside the editor', async () => {
+  const none = render(<PortraitEditor text="Add portrait" onUse={vi.fn()} />);
+  expect(screen.getByRole('button', { name: 'Add portrait' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Edit photo' })).toBeNull();
+  none.unmount();
+
+  loadSavedPortrait.mockResolvedValueOnce(jpeg);
+  render(<PortraitEditor text="Add portrait" card={{ player: { id: 'player', image_url: 'https://media.example/players/saved.png' } }} onUse={vi.fn()} />);
+  expect(screen.queryByRole('button', { name: 'Add portrait' })).toBeNull();
+  click('Edit photo');
+  await screen.findByRole('heading', { name: 'Crop portrait' });
+  // While editing, the entry button is gone and replacing the photo is a step inside the editor.
+  expect(screen.queryByRole('button', { name: 'Edit photo' })).toBeNull();
+  const picker = screen.getByLabelText('Portrait file');
+  const open = vi.spyOn(picker, 'click');
+  click('Choose another photo');
+  expect(open).toHaveBeenCalledOnce();
 });
