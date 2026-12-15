@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -7,6 +10,28 @@ import { privateViteVars } from './src/lib/env.js'
 import { versionFile } from './scripts/build-version.js'
 
 // https://vite.dev/config/
+const portraitPolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"
+
+function portraitWorkerAssets() {
+  return {
+    name: 'portrait-worker-assets',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (request.url?.startsWith('/src/lib/portraitSegmenter.worker.js')) {
+          response.setHeader('Content-Security-Policy', portraitPolicy)
+        }
+        next()
+      })
+    },
+    generateBundle() {
+      const vision = dirname(createRequire(import.meta.url).resolve('@mediapipe/tasks-vision'))
+      for (const name of ['LICENSE', 'NOTICE']) {
+        this.emitFile({ type: 'asset', fileName: `licenses/mediapipe-${name.toLowerCase()}.txt`, source: readFileSync(join(vision, name)) })
+      }
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // Vite inlines every VITE_ value into the browser bundle. Refuse to start or build if any VITE_ name
   // looks private (for example a Supabase secret key), so an elevated key can never reach the bundle.
@@ -28,6 +53,7 @@ export default defineConfig(({ mode }) => {
   const phone = process.env.SL_PHONE === '1'
 
   return {
+    worker: { format: 'es' },
     test: {
       // The browser flows in e2e/ run under Playwright, not Vitest.
       exclude: [...configDefaults.exclude, 'e2e/**'],
@@ -40,6 +66,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       versionFile(),
+      portraitWorkerAssets(),
       ...(phone ? [basicSsl()] : []),
     ],
     // Local development is same-origin like the deployed site: /api goes to the API Worker (`pnpm --dir api dev`).

@@ -11,3 +11,8 @@
   Cache-Control: public, max-age=86400
 /*.webp
   Cache-Control: public, max-age=86400
+
+# MediaPipe runs locally. The portrait worker may load its own assets from this site.
+# The policy applies to the worker response and blocks the SDK's external metrics endpoint.
+/assets/portraitSegmenter.worker-*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'

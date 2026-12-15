@@ -62,6 +62,7 @@ function RegistrationFor() {
   const [step, setStep] = useState('identity');
   const [historyDone, setHistoryDone] = useState(false);
   const [fill, setFill] = useState(blankFill);
+  const [editingPortrait, setEditingPortrait] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [fillErrors, setFillErrors] = useState({});
   const again = application?.draft?.resumed === true;
@@ -528,8 +529,7 @@ function RegistrationFor() {
     const sendsMatch = question?.id === 'played' && identity.played === 'yes';
     // An answer that belongs on the card shows there at once; the card pulses where it stands.
     const land = () => setLanded((n) => n + 1);
-    // The portrait is uploaded as chosen, under the account; the server accepts only a 500 x 500 PNG, and the submission
-    // puts it on the card.
+    // Store the confirmed portrait under the account before advancing registration.
     const choosePortrait = async (file) => {
       setUploading(true); setFillErrors({}); setFailure('');
       try {
@@ -540,8 +540,10 @@ function RegistrationFor() {
         if (fill.portraitPreview) URL.revokeObjectURL(fill.portraitPreview);
         setFill((f) => ({ ...f, portrait: result.data.imageUrl, portraitPreview: URL.createObjectURL(png) }));
         setLanded((n) => n + 1);
+        return true;
       } catch (error) {
         setFillErrors({ portrait: `Your portrait did not upload: ${String(error.message).replace(/\.$/, '')}. Try again.` });
+        return false;
       } finally { setUploading(false); }
     };
     const fillChange = (nextFill) => { setFill(nextFill); setFillErrors({}); setLanded((n) => n + 1); if (nextFill.foot) setAnswers((a) => ({ ...a, foot: nextFill.foot.toLowerCase() })); };
@@ -556,7 +558,7 @@ function RegistrationFor() {
     };
     // Continue checks this question only; the last question of a step checks and saves the whole step, as before.
     const advance = () => {
-      if (busy) return;
+      if (busy || uploading || editingPortrait) return;
       setFailure('');
       if (!question || step === 'review') { submit({ identitySaved: true }); return; }
       if (!lastOfStep) {
@@ -608,7 +610,7 @@ function RegistrationFor() {
         </>
       );
     } else if (question?.card) {
-      field = <MissingCard player={state.player} fill={fill} errors={fillErrors} only={[question.card]} onChange={fillChange} uploading={uploading} onPortrait={choosePortrait} />;
+      field = <MissingCard player={state.player} fill={fill} errors={fillErrors} only={[question.card]} onChange={fillChange} uploading={uploading} onPortrait={choosePortrait} onEditingChange={setEditingPortrait} portraitCard={{ player: cardPlayer, position, jersey, foot: cardFoot }} />;
     } else if (question) {
       field = <DetailsForm form={form} hostels={hostels} answers={answers} roll={roll} errors={errors} onChange={choiceChange} only={question.keys} />;
     }
@@ -618,8 +620,8 @@ function RegistrationFor() {
           prompt={question ? question.prompt : 'Ready to register'} at={index} total={Math.max(1, questions.length)}
           direction={direction} moved={moved} onBack={back} onNext={advance} busy={busy}
           nextLabel={registers ? 'Register' : sendsMatch ? 'Send for review' : 'Continue'}
-          disabled={(registers && blocked) || (sendsMatch && !answered(question))}
-          reason={registers && blocked ? 'Agree to the rules first' : undefined}
+          disabled={editingPortrait || uploading || (registers && blocked) || (sendsMatch && !answered(question))}
+          reason={editingPortrait ? 'Finish editing your portrait first' : uploading ? 'Your portrait is uploading' : registers && blocked ? 'Agree to the rules first' : undefined}
           footer={registers && rulesLine ? <div className="border-t border-rule pt-5">{rulesLine}</div> : null}>
           {field}
         </QuestionDeck>

@@ -1,0 +1,77 @@
+import { fileURLToPath } from 'node:url';
+import { expect, test, world } from './support/world.mjs';
+import { walkTarget } from '../../scripts/ui-walkthrough/target.mjs';
+
+test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({ as }) => {
+  test.setTimeout(90000);
+  const target = await walkTarget(fileURLToPath(new URL('../..', import.meta.url)), 'local');
+  const { sessions, division, season } = world();
+  const [entry] = await target.db.select('team_entries', `select=id,seasons!inner(slug,divisions!inner(slug))&seasons.slug=eq.${season}&seasons.divisions.slug=eq.${division}&limit=1`);
+  const account = sessions.normal;
+  let playerId;
+  try {
+    await target.db.must('/rest/v1/user_profiles', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ id: account.user.id, email: account.user.email, nickname: 'Portrait fixture' }),
+    });
+    const created = await target.db.as(sessions.dictator.access_token)('/rest/v1/rpc/create_player_for_account', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user: account.user.id, p_team_entry_id: entry.id, p_first_name: 'Portrait', p_last_name: 'Fixture',
+        p_overall_rating: 70,
+        p_attributes: {
+          stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((key) => [key, { total: 70 }])),
+          playStyle: 'Rapid', bio: { preferredFoot: 'Right' },
+        },
+      }),
+    });
+    expect(created.status, JSON.stringify(created.data)).toBe(200);
+    playerId = created.data;
+    const page = await as('normal', { width: 390, height: 800 });
+    await page.goto('/profile#player-card');
+    const input = page.getByLabel('Portrait file');
+    await expect(input).toBeAttached();
+    const jpeg = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 650;
+      canvas.height = 400;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#91afd0';
+      ctx.fillRect(0, 0, 650, 400);
+      ctx.fillStyle = '#355279';
+      ctx.fillRect(240, 100, 170, 300);
+      return canvas.toDataURL('image/jpeg').split(',')[1];
+    });
+    const modelRequests = [];
+    page.on('request', (request) => {
+      if (/portraitSegmenter|\.tflite|vision_wasm/.test(request.url())) modelRequests.push(request.url());
+    });
+    await input.setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
+    const editor = page.getByRole('region', { name: 'Portrait editor' });
+    await expect(editor.getByRole('button', { name: 'Use photo' })).toBeEnabled();
+    expect(modelRequests).toEqual([]);
+    await editor.getByRole('button', { name: 'Remove background' }).click();
+    await expect(editor.getByRole('button', { name: 'Keep background' })).toBeVisible({ timeout: 30000 });
+    expect(modelRequests.some((url) => url.includes('.tflite'))).toBe(true);
+    await editor.getByRole('button', { name: 'Keep background' }).click();
+    await editor.getByRole('button', { name: 'Use photo' }).click();
+    const uploaded = page.waitForResponse((response) => response.url().endsWith('/api/profile/player-portrait'));
+    await page.getByRole('button', { name: 'Save my card' }).click();
+    expect((await uploaded).ok()).toBe(true);
+    await expect(page.getByText('Your card is saved.')).toBeVisible();
+    const [player] = await target.db.select('players', `id=eq.${playerId}&select=image_url`);
+    const stored = await page.request.get(player.image_url);
+    expect(stored.ok()).toBe(true);
+    const bytes = await stored.body();
+    expect(bytes.readUInt32BE(16)).toBe(500);
+    expect(bytes.readUInt32BE(20)).toBe(500);
+    await page.reload();
+    await expect(page.getByRole('img', { name: 'Portrait Fixture portrait' })).toBeVisible();
+  } finally {
+    if (playerId) {
+      await target.db.remove('roster_memberships', `player_id=eq.${playerId}`);
+      await target.db.remove('players', `id=eq.${playerId}`);
+    }
+    await target.cleanup();
+  }
+});

@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ImagePlus } from 'lucide-react';
+import PortraitEditor from './PortraitEditor';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
 import { CARD_STATS, FEET, applyCardDraft, cardDraft } from '../../lib/playerCard';
@@ -38,6 +38,8 @@ const start = (player) => ({
 export function CardEditor({ player, position, onSaved, saveLabel = 'Save my card', intro }) {
   const [draft, setDraft] = useState(() => start(player));
   const [portrait, setPortrait] = useState(null);
+  useEffect(() => () => { if (portrait?.url) URL.revokeObjectURL(portrait.url); }, [portrait?.url]);
+  const [editingPortrait, setEditingPortrait] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -66,7 +68,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
   useEffect(() => {
     if (formPlayer.current === player) return;
     formPlayer.current = player;
-    setDraft(start(player)); setPortrait(null); reset();
+    setDraft(start(player)); setPortrait((old) => old?.playerId === player.id && !old.file ? old : null); reset();
   }, [player, reset]);
   const previewAttributes = applyCardDraft(player.attributes || {}, { ...draft.card, stats: Object.fromEntries(Object.entries(draft.card.stats).map(([k, v]) => [k, whole(v.trim()) ? v.trim() : ''])) });
   const preview = {
@@ -77,25 +79,25 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     attributes: previewAttributes.value ?? player.attributes,
   };
   const saved = start(player);
-  const changed = JSON.stringify(draft) !== JSON.stringify(saved) || Boolean(portrait);
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved) || Boolean(portrait?.file);
   const change = (patch) => { setDraft((d) => ({ ...d, ...patch })); setMessage(''); };
   const setCard = (patch) => change({ card: { ...draft.card, ...patch } });
 
   const choose = (file) => {
     if (!file) return;
-    if (file.type && file.type !== 'image/png') { setError('Choose a PNG image (500 × 500).'); return; }
     setError(''); setMessage('');
     setPortrait({ file, url: URL.createObjectURL(file), status: 'local' });
   };
 
   const save = async () => {
+    if (editingPortrait || saving) return;
     if (!errors.check(form.current)) { setError(''); return; }
     setSaving(true); setError(''); setMessage('');
     // A portrait is replaced, never removed (owner, 2026-12-08).
     let imageUrl = player.image_url;
-    if (portrait) {
+    if (portrait?.file) {
       setPortrait((p) => ({ ...p, status: 'uploading' }));
-      try { imageUrl = await uploadOwnPortrait(portrait.file); } catch (e) {
+      try { imageUrl = portrait.uploadedUrl || await uploadOwnPortrait(portrait.file); } catch (e) {
         setPortrait((p) => ({ ...p, status: 'failed' }));
         setError(`Your portrait did not upload: ${String(e.message).replace(/\.$/, '')}. Nothing was changed; try again.`);
         setSaving(false);
@@ -110,10 +112,11 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     });
     setSaving(false);
     if (err) {
-      if (portrait) setPortrait((p) => ({ ...p, status: 'failed' }));
+      if (portrait?.file) setPortrait((p) => ({ ...p, status: 'failed', uploadedUrl: imageUrl }));
       setError(`Your card was not saved: ${String(err.message || 'the change was refused').replace(/\.$/, '')}.`);
       return;
     }
+    if (portrait?.file) setPortrait({ url: portrait.url, playerId: player.id });
     setMessage('Your card is saved.');
     onSaved?.();
   };
@@ -124,13 +127,10 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
       <div className="grid content-start justify-items-start gap-4 laptop:sticky laptop:top-24 laptop:justify-items-center">
         <CardShowcase details player={preview} position={position} portrait={portrait || undefined} />
         <div className="flex flex-wrap gap-2">
-          <label className="display inline-flex min-h-target cursor-pointer items-center gap-2 rounded-pill border border-rule px-5 text-pill text-fg hover:bg-surface-row-hover">
-            <ImagePlus size={14} aria-hidden="true" /> {portrait ? 'Choose another' : 'Add portrait'}
-            <input type="file" accept="image/png" className="sr-only" aria-label="Portrait file" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
-          </label>
-          {portrait && <Button onClick={() => setPortrait(null)}>Discard</Button>}
+          <PortraitEditor card={{ player: preview, position }} disabled={saving} onEditingChange={setEditingPortrait}
+            text={portrait ? 'Choose another' : 'Add portrait'} onUse={choose} />
+          {portrait?.file && <Button onClick={() => setPortrait(null)}>Discard</Button>}
         </div>
-        <p className="m-0 text-note text-fg-secondary">500 × 500 PNG, shoulders up.</p>
       </div>
       <div ref={form} className="grid min-w-0 max-w-[640px] content-start gap-8">
         {intro && <p className="m-0 max-w-[60ch] text-base text-fg-muted">{intro}</p>}
@@ -154,7 +154,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
           options={[{ value: '', label: 'Choose a play style' }, ...PLAY_STYLES.map((s) => ({ value: s.name, label: s.name }))]} />
         {error && <p role="alert" className="m-0 text-cell text-fg">{error}</p>}
         {message && <p role="status" className="m-0 text-cell text-fg">{message}</p>}
-        <div><Button variant="primary" onClick={save} loading={saving} disabled={!changed} reason={changed ? undefined : 'Nothing has changed'}>
+        <div><Button variant="primary" onClick={save} loading={saving} disabled={editingPortrait || !changed} reason={changed ? undefined : 'Nothing has changed'}>
           {portrait?.status === 'failed' ? 'Retry' : saveLabel}
         </Button></div>
       </div>

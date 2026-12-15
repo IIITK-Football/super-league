@@ -135,26 +135,23 @@ async function shot(page, label) {
 
 // The questions come one at a time. Answer whatever the current one asks from `values`; true once Register shows.
 const has = async (locator) => (await locator.count()) > 0;
-// The portrait must be a 500 x 500 PNG (owner, 2026-12-13): the server refuses any other size, and the page says so.
-const portraitPng = await syntheticPortrait(500);
-const wrongPng = await syntheticPortrait(400);
-let wrongSizeShown = false;
+// The UI prepares an ordinary source image. Direct uploads still enforce the PNG contract.
+const sourcePortrait = await syntheticPortrait(400);
 async function answerPortrait(page) {
   const input = page.getByLabel('Portrait photo');
   if (!(await has(input)) || await has(page.getByAltText('Your portrait'))) return;
-  if (!wrongSizeShown) {
-    const refused = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
-    await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: wrongPng });
-    assert.equal((await refused).status(), 400, 'a 400 x 400 portrait is refused');
-    await page.getByText(/Your portrait did not upload: .*500 x 500/).waitFor();
-    await shot(page, 'portrait-wrong-size');
-    wrongSizeShown = true;
-  }
+  await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: sourcePortrait });
+  const use = page.getByRole('button', { name: 'Use photo' });
   const uploaded = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
-  await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: portraitPng });
+  await use.click();
   const answer = await uploaded;
-  assert.ok(answer.ok(), `the portrait upload answered ${answer.status()}: ${await answer.text()}`);
+  assert.ok(answer.ok(), `the prepared portrait answered ${answer.status()}: ${await answer.text()}`);
   await page.getByAltText('Your portrait').waitFor();
+  const dimensions = await page.getByAltText('Your portrait').evaluate(async (image) => {
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
+  assert.deepEqual(dimensions, [500, 500]);
 }
 async function answerShown(page, values) {
   const fill = async (label, value, exact = false) => { const f = page.getByLabel(label, { exact }); if (value != null && await has(f) && !(await f.inputValue())) await f.fill(value); };
