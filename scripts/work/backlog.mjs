@@ -107,7 +107,7 @@ export function validateBacklog(bl) {
     if (!/^SL-\d{3}$/.test(id)) problems.push(`${id}: file name must be SL-<three digits>.md`);
     if (meta.id !== id) problems.push(`${id}: id ${meta.id} does not match the file name`);
     if (!meta.title) problems.push(`${id}: missing title`);
-    if (!Number.isInteger(meta.phase) || meta.phase < 0 || meta.phase > 11) problems.push(`${id}: phase must be a whole number from 0 to 11`);
+    if (!Number.isInteger(meta.phase) || meta.phase < 0 || meta.phase > 12) problems.push(`${id}: phase must be a whole number from 0 to 12`);
     if (!STATUSES.includes(meta.status)) problems.push(`${id}: status "${meta.status}" is not one of ${STATUSES.join(', ')}`);
     if (meta.status === 'legacy-done' && meta.legacy !== true) problems.push(`${id}: legacy-done is only for items closed before the workflow existed (legacy: true)`);
     for (const dep of meta.dependsOn ?? []) {

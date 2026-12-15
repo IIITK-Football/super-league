@@ -5,7 +5,7 @@
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/Toast';
 import { useEffect, useState } from 'react';
-import { ImagePlus } from 'lucide-react';
+import PortraitEditor from '../../players/PortraitEditor';
 import { supabase } from '../../../lib/supabase';
 import { Field } from '../../ui/Field';
 import CardShowcase from '../../players/CardShowcase';
@@ -23,7 +23,8 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
   const toast = useToast();
   const [draft, setDraft] = useState(() => (place ? placeDraft(place) : null));
   const [state, setState] = useState({ busy: '', error: '', notice: '' });
-  const [portrait, setPortrait] = useState(null); // { file, url, status: 'uploading' | 'failed' }
+  const [portrait, setPortrait] = useState(null);
+  useEffect(() => () => { if (portrait?.url) URL.revokeObjectURL(portrait.url); }, [portrait?.url]); // { file, url, status: 'uploading' | 'failed' }
   const [moveTo, setMoveTo] = useState('');
   useEffect(() => {
     setDraft(place ? placeDraft(place) : null);
@@ -63,11 +64,13 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
     const url = portrait?.file === file ? portrait.url : URL.createObjectURL(file);
     setPortrait({ file, url, status: 'uploading' });
     run('portrait', async () => {
-      const problem = await sendPortrait(file, place.id, place.player_id);
-      if (problem) { setPortrait({ file, url, status: 'failed' }); throw new Error(`The portrait did not save: ${problem}. Nothing was changed; try again.`); }
+      const { problem, imageUrl } = await sendPortrait(file, place.id, place.player_id, portrait?.file === file ? portrait.uploadedUrl : undefined);
+      if (problem) {
+        setPortrait({ file, url, status: 'failed', uploadedUrl: imageUrl });
+        throw new Error(imageUrl ? `The portrait uploaded, but the card did not save: ${problem}.` : `The portrait did not save: ${problem}. Try again.`);
+      }
       await onChanged();
-      setPortrait(null);
-      URL.revokeObjectURL(url);
+      setPortrait({ file, url });
       done('Portrait saved.');
     });
   };
@@ -108,15 +111,12 @@ export function PlayerPanel({ place, team, otherTeams, linkError, onClose, onCha
       <div className="grid justify-items-start gap-3">
         <CardShowcase light={false} player={previewPlayer(draft, place.player?.image_url)} portrait={portrait ?? undefined} />
         <div className="flex flex-wrap items-center gap-3">
-          <label className={secondaryClass}>
-            <ImagePlus aria-hidden="true" className="size-4" /> {state.busy === 'portrait' ? 'Uploading…' : 'Portrait'}
-            <input type="file" accept="image/png" className="sr-only" aria-label="Portrait file" disabled={busy}
-              onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
-          </label>
+          <PortraitEditor currentUrl={portrait?.url || place.player?.image_url} playerId={place.player_id}
+            card={{ player: previewPlayer(draft, place.player?.image_url) }}
+            text={state.busy === 'portrait' ? 'Uploading…' : 'Choose portrait'} disabled={busy} onUse={upload} />
           {portrait?.status === 'failed' && (
             <button type="button" onClick={() => upload(portrait.file)} className={secondaryClass}>Retry portrait upload</button>
           )}
-          <p className="m-0 text-note text-fg-secondary">500 × 500 PNG</p>
         </div>
       </div>
 

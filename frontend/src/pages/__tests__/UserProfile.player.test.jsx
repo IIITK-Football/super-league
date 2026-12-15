@@ -6,6 +6,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MyPlayerCard from '../../components/players/MyPlayerCard';
 
+vi.mock('../../components/players/PortraitEditor', () => ({
+  default: ({ label = 'Portrait file', onUse }) => (
+    <input type="file" aria-label={label} onChange={(event) => onUse(event.target.files[0])} />
+  ),
+}));
+
 const rpc = vi.fn();
 vi.mock('../../lib/supabase', () => ({ supabase: { rpc: (...a) => rpc(...a), auth: { getSession: async () => ({ data: { session: { access_token: 'tok' } } }) } } }));
 vi.mock('../../lib/api', () => ({ API_BASE_URL: 'http://api.test/api' }));

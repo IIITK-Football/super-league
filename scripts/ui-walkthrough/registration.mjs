@@ -135,26 +135,28 @@ async function shot(page, label) {
 
 // The questions come one at a time. Answer whatever the current one asks from `values`; true once Register shows.
 const has = async (locator) => (await locator.count()) > 0;
-// The portrait must be a 500 x 500 PNG (owner, 2026-12-13): the server refuses any other size, and the page says so.
-const portraitPng = await syntheticPortrait(500);
-const wrongPng = await syntheticPortrait(400);
-let wrongSizeShown = false;
+// The UI prepares an ordinary source image. Direct uploads still enforce the PNG contract.
+const sourcePortrait = await syntheticPortrait(400);
+let portraitUploads = 0;
 async function answerPortrait(page) {
   const input = page.getByLabel('Portrait photo');
   if (!(await has(input)) || await has(page.getByAltText('Your portrait'))) return;
-  if (!wrongSizeShown) {
-    const refused = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
-    await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: wrongPng });
-    assert.equal((await refused).status(), 400, 'a 400 x 400 portrait is refused');
-    await page.getByText(/Your portrait did not upload: .*500 x 500/).waitFor();
-    await shot(page, 'portrait-wrong-size');
-    wrongSizeShown = true;
-  }
+  await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: sourcePortrait });
+  await page.getByRole('button', { name: 'Preview photo' }).click();
+  await page.getByText('Remove background', { exact: true }).click();
+  assert.equal(await page.getByRole('switch', { name: 'Remove background' }).isChecked(), false, 'background removal is switched off');
+  const use = page.getByRole('button', { name: 'Use photo' });
   const uploaded = page.waitForResponse((r) => r.url().includes('/api/registration/portrait'));
-  await input.setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: portraitPng });
+  await use.click();
   const answer = await uploaded;
-  assert.ok(answer.ok(), `the portrait upload answered ${answer.status()}: ${await answer.text()}`);
+  assert.ok(answer.ok(), `the prepared portrait answered ${answer.status()}: ${await answer.text()}`);
   await page.getByAltText('Your portrait').waitFor();
+  const dimensions = await page.getByAltText('Your portrait').evaluate(async (image) => {
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
+  assert.deepEqual(dimensions, [500, 500]);
+  portraitUploads += 1;
 }
 async function answerShown(page, values) {
   const fill = async (label, value, exact = false) => { const f = page.getByLabel(label, { exact }); if (value != null && await has(f) && !(await f.inputValue())) await f.fill(value); };
@@ -183,7 +185,8 @@ async function answerShown(page, values) {
     if (await has(radio) && (await radio.getAttribute('aria-checked')) === 'false') await radio.click();
   }
 }
-async function answerUntilRegister(page, values, onEach) {
+async function answerUntilRegister(page, values, onEach, stopAtPortrait = false) {
+  const beforeUpload = portraitUploads;
   for (let i = 0; i < 25; i += 1) {
     await page.getByRole('region', { name: 'Your registration' }).waitFor({ timeout: 15000 }).catch(async (e) => {
       if (shots) await page.screenshot({ path: join(shots, `no-region-${Date.now()}.png`), fullPage: true });
@@ -191,6 +194,7 @@ async function answerUntilRegister(page, values, onEach) {
     });
     await page.waitForTimeout(650); // the question has finished arriving
     await answerShown(page, values);
+    if (stopAtPortrait && portraitUploads > beforeUpload) return;
     await onEach?.(i);
     if (await has(page.getByRole('button', { name: 'Register', exact: true }))) return;
     const before = await page.locator('[data-question]').innerText({ timeout: 15000 }).catch(async (e) => {
@@ -293,6 +297,36 @@ if (process.argv.includes('--history-only')) {
   process.exit(0);
 }
 
+if (process.argv.includes('--portrait-only')) {
+  try {
+    for (const engine of ['chromium', 'webkit']) {
+      const browser = await playwright[engine].launch();
+      try {
+        const applicant = await db.account(`${tag}-portrait-${engine}@iiitkottayam.ac.in`);
+        const { page } = await device(browser, { width: 390, height: 800 }, applicant);
+        await page.goto(`${site}${path}`, { waitUntil: 'load' });
+        await rememberNo(page);
+        const beforeUpload = portraitUploads;
+        await answerUntilRegister(page, {
+          name: 'Portrait Walkthrough', roll: `2030${tag.replace(/[^a-z0-9]/g, '').slice(-8)}${beforeUpload}`,
+          jersey: '10', rank: '4821', rating: '70', stat: '60', phone: '9876543210',
+        }, undefined, true);
+        assert.equal(portraitUploads, beforeUpload + 1, 'the applicant used the shared editor and uploaded a 500 × 500 PNG');
+        await shot(page, `${engine}-registration-portrait`);
+        step(`${engine} at 390px: cropped, previewed, kept the background and uploaded a 500 × 500 PNG`);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    await rpc('update_season', { p_season: season, p_fields: { archived: true } });
+    await rpc('update_division', { p_division: divisionId, p_fields: { archived: true } });
+    await target.cleanup();
+  }
+  console.log(JSON.stringify(evidence, null, 2));
+  process.exit(0);
+}
+
 let n = 0;
 let firstApplicant = null;
 for (const engine of ['chromium', 'webkit']) {
@@ -332,9 +366,14 @@ for (const engine of ['chromium', 'webkit']) {
     });
     assert.ok(sampled, 'the mobile number was asked');
     await shot(page, `${label}-5-sign`);
-    const submitted = page.waitForResponse((r) => r.url().includes('/api/registration/submit'));
+    const submitted = page.waitForResponse((response) => response.url().includes('/api/registration/write')
+      && response.request().method() === 'POST' && response.request().postDataJSON()?.action === 'submit');
     await page.getByRole('button', { name: 'Register', exact: true }).click();
-    const answer = await submitted;
+    const answer = await submitted.catch(async (error) => {
+      const alerts = await page.getByRole('alert').allTextContents();
+      const question = await page.locator('[data-question]').getAttribute('data-question');
+      throw new Error(`Registration did not submit on question "${question}". ${alerts.join(' ')}`, { cause: error });
+    });
     assert.ok(answer.ok(), `submit answered ${answer.status()}: ${await answer.text()}`);
     // The signing moment, sampled while it plays.
     await page.getByRole('status', { name: 'Registered' }).waitFor();
@@ -633,7 +672,7 @@ const incomplete = cards.filter((c) => !c.image_url || c.overall_rating == null 
   || ['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].some((k) => c.attributes?.stats?.[k]?.total == null));
 evidence.database.incompleteCards = incomplete.length;
 assert.equal(incomplete.length, 0, `every registered player has a complete card: ${JSON.stringify(incomplete)}`);
-assert.ok(wrongSizeShown, 'the wrong-size portrait was refused on screen');
+assert.ok(portraitUploads > 0, 'the shared editor uploaded a prepared portrait');
 evidence.database.roles = (await db.select('user_roles', `user_id=in.(${ids.filter((i) => i !== dictator.id).join(',')})&select=role`)).length;
 const expected = target.local ? 10 : 8; // eight applicants, plus the legacy player and the claimer locally
 assert.equal(evidence.database.applications, expected, 'one application per applicant');

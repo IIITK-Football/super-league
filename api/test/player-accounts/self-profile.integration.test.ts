@@ -46,7 +46,7 @@ async function portrait(who: string | null, image?: Buffer) {
 }
 
 // A valid 500 x 500 PNG (the portrait rule).
-async function png500(): Promise<Buffer> {
+async function png500(size = 500): Promise<Buffer> {
   const { deflateSync, crc32 } = await import('node:zlib');
   const chunk = (type: string, data: Buffer) => {
     const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
@@ -54,8 +54,8 @@ async function png500(): Promise<Buffer> {
     const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0);
     return Buffer.concat([len, body, crc]);
   };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(500, 0); ihdr.writeUInt32BE(500, 4); ihdr[8] = 8; ihdr[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc((500 * 3 + 1) * 500))), chunk('IEND', Buffer.alloc(0))]);
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc((size * 3 + 1) * size))), chunk('IEND', Buffer.alloc(0))]);
 }
 
 beforeAll(async () => {
@@ -104,10 +104,20 @@ describe('a linked player edits their own card', () => {
     expect((await portrait(null, image)).status).toBe(401);
     expect((await portrait('nobody', image)).status).toBe(403);
     expect((await portrait('player')).status).toBe(400);
+    expect((await portrait('player', Buffer.from('not a PNG'))).status).toBe(400);
+    expect((await portrait('player', await png500(400))).status).toBe(400);
+    expect((await portrait('player', Buffer.alloc(5 * 1024 * 1024 + 1))).status).toBe(413);
     const ok = await portrait('player', image);
     expect(ok.status).toBe(200);
     expect(ok.body.imageUrl).toBe(`https://media.example/players/${made.player}.png`);
     expect(uploaded).toEqual([`players/${made.player}.png`]);
+  });
+
+  it('requires authentication and a player ID to reopen a saved image', async () => {
+    const { GET } = await import('../../src/handlers/profile-player-portrait');
+    const url = 'http://localhost/api/profile/player-portrait?player=not-a-player-id';
+    expect((await GET(new Request(url))).status).toBe(401);
+    expect((await GET(new Request(url, { headers: { Authorization: `Bearer ${as.player.token}` } }))).status).toBe(404);
   });
 
   it('saves the card fields a player may edit; identity name, jersey, position and the account link stay', async () => {

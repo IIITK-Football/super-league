@@ -78,8 +78,8 @@ export function MyRegistrations({ className }) {
     </>;
   }
   return (
-    <section aria-label="Registration" className={`grid grid-cols-1 gap-4 ${className ?? ''}`}>
-      <h2 className="display m-0 text-card-title">Registration</h2>
+    <section aria-label="Your registrations" className={`grid grid-cols-1 gap-4 ${className ?? ''}`}>
+      <h2 className="display m-0 text-card-title">Your registrations</h2>
       {body}
     </section>
   );

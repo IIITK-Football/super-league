@@ -71,6 +71,20 @@ describe('validateBacklog', () => {
     expect(backlog.validateBacklog(backlog.loadBacklog(root))).toEqual([]);
   });
 
+  it('accepts Phase 12 and rejects undeclared phases above it', () => {
+    item('SL-132', { phase: 12 });
+    expect(backlog.validateBacklog(backlog.loadBacklog(root))).toEqual([]);
+    item('SL-133', { phase: 13 });
+    expect(backlog.validateBacklog(backlog.loadBacklog(root))).toEqual(['SL-133: phase must be a whole number from 0 to 12']);
+  });
+
+  it('keeps Phase 12 blocked while an earlier phase is open', () => {
+    item('SL-131', { phase: 11 });
+    item('SL-132', { phase: 12 });
+    const loaded = backlog.loadBacklog(root);
+    expect(backlog.startProblems(loaded.items.get('SL-132'), loaded).join(' ')).toContain('phase 11 is still open');
+  });
+
   it('rejects an id that does not match its file name, an unknown status and an unknown group', () => {
     item('SL-100', { status: 'finished', groups: ['nope'] });
     write('backlog/items/SL-101.md', '---\nid: SL-102\ntitle: x\nphase: 1\nstatus: not-started\ndependsOn: []\ndecisions: []\ngroups: []\n---\n');

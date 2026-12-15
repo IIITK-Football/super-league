@@ -5,9 +5,10 @@
 // has a player, or that a legacy player waits for (the same email), is offered as that player instead of a duplicate.
 import { Button } from '../../ui/Button';
 import { useEffect, useState } from 'react';
-import { ImagePlus, Search, UserPlus } from 'lucide-react';
+import { Search, UserPlus } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { useLatestSearch } from '../../../hooks/useLatestSearch';
+import PortraitEditor from '../../players/PortraitEditor';
 import CardShowcase from '../../players/CardShowcase';
 import { Skeleton } from '../../ui/states';
 import { fieldClass, fieldLabelClass, primaryClass, secondaryClass } from '../../ui/controls';
@@ -73,6 +74,8 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
   const [account, setAccount] = useState(null);
   const [draft, setDraft] = useState(blankPlayer);
   const [picture, setPicture] = useState(null); // { file, url, status: 'local' | 'failed', playerId, membershipId, name }
+  const [editingPortrait, setEditingPortrait] = useState(false);
+  useEffect(() => () => { if (picture?.url) URL.revokeObjectURL(picture.url); }, [picture?.url]);
   const [state, setState] = useState({ busy: false, error: '', notice: '' });
   useEffect(() => {
     if (!open) return;
@@ -111,8 +114,13 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
   });
 
   const uploadPicture = async (pending) => {
-    const problem = await sendPortrait(pending.file, pending.membershipId, pending.playerId);
-    if (problem) { setPicture({ ...pending, status: 'failed' }); throw new Error(`${pending.name} was added to ${team.name}, but the portrait did not save: ${problem}. Retry the portrait.`); }
+    if (!pending.membershipId) {
+      const { data } = await supabase.from('roster_memberships').select('id').eq('player_id', pending.playerId).eq('season_id', season.id).maybeSingle();
+      if (!data?.id) throw new Error('The player was added, but their roster place could not be loaded. Retry the portrait.');
+      pending = { ...pending, membershipId: data.id };
+    }
+    const { problem, imageUrl } = await sendPortrait(pending.file, pending.membershipId, pending.playerId, pending.uploadedUrl);
+    if (problem) { setPicture({ ...pending, status: 'failed', uploadedUrl: imageUrl }); throw new Error(`${pending.name} was added to ${team.name}, but the portrait did not save: ${problem}. Retry the portrait.`); }
     URL.revokeObjectURL(pending.url);
     setPicture(null);
     await onChanged();
@@ -121,6 +129,7 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
 
   const create = (event) => {
     event.preventDefault();
+    if (editingPortrait || state.busy) return;
     const checked = validatePlayer(draft);
     if (checked.error) { setState({ busy: false, error: checked.error, notice: '' }); return; }
     const v = checked.value;
@@ -147,11 +156,11 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
   return (
     <EditPanel id="add-player" open={open} title={mode === 'find' ? `Add a player to ${team.name}` : 'New player'} onClose={onClose}
       error={state.error} notice={state.notice}
-      footer={creating ? <Button variant="primary" type="submit" form="new-player-form" loading={state.busy}>Create player</Button> : null}>
+      footer={creating ? <Button variant="primary" type="submit" form="new-player-form" loading={state.busy} disabled={editingPortrait}>Create player</Button> : null}>
       {picture?.status === 'failed' && (
         <div role="group" aria-label="New player portrait" className="flex flex-wrap items-center gap-3 text-cell text-danger">
           The portrait for {picture.name} is not saved.
-          {picture.membershipId && <button type="button" disabled={state.busy} onClick={() => run(() => uploadPicture(picture))} className={secondaryClass}>Retry portrait upload</button>}
+          <button type="button" disabled={state.busy} onClick={() => run(() => uploadPicture(picture))} className={secondaryClass}>Retry portrait upload</button>
           <button type="button" onClick={() => setPicture(null)} className={secondaryClass}>Discard picture</button>
         </div>
       )}
@@ -179,14 +188,11 @@ export function AddPlayerPanel({ open, season, team, onClose, onChanged }) {
               <div className="grid justify-items-start gap-3">
                 <CardShowcase light={false} player={previewPlayer(draft, null)} portrait={picture?.status === 'local' ? picture : undefined} />
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className={secondaryClass}><ImagePlus aria-hidden="true" className="size-4" /> {picture?.status === 'local' ? 'Change portrait' : 'Portrait'}
-                    <input type="file" accept="image/png" className="sr-only" aria-label="New portrait file" onChange={(e) => {
-                      const file = e.target.files?.[0]; e.target.value = '';
-                      if (file) setPicture((old) => { if (old?.url) URL.revokeObjectURL(old.url); return { file, url: URL.createObjectURL(file), status: 'local' }; });
-                    }} />
-                  </label>
+                  <PortraitEditor currentUrl={picture?.status === 'local' ? picture.url : null} card={{ player: previewPlayer(draft, null) }} label="New portrait file"
+                    text={picture?.status === 'local' ? 'Change portrait' : 'Choose portrait'}
+                    disabled={state.busy} onEditingChange={setEditingPortrait}
+                    onUse={(file) => setPicture({ file, url: URL.createObjectURL(file), status: 'local' })} />
                   {picture?.status === 'local' && <button type="button" onClick={() => setPicture(null)} className={secondaryClass}>Remove portrait</button>}
-                  <p className="m-0 text-note text-fg-secondary">500 × 500 PNG, uploaded with the player</p>
                 </div>
               </div>
               <PlayerFields value={draft} onChange={setDraft} idPrefix="New" />

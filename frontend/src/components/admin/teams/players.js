@@ -60,24 +60,26 @@ export function previewPlayer(value, imageUrl) {
 
 export const playerName = (player) => (player ? `${player.first_name} ${player.last_name}`.trim() : 'Unknown player');
 
-// Uploads a portrait for a roster place and stores it on the player's card. Returns '' once the picture is saved,
-// otherwise what went wrong; nothing is reported as saved unless both steps succeeded.
-export async function sendPortrait(file, membershipId, playerId) {
+// Keep a successful upload URL if attaching it to the card fails so retry only repeats the failed step.
+export async function sendPortrait(file, membershipId, playerId, imageUrl) {
   try {
-    const form = new FormData();
-    form.append('membership_id', membershipId);
-    form.append('image', file, `${playerId}.png`);
-    const { data: { session } } = await supabase.auth.getSession();
-    const response = await fetch(`${API_BASE_URL}/admin/player-image`, {
-      method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${session?.access_token}` }, body: form,
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) return result.message || result.error || `the upload was refused (HTTP ${response.status})`;
-    const { data, error: err } = await supabase.from('players').update({ image_url: result.imageUrl }).eq('id', playerId).select('id');
-    if (err || !data?.length) return describeError(err || { code: '42501' });
-    return '';
-  } catch (uploadError) {
-    return uploadError.message || 'the upload failed';
+    if (!imageUrl) {
+      const form = new FormData();
+      form.append('membership_id', membershipId);
+      form.append('image', file, 'portrait.png');
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch(`${API_BASE_URL}/admin/player-image`, {
+        method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${session?.access_token}` }, body: form,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.imageUrl) throw new Error(result.message || result.error || `the upload was refused (HTTP ${response.status})`);
+      imageUrl = result.imageUrl;
+    }
+    const { data, error } = await supabase.from('players').update({ image_url: imageUrl }).eq('id', playerId).select('id');
+    if (error || !data?.length) throw new Error(describeError(error || { code: '42501' }));
+    return { imageUrl };
+  } catch (failure) {
+    return { imageUrl, problem: failure.message || 'the upload failed' };
   }
 }
 

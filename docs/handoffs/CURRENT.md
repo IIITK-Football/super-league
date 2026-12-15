@@ -4,6 +4,17 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Phase 12 · Portrait editor and registration discovery
+
+- SL-132 done (closed `1b7c3b5f`). Phase base `2e798230`. The item was created at `d4fa475d` and started at `cd299b18`. Phase 11 stays closed.
+- Shipped to GitHub develop for staging: portrait editor at `30b8aedc`, default cutout at `1120b1a3`, and separate Crop / Preview steps, Edit current photo, and Registrations pill at `eae1c1e1`. The final candidate adds the small-image framing fix at `f075ae91`. Verify the actual deployed Pages and Worker revisions before recording staging results.
+- The player card preview is stationary. Crop geometry keeps subpixel coordinates and upscales to 500 × 500. If the model finds no clear subject, the editor preserves the framed original. Chromium and WebKit both checked the pixel placement of a rotated 211 × 137 JPEG, saved the PNG, reopened it in the two-step editor, and opened the Registrations pill.
+- Registration uses the same editor. The focused `registration.mjs local --portrait-only` walkthrough passed in Chromium and WebKit at 390 px and verified the upload. The earlier full registration walkthrough timed out advancing a question and remains open. The full frontend run hit a scorer-invitation timeout under load; that file passed all eight tests on isolated rerun.
+- Other verification: final frontend build and 12 focused tests passed; the API storage and profile integration run passed 10 tests, API typecheck passed, 48 schema/tooling/storage checks passed, and the three pgTAP checks for open registrations passed. Backlog and strict coverage checks passed. The original failing file and device were unavailable.
+- Local Supabase migration `20261231003007_open_registrations.sql` is applied and port 54322 is guarded. Vite `http://127.0.0.1:5173` and API Worker `http://127.0.0.1:8787` are left running for the owner. Use Test mode → Player and `/profile#player-card` or `/profile#registrations`. Existing production media was not inspected. New writes use the current buckets; known legacy sources are retained for saved-photo compatibility.
+- 2026-12-15 (Claude): fixed the Edit current photo framing bug (vector seed portraits had no intrinsic size) and polished the editor; see the walkthrough. The servers on 5173 and 8787 belong to the Codex worktree, so run checks against your own checkout's Vite (this session used 5199).
+- Exact next step: SL-132 is done (owner attested C5 on real phones) and Phase 12 reports complete at `1b7c3b5f`; no tracked work is in flight. The owner releases `develop` to `main` by pull request and approves the `Database Production` job (migration `20261231003007`, no seed). Nothing else is queued.
+
 ## Project closeout
 
 - Phase 11 passed its full local gate and both backlog items are closed at `da9e7920`.

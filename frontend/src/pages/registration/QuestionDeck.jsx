@@ -58,7 +58,7 @@ function Pane({ prompt, focus, children }) {
 
 // The questions one at a time. The current one assembles after the last has dissolved, so two never overlap; Enter
 // moves on. The way forward appears only once there is an answer to send. `footer` (the rules) sits over the action.
-export function QuestionDeck({ id, prompt, at, total, direction = 1, moved, ready = true, onBack, onNext, nextLabel, busy, disabled, reason, footer, children }) {
+export function QuestionDeck({ id, prompt, at, total, direction = 1, moved, ready = true, onBack, onNext, nextLabel, busy, disabled, reason, footer, children, editingPortrait = false }) {
   const onKeyDown = (event) => {
     if (event.key !== 'Enter' || event.target.tagName !== 'INPUT' || event.target.type === 'checkbox') return;
     event.preventDefault();
@@ -69,7 +69,7 @@ export function QuestionDeck({ id, prompt, at, total, direction = 1, moved, read
     <section aria-label="Your registration" className="grid gap-10" onKeyDown={onKeyDown}>
       <div className="flex items-center gap-4">
         <AnimatePresence initial={false}>
-          {at > 0 && (
+          {at > 0 && !editingPortrait && (
             <motion.button key="back" type="button" onClick={onBack} aria-label="Back"
               initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }}
               className="press grid size-11 shrink-0 place-items-center rounded-full border border-rule text-fg-secondary hover:text-fg">
@@ -94,7 +94,7 @@ export function QuestionDeck({ id, prompt, at, total, direction = 1, moved, read
       {footer}
       <div className="flex min-h-target flex-wrap items-center gap-5">
         <AnimatePresence>
-          {(ready || !typed) && (
+          {!editingPortrait && (ready || !typed) && (
             <motion.span key="go" initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }}
               transition={SPRING} className="inline-flex flex-wrap items-center gap-5">
               <Button variant="primary" onClick={onNext} loading={busy} disabled={disabled} reason={reason} arrow={typed}>{nextLabel}</Button>

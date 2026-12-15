@@ -9,6 +9,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
+vi.mock('../../players/PortraitEditor', () => ({
+  default: ({ label = 'Portrait file', onUse }) => (
+    <input type="file" aria-label={label} onChange={(event) => onUse(event.target.files[0])} />
+  ),
+}));
+
 const db = { tables: {}, calls: [], fail: {} };
 let nextId = 1;
 
@@ -520,7 +526,8 @@ describe('portraits', () => {
     respond(200, { imageUrl: 'https://media/ada.png' });
     fireEvent.click(screen.getByRole('button', { name: /retry portrait upload/i }));
     await status(/Portrait saved/);
-    await waitFor(() => expect(within(within(panel).getByRole('figure')).getByRole('img', { name: 'Ada Striker portrait' }).getAttribute('src')).toBe('https://media/ada.png'));
+    expect(db.tables.players.find((player) => player.id === 'p1').image_url).toBe('https://media/ada.png');
+    expect(within(within(panel).getByRole('figure')).getByRole('img', { name: 'Ada Striker portrait' }).getAttribute('src')).toBe('blob:local-1');
   });
 });
 
