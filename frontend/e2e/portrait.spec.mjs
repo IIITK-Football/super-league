@@ -7,17 +7,19 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
   const target = await walkTarget(fileURLToPath(new URL('../..', import.meta.url)), 'local');
   const { sessions, division, season } = world();
   const [entry] = await target.db.select('team_entries', `select=id,seasons!inner(slug,divisions!inner(slug))&seasons.slug=eq.${season}&seasons.divisions.slug=eq.${division}&limit=1`);
-  const account = sessions.normal;
+  // Each browser gets its own refresh token and player. Reusing the global session
+  // can revoke the second browser's token when the first browser refreshes it.
+  const account = await target.db.account(`portrait-${crypto.randomUUID()}@iiitkottayam.ac.in`);
   let playerId;
   try {
     await target.db.must('/rest/v1/user_profiles', {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ id: account.user.id, email: account.user.email, nickname: 'Portrait fixture' }),
+      body: JSON.stringify({ id: account.id, email: account.email, nickname: 'Portrait fixture' }),
     });
     const created = await target.db.as(sessions.dictator.access_token)('/rest/v1/rpc/create_player_for_account', {
       method: 'POST',
       body: JSON.stringify({
-        p_user: account.user.id, p_team_entry_id: entry.id, p_first_name: 'Portrait', p_last_name: 'Fixture',
+        p_user: account.id, p_team_entry_id: entry.id, p_first_name: 'Portrait', p_last_name: 'Fixture',
         p_overall_rating: 70,
         p_attributes: {
           stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((key) => [key, { total: 70 }])),
@@ -27,7 +29,8 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
     });
     expect(created.status, JSON.stringify(created.data)).toBe(200);
     playerId = created.data;
-    const page = await as('normal', { width: 390, height: 800 });
+    const page = await as(null, { width: 390, height: 800 });
+    await page.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
     await page.goto('/profile#player-card');
     const input = page.getByLabel('Portrait file');
     await expect(input).toBeAttached();
@@ -57,7 +60,8 @@ test('a phone JPEG is framed, previewed, and stored as a portrait PNG', async ({
     await editor.getByRole('button', { name: 'Use photo' }).click();
     const uploaded = page.waitForResponse((response) => response.url().endsWith('/api/profile/player-portrait'));
     await page.getByRole('button', { name: 'Save my card' }).click();
-    expect((await uploaded).ok()).toBe(true);
+    const response = await uploaded;
+    expect(response.ok(), `HTTP ${response.status()}: ${(await response.json()).message ?? 'portrait upload'}`).toBe(true);
     await expect(page.getByText('Your card is saved.')).toBeVisible();
     const [player] = await target.db.select('players', `id=eq.${playerId}&select=image_url`);
     const stored = await page.request.get(player.image_url);
