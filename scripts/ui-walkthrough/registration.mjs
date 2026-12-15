@@ -329,7 +329,8 @@ for (const engine of ['chromium', 'webkit']) {
     });
     assert.ok(sampled, 'the mobile number was asked');
     await shot(page, `${label}-5-sign`);
-    const submitted = page.waitForResponse((r) => r.url().includes('/api/registration/submit'));
+    const submitted = page.waitForResponse((response) => response.url().includes('/api/registration/write')
+      && response.request().method() === 'POST' && response.request().postDataJSON()?.action === 'submit');
     await page.getByRole('button', { name: 'Register', exact: true }).click();
     const answer = await submitted;
     assert.ok(answer.ok(), `submit answered ${answer.status()}: ${await answer.text()}`);

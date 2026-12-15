@@ -6,11 +6,11 @@ handoff steps.
 
 ## Phase 12 · Portrait upload follow-up
 
-- Active item SL-132. Phase base `2e798230`. The Phase 12 validator and backlog start are committed at `dbcc590a`; all 31 backlog model tests passed.
+- Active item SL-132. Phase base `2e798230`. The Phase 12 validator and backlog start are committed at `d4fa475d` and `cd299b18`; all 31 backlog model tests passed.
 - Shared square crop, rotation, player-card preview, optional on-device cutout, and existing-route upload are implemented for registration, profiles, captains and organisers. No migration. The production build emitted a roughly 14.8 MB uncompressed Wasm asset and 250 KB model, both below the Pages asset limit. An isolated built-worker check produced PNGs in Chromium and WebKit.
-- Focused frontend: 50 tests passed. Local self-profile API: four tests passed, including refusal of wrong format, dimensions and byte size. Local database target verified as 54322. The browser runner encountered leftover captain assignments during fixture setup; retry from the guarded clean local seed.
-- Exact next step: finish the local browser and registration walkthroughs, verify the staging candidate, then obtain the owner's real-device attestation for C5 and run the Phase 12 completion gate. The original incident's exact cause is unknown. No production action is authorised.
-- Files in flight: portrait editor, worker and asset configuration, the four upload integrations, and their tests. The walkthrough records current verification; staging evidence is pending.
+- Focused frontend: 50 tests passed. Local self-profile API: four tests passed, including refusal of wrong format, dimensions and byte size. Chromium and WebKit each passed the real profile cutout and PNG save, with a fresh account for WebKit at `f13dd18e`. The guarded database on 54322 was reseeded. Vite 5173 and API Worker 8787 were left running for the owner.
+- Exact next step: finish the registration walkthrough and verify the staging candidate, then obtain the owner's real-device attestation for C5 and run the Phase 12 completion gate. The original incident's exact cause is unknown. No production action is authorised.
+- Implementation is committed at `30b8aedc`. The full frontend run had a scorer invitation timeout under load and that file passed its isolated rerun (eight tests). Registration and staging evidence are pending in the walkthrough.
 
 ## Project closeout
 
