@@ -4,6 +4,13 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Phase 12 · Team portrait review
+
+- SL-133 in progress, started at `ef1025a3` after Claude’s completed SL-132 work at `8e3e9738`. Implementation at `b3e59f8f` adds the Teams and People review flows, immutable portrait uploads, version-bound decisions, and stale-preview protection.
+- Local checks passed: 940 frontend tests, frontend build, API typecheck, 82 focused API checks, all 18 profile and registration integrations, 19 pgTAP assertions, and all six portrait browser tests across Chromium and WebKit. The multi-team browser test used a deterministic mask and verified the stored files through the real app. The editor tests ran the real model. Strict coverage and the backlog check passed.
+- Local Supabase project `backend` is guarded on 54322 and migration `20261231003008_portrait_reviews.sql` is applied. No implementation files are in flight. The browser runner stopped its own Vite and Worker instances after the run.
+- Exact next step: publish through `develop`, verify staging Pages and Worker revisions and migration `20261231003008`, then walk the two-team review and record the result. The owner still needs to attest SL-133 C3.
+
 ## Phase 12 · Portrait editor and registration discovery
 
 - SL-132 done (closed `1b7c3b5f`). Phase base `2e798230`. The item was created at `d4fa475d` and started at `cd299b18`. Phase 11 stays closed.
