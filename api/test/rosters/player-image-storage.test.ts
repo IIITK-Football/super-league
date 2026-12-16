@@ -1,4 +1,4 @@
-// Group: rosters. Player portraits use the shared binding-backed storage: the identity-scoped key players/<id>.png, and
+// Group: rosters. Player portraits use shared binding-backed storage with a versioned key under the player, and
 // an upload is refused (503, nothing stored) when the R2_PLAYERS binding or its public base is missing, or when the
 // public base is a production host outside production.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -17,8 +17,11 @@ afterEach(() => {
 const configure = (base = 'https://pub-staging-players.r2.dev') => Object.assign(process.env, { SL_ENVIRONMENT: 'staging', MEDIA_BASE_PLAYERS: base });
 
 describe('player portrait storage', () => {
-  it('uses the identity-scoped key', () => {
-    expect(portraitKey('p1')).toBe('players/p1.png');
+  it('gives each upload a new key and preserves a confirmed cutout marker', () => {
+    const first = portraitKey('p1', false);
+    expect(first).toMatch(/^players\/p1\/[0-9a-f-]{36}\.png$/);
+    expect(portraitKey('p1', false)).not.toBe(first);
+    expect(portraitKey('u1', true, true)).toMatch(/^players\/pending\/u1\/[0-9a-f-]{36}-cutout\.png$/);
   });
 
   it('stores through the R2_PLAYERS binding and returns the public URL', async () => {
@@ -46,12 +49,14 @@ describe('saved portrait source', () => {
   it('serves only an image in the configured player bucket with private no-store headers', async () => {
     configure();
     const get = async (key: string) => key === 'players/pending/player.png' ? {
-      body: new Response('pixels').body!, httpMetadata: { contentType: 'image/png' },
+      body: new Response('pixels').body!, size: 6, version: 'exact-version', httpMetadata: { contentType: 'image/png' },
     } : null;
     bindBuckets({ R2_PLAYERS: { ...bucket, get } });
     const response = await readPortraitSource('https://pub-staging-players.r2.dev/players/pending/player.png');
     expect(await response?.text()).toBe('pixels');
     expect(response?.headers.get('Cache-Control')).toBe('private, no-store');
+    const review = await readPortraitSource('https://pub-staging-players.r2.dev/players/pending/player.png', true);
+    expect(review?.headers.get('X-Portrait-Version')).toBe('exact-version');
     expect(await readPortraitSource('https://foreign.invalid/players/pending/player.png')).toBeNull();
     expect(await readPortraitSource('https://pub-staging-players.r2.dev/logos/player.png')).toBeNull();
   });

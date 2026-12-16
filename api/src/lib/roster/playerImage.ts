@@ -1,7 +1,7 @@
 // Player portraits: validation and upload for the portrait route (captains and dictators).
 // Storage (the R2_PLAYERS binding) is needed only when an image is uploaded, so routes that do not upload work without it.
-// Keys are the player's id (players/<id>.png); existing portraits and their URLs are never touched.
-import { boundBucket, IMAGE_EXTENSIONS, keys, portBucket, StorageError, storageFor } from '../storage';
+// Each upload has its own key so a preview can refer to the exact saved version.
+import { boundBucket, IMAGE_EXTENSIONS, portBucket, StorageError, storageFor } from '../storage';
 import { oldBuckets, parseOldUrl } from '../mediaPort';
 
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -33,8 +33,17 @@ function storage() {
   }
 }
 
-export function portraitKey(playerId: string): string {
-  return keys.player(playerId);
+export function isPortraitCutout(url: string): boolean {
+  return /\/[0-9a-f-]{36}-cutout\.png$/.test(url);
+}
+
+export function portraitKey(owner: string, cutout: boolean, pending = false): string {
+  return ['players', ...(pending ? ['pending'] : []), owner, crypto.randomUUID() + (cutout ? '-cutout.png' : '.png')].join('/');
+}
+
+export function preparedCutout(form: FormData): boolean {
+  const file = form.get('image');
+  return file instanceof File && file.name === 'portrait-cutout.png';
 }
 
 export async function uploadPortrait(key: string, buffer: Buffer): Promise<string> {
@@ -52,19 +61,32 @@ export async function readPortrait(form: FormData): Promise<Buffer | null> {
 }
 
 // Only a persisted player-card URL can reach this helper. Resolve known R2 bindings without fetching arbitrary URLs.
-export async function readPortraitSource(url: string): Promise<Response | null> {
+function portraitLocation(url: string) {
   const currentKey = storage().keyFromUrl(url);
   const legacy = currentKey ? null : parseOldUrl(url, oldBuckets(process.env.SL_ENVIRONMENT ?? 'local').filter((bucket) => bucket.purpose === 'players'));
   const key = currentKey || legacy?.key;
   if (!key || (currentKey && !key.startsWith('players/'))
     || key.split('/').some((part) => !part || part === '.' || part === '..')) return null;
+  return { key, bucket: legacy ? portBucket(legacy.bucket.binding) : boundBucket('players') };
+}
 
-  const object = legacy ? await portBucket(legacy.bucket.binding)?.get(key) : await boundBucket('players')?.get?.(key);
+export function canReadPortrait(url: string): boolean {
+  return Boolean(portraitLocation(url)?.bucket?.get);
+}
+
+export async function readPortraitSource(url: string, forReview = false): Promise<Response | null> {
+  const location = portraitLocation(url);
+  const object = await location?.bucket?.get?.(location.key);
   if (!object) return null;
   const type = object.httpMetadata?.contentType ?? '';
-  if (!Object.hasOwn(IMAGE_EXTENSIONS, type)) return null;
-  const body = 'body' in object ? object.body : await object.arrayBuffer();
+  if (!Object.hasOwn(IMAGE_EXTENSIONS, type) || (forReview && (!object.version || (object.size ?? Infinity) > MAX_IMAGE_SIZE || type === 'image/gif'))) {
+    await object.body?.cancel();
+    return null;
+  }
+  const body = object.body ?? ('arrayBuffer' in object ? await object.arrayBuffer() : null);
+  if (!body) return null;
   return new Response(body, { headers: {
     'Content-Type': type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+    ...(forReview && object.version ? { 'X-Portrait-Version': object.version } : {}),
   } });
 }

@@ -4,6 +4,18 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Phase 12 · Team portrait review
+
+- SL-133 in progress, started at `ef1025a3` after Claude’s completed SL-132 work at `8e3e9738`. Implementation at `b3e59f8f` adds the Teams and People review flows, immutable portrait uploads, version-bound decisions, and stale-preview protection.
+- Local checks passed: 940 frontend tests, frontend build, API typecheck, 82 focused API checks, all 18 profile and registration integrations, 19 pgTAP assertions, and all six portrait browser tests across Chromium and WebKit. The multi-team browser test used a deterministic mask and verified the stored files through the real app. The editor tests ran the real model. Strict coverage and the backlog check passed.
+- Local Supabase project `backend` is guarded on 54322 and migration `20261231003008_portrait_reviews.sql` is applied. The unreset local database has pre-existing fixture data, so its full pgTAP run failed clean-seed and unrelated fixture checks. The targeted 19 portrait assertions passed on this database. The browser runner stopped its Vite and Worker instances, and the temporary accounts and empty season from the failed setup were removed.
+- Staging Pages and Worker both served `840e3e2e`. The [Database deployment](https://github.com/IIITK-Football/super-league/actions/runs/49761147866) passed its clean migration and seed rehearsal, applied `20261231003008` and verified the staging seed.
+- Staging R10 walkthrough, Chromium at 390 px: signed in as a dictator, selected two teams, confirmed three original backgrounds, excluded one player, reviewed two cutout previews with a deterministic mask, and saved both. Verified the new 500 × 500 PNGs and their originals in staging R2, the excluded photo and a protected self-cutout remained unchanged, and reopening the page offered only unfinished work. A normal player was refused the review API. The staging test accounts and roster rows were cleaned up.
+- Draft release PR [#224](https://github.com/IIITK-Football/super-league/pull/224) contains the review flow and the staging illustration fix at `4bd72084`. Staging’s 192 seeded player portraits are transparent SVG illustrations. The queue now reports those as skipped rather than unavailable. All 12 focused tests, frontend build, API typecheck and strict coverage passed.
+- Verified in staging Chromium at 390 px with Pages and Worker at `a5286ee8`: Harbor League showed 64 skipped illustrations. Follow-up `4b070787` adds dashboard compatibility while Pages and the Worker are on different revisions. The five dashboard tests, frontend build and strict coverage passed.
+- PR schema inventory fix at `30aea187` accounts for the portrait review table, its RLS policy and three functions. All 12 inventory checks passed against the guarded local database, along with strict coverage.
+- Exact next step: the owner attests SL-133 C3 before running the Phase 12 gate. No implementation files are in flight.
+
 ## Phase 12 · Portrait editor and registration discovery
 
 - SL-132 done (closed `1b7c3b5f`). Phase base `2e798230`. The item was created at `d4fa475d` and started at `cd299b18`. Phase 11 stays closed.

@@ -119,8 +119,9 @@ describe('registering', () => {
     expect((await upload(null, await png500())).status).toBe(401);
     expect((await upload('alice')).status).toBe(400);
     const done = await upload('alice', await png500());
-    expect(done).toMatchObject({ status: 200, body: { data: { imageUrl: `https://media.example/players/pending/${users.alice}.png` } } });
-    expect(uploaded).toEqual([`players/pending/${users.alice}.png`]);
+    expect(done.status).toBe(200);
+    expect(uploaded).toEqual([expect.stringMatching(new RegExp(`^players/pending/${users.alice}/[0-9a-f-]{36}[.]png$`))]);
+    expect(done.body.data.imageUrl).toBe(`https://media.example/${uploaded[0]}`);
   });
 
   it('confirms a first-time applicant, and the answers are readable only by them and a dictator', async () => {

@@ -11,6 +11,7 @@ import ManageScorers from '../components/admin/ManageScorers';
 import ManageRoles from '../components/admin/ManageRoles';
 import ManageDivisions from '../components/admin/ManageDivisions';
 import TeamsWorkspace from '../components/admin/teams/TeamsWorkspace';
+import PortraitReview from '../components/admin/teams/PortraitReview';
 import { CaptainApplications } from '../components/admin/teams/CaptainApplications';
 import { TeamingWorkspace } from '../components/admin/teams/TeamingWorkspace';
 import ManageRules from '../components/admin/ManageRules';
@@ -100,11 +101,13 @@ function Dashboard({ homeLink }) {
     body = <Navigate to={clubPage ? `${scope.clubPath(to)}${part ? `#${part}` : ''}` : scope.seasonPath(to, to === 'matches' ? part : undefined)} replace />;
   } else if (where.club) {
     if (page === 'divisions') body = <LegacyPage title="Divisions"><ManageDivisions /></LegacyPage>;
+    else if (page === 'people' && where.sub === 'portraits') body = <PortraitReview backHref={scope.clubPath('people')} />;
     else if (page === 'people') body = <PartsPage title="People" parts={[
       { id: 'roles', label: 'Roles', body: <ManageRoles currentUserId={user.id} /> },
       { id: 'scorers', label: 'Scorers', body: <ManageScorers /> },
       { id: 'referees', label: 'Referees', body: <ManageScorers kind="referee" /> },
       { id: 'links', label: 'Account links', body: <><AccountMatches /><ManualLink /></> },
+      { id: 'portraits', label: 'Player portraits', body: <Button href={scope.clubPath('people', 'portraits')}>Review portraits without a team</Button> },
     ]} />;
     else if (page === 'site') body = <PartsPage title="Site" parts={[
       { id: 'home', label: 'Home page', body: <ManageHome /> },

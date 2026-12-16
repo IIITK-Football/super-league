@@ -7,9 +7,9 @@ const SEEDED_ART = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://
 
 // A linked player on a fresh account. Each browser gets its own refresh token and player: reusing the global
 // session can revoke the second browser's token when the first browser refreshes it.
-async function linkedPlayer(target, { imageUrl } = {}) {
+async function linkedPlayer(target, { imageUrl, teamEntryId, name = 'Fixture' } = {}) {
   const { sessions, division, season } = world();
-  const [entry] = await target.db.select('team_entries', `select=id,seasons!inner(slug,divisions!inner(slug))&seasons.slug=eq.${season}&seasons.divisions.slug=eq.${division}&limit=1`);
+  const [entry] = teamEntryId ? [{ id: teamEntryId }] : await target.db.select('team_entries', `select=id,seasons!inner(slug,divisions!inner(slug))&seasons.slug=eq.${season}&seasons.divisions.slug=eq.${division}&limit=1`);
   const account = await target.db.account(`portrait-${crypto.randomUUID()}@iiitkottayam.ac.in`);
   await target.db.must('/rest/v1/user_profiles', {
     method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -18,7 +18,7 @@ async function linkedPlayer(target, { imageUrl } = {}) {
   const created = await target.db.as(sessions.dictator.access_token)('/rest/v1/rpc/create_player_for_account', {
     method: 'POST',
     body: JSON.stringify({
-      p_user: account.id, p_team_entry_id: entry.id, p_first_name: 'Portrait', p_last_name: 'Fixture',
+      p_user: account.id, p_team_entry_id: entry.id, p_first_name: 'Portrait', p_last_name: name,
       p_overall_rating: 70,
       p_attributes: {
         stats: Object.fromEntries(['Pace', 'Shooting', 'Passing', 'Dribbling', 'Defending', 'Physicality'].map((key) => [key, { total: 70 }])),
@@ -31,11 +31,15 @@ async function linkedPlayer(target, { imageUrl } = {}) {
   return { account, playerId: created.data };
 }
 
-async function dropPlayer(target, playerId) {
+async function removePlayer(target, playerId) {
   if (playerId) {
     await target.db.remove('roster_memberships', `player_id=eq.${playerId}`);
     await target.db.remove('players', `id=eq.${playerId}`);
   }
+}
+
+async function dropPlayer(target, playerId) {
+  await removePlayer(target, playerId);
   await target.cleanup();
 }
 
@@ -157,5 +161,88 @@ test('reopening a vector portrait keeps its figure at full size and rests it on 
     expect(alpha).toEqual({ bottomCentre: 255, bottomLeft: 255, bottomRight: 255, outsideLeft: 0, topCentre: 0 });
   } finally {
     await dropPlayer(target, playerId);
+  }
+});
+
+test('reviews two teams and updates only approved player portraits', async ({ as }) => {
+  test.setTimeout(90000);
+  const target = await walkTarget(fileURLToPath(new URL('../..', import.meta.url)), 'local');
+  const { division, season } = world();
+  const players = [];
+  try {
+    const [first, second] = await target.db.select('team_entries',
+      `select=id,teams(name),seasons!inner(slug,divisions!inner(slug))&seasons.slug=eq.${season}&seasons.divisions.slug=eq.${division}&order=id&limit=2`);
+    const page = await as('dictator', { width: 390, height: 800 });
+    const png = Buffer.from(await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 500;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#314259';
+      context.fillRect(0, 0, 500, 500);
+      return canvas.toDataURL('image/png').split(',')[1];
+    }), 'base64');
+    const tag = crypto.randomUUID().slice(0, 6);
+    for (const [entry, label] of [[first, 'One'], [second, 'Two'], [second, 'Exclude']]) {
+      const name = `${label} ${tag}`;
+      const { account, playerId } = await linkedPlayer(target, { teamEntryId: entry.id, name });
+      const player = { id: playerId, name: `Portrait ${name}` };
+      players.push(player);
+      const response = await page.request.post('/api/profile/player-portrait', {
+        headers: { Authorization: `Bearer ${account.session.access_token}` },
+        multipart: { image: { name: 'original.png', mimeType: 'image/png', buffer: png } },
+      });
+      expect(response.ok()).toBe(true);
+      player.original = (await response.json()).imageUrl;
+      await target.db.must(`/rest/v1/players?id=eq.${playerId}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ image_url: player.original }),
+      });
+    }
+
+    // Use a deterministic matte to verify persistence independently of model quality on a solid-colour fixture.
+    // The editor walkthrough above separately loads and runs the real MediaPipe model.
+    await page.route((url) => url.pathname.includes('/portraitSegmenter.worker'), (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `self.onmessage = async () => {
+        const canvas = new OffscreenCanvas(500, 500);
+        const context = canvas.getContext('2d');
+        context.fillRect(100, 100, 300, 400);
+        self.postMessage(await canvas.convertToBlob({ type: 'image/png' }));
+      };`,
+    }));
+
+    await page.goto(`/dictator/${division}/${season}/teams`);
+    await page.getByRole('link', { name: 'Review portraits' }).click();
+    await page.getByRole('checkbox', { name: first.teams.name, exact: true }).check();
+    await page.getByRole('checkbox', { name: second.teams.name, exact: true }).check();
+    for (const player of players) {
+      const row = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: `Include ${player.name}`, exact: true }) });
+      await row.getByRole('button', { name: 'Review photo' }).click();
+      await row.getByRole('button', { name: 'Original background' }).click();
+    }
+    await page.getByRole('checkbox', { name: `Include ${players[2].name}` }).uncheck();
+    await page.getByRole('button', { name: 'Preview background removal (2)' }).click();
+    for (const player of players.slice(0, 2)) await page.getByRole('checkbox', { name: `Approve ${player.name}` }).check();
+    await page.getByRole('button', { name: 'Save approved portraits (2)' }).click();
+    await expect(page.getByRole('status').filter({ hasText: '2 portraits saved.' })).toBeVisible();
+
+    for (const player of players.slice(0, 2)) {
+      const [stored] = await target.db.select('players', `id=eq.${player.id}&select=image_url`);
+      expect(stored.image_url).toMatch(/-cutout\.png$/);
+      expect((await page.request.get(stored.image_url)).ok()).toBe(true);
+      expect((await page.request.get(player.original)).ok()).toBe(true);
+    }
+    const [untouched] = await target.db.select('players', `id=eq.${players[2].id}&select=image_url`);
+    expect(untouched.image_url).toBe(players[2].original);
+
+    await page.reload();
+    await page.getByRole('checkbox', { name: first.teams.name, exact: true }).check();
+    await page.getByRole('checkbox', { name: second.teams.name, exact: true }).check();
+    await expect(page.getByRole('checkbox', { name: `Include ${players[2].name}` })).toBeChecked();
+    for (const player of players.slice(0, 2)) {
+      await expect(page.getByRole('checkbox', { name: `Include ${player.name}` })).toHaveCount(0);
+    }
+  } finally {
+    for (const player of players) await removePlayer(target, player.id);
+    await target.cleanup();
   }
 });

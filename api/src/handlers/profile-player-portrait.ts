@@ -1,6 +1,6 @@
 import { handleError } from '../lib/errorHandler';
 import { isResponse, jsonError, requireUser, UUID } from '../lib/roster/access';
-import { ImageError, portraitKey, readPortrait, readPortraitSource, uploadPortrait } from '../lib/roster/playerImage';
+import { ImageError, portraitKey, preparedCutout, readPortrait, readPortraitSource, uploadPortrait } from '../lib/roster/playerImage';
 
 export const runtime = 'nodejs';
 
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const image = await readPortrait(form);
     if (!image) return jsonError('Choose a 500 x 500 PNG image.', 400);
-    const imageUrl = await uploadPortrait(portraitKey(player.id), image);
+    const imageUrl = await uploadPortrait(portraitKey(player.id, preparedCutout(form)), image);
     return Response.json({ success: true, imageUrl });
   } catch (error) {
     if (error instanceof ImageError) return jsonError(error.message, error.status);

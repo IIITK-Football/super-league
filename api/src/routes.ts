@@ -87,6 +87,8 @@ export const routes: [path: string, load: Loader][] = [
   ['/admin/media/port/copy', () => import('./mediaPort').then((module) => module.mediaPortCopy)],
   ['/admin/media/port/apply', () => import('./mediaPort').then((module) => module.mediaPortApply)],
   ['/admin/media/port/undo', () => import('./mediaPort').then((module) => module.mediaPortUndo)],
+  ['/admin/portrait-review', () => import('./portraitReview').then((module) => module.queue)],
+  ['/admin/portrait-review/photo', () => import('./portraitReview').then((module) => module.portrait)],
   ['/admin/seasons/:id/competition', () => import('./competition').then((module) => module.competitionWorkspace)],
   ['/admin/seasons/:id/competition/stages', () => import('./competition').then((module) => module.competitionStages)],
   ['/admin/seasons/:id/competition/stages/:stage/slots', () => import('./competition').then((module) => module.competitionSlots)],

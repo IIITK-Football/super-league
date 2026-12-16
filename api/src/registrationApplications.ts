@@ -2,8 +2,7 @@
 // caller's own client, so row-level security and the audit actor are the person; answers are checked in the database
 // against the form version the application keeps, and the server clock closes registration inside each write.
 import { handleError } from './lib/errorHandler';
-import { ImageError, readPortrait, uploadPortrait } from './lib/roster/playerImage';
-import { keys } from './lib/storage';
+import { ImageError, portraitKey, preparedCutout, readPortrait, uploadPortrait } from './lib/roster/playerImage';
 import { registrationScopeFromUrl } from './lib/scope';
 import { publicClient, requestClient } from './lib/supabase/clients';
 
@@ -209,15 +208,16 @@ const portrait = applicantRoute('registration_portrait', async ({ user, season }
   if (error) throw error;
   // Thrown as the database's own refusals are, so the message reaches the applicant.
   if (window?.phase !== 'open') throw { code: '22023', message: 'Registration is not open.' };
+  const form = await request.formData();
   let image;
   try {
-    image = await readPortrait(await request.formData());
+    image = await readPortrait(form);
   } catch (problem) {
     if (problem instanceof ImageError) throw { code: '22023', message: problem.message };
     throw problem;
   }
   if (!image) throw { code: '22023', message: 'Choose a 500 x 500 PNG image.' };
-  return { imageUrl: await uploadPortrait(keys.registrationPortrait(user.id), image) };
+  return { imageUrl: await uploadPortrait(portraitKey(user.id, preparedCutout(form), true), image) };
 });
 
 const update = applicantRoute('registration_update', async ({ supabase, season }, request) => {
