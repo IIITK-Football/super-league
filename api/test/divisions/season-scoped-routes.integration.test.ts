@@ -245,3 +245,21 @@ it('keeps the Teams switch season-scoped and preserves public fixtures', async (
     await admin.from('season_sections').update({ requires_login: null }).eq('season_id', season!.id).eq('section_key', 'teams');
   }
 });
+
+
+it('returns the public table without match or bracket details when Fixtures requires sign-in', async () => {
+  const { data: season } = must(await admin.from('seasons').select('id').eq('slug', `${tag}-2027`).single());
+  const setting = { season_id: season!.id, section_key: 'fixtures', enabled: true };
+  must(await admin.from('season_sections').upsert({ ...setting, requires_login: true }));
+  try {
+    const query = `division=ridge-cup&season=${tag}-2027`;
+    const visitor = await call('standings', query, false);
+    expect(visitor.status).toBe(200);
+    expect(visitor.body.data.standings[0]).toMatchObject({ teamName: `${tag} Rovers`, stats: { points: 3 } });
+    expect(visitor.body.data.bracketMatches).toEqual([]);
+    expect(visitor.body.data.competition).toBeNull();
+    expect((await call('standings', query)).body.data.bracketMatches).toHaveLength(1);
+  } finally {
+    await admin.from('season_sections').upsert({ ...setting, requires_login: null });
+  }
+});
