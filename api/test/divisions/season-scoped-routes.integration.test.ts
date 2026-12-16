@@ -4,13 +4,16 @@
 // current one, and refuse unknown, hidden or legacy names.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { clients, localKeys } from '../auth/local-supabase';
+import { localKeys } from '../auth/local-supabase';
+import { account, startFixture, type Roles } from '../roles/fixture';
 import { insertLocal } from '../local-fixtures';
 
 
 const tag = `scope${Date.now().toString(36)}`;
 const LAMB = '60000000-0000-4000-8000-000000000001'; // seeded fixture account with fantasy points
 let admin: SupabaseClient;
+let fixture: Roles;
+let reader: Awaited<ReturnType<typeof account>>;
 let routes: Record<string, (request: Request) => Promise<Response>>;
 const made = { seasons: [] as string[], teams: [] as string[], players: [] as string[], matches: [] as string[] };
 let wsl: { id: string };
@@ -20,8 +23,8 @@ const must = <T extends { error: unknown }>(r: T): T => {
   return r;
 };
 
-const call = async (name: string, query: string) => {
-  const res = await routes[name](new Request(`http://localhost/api/${name}?${query}`));
+const call = async (name: string, query: string, signed = true) => {
+  const res = await routes[name](new Request(`http://localhost/api/${name}?${query}`, signed ? { headers: { Authorization: `Bearer ${reader.token}` } } : {}));
   return { status: res.status, body: await res.json() };
 };
 
@@ -30,7 +33,9 @@ beforeAll(async () => {
   process.env.SUPABASE_URL = keys.url;
   process.env.SUPABASE_PUBLISHABLE_KEY = keys.publishable;
   process.env.SUPABASE_SECRET_KEY = keys.secret;
-  admin = clients(keys).admin;
+  fixture = startFixture();
+  admin = fixture.admin;
+  reader = await account(fixture, 'season-access');
   routes = {
     'home/dashboard': (await import('../../src/handlers/home-dashboard')).GET,
     standings: (await import('../../src/handlers/standings')).GET,
@@ -79,6 +84,7 @@ afterAll(async () => {
   await admin.from('team_entries').delete().in('season_id', made.seasons);
   for (const id of made.teams) await admin.from('teams').delete().eq('id', id);
   for (const id of made.seasons) await admin.from('seasons').delete().eq('id', id);
+  for (const id of fixture.users) await admin.auth.admin.deleteUser(id);
 }, 60000);
 
 describe('home dashboard', () => {
@@ -160,9 +166,9 @@ describe('scope resolution of a switched-off section', () => {
     const { data: season } = await admin.from('seasons').select('id').eq('slug', `${tag}-2027`).single();
     await admin.from('season_sections').upsert({ season_id: season!.id, section_key: 'fantasy', enabled: false });
     await expect(resolveScope(publicClient(), query, { section: 'fantasy' })).rejects.toMatchObject({ status: 404 });
-    expect(await resolveScope(publicClient(), query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: false });
+    expect(await resolveScope(reader.db, query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: false });
     await admin.from('season_sections').upsert({ season_id: season!.id, section_key: 'fantasy', enabled: true });
-    expect(await resolveScope(publicClient(), query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: true });
+    expect(await resolveScope(reader.db, query, { section: 'fantasy', allowOff: true })).toMatchObject({ section_on: true });
   });
 });
 
@@ -210,4 +216,32 @@ describe('standings, teams and statistics', () => {
     const slBoard = await call('predictions/leaderboard', 'division=harbor-league');
     expect(slBoard.body.data.overall.find((e: any) => e.user_id === LAMB)?.flair).toBeNull();
   });
+});
+
+
+it('keeps the Teams switch season-scoped and preserves public fixtures', async () => {
+  const { data: season } = must(await admin.from('seasons').select('id').eq('slug', `${tag}-2027`).single());
+  const query = `division=ridge-cup&season=${tag}-2027`;
+  expect((await call('teams', query, false)).status).toBe(200);
+  try {
+    must(await admin.from('season_sections').upsert({ season_id: season!.id, section_key: 'teams', enabled: true, requires_login: true }));
+    expect((await call('teams', query + '&all=1', false)).status).toBe(401);
+    expect((await call('teams', query)).body.data).toHaveLength(2);
+    expect((await call('teams', 'division=harbor-league', false)).status).toBe(200);
+    const fixtures = (await call('standings', query, false)).body.data.bracketMatches;
+    expect(fixtures[0].home.name).toBe(`${tag} Rovers`);
+    const visitor = fixture.anon();
+    expect(must(await visitor.from('roster_memberships').select('id').eq('season_id', season!.id)).data).toEqual([]);
+    expect(must(await visitor.from('players').select('id').in('id', made.players)).data).toEqual([]);
+    expect(must(await visitor.from('season_player_stats').select('name').eq('season_id', season!.id)).data).toEqual([]);
+    const home = (await call('home/dashboard', query, false)).body.data;
+    expect(home.topScorer).toBeNull();
+    expect(home.fantasyTop).toEqual([]);
+    const preview = must(await visitor.rpc('share_meta', {
+      p_scope: 'section', p_params: { division: 'ridge-cup', season: `${tag}-2027`, section: 'teams' },
+    }));
+    expect(preview.data).toMatchObject({ title: 'Sign in · Super League', image: null });
+  } finally {
+    await admin.from('season_sections').update({ requires_login: null }).eq('season_id', season!.id).eq('section_key', 'teams');
+  }
 });

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button, EmptyState, Skeleton } from '../components/ui';
 import { CopyLinkButton } from '../components/ui/CopyLinkButton';
+import { sendSigned } from '../hooks/useApi';
 import { API_BASE_URL } from '../lib/api';
 import { useSectionPath } from '../hooks/useSectionPath';
 
@@ -20,7 +21,8 @@ export function ArticleView() {
     if (!id) return;
     
     setLoading(true);
-    fetch(`${API_URL}/news?id=${encodeURIComponent(id)}`)
+    setArticle(null);
+    sendSigned(`${API_URL}/news?id=${encodeURIComponent(id)}`)
       .then(res => res.json())
       .then(data => {
         if (data.success && data.data) setArticle(data.data.find(a => a.id === id) || null);

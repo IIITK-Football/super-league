@@ -1,4 +1,4 @@
-import { publicClient } from '../lib/supabase/clients';
+import { requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9,8 +9,8 @@ const MEETINGS = 'id, date, status, home_score, away_score, home_penalties, away
 // What the match page reads from the database, in one answer: the match, its events, the players named in them and the
 // earlier meetings of the two teams. Public data only (the same filters as the page's own direct reads, which it falls
 // back to), read through the public client so row security applies. The rows go out as read; the page shapes them.
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const supabase = publicClient();
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const supabase = requestClient(request);
   try {
     const { id } = await params;
     if (!UUID.test(id ?? '')) return Response.json({ success: false, message: 'Match not found' }, { status: 404 });

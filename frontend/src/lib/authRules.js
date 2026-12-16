@@ -2,6 +2,7 @@
 // browser only checks that something looks like an email address and explains a refusal.
 export const EMAIL_MESSAGE = 'Enter your email address.';
 export const SIGNIN_REFUSED_MESSAGE = "This email can't be used here. Ask the organisers to add your college.";
+export const SIGNIN_RESTRICTED_MESSAGE = 'Sign-in is restricted for this account. Contact the organisers if you need access.';
 export const MIN_PASSWORD_LENGTH = 8;
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

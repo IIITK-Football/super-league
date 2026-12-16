@@ -1,13 +1,9 @@
+// Link previews resolve their current access rules before rendering. The route table names the requested scope.
+// The database supplies safe metadata for public and sign-in-required pages.
+
 /* global HTMLRewriter -- Cloudflare Workers runtime */
-// Link previews for every page. The route table (share/routes.js) names the page's scope; one share_meta call answers
-// its title, description, cover and address; the default share tags of index.html are replaced by the full set
-// (share/tags.js). The answer is kept in the edge cache for about a minute, keyed by the address, so an ordinary page
-// load rarely waits on the database. An invite's address holds a secret, so it is never cached. When the call fails,
-// the neutral defaults of index.html stay. Nothing is rendered here (Workers Free).
 import { matchShareRoute } from './share/routes.js';
 import { escape, renderShareTags } from './share/tags.js';
-
-const CACHE_SECONDS = 60;
 
 // Proof for Google Search Console that the league owns this site (Google sign-in branding needs it). Served here, not
 // from public/, because Pages redirects a *.html file to its extensionless address and Google does not follow that.
@@ -41,24 +37,10 @@ async function lookup({ env, request }, route) {
     }
 }
 
-// One answer per address: from the edge cache, else from the database (then cached, a null answer too).
-async function resolve(context, route, url) {
-    const cache = !route.private && typeof caches !== 'undefined' ? caches.default : null;
-    const key = new Request(`${url.origin}/__share-meta${url.pathname.replace(/\/+$/, '') || '/'}`);
-    if (cache) {
-        const hit = await cache.match(key);
-        if (hit) return hit.json();
-    }
+// The access policy can change between requests. Resolve it before emitting preview tags.
+async function resolve(context, route) {
     const answer = await lookup(context, route);
-    if (!answer.ok) return null;
-    if (cache) {
-        const stored = new Response(JSON.stringify(answer.meta), {
-            headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${CACHE_SECONDS}` },
-        });
-        const put = cache.put(key, stored);
-        if (context.waitUntil) context.waitUntil(put); else await put;
-    }
-    return answer.meta;
+    return answer.ok ? answer.meta : null;
 }
 
 const removeTag = { element(element) { element.remove(); } };
@@ -75,7 +57,7 @@ async function publicPreview(context, route, url) {
     const { method } = context.request;
     if (method !== 'GET' && method !== 'HEAD') return new Response(null, { status: 405, headers });
     if (!route || !['/s/:code', '/j/:token'].includes(route.path)) return new Response(null, { status: 404, headers });
-    const meta = await resolve(context, route, url);
+    const meta = await resolve(context, route);
     if (!meta) return new Response(null, { status: 404, headers });
     const path = route.private ? `/join/${route.params.token}` : meta.path;
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
@@ -109,8 +91,10 @@ export async function onRequest(context) {
     const contentType = response.headers.get('content-type') || '';
     if (!route || !contentType.includes('text/html')) return response;
 
-    const meta = await resolve(context, route, url);
+    const meta = await resolve(context, route);
     if (!meta) return response;
+    response = new Response(response.body, response);
+    response.headers.set('Cache-Control', 'private, no-store');
     return new HTMLRewriter()
         .on('meta[property^="og:"]', removeTag)
         .on('meta[name^="twitter:"]', removeTag)

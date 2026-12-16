@@ -44,13 +44,13 @@ export function useSiteHeader({ divisionHref } = {}) {
       <SheetCell open={sheet === 'menu'} onToggle={() => setSheet(sheet === 'menu' ? null : 'menu')} controls="sl-sheet-menu" />
     </SiteBar>
   );
-  const item = (href, label) => <Link key={label} className={sheetLink} to={href} aria-current={pathname === href.split('?')[0] ? 'page' : undefined} onClick={() => setSheet(null)}>{label}</Link>;
+  const item = (href, label, requiresLogin) => <Link key={label} className={sheetLink} to={href} aria-current={pathname === href.split('?')[0] ? 'page' : undefined} onClick={() => setSheet(null)}>{label}{requiresLogin && !user && <span className="ml-auto pl-3 text-note normal-case">Sign in</span>}</Link>;
   const sheets = (
     <>
       <Sheet id="sl-sheet-menu" label="Menu" underBar open={sheet === 'menu'} onClose={() => setSheet(null)}>
         <nav aria-label="Menu" className="grid">
           {item(division && season && pathname !== '/' ? seasonPath(division, season.slug) : '/', 'Home')}
-          {links.map((l) => item(l.href, l.label))}
+          {links.map((l) => item(l.href, l.label, l.requiresLogin))}
         </nav>
         {work.length > 0 && (
           <nav aria-label="Your workspaces" className="grid border-t border-rule pt-4">

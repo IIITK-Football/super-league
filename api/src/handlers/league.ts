@@ -2,7 +2,7 @@ import { publicClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SEASONS = 'seasons(id, slug, name, is_current, status, starts_on, ends_on, format, sort_order, season_sections(section_key, label, enabled, nav_visible, sort_order))';
+const SEASONS = 'seasons(id, slug, name, is_current, status, starts_on, ends_on, format, sort_order, season_sections(section_key, label, enabled, nav_visible, sort_order, requires_login))';
 
 // What every page needs before its own data, in one answer: the division (?division=<slug>; without one the first
 // public division), its public seasons with their sections, and the section types. Public data only, the same for

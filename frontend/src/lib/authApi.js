@@ -1,4 +1,4 @@
-import { EMAIL_MESSAGE, SIGNIN_REFUSED_MESSAGE, isEmailAddress, validateNewPassword } from './authRules';
+import { EMAIL_MESSAGE, SIGNIN_REFUSED_MESSAGE, SIGNIN_RESTRICTED_MESSAGE, isEmailAddress, validateNewPassword } from './authRules';
 
 const fail = (error) => ({ error });
 
@@ -7,6 +7,7 @@ function friendly(error) {
   if (/invalid login credentials/i.test(msg)) return 'Incorrect email or password.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the confirmation link.';
   if (/rate limit|too many/i.test(msg)) return 'Too many attempts. Please wait a few minutes and try again.';
+  if (/sign-in restricted/i.test(msg)) return SIGNIN_RESTRICTED_MESSAGE;
   if (/database error (saving new user|updating user)|not allowed to sign up|access denied/i.test(msg)) return SIGNIN_REFUSED_MESSAGE;
   if (/captcha/i.test(msg)) return 'The verification did not complete. Please try the verification again.';
   if (/provider is not enabled|unsupported provider/i.test(msg)) {

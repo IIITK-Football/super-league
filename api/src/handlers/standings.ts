@@ -1,4 +1,4 @@
-import { publicClient } from '../lib/supabase/clients';
+import { jobClient, requestClient } from '../lib/supabase/clients';
 import { scopeFromUrl } from '../lib/scope';
 import { handleError } from '../lib/errorHandler';
 import { leagueTable } from '../lib/standings';
@@ -6,19 +6,23 @@ import { seasonTable } from '../lib/competition';
 import { MATCH_FIELDS, loadCompetition } from '../lib/competitionData';
 
 export async function GET(request: Request) {
-  const supabase = publicClient();
+  const supabase = requestClient(request);
   try {
     // ?division=<slug>&season=<slug or id>; without a season, the division's current season.
-    const scope = await scopeFromUrl(supabase, request, { section: 'standings' });
+    const scope = await scopeFromUrl(supabase, request, { section: 'standings', allowLocked: true });
 
     // The season's teams, stages, slots and matches, read together (D-04: at most three sequential rounds). The matches
     // carry the team names: other pages read them as the season's schedule (bracketMatches).
-    const { competition, teams, matches } = await loadCompetition(supabase, scope.season, {
-      matchFields: `${MATCH_FIELDS}, home:teams!home_team_id(name), away:teams!away_team_id(name)`,
+    const canSeeTable = scope.sectionAccess?.standings !== false;
+    const canSeeFixtures = scope.sectionAccess?.fixtures !== false;
+    // A public table may use results from gated fixtures, but only the aggregate can leave the Worker.
+    const client = canSeeTable && !canSeeFixtures ? jobClient() : supabase;
+    const { competition, teams, matches } = await loadCompetition(client, scope.season, {
+      matchFields: `${MATCH_FIELDS}, home:teams!home_team_id(name, short_name, logo_url), away:teams!away_team_id(name, short_name, logo_url)`,
     });
 
-    // The table is the season's first league stage; a season with no league stage still gets a table of all its matches.
-    const standings = seasonTable(competition) ?? leagueTable(teams, matches);
+    // The table is the season's first league stage, or all its matches when there is no league stage.
+    const standings = canSeeTable ? (seasonTable(competition) ?? leagueTable(teams, matches)) : [];
     // Conflicts and proposed fills are for the dictator's review only.
     const { conflicts: _conflicts, proposals: _proposals, ...visible } = competition;
 
@@ -28,8 +32,8 @@ export async function GET(request: Request) {
       data: {
         scope: { division: scope.division, season: scope.season },
         standings,
-        competition: { ...visible, teams },
-        bracketMatches: matches, // the season's whole schedule, in date order
+        competition: canSeeTable && canSeeFixtures ? { ...visible, teams } : null,
+        bracketMatches: canSeeFixtures ? matches : [], // the season's whole schedule, in date order
       },
     });
   } catch (error) {

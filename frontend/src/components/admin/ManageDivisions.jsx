@@ -10,6 +10,7 @@ import { Field } from '../ui/Field';
 import { Menu } from '../ui/Menu';
 import { useConfirm } from './kit';
 import { useScopeReload } from './kit/scope';
+import { SECTION_PAGES } from '../../lib/routes';
 import { SEASON_FORMATS, SEASON_STATUSES, validateSeason } from './seasonRules';
 
 export { SEASON_FORMATS, SEASON_STATUSES, validateSeason };
@@ -107,7 +108,7 @@ export default function ManageDivisions() {
     setSectionsLoading(true);
     const [types, rows] = await Promise.all([
       supabase.from('section_types').select('key, label, description, default_enabled, default_sort_order').order('default_sort_order', { ascending: true }),
-      supabase.from('season_sections').select('section_key, label, enabled, nav_visible, sort_order, settings').eq('season_id', seasonId),
+      supabase.from('season_sections').select('section_key, label, enabled, nav_visible, sort_order, settings, requires_login').eq('season_id', seasonId),
     ]);
     if (request !== sectionLoad.current) return;
     if (types.error || rows.error) {
@@ -127,6 +128,7 @@ export default function ManageDivisions() {
         saved: Boolean(row),
         enabled: row ? row.enabled : t.default_enabled,
         nav_visible: row ? row.nav_visible : t.default_enabled,
+        requires_login: row?.requires_login ?? ['stats', 'fantasy'].includes(t.key),
         sort_order: row ? row.sort_order : t.default_sort_order,
         settingsText: row && Object.keys(row.settings || {}).length ? JSON.stringify(row.settings) : '',
       };
@@ -287,7 +289,7 @@ export default function ManageDivisions() {
       const settings = parseSettings(section.settingsText);
       if (settings.error) return report(new Error(`${section.label}: ${settings.error}`));
       rows.push({ section_key: section.key, label: section.customLabel.trim() || null,
-        enabled: section.enabled, nav_visible: section.nav_visible, settings: settings.value });
+        enabled: section.enabled, nav_visible: section.nav_visible, requires_login: section.requires_login, settings: settings.value });
     }
     return write('save-sections', `/admin/seasons/${selectedSeason.id}/sections`, 'PUT', { sections: rows },
       `Sections saved for ${selectedSeason.name}.`, () => loadSections(selectedSeason.id));
@@ -391,10 +393,11 @@ export default function ManageDivisions() {
       <h3 className="display m-0 text-card-title">Sections of {selectedDivision?.name} {selectedSeason.name}</h3>
       {sectionsLoading && !sections.length ? <Skeleton shape="row" count={3} label="Loading sections" /> : !sections.length
         ? <p className="text-fg-secondary">No section types are defined.</p>
-        : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 xl:grid-cols-[1.2fr_auto_auto_90px_1.4fr_auto] xl:items-center">
+        : <ul aria-label="Sections" className="space-y-2">{sections.map((sec, index) => <li key={sec.key} className="grid gap-2 rounded-card border border-rule bg-surface-card p-3 xl:grid-cols-[1.25fr_auto_auto_auto_90px_1fr] xl:items-center">
           <div><label className={labelClass}>{sec.label} label<input value={sec.customLabel} placeholder={sec.label} maxLength={40} onChange={(e) => changeSection(sec.key, 'customLabel', e.target.value)} className={inputClass} /></label><p className="text-note text-fg-secondary">{sec.description}{!sec.saved && ' · default, not saved yet'}</p></div>
           <Switch checked={sec.enabled} onChange={(e) => changeSection(sec.key, 'enabled', e.target.checked)} aria-label={`${sec.label} enabled`}>Enabled</Switch>
           <Switch checked={sec.nav_visible} onChange={(e) => changeSection(sec.key, 'nav_visible', e.target.checked)} aria-label={`${sec.label} in navigation`}>In navigation</Switch>
+          {SECTION_PAGES[sec.key] && <Switch checked={sec.requires_login} onChange={(e) => changeSection(sec.key, 'requires_login', e.target.checked)} aria-label={`${sec.label} requires sign-in`}>Require sign-in</Switch>}
           <div className="flex gap-1">{orderButtons(sec.label, index, sections.length, (offset) => setSections(move(sections, index, offset)))}</div>
           <input aria-label={`${sec.label} settings`} value={sec.settingsText} onChange={(e) => changeSection(sec.key, 'settingsText', e.target.value)} placeholder='Settings JSON, e.g. {"placement": "top"}' className={`${inputClass} font-mono text-xs`} />
         </li>)}</ul>}

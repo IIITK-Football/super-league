@@ -1,4 +1,4 @@
-import { publicClient } from '../lib/supabase/clients';
+import { requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,11 +11,18 @@ type SeasonRef = { id: string; slug: string; name: string; starts_on: string | n
 // given, otherwise the player's most recent season.
 export async function GET(request: Request, { params }: { params: Promise<{ player_id: string }> }) {
   // Public data only (RLS): the player's card, roster places and season statistics. Private details are never read here.
-  const supabase = publicClient();
+  const supabase = requestClient(request);
   try {
     const { player_id } = await params;
     if (!UUID.test(player_id)) return Response.json({ success: false, error: 'Player not found' }, { status: 404 });
     const requestedSeason = new URL(request.url).searchParams.get('season_id');
+    if (requestedSeason) {
+      if (!UUID.test(requestedSeason)) return Response.json({ success: false, message: 'Season not found' }, { status: 404 });
+      const { data: readable, error: accessError } = await supabase.rpc('season_section_readable', { p_season: requestedSeason, p_section: 'teams' });
+      if (accessError) throw accessError;
+      if (readable === false) return Response.json({ success: false, message: 'Sign in to view this section' }, { status: 401 });
+    }
+
 
     const { data: card, error } = await supabase
       .from('players')
