@@ -8,8 +8,10 @@ handoff steps.
 
 - SL-133 in progress, started at `ef1025a3` after Claude’s completed SL-132 work at `8e3e9738`. Implementation at `b3e59f8f` adds the Teams and People review flows, immutable portrait uploads, version-bound decisions, and stale-preview protection.
 - Local checks passed: 940 frontend tests, frontend build, API typecheck, 82 focused API checks, all 18 profile and registration integrations, 19 pgTAP assertions, and all six portrait browser tests across Chromium and WebKit. The multi-team browser test used a deterministic mask and verified the stored files through the real app. The editor tests ran the real model. Strict coverage and the backlog check passed.
-- Local Supabase project `backend` is guarded on 54322 and migration `20261231003008_portrait_reviews.sql` is applied. No implementation files are in flight. The browser runner stopped its own Vite and Worker instances after the run.
-- Exact next step: publish through `develop`, verify staging Pages and Worker revisions and migration `20261231003008`, then walk the two-team review and record the result. The owner still needs to attest SL-133 C3.
+- Local Supabase project `backend` is guarded on 54322 and migration `20261231003008_portrait_reviews.sql` is applied. The unreset local database has pre-existing fixture data, so its full pgTAP run failed clean-seed and unrelated fixture checks. The targeted 19 portrait assertions passed on this database. The browser runner stopped its Vite and Worker instances, and the temporary accounts and empty season from the failed setup were removed.
+- Staging Pages and Worker both served `840e3e2e`. The [Database deployment](https://github.com/IIITK-Football/super-league/actions/runs/49761147866) passed its clean migration and seed rehearsal, applied `20261231003008` and verified the staging seed.
+- Staging R10 walkthrough, Chromium at 390 px: signed in as a dictator, selected two teams, confirmed three original backgrounds, excluded one player, reviewed two cutout previews with a deterministic mask, and saved both. Verified the new 500 × 500 PNGs and their originals in staging R2, the excluded photo and a protected self-cutout remained unchanged, and reopening the page offered only unfinished work. A normal player was refused the review API. The staging test accounts and roster rows were cleaned up.
+- Exact next step: the owner attests SL-133 C3, then run the Phase 12 gate and record completion. No implementation files are in flight.
 
 ## Phase 12 · Portrait editor and registration discovery
 
