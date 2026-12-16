@@ -1,244 +1,203 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../ui';
 import { EmptyState, ErrorState, Skeleton } from '../../ui/states';
 import { PageHeader, Section } from '../kit';
 import { removePortraitBackground } from '../../../lib/portraitImage';
 import { frameReviewPortrait, loadPortraitQueue, reviewPortraitSource, writePortraitReview } from './portraitReviewApi';
 
-const pending = (player) => !player.decision || player.decision === 'original';
-const photoKey = (player) => player.id + ' ' + player.imageUrl;
-const checkbox = 'size-5 shrink-0 accent-accent';
+const pending = (p) => !p.decision || p.decision === 'original';
+const reviewable = (p) => !['unavailable', 'illustration'].includes(p.decision);
 
 function Photo({ blob, label }) {
-  const [url, setUrl] = useState(null);
+  const [url, setUrl] = useState('');
   useEffect(() => {
     const next = URL.createObjectURL(blob);
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [blob]);
   return (
-    <figure className="m-0 grid gap-2">
-      {url && <img src={url} alt={label} className="aspect-square w-full max-w-48 rounded-card border border-rule bg-surface-card object-contain" />}
+    <figure className="m-0 grid min-w-0 gap-2">
+      <div className="aspect-square w-full max-w-96 overflow-hidden rounded-card border border-rule bg-surface-card bg-[repeating-conic-gradient(var(--color-rule)_0%_25%,transparent_0%_50%)] bg-[length:20px_20px]">
+        {url && <img src={url} alt={label} className="size-full object-contain" />}
+      </div>
       <figcaption className="text-note text-fg-secondary">{label}</figcaption>
     </figure>
   );
 }
 
-function PlayerReview({ player, row, included, busy, onInclude, onOpen, onDecision, onApprove }) {
-  const name = player.name;
-  const status = row.preview ? 'Preview ready' : player.decision === 'original' ? 'Ready to preview' : 'Needs review';
+export default function PortraitReview({ seasonId, backHref }) {
+  const [queue, setQueue] = useState(null);
+  const [error, setError] = useState('');
+  const [teams, setTeams] = useState([]);
+  const [mode, setMode] = useState('pending');
+  const [session, setSession] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const [notice, setNotice] = useState('');
+  const heading = useRef(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadPortraitQueue(seasonId, controller.signal).then((data) => {
+      if (controller.signal.aborted) return;
+      setError('');
+      setQueue({ ...data, players: data.players.map((p) => p.decision === 'unavailable' && /^data:image\/svg\+xml[;,]/i.test(p.imageUrl)
+        ? { ...p, decision: 'illustration' } : p) });
+    }).catch((failure) => { if (!controller.signal.aborted) setError(failure.message); });
+    return () => controller.abort();
+  }, [seasonId, retry]);
+  const players = queue?.players ?? [];
+  const scoped = players.filter((p) => reviewable(p) && (!seasonId || teams.includes(p.teamId)));
+  const eligible = (seasonId ? (queue?.teams ?? []).flatMap((team) => scoped.filter((p) => p.teamId === team.id)) : scoped)
+    .filter((p) => mode === 'pending' ? pending(p) : !pending(p));
+  const activeId = session?.ids[session.index];
+  const active = scoped.find((p) => p.id === activeId);
+  const finish = (player, decision, imageUrl) => {
+    setQueue((data) => ({ ...data, players: data.players.map((p) => p.id === player.id
+      ? { ...p, imageUrl: imageUrl ?? p.imageUrl, decision } : p) }));
+    setNotice(decision === 'original' ? 'Portrait returned to review.' : 'Review saved.');
+    next();
+  };
+  const next = () => setSession((old) => ({ ...old, index: old.index + 1 }));
+  const start = (at = 0) => {
+    setNotice('');
+    setSession({ ids: eligible.map((p) => p.id), index: at });
+  };
+  useEffect(() => { if (session) heading.current?.focus(); }, [session]);
+
   return (
-    <li className="grid min-w-0 gap-3 border-b border-rule py-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <label className="flex min-h-target min-w-0 items-center gap-3">
-          <input type="checkbox" aria-label={'Include ' + name} className={checkbox}
-            disabled={busy || player.decision !== 'original'} checked={included && player.decision === 'original'} onChange={onInclude} />
-          <span className="break-words text-cell font-bold">{name}</span>
-        </label>
-        <span className="flex flex-wrap items-center gap-3">
-          <span className="text-note text-fg-secondary">{status}</span>
-          <Button disabled={busy} onClick={onOpen}>{row.open ? 'Close photo' : 'Review photo'}</Button>
-        </span>
-      </div>
-      {row.error && <p role="alert" className="m-0 text-cell text-danger">{row.error}</p>}
-      {row.open && row.source && (
-        <div className="grid gap-3 pb-3">
-          <div className="grid max-w-100 grid-cols-2 gap-3">
-            <Photo blob={row.source.blob} label={'Before · ' + name} />
-            {row.preview && <Photo blob={row.preview} label={'After · ' + name} />}
-          </div>
-          {row.preview ? (
-            <label className="flex min-h-target items-center gap-3 text-cell">
-              <input type="checkbox" className={checkbox} checked={row.approved && included} disabled={busy || !included} onChange={onApprove} />
-              {'Approve ' + name}
-            </label>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {player.decision !== 'original' && <Button variant="primary" disabled={busy} onClick={() => onDecision('original')}>Original background</Button>}
-              <Button disabled={busy} onClick={() => onDecision('edited')}>Already edited</Button>
-              <Button disabled={busy} onClick={() => onDecision('keep')}>Leave as is</Button>
+    <div className="grid min-w-0 gap-5">
+      {session ? (
+        <>
+          <Button className="justify-self-start" onClick={() => setSession(null)}>Back to review queue</Button>
+          {active ? <>
+            <header className="grid gap-1 border-b border-rule pb-3">
+              <h1 ref={heading} tabIndex={-1} className="display m-0 text-2xl">{active.name}</h1>
+              <p className="m-0 text-cell text-fg-secondary">{[queue.teams.find((t) => t.id === active.teamId)?.name, `Photo ${session.index + 1} of ${session.ids.length}`].filter(Boolean).join(' · ')}</p>
+            </header>
+            <ReviewPhoto key={active.id + active.imageUrl} player={active} onDone={finish} onSkip={next}
+              onPrevious={session.index > 0 ? () => setSession((old) => ({ ...old, index: old.index - 1 })) : null}
+              onStale={() => { setNotice('This portrait changed. Review the latest photo in the queue.'); setSession(null); setRetry((n) => n + 1); }} />
+          </> : <EmptyState body="You’ve reached the end of this review." action={<Button onClick={() => setSession(null)}>Return to queue</Button>} />}
+        </>
+      ) : (
+        <>
+          <PageHeader title={seasonId ? 'Review portraits' : 'Player portraits'} action={backHref && <Button href={backHref}>{seasonId ? 'Back to teams' : 'Back to people'}</Button>} />
+          {error && <ErrorState thing="portrait reviews" problem={error} onRetry={() => setRetry((n) => n + 1)} />}
+          {!queue && !error && <Skeleton shape="row" count={4} label="Loading portrait reviews" />}
+          {queue && seasonId && <Section title="Choose teams">
+            <fieldset aria-label="Teams to review" className="m-0 grid min-w-0 border-0 p-0">
+              {queue.teams.map((team) => <label key={team.id} className="flex min-h-target items-center gap-3 border-b border-rule text-cell">
+                <input type="checkbox" className="size-5 accent-accent" aria-label={team.name} checked={teams.includes(team.id)}
+                  onChange={() => setTeams((old) => old.includes(team.id) ? old.filter((id) => id !== team.id) : [...old, team.id])} />
+                <span className="flex-1 break-words">{team.name}</span>
+                <span className="text-note text-fg-secondary">{players.filter((p) => p.teamId === team.id && reviewable(p) && pending(p)).length} remaining</span>
+              </label>)}
+            </fieldset>
+          </Section>}
+          {queue && (!seasonId || teams.length > 0) && <Section title="Review queue">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button aria-pressed={mode === 'pending'} onClick={() => setMode('pending')}>Pending ({scoped.filter(pending).length})</Button>
+              <Button aria-pressed={mode === 'reviewed'} onClick={() => setMode('reviewed')}>Reviewed ({scoped.filter((p) => !pending(p)).length})</Button>
+              {eligible.length > 0 && <Button variant="primary" onClick={() => start()}>{mode === 'pending' ? 'Start review' : 'Review again'}</Button>}
             </div>
-          )}
-        </div>
+            {eligible.length === 0 && <EmptyState body={mode === 'pending' ? 'No portraits need review.' : 'No reviewed portraits here.'} />}
+            {mode === 'reviewed' && eligible.length > 0 && <ul className="m-0 grid list-none p-0">
+              {eligible.map((p, index) => <li key={p.id} className="flex items-center justify-between gap-3 border-b border-rule py-2">
+                <span>{p.name}</span><Button aria-label={'Review again · ' + p.name} onClick={() => start(index)}>Review again</Button>
+              </li>)}
+            </ul>}
+          </Section>}
+        </>
       )}
-    </li>
+      <p role="status" className="m-0 text-note text-fg-secondary">{notice}</p>
+    </div>
   );
 }
 
-export default function PortraitReview({ seasonId, backHref }) {
-  const [queue, setQueue] = useState(null);
-  const [problem, setProblem] = useState('');
-  const [notice, setNotice] = useState('');
+function ReviewPhoto({ player, onDone, onSkip, onPrevious, onStale }) {
+  const [source, setSource] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [current, setCurrent] = useState(null);
+  const [original, setOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [teams, setTeams] = useState(new Set());
-  const [excluded, setExcluded] = useState(new Set());
-  const [rows, setRows] = useState({});
-  const work = useRef(null);
-  const load = useCallback(async (signal) => {
-    try {
-      const data = await loadPortraitQueue(seasonId, signal);
-      if (!signal.aborted) {
-        // Pages and the Worker deploy separately. Older Workers report embedded illustrations as unavailable.
-        const players = data.players.map((player) => player.decision === 'unavailable' && /^data:image\/svg\+xml[;,]/i.test(player.imageUrl)
-          ? { ...player, decision: 'illustration' } : player);
-        setQueue({ ...data, players });
-        setProblem('');
-      }
-    } catch (error) {
-      if (!signal.aborted) setProblem(error.message);
-    }
-  }, [seasonId]);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const scope = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
-    load(controller.signal);
-    return () => { controller.abort(); work.current?.abort(); };
-  }, [load]);
+    scope.current = controller;
+    setError('');
+    reviewPortraitSource(player, controller.signal).then(async (photo) => {
+      if (controller.signal.aborted) return;
+      setSource(photo);
+      if (!photo.recoverable) return;
+      const saved = await reviewPortraitSource(player, controller.signal, true);
+      if (!controller.signal.aborted) setCurrent(saved.blob);
+    }).catch((failure) => {
+      if (!controller.signal.aborted) setError(failure.message);
+    });
+    return () => controller.abort();
+  }, [player, retry]);
 
-  const patch = (player, update) => setRows((all) => ({
-    ...all, [photoKey(player)]: { ...all[photoKey(player)], ...update },
-  }));
-  const updatePlayer = (player, update) => setQueue((data) => ({
-    ...data, players: data.players.map((item) => photoKey(item) === photoKey(player) ? { ...item, ...update } : item),
-  }));
-  const run = async (players, task, summary, completed = () => true) => {
-    if (work.current) return;
-    const controller = new AbortController();
-    work.current = controller;
+  const run = async (task) => {
+    if (busy) return;
+    const { signal } = scope.current;
+    setError('');
     setBusy(true);
-    setNotice('');
-    let done = 0, stale = 0, failed = 0;
-    try {
-      for (const player of players) {
-        if (controller.signal.aborted) return;
-        patch(player, { error: '' });
-        try {
-          if (completed(await task(player, controller.signal))) done += 1;
-        } catch (error) {
-          if (controller.signal.aborted) return;
-          if (error.status === 409) {
-            stale += 1;
-            patch(player, { source: null, open: false, preview: null, approved: false });
-          } else {
-            failed += 1;
-            patch(player, { error: error.message });
-          }
-        }
+    try { await task(signal); }
+    catch (failure) {
+      if (!signal.aborted) {
+        if (failure.status === 409) onStale();
+        else setError(failure.message);
       }
-      if (stale) await load(controller.signal);
-      if (!controller.signal.aborted) setNotice([
-        done && summary(done), stale && `${stale} changed or already reviewed.`, failed && `${failed} could not be completed.`,
-      ].filter(Boolean).join(' '));
     } finally {
-      work.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      if (!signal.aborted) setBusy(false);
     }
   };
-
-  const decide = async (player, source, action, signal) => {
-    await writePortraitReview(player, source.version, action, signal);
-    updatePlayer(player, { decision: action, sourceVersion: source.version });
-    if (action !== 'original') patch(player, { source: null, open: false, preview: null, approved: false });
-  };
-  const openSource = async (player, signal) => {
-    const source = await reviewPortraitSource(player, signal);
-    if (source.transparent) {
-      await decide(player, source, 'edited', signal);
-      return null;
-    }
-    patch(player, { source, open: true });
-    if (player.decision === 'original' && player.sourceVersion !== source.version) {
-      patch(player, { preview: null, approved: false });
-      updatePlayer(player, { decision: null, sourceVersion: null });
-      return null;
-    }
-    return source;
-  };
-  const preview = async (player, signal) => {
-    const source = await openSource(player, signal);
-    if (!source) return false;
-    const framed = await frameReviewPortrait(source.blob);
-    const result = await removePortraitBackground(framed, signal);
-    patch(player, { preview: result, approved: false });
-    return true;
-  };
-  const save = async (player, signal) => {
-    const { source, preview: file } = rows[photoKey(player)];
-    const result = await writePortraitReview(player, source.version, 'save', signal, file);
-    updatePlayer(player, { decision: 'edited', imageUrl: result.imageUrl });
-    patch(player, { source: null, preview: null });
-  };
-
-  const remaining = (queue?.players ?? []).filter(pending);
-  const unavailable = (queue?.players ?? []).filter((player) => player.decision === 'unavailable').length;
-  const illustrations = (queue?.players ?? []).filter((player) => player.decision === 'illustration').length;
-  const byTeam = new Map();
-  for (const player of remaining) {
-    if (!byTeam.has(player.teamId)) byTeam.set(player.teamId, []);
-    byTeam.get(player.teamId).push(player);
-  }
-  const selected = seasonId ? queue?.teams?.filter((team) => teams.has(team.id)) ?? [] : [{ id: null }];
-  const included = (player) => !excluded.has(photoKey(player));
-  const candidates = selected.flatMap((team) => byTeam.get(team.id) ?? []).filter((p) => p.decision === 'original' && included(p));
-  const ready = candidates.filter((p) => !rows[photoKey(p)]?.preview);
-  const approved = candidates.filter((p) => rows[photoKey(p)]?.approved);
-  const first = queue?.teams?.find((team) => byTeam.has(team.id));
-  const toggle = (setter, value) => setter((old) => {
-    const next = new Set(old);
-    if (next.has(value)) next.delete(value); else next.add(value);
-    return next;
+  const commit = (action, decision) => run(async (signal) => {
+    const result = await writePortraitReview(player, source.version, action, signal, action === 'save' ? preview : undefined);
+    if (!signal.aborted) onDone(player, decision, result.imageUrl);
   });
+
+  const comparison = preview ?? current;
+  const comparisonLabel = preview ? 'Cutout' : 'Current portrait';
+  const originalLabel = source?.recoverable ? 'Recovered original' : 'Original';
+  const removable = source && !source.transparent && !source.protected;
   return (
-    <div className="grid min-w-0 gap-6">
-      {backHref && <div><Button href={backHref}>{seasonId ? 'Back to teams' : 'Back to people'}</Button></div>}
-      <PageHeader title={seasonId ? 'Review portraits' : 'Player portraits'} />
-      {problem && <ErrorState thing="portrait reviews" problem={problem} onRetry={() => load(new AbortController().signal)} />}
-      {!queue && !problem && <Skeleton shape="row" count={5} label="Loading portrait reviews" />}
-      {queue && seasonId && (
-        <Section title="Teams" action={first && <Button disabled={busy} onClick={() => setTeams(new Set([first.id]))}>Continue review</Button>}>
-          <fieldset aria-label="Teams to review" disabled={busy} className="m-0 grid min-w-0 border-0 border-t border-rule p-0">
-            {queue.teams.map((team) => (
-              <label key={team.id} className="flex min-h-target min-w-0 items-center gap-3 border-b border-rule text-cell">
-                <input type="checkbox" className={checkbox} aria-label={team.name} aria-describedby={'portrait-count-' + team.id}
-                  checked={teams.has(team.id)} onChange={() => toggle(setTeams, team.id)} />
-                <span className="min-w-0 flex-1 break-words">{team.name}</span>
-                <span id={'portrait-count-' + team.id} className="text-note text-fg-secondary">{byTeam.get(team.id)?.length ?? 0} remaining</span>
-              </label>
-            ))}
-          </fieldset>
-        </Section>
-      )}
-      {queue && !selected.length && <EmptyState body={remaining.length ? 'Select teams to review their portraits.' : 'No portraits need review.'} />}
-      {illustrations > 0 && <p className="m-0 text-note text-fg-secondary">{illustrations === 1 ? '1 illustrated portrait was skipped.' : illustrations + ' illustrated portraits were skipped.'}</p>}
-      {unavailable > 0 && <p className="m-0 text-note text-fg-secondary">{unavailable === 1 ? '1 photo is unavailable for review.' : `${unavailable} photos are unavailable for review.`}</p>}
-      {selected.map((team) => {
-        const players = byTeam.get(team.id) ?? [];
-        return (
-          <Section key={team.id ?? 'unrostered'} title={team.name ?? 'Players without a team'}>
-            {players.length ? (
-              <ul className="m-0 grid list-none border-t border-rule p-0">
-                {players.map((player) => {
-                  const key = photoKey(player);
-                  const row = rows[key] ?? {};
-                  return <PlayerReview key={key} player={player} row={row} included={included(player)} busy={busy}
-                    onInclude={() => toggle(setExcluded, key)} onApprove={() => patch(player, { approved: !row.approved })}
-                    onOpen={() => row.open ? patch(player, { open: false }) : run([player], openSource, () => '', () => false)}
-                    onDecision={(action) => run([player], (p, signal) => decide(p, row.source, action, signal), () => 'Review saved.')} />;
-                })}
-              </ul>
-            ) : <EmptyState body="No portraits need review here." />}
-          </Section>
-        );
-      })}
-      {(ready.length > 0 || approved.length > 0) && (
-        <div className="flex flex-wrap gap-3">
-          {ready.length > 0 && <Button variant={approved.length ? 'secondary' : 'primary'} disabled={busy}
-            onClick={() => run(ready, preview, (count) => `${count} ready to review.`, Boolean)}>Preview background removal ({ready.length})</Button>}
-          {approved.length > 0 && <Button variant="primary" disabled={busy}
-            onClick={() => run(approved, save, (count) => `${count} portraits saved.`)}>Save approved portraits ({approved.length})</Button>}
+    <div className="grid max-w-3xl min-w-0 gap-3">
+      {error && <p role="alert" className="m-0 text-cell text-danger">{error}</p>}
+      {!source && !error && <Skeleton shape="card" label="Loading portrait" />}
+      {!source && error && <Button className="justify-self-start" onClick={() => setRetry((n) => n + 1)}>Retry</Button>}
+      {source && <>
+        {comparison && <div className="flex gap-2 sm:hidden">
+          <Button aria-pressed={original} onClick={() => setOriginal(true)}>Original</Button>
+          <Button aria-pressed={!original} onClick={() => setOriginal(false)}>{comparisonLabel}</Button>
+        </div>}
+        <div className={comparison ? 'hidden gap-4 sm:grid sm:grid-cols-2' : ''}>
+          <Photo blob={source.blob} label={originalLabel} />
+          {comparison && <Photo blob={comparison} label={comparisonLabel} />}
         </div>
-      )}
-      <p role="status" className="m-0 text-cell text-fg-secondary">{busy ? 'Working on portraits…' : notice}</p>
+        {comparison && <div className="sm:hidden"><Photo blob={original ? source.blob : comparison} label={original ? originalLabel : comparisonLabel} /></div>}
+        {!removable && <p className="m-0 text-cell text-fg-secondary">{source.protected ? 'This cutout is protected. A previous original is unavailable for review.' : 'Transparency detected in this photo.'}</p>}
+        <div className="flex flex-wrap gap-2">
+          {preview ? <Button variant="primary" disabled={busy} onClick={() => commit('save', 'edited')}>Save &amp; next</Button>
+            : removable && <Button variant="primary" disabled={busy} onClick={() => run(async (signal) => {
+              const file = await removePortraitBackground(await frameReviewPortrait(source.blob), signal);
+              if (!signal.aborted) { setOriginal(false); setPreview(file); }
+            })}>Remove background</Button>}
+          {source.recoverable && <Button disabled={busy} onClick={() => commit('restore', 'original')}>Restore original &amp; next</Button>}
+          {pending(player) ? <>
+            <Button disabled={busy} onClick={() => commit('keep', 'keep')}>Keep current photo &amp; next</Button>
+            {!preview && <Button disabled={busy} onClick={() => commit('edited', 'edited')}>Already cut out &amp; next</Button>}
+          </> : !source.protected && !source.recoverable && <Button disabled={busy} onClick={() => commit('reopen', 'original')}>Return to pending &amp; next</Button>}
+        </div>
+      </>}
+      <div className="flex flex-wrap gap-2 border-t border-rule pt-3">
+        {onPrevious && <Button disabled={busy} onClick={onPrevious}>Previous</Button>}
+        <Button disabled={busy} onClick={onSkip}>Skip for now</Button>
+      </div>
+      {busy && <p role="status" className="m-0 text-note text-fg-secondary">Working on this portrait…</p>}
     </div>
   );
 }

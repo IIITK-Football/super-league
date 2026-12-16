@@ -34,6 +34,24 @@ beforeEach(() => {
 });
 
 describe('dictator portrait review routes', () => {
+  it('opens an original for a published cutout with only read operations', async () => {
+    stubs.rpc.mockResolvedValueOnce(record(true)).mockResolvedValueOnce(record(url));
+    const query = new URLSearchParams({ player: id, image: output, wizard: '1' });
+    const response = await portrait.GET(new Request(origin + '/photo?' + query));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-Portrait-Recoverable')).toBe('true');
+    expect(stubs.rpc.mock.calls.map(([name]) => name)).toEqual(['is_dictator', 'portrait_review_source']);
+    expect(stubs.upload).not.toHaveBeenCalled();
+  });
+
+  it('protects a player cutout when no reviewed original can be recovered', async () => {
+    stubs.rpc.mockResolvedValueOnce(record(true)).mockResolvedValueOnce(record(output));
+    const body = new FormData();
+    for (const [key, value] of Object.entries({ player: id, source: output, version: 'v1', wizard: '1', action: 'save' })) body.set(key, value);
+    expect((await portrait.POST(new Request(origin + '/photo', { method: 'POST', body }))).status).toBe(409);
+    expect(stubs.upload).not.toHaveBeenCalled();
+  });
+
   it('identifies embedded illustrations without consulting portrait storage', async () => {
     stubs.rpc.mockResolvedValueOnce(record(true)).mockResolvedValueOnce(record({
       teams: [], players: [{ id, imageUrl: 'data:image/svg+xml;base64,PHN2Zy8+' }],

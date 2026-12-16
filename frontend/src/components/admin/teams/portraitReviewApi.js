@@ -11,8 +11,9 @@ export async function loadPortraitQueue(seasonId, signal) {
   return (await fetchApi(endpoint + query, { signal })).data;
 }
 
-export async function reviewPortraitSource(player, signal) {
-  const query = new URLSearchParams({ player: player.id, image: player.imageUrl });
+export async function reviewPortraitSource(player, signal, currentOnly = false) {
+  const query = new URLSearchParams({ player: player.id, image: player.imageUrl, wizard: '1' });
+  if (currentOnly) query.set('currentOnly', '1');
   const response = await sendSigned(API_BASE_URL + endpoint + '/photo?' + query, { signal });
   if (!response.ok) {
     const message = (await response.json().catch(() => null))?.message;
@@ -21,10 +22,11 @@ export async function reviewPortraitSource(player, signal) {
   const version = response.headers.get('X-Portrait-Version');
   if (!version) throw new Error('The saved photo could not be verified.');
   const blob = await response.blob();
+  if (currentOnly) return { blob };
   const bitmap = await createImageBitmap(blob);
   try {
     if (bitmap.width * bitmap.height > pixelLimit) throw new Error('This photo is too large for background removal.');
-    return { blob, version, transparent: blob.type !== 'image/jpeg' && hasTransparency(bitmap, signal) };
+    return { blob, version, recoverable: response.headers.get('X-Portrait-Recoverable') === 'true', protected: response.headers.get('X-Portrait-Protected') === 'true', transparent: blob.type !== 'image/jpeg' && hasTransparency(bitmap, signal) };
   } finally {
     bitmap.close();
   }
@@ -71,6 +73,7 @@ export async function frameReviewPortrait(blob) {
 
 export async function writePortraitReview(player, version, action, signal, file) {
   const body = new FormData();
+  body.set('wizard', '1');
   body.set('player', player.id);
   body.set('source', player.imageUrl);
   body.set('version', version);
