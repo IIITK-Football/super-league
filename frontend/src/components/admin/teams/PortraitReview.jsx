@@ -165,6 +165,7 @@ export default function PortraitReview({ seasonId, backHref }) {
 
   const remaining = (queue?.players ?? []).filter(pending);
   const unavailable = (queue?.players ?? []).filter((player) => player.decision === 'unavailable').length;
+  const illustrations = (queue?.players ?? []).filter((player) => player.decision === 'illustration').length;
   const byTeam = new Map();
   for (const player of remaining) {
     if (!byTeam.has(player.teamId)) byTeam.set(player.teamId, []);
@@ -202,6 +203,7 @@ export default function PortraitReview({ seasonId, backHref }) {
         </Section>
       )}
       {queue && !selected.length && <EmptyState body={remaining.length ? 'Select teams to review their portraits.' : 'No portraits need review.'} />}
+      {illustrations > 0 && <p className="m-0 text-note text-fg-secondary">{illustrations === 1 ? '1 illustrated portrait was skipped.' : illustrations + ' illustrated portraits were skipped.'}</p>}
       {unavailable > 0 && <p className="m-0 text-note text-fg-secondary">{unavailable === 1 ? '1 photo is unavailable for review.' : `${unavailable} photos are unavailable for review.`}</p>}
       {selected.map((team) => {
         const players = byTeam.get(team.id) ?? [];

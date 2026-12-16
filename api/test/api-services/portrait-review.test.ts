@@ -34,6 +34,16 @@ beforeEach(() => {
 });
 
 describe('dictator portrait review routes', () => {
+  it('identifies embedded illustrations without consulting portrait storage', async () => {
+    stubs.rpc.mockResolvedValueOnce(record(true)).mockResolvedValueOnce(record({
+      teams: [], players: [{ id, imageUrl: 'data:image/svg+xml;base64,PHN2Zy8+' }],
+    }));
+    const response = await queue.GET(new Request(origin));
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.players[0].decision).toBe('illustration');
+    expect(stubs.source).not.toHaveBeenCalled();
+  });
+
   it('refuses other roles before opening or updating a photo', async () => {
     stubs.rpc.mockResolvedValue(record(false));
     expect((await queue.GET(new Request(origin))).status).toBe(403);

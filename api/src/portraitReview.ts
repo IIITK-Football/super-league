@@ -31,12 +31,21 @@ export const queue = { GET: async (request: Request) => {
     if (error) throw error;
     return Response.json({ data: {
       teams: data.teams,
-      players: (data.players as Card[]).map((p) => ({ ...p, decision: p.decision || (canReadPortrait(p.imageUrl) ? null : 'unavailable') })),
+      players: (data.players as Card[]).map((p) => ({
+        ...p,
+        decision: p.decision || sourceDecision(p.imageUrl),
+      })),
     } }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     return handleError(error, 'portrait_review_queue');
   }
 } };
+
+function sourceDecision(url: string) {
+  // Seed portraits are vector illustrations with transparent backgrounds. They never need segmentation.
+  if (/^data:image\/svg\+xml[;,]/i.test(url)) return 'illustration';
+  return canReadPortrait(url) ? null : 'unavailable';
+}
 
 export const portrait = {
   GET: async (request: Request) => {
