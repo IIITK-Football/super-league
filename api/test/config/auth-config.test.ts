@@ -19,6 +19,12 @@ describe('supabase/config.toml auth settings', () => {
     expect(captcha).toMatch(/^secret = "env\(SUPABASE_AUTH_CAPTCHA_SECRET\)"$/m);
   });
 
+  it('runs the sign-in restriction check before local Auth issues a token', () => {
+    const hook = section('auth.hook.custom_access_token');
+    expect(hook).toMatch(/^enabled = true$/m);
+    expect(hook).toMatch(/^uri = "pg-functions:\/\/postgres\/public\/restrict_signin_token"$/m);
+  });
+
   it('never contains a literal secret or OAuth credential', () => {
     expect(config).not.toMatch(/^\s*(secret|client_id)\s*=\s*"(?!env\()[^"]+"/m);
   });
