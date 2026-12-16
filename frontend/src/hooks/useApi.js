@@ -19,6 +19,13 @@ export async function sendSigned(url, init = {}) {
   const send = (token) => fetch(url, { ...init, headers: { ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   const { data: { session } } = await supabase.auth.getSession();
   const response = await send(session?.access_token);
+  if (response.status === 403 && session?.access_token) {
+    const problem = await response.clone().json().catch(() => null);
+    if (problem?.code === 'signin_restricted') {
+      forgetPages();
+      await supabase.auth.signOut({ scope: 'local' });
+    }
+  }
   if (response.status !== 401 || !session?.access_token) return response;
   const { data, error } = await supabase.auth.refreshSession();
   if (error || !data?.session?.access_token) {

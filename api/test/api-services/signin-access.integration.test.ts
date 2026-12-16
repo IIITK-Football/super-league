@@ -151,3 +151,26 @@ describe('Google\'s account hint follows the rules', () => {
     expect((await call('signinAccessRule', 'DELETE', tokens.dictator, { id: added.body.data.id })).status).toBe(200);
   });
 });
+
+it('restricts an already-issued token and restores access after removal', async () => {
+  const address = uniqueEmail('restricted-session');
+  const client = f.anon();
+  const password = 'a-long-password-1';
+  const created = await f.admin.auth.admin.createUser({ email: address, password, email_confirm: true });
+  expect(created.error).toBeNull();
+  made.push(created.data.user!.id);
+  expect((await client.auth.signInWithPassword({ email: address, password })).error).toBeNull();
+
+  const body = { kind: 'email', value: address, restricted: true };
+  const impact = await call('signinAccess', 'POST', tokens.dictator, { body: { ...body, preview: true } });
+  expect(impact.body.data).toBe(1);
+  const added = await call('signinAccess', 'POST', tokens.dictator, { body });
+  expect(added.status).toBe(201);
+  ruleIds.push(added.body.data.id);
+
+  const denied = await client.from('seasons').select('id').limit(1);
+  expect(denied.error?.message).toBe('Sign-in restricted for this account.');
+  expect((await call('signinAccessRule', 'DELETE', tokens.dictator, { id: added.body.data.id })).status).toBe(200);
+  ruleIds.splice(ruleIds.indexOf(added.body.data.id), 1);
+  expect((await client.from('seasons').select('id').limit(1)).error).toBeNull();
+});

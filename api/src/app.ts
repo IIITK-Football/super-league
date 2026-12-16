@@ -9,7 +9,7 @@ import { devRoutes, routes, type RouteModule } from './routes';
 import { checkRateLimit } from './lib/rate-limit';
 import { edgeCache, mediaCache } from './lib/edgeCache';
 import { boundBucket, isMediaPurpose , portBucket } from './lib/storage';
-import { bearerToken, publicClient, serverTiming, withTiming } from './lib/supabase/clients';
+import { bearerToken, publicClient, requestClient, serverTiming, withTiming } from './lib/supabase/clients';
 
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
 const MUTATIONS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -102,6 +102,17 @@ export function createApp() {
 
   app.use('*', async (c, next) => {
     const method = c.req.method;
+    const authorization = c.req.header('authorization');
+    const userId = authorization ? await sessionUserId(authorization) : null;
+    if (userId) {
+      const { error } = await requestClient(c.req.raw).rpc('check_signin_restriction');
+      if (error?.message === 'Sign-in restricted for this account.') {
+        return Response.json({ success: false, code: 'signin_restricted', message: error.message },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } });
+      }
+      if (error) return fail(503, 'Could not check sign-in access.');
+    }
+
     if (c.req.path === '/api/partner/v1/feed') {
       if (method !== 'GET' && method !== 'HEAD') {
         c.header('Allow', 'GET, HEAD');
@@ -120,7 +131,7 @@ export function createApp() {
       }
       // A signed-in reader is counted by account: on a campus many phones share one address and the same browser, and
       // a registration rush must not exhaust one shared allowance. Visitors are still counted by address and browser.
-      const reader = c.req.header('authorization') ? await sessionUserId(c.req.header('authorization')) : null;
+      const reader = userId;
       const allowed = reader ? checkRateLimit(`reader_${reader}`, 120, 60_000) : checkRateLimit(device, 60, 60_000);
       if (!allowed.success) return fail(429, 'Too Many Requests');
       return next();
@@ -131,7 +142,6 @@ export function createApp() {
       if (!checkRateLimit(device, 20, 60_000).success) return fail(429, 'Too Many Requests');
       return next();
     }
-    const userId = await sessionUserId(c.req.header('authorization'));
     if (!userId) return fail(401, 'Unauthorized: Middleware blocked request. Token missing or invalid.');
     if (!checkRateLimit(`admin_${userId}`, 100, 60_000).success) return fail(429, 'Too Many Requests (Admin Limit Reached)');
     return next();
