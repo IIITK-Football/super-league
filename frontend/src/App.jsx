@@ -32,7 +32,7 @@ import { HomePage } from './pages/home/HomePage';
 import { LEGACY_REDIRECTS, LegacyRedirect } from './routes/legacyRedirects';
 import { notePath } from './lib/siteVisit';
 import { tabTitle } from './lib/share';
-import { SectionGate } from './pages/SectionGate';
+import { RecordSectionGate, SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
 import { PageSkeleton } from './components/ui/states';
 
@@ -144,11 +144,11 @@ function App() {
             <Route path="/:division/:season/teams" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/teams/:team" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/teams/:team/:player" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
-            <Route path="/:division/:season/stats" element={<ProtectedRoute><SectionGate section="stats"><Leaderboard /></SectionGate></ProtectedRoute>} />
+            <Route path="/:division/:season/stats" element={<PublicRoute><SectionGate section="stats"><Leaderboard /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/news" element={<PublicRoute><SectionGate section="news"><Vault /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/rules" element={<PublicRoute width="narrow"><SectionGate section="rules"><Rules /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/registration" element={<PublicRoute><SectionGate section="registration"><RegistrationPage /></SectionGate></PublicRoute>} />
-            <Route path="/:division/:season/fantasy" element={<ProtectedRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></ProtectedRoute>} />
+            <Route path="/:division/:season/fantasy" element={<PublicRoute><SectionGate section="fantasy"><Fantasy /></SectionGate></PublicRoute>} />
             <Route path="/captain/*" element={<RoleWorkspace requiredRole="captain" />} />
             <Route path="/join/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
             <Route path="/j/:token" element={<PublicRoute width="narrow"><JoinTeam /></PublicRoute>} />
@@ -166,10 +166,10 @@ function App() {
             <Route path="/standings/:division" element={<OldSectionRedirect section="standings" />} />
 
             {/* A match and an article carry their own season, so their addresses name neither. */}
-            <Route path="/matches/:id" element={<PublicRoute width="narrow"><MatchTimeline /></PublicRoute>} />
+            <Route path="/matches/:id" element={<PublicRoute width="narrow"><RecordSectionGate kind="match"><MatchTimeline /></RecordSectionGate></PublicRoute>} />
             
             {/* Note the :id syntax! This catches /article/12345 */}
-            <Route path="/article/:id" element={<PublicRoute width="narrow"><SectionGate section="news"><ArticleView /></SectionGate></PublicRoute>} />
+            <Route path="/article/:id" element={<PublicRoute width="narrow"><RecordSectionGate kind="article"><ArticleView /></RecordSectionGate></PublicRoute>} />
 
             <Route path="/wc" element={<ArchiveFrame><WorldCup /></ArchiveFrame>} />
             

@@ -116,7 +116,7 @@ export function LeagueProvider({ children, transient = false, initialDivision })
         const { data, error: seasonsError } = league
           ? { data: league.seasons, error: null }
           : await supabase.from('seasons')
-            .select('id, slug, name, is_current, status, starts_on, ends_on, format, sort_order, season_sections(section_key, label, enabled, nav_visible, sort_order)')
+            .select('id, slug, name, is_current, status, starts_on, ends_on, format, sort_order, season_sections(section_key, label, enabled, nav_visible, sort_order, requires_login)')
             .eq('division_id', record.id).eq('visibility', 'public').is('archived_at', null);
         seasons = orderSeasons(data || []);
         error = seasonsError?.message || error;
@@ -187,6 +187,7 @@ export function LeagueProvider({ children, transient = false, initialDivision })
         key: type.key,
         label: row?.label ?? type.label,
         enabled: !only && (row?.enabled ?? type.default_enabled),
+        requiresLogin: row?.requires_login ?? ['stats', 'fantasy'].includes(type.key),
         navVisible: !only && (row?.nav_visible ?? type.default_enabled),
         order: row?.sort_order ?? type.default_sort_order,
       };

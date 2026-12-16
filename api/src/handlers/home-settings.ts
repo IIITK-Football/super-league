@@ -11,13 +11,13 @@ export async function GET() {
   try {
     const [settingsRes, chosenRes] = await Promise.all([
       supabase.from('home_settings').select('video_version, video_starts, division:divisions(slug, visibility)').single(),
-      supabase.from('home_carousel_items').select(`position, article:newsletter(${ARTICLE})`).order('position'),
+      supabase.from('home_carousel_items').select(`position, article:newsletter(${ARTICLE}, season_id)`).order('position'),
     ]);
     if (settingsRes.error) throw settingsRes.error;
     if (chosenRes.error) throw chosenRes.error;
-    let news: unknown[] = (chosenRes.data ?? []).map((row: any) => row.article).filter(Boolean);
+    let news: unknown[] = (chosenRes.data ?? []).map((row: any) => row.article).filter((article: { season_id?: string } | null) => article && !article.season_id);
     if (!news.length) {
-      const latest = await supabase.from('newsletter').select(ARTICLE).order('date', { ascending: false }).limit(5);
+      const latest = await supabase.from('newsletter').select(ARTICLE).is('season_id', null).order('date', { ascending: false }).limit(5);
       if (latest.error) throw latest.error;
       news = latest.data ?? [];
     }

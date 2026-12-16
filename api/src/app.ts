@@ -147,7 +147,6 @@ export function createApp() {
     return next();
   });
 
-  // Public reads shared between visitors for a few seconds (lib/edgeCache.ts), after the rate limit.
   app.use('*', edgeCache);
   app.use('*', mediaCache);
 

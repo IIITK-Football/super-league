@@ -3,7 +3,7 @@
 // Block validation lives in the database (rules_blocks_valid), the one place that decides what a block may be.
 import { handleError } from './lib/errorHandler';
 import { registrationScopeFromUrl } from './lib/scope';
-import { publicClient, requestClient } from './lib/supabase/clients';
+import { requestClient } from './lib/supabase/clients';
 
 type RouteContext = { params: Promise<{ id: string; version?: string }> };
 type Client = ReturnType<typeof requestClient>;
@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VERSION_FIELDS = 'id, version, published_at';
 
 async function publicRules(request: Request) {
-  const supabase = publicClient();
+  const supabase = requestClient(request);
   try {
     const scope = await registrationScopeFromUrl(supabase, request, 'rules');
     const { data, error } = await supabase.rpc('season_rules', { p_season: scope.season.id });

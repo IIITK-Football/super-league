@@ -7,7 +7,7 @@ export function sectionLinks(sections, { division, season }) {
   return [...(sections ?? [])]
     .filter((s) => s.enabled && s.navVisible !== false && SECTION_PAGES[s.key])
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .map((s) => ({ key: s.key, label: s.label, href: sectionPath(division, season, s.key) }));
+    .map((s) => ({ key: s.key, label: s.label, href: sectionPath(division, season, s.key), ...(s.requiresLogin ? { requiresLogin: true } : {}) }));
 }
 
 // A name of several words as two lines of similar length, for a narrow header ("Super" over "League").

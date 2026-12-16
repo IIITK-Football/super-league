@@ -1,6 +1,8 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useEffect } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 import { useLeague } from '../context/LeagueContext';
 import { SLUG, seasonPath } from '../lib/routes';
 import { EmptyState } from '../components/ui';
@@ -14,6 +16,8 @@ const KEEPS_READING = ['fantasy'];
 
 export function SectionGate({ section, children }) {
   const { seasonScope, setDivision, setSeasonSlug } = useLeague();
+  const auth = useAuth();
+  const location = useLocation();
   const { division, season } = useParams();
   // A page with no season in its address (an article) follows the season the visitor has selected.
   const named = Boolean(division);
@@ -40,7 +44,35 @@ export function SectionGate({ section, children }) {
   }
   // A season reachable only by its registration link shows its registration page and nothing else.
   if (seasonScope.registrationOnly && section !== 'registration') return <Navigate to="/" replace />;
-  const available = seasonScope.sections.find((item) => item.key === section)?.enabled;
+  const settings = seasonScope.sections.find((item) => item.key === section);
+  const available = settings?.enabled;
   if (!available && !KEEPS_READING.includes(section)) return <p role="status" className="p-6">This section is not available for this season.</p>;
+  if (settings?.requiresLogin ?? KEEPS_READING.includes(section)) {
+    if (auth?.loading) return <PageSkeleton label="Loading your account" />;
+    if (!auth?.user) return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+  return children;
+}
+
+
+export function RecordSectionGate({ kind, children }) {
+  const { id } = useParams();
+  const location = useLocation();
+  const auth = useAuth();
+  const [record, setRecord] = useState(null);
+
+  useEffect(() => {
+    if (auth?.user || auth?.loading) return;
+    let current = true;
+    supabase.rpc('record_requires_login', { p_kind: kind, p_id: id }).then(({ data, error }) => {
+      if (current) setRecord({ id, requiresLogin: data === true, error });
+    });
+    return () => { current = false; };
+  }, [id, kind, auth?.user, auth?.loading]);
+
+  if (auth?.user) return children;
+  if (auth?.loading || record?.id !== id) return <PageSkeleton label="Checking page access" />;
+  if (record.error) return <EmptyState body="This page could not be loaded." />;
+  if (record.requiresLogin) return <Navigate to="/login" state={{ from: location }} replace />;
   return children;
 }

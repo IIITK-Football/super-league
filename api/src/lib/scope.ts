@@ -13,6 +13,7 @@ export type Scope = {
   season: { id: string; slug: string; name: string; is_current: boolean; format: string };
   // False only for a season whose named section is switched off while the caller asked to keep reading it (allowOff).
   section_on?: boolean;
+  sectionAccess?: Record<string, boolean>;
 };
 
 export class ScopeError extends Error {
@@ -35,7 +36,7 @@ async function firstDivisionSlug(supabase: SupabaseClient): Promise<string> {
 export async function resolveScope(
   supabase: SupabaseClient,
   params: { division?: string | null; season?: string | null },
-  options: { section?: string; allowOff?: boolean } = {},
+  options: { section?: string; allowOff?: boolean; allowLocked?: boolean } = {},
 ): Promise<Scope> {
   const divisionSlug = (params.division?.trim() || (await firstDivisionSlug(supabase))).trim();
   if (!SLUG.test(divisionSlug)) throw new ScopeError(400, 'division must be a division slug, for example harbor-league');
@@ -47,7 +48,7 @@ export async function resolveScope(
   let query = supabase
     .from('seasons')
     .select('id, slug, name, is_current, format, division:divisions!inner(id, slug, name)'
-      + (options.section ? ', section_flags' : ''))
+      + (options.section ? ', section_flags, section_access' : ''))
     .eq('division.slug', divisionSlug);
   if (options.section) query = query.eq('visibility', 'public').is('archived_at', null)
     .eq('division.visibility', 'public').is('division.archived_at', null);
@@ -64,19 +65,23 @@ export async function resolveScope(
     if (!division) throw new ScopeError(404, `Division "${divisionSlug}" not found`);
     throw new ScopeError(404, seasonKey ? `Season "${seasonKey}" not found in ${division.name}` : `${division.name} has no current season`);
   }
-  const { division: joined, section_flags, ...season } = row as unknown as Scope['season'] & {
+  const { division: joined, section_flags, section_access, ...season } = row as unknown as Scope['season'] & {
     division: Scope['division'] | Scope['division'][];
     section_flags?: Record<string, boolean>;
+    section_access?: Record<string, boolean>;
   };
   const sectionOn = !options.section || section_flags?.[options.section] === true;
   if (!sectionOn && !options.allowOff) {
     throw new ScopeError(404, 'This section is not available for this season');
   }
+  if (options.section && section_access?.[options.section] === false && !options.allowLocked) {
+    throw new ScopeError(401, 'Sign in to view this section');
+  }
   const division = Array.isArray(joined) ? joined[0] : joined;
-  return { division, season, ...(options.allowOff ? { section_on: sectionOn } : {}) };
+  return { division, season, ...(section_access ? { sectionAccess: section_access } : {}), ...(options.allowOff ? { section_on: sectionOn } : {}) };
 }
 
-export function scopeFromUrl(supabase: SupabaseClient, request: Request, options?: { section?: string; allowOff?: boolean }): Promise<Scope> {
+export function scopeFromUrl(supabase: SupabaseClient, request: Request, options?: { section?: string; allowOff?: boolean; allowLocked?: boolean }): Promise<Scope> {
   const { searchParams } = new URL(request.url);
   return resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, options);
 }
@@ -100,6 +105,9 @@ export async function registrationScope(
     if (data) {
       const found = data as { division: Scope['division']; season: Scope['season']; section_flags?: Record<string, boolean> };
       if (found.section_flags?.[section] !== true) throw new ScopeError(404, 'This section is not available for this season');
+      const { data: readable, error: accessError } = await supabase.rpc('season_section_readable', { p_season: found.season.id, p_section: section });
+      if (accessError) throw accessError;
+      if (readable === false) throw new ScopeError(401, 'Sign in to view this section');
       return { division: found.division, season: found.season };
     }
   }

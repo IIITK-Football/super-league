@@ -1,26 +1,18 @@
-import { publicClient } from '../lib/supabase/clients';
+import { requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
 import { registrationScope, seasonTeamIds } from '../lib/scope';
 
 export async function GET(request: Request) {
-  const supabase = publicClient();
+  const supabase = requestClient(request);
   try {
     const { searchParams } = new URL(request.url);
 
-    const all = searchParams.get('all');
-
-    let query = supabase
+    const scope = await registrationScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, 'teams');
+    const { data, error } = await supabase
       .from('teams')
       .select('id, name, logo_url, team_color')
+      .in('id', await seasonTeamIds(supabase, scope.season.id))
       .order('name', { ascending: true });
-
-    if (!all) {
-      // The teams entered in ?division=<slug>&season=<slug or id> (default: the current season).
-      const scope = await registrationScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, 'teams');
-      query = query.in('id', await seasonTeamIds(supabase, scope.season.id));
-    }
-
-    const { data, error } = await query;
 
     if (error) throw error;
 

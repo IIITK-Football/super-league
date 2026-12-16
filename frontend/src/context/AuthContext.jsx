@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { SIGNIN_RESTRICTED_MESSAGE } from '../lib/authRules';
 import { createAuthApi } from '../lib/authApi';
 import { rememberDomain } from '../lib/googleSignIn';
 import { forgetPages } from '../hooks/pageCache';
@@ -34,6 +35,7 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   // null while loading; an array (possibly empty: a normal user) once known.
   const [roles, setRoles] = useState(null);
+  const [restriction, setRestriction] = useState('');
   const [loading, setLoading] = useState(true);
   const authApi = useMemo(() => createAuthApi(supabase, { origin: window.location.origin }), []);
 
@@ -94,6 +96,12 @@ export function AuthProvider({ children }) {
             supabase.rpc('my_roles'),
           ]);
           if (!active || version !== revision) return;
+          if (answer.error?.message === 'Sign-in restricted for this account.') {
+            setRestriction(SIGNIN_RESTRICTED_MESSAGE);
+            await supabase.auth.signOut({ scope: 'local' });
+            return;
+          }
+          setRestriction('');
           setProfile(nextProfile);
           setRoles(rolesFromAnswer(nextUser.id, answer));
         } catch {
@@ -128,7 +136,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, roles, hasRole: (r) => Boolean(roles?.includes(r)), loading, ...authApi, signOut, setProfile }}>
+    <AuthContext.Provider value={{ user, profile, roles, hasRole: (r) => Boolean(roles?.includes(r)), loading, restriction, ...authApi, signOut, setProfile }}>
       {children}
     </AuthContext.Provider>
   );

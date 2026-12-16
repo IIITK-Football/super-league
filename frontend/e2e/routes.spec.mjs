@@ -55,3 +55,42 @@ test('the season picker changes the season in the address and the page', async (
   await expect(page).toHaveURL(new RegExp(`/${w.division}/${w.earlierSeason}/standings$`));
   await expect(page.getByRole('button', { name: new RegExp(`^Season: .*${w.earlierSeasonName}`, 'i') })).toBeVisible();
 });
+
+test('a Dictator can require sign-in for Teams in one season', async ({ as }) => {
+  const w = world();
+  const admin = await as('dictator', { width: 390, height: 800 });
+  await admin.goto('/dictator/club/divisions');
+  await admin.getByRole('list', { name: 'Divisions' }).getByRole('listitem')
+    .filter({ has: admin.getByRole('textbox', { name: `Name of ${w.division}`, exact: true }) })
+    .getByRole('button', { name: 'Seasons', exact: true }).click();
+  await admin.getByRole('list', { name: 'Seasons' }).getByRole('listitem')
+    .filter({ has: admin.getByRole('textbox', { name: `Name of season ${w.earlierSeason}` }) })
+    .getByRole('button', { name: 'Sections', exact: true }).click();
+  const gate = admin.getByRole('switch', { name: /^Teams requires sign-in$/i });
+  await expect(gate).not.toBeChecked();
+  await gate.focus();
+  await gate.press('Space');
+  await expect(gate).toBeChecked();
+  await admin.getByRole('button', { name: 'Save sections' }).click();
+  await expect(admin.getByText(`Sections saved for ${w.earlierSeasonName}.`)).toBeVisible();
+
+  try {
+    const visitor = await as(null, { width: 390, height: 800 });
+    const season = `/${w.division}/${w.earlierSeason}`;
+    await visitor.goto(`${season}/fixtures`);
+    await expect(visitor.getByRole('heading', { level: 1, name: /fixtures/i })).toBeVisible();
+    await visitor.getByRole('button', { name: 'Menu' }).click();
+    await visitor.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: /teams.*sign in/i }).click();
+    await expect(visitor).toHaveURL(/\/login$/);
+    await visitor.goto(seasonPages().teams);
+    await expect(visitor.getByRole('heading', { level: 1, name: /teams|clubs/i })).toBeVisible();
+  } finally {
+    await gate.focus();
+    await gate.press('Space');
+    await expect(gate).not.toBeChecked();
+    await Promise.all([
+      admin.waitForResponse((response) => response.request().method() === 'PUT' && /\/sections$/.test(response.url()) && response.ok()),
+      admin.getByRole('button', { name: 'Save sections' }).click(),
+    ]);
+  }
+});

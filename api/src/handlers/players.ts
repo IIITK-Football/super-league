@@ -1,4 +1,4 @@
-import { publicClient } from '../lib/supabase/clients';
+import { requestClient } from '../lib/supabase/clients';
 import { registrationScope } from '../lib/scope';
 import { handleError } from '../lib/errorHandler';
 
@@ -15,7 +15,7 @@ type Membership = {
 export async function GET(request: Request) {
   // Public data only: player cards, season rosters and season statistics are readable by anyone (RLS), and a hidden
   // or archived season cannot be resolved with the public key.
-  const supabase = publicClient();
+  const supabase = requestClient(request);
   try {
     const { searchParams } = new URL(request.url);
     const teamId = searchParams.get('team_id');

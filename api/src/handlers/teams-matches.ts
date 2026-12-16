@@ -1,4 +1,4 @@
-import { publicClient } from '../lib/supabase/clients';
+import { requestClient } from '../lib/supabase/clients';
 import { scopeFromUrl } from '../lib/scope';
 import { handleError } from '../lib/errorHandler';
 
@@ -6,7 +6,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ team_id: string }> }
 ) {
-  const supabase = publicClient();
+  const supabase = requestClient(request);
   try {
     const { team_id } = await params;
 
@@ -15,7 +15,7 @@ export async function GET(
       .from('matches')
       .select(`
         id, date, venue, status, home_score, away_score, home_penalties, away_penalties, minute, period, half_minutes, extra_half_minutes, added_minutes, period_started_at, period_elapsed_seconds,
-        season:seasons!inner(section_flags),
+        season:seasons!inner(section_flags, section_access),
         home_team:teams!matches_home_team_id_fkey ( id, name, logo_url ),
         away_team:teams!matches_away_team_id_fkey ( id, name, logo_url )
       `)
@@ -29,7 +29,7 @@ export async function GET(
     const { data, error } = await query;
     if (error) throw error;
 
-    const matches = (data || []).filter((m: any) => m.season?.section_flags?.teams).map((m: any) => ({
+    const matches = (data || []).filter((m: any) => m.season?.section_flags?.teams && m.season?.section_access?.teams !== false).map((m: any) => ({
       id: m.id,
       date: m.date,
       venue: m.venue,
