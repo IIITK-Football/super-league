@@ -4,7 +4,7 @@ Where each Supabase API key is used and why. The list of files using the **secre
 
 ## Publishable key (low privilege)
 - **Browser** (`frontend/src/lib/supabase.js`): the only Supabase client in the frontend. Safe to expose; protected by RLS.
-- **Pages Function** (`frontend/functions/_middleware.js`): reads one newsletter row for share previews. Sends the key as `apikey` only.
+- **Pages Function** (`frontend/functions/_middleware.js`): loads share metadata through the public share RPC. Sends the key as `apikey` only.
 - **Backend** (the route files the Worker serves): user-level clients that use the caller's session or run public reads.
 
 ## Secret key (bypasses RLS)
@@ -19,6 +19,8 @@ Fantasy grading no longer uses the secret key (2026-11-26, SL-032). `admin/predi
 `wc/teams` and the saved-bracket read of `wc/predictions/knockouts` use the publishable key (their tables are publicly readable; parity is tested). The World Cup submission handlers (`wc/predictions/{groups,awards,knockouts/submit}` POST) no longer touch the database: the deadline passed, so they serve only the refusal, and the old secret-key write that trusted a body `user_id` is gone.
 
 `captain/team-branding` no longer uses the secret key (2026-11-26): it reads and writes through `team_details_for_edit` and `captain_update_team_details` as the caller, which check for a dictator or a writable captain assignment, so the audit history names the person.
+
+The standings handler uses the secret key only when the selected season's standings are public and its fixtures require sign-in. The Worker verifies that season through the caller's client first. It uses the result rows to compute the public table, and leaves the fixture and bracket payloads empty.
 
 Every server client is built by `api/src/lib/supabase/clients.ts` (`publicClient`, `requestClient`/`userClient`, `jobClient`); `jobClient` is the only reader of the secret key, and the files that call it are the list above (tested).
 
