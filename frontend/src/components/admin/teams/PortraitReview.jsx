@@ -78,7 +78,13 @@ export default function PortraitReview({ seasonId, backHref }) {
   const load = useCallback(async (signal) => {
     try {
       const data = await loadPortraitQueue(seasonId, signal);
-      if (!signal.aborted) { setQueue(data); setProblem(''); }
+      if (!signal.aborted) {
+        // Pages and the Worker deploy separately. Older Workers report embedded illustrations as unavailable.
+        const players = data.players.map((player) => player.decision === 'unavailable' && /^data:image\/svg\+xml[;,]/i.test(player.imageUrl)
+          ? { ...player, decision: 'illustration' } : player);
+        setQueue({ ...data, players });
+        setProblem('');
+      }
     } catch (error) {
       if (!signal.aborted) setProblem(error.message);
     }

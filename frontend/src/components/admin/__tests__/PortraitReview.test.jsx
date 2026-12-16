@@ -33,8 +33,11 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-it('shows skipped illustrations separately from unavailable photos', async () => {
-  loadPortraitQueue.mockResolvedValue({ teams, players: [card('Art', 'a', 'illustration'), card('Missing', 'a', 'unavailable')] });
+it('shows skipped illustrations separately from unavailable photos even with an older Worker', async () => {
+  loadPortraitQueue.mockResolvedValue({ teams, players: [
+    { ...card('Art', 'a', 'unavailable'), imageUrl: 'data:image/svg+xml;base64,PHN2Zy8+' },
+    card('Missing', 'a', 'unavailable'),
+  ] });
   render(<PortraitReview seasonId="2026" />);
   expect(await screen.findByText('1 illustrated portrait was skipped.')).toBeTruthy();
   expect(screen.getByText('1 photo is unavailable for review.')).toBeTruthy();
