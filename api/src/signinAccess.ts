@@ -31,18 +31,27 @@ function dictatorRoute(name: string, run: Run) {
   };
 }
 
-const list = dictatorRoute('signin_access_list', async ({ supabase }) => {
+const list = dictatorRoute('signin_access_list', async ({ supabase, request }) => {
   const { data, error } = await supabase.rpc('signin_access_list');
   if (error) throw error;
-  return { data };
+  if (!new URL(request.url).searchParams.has('includeRestricted')) return { data };
+  const restrictions = await supabase.rpc('signin_access_list', { p_restricted: true });
+  if (restrictions.error) throw restrictions.error;
+  return { data: [...(data ?? []), ...(restrictions.data ?? []).map((rule: object) => ({ ...rule, restricted: true }))] };
 });
 
 const add = dictatorRoute('signin_access_add', async ({ supabase, request }) => {
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw { status: 400 };
-  const { kind, value } = body as Record<string, unknown>;
+  const { kind, value, restricted, preview } = body as Record<string, unknown>;
   if (typeof kind !== 'string' || typeof value !== 'string' || value.length > 254) throw { status: 400 };
-  const { data, error } = await supabase.rpc('signin_access_add', { p_kind: kind, p_value: value });
+  const args = { p_kind: kind, p_value: value };
+  if (restricted === true && preview === true) {
+    const { data, error } = await supabase.rpc('signin_restriction_impact', args);
+    if (error) throw error;
+    return { data };
+  }
+  const { data, error } = await supabase.rpc(restricted === true ? 'signin_restriction_add' : 'signin_access_add', args);
   if (error) throw error;
   return { data, status: 201 };
 });
