@@ -89,6 +89,27 @@ describe('the competition workspace', () => {
     ] });
   });
 
+  it('saves a best-placed QF1 side after choosing its pools stage', async () => {
+    const pools = { ...league, id: 'pools-1', kind: 'groups', name: 'Pools', groups: [{ code: 'A', name: 'Pool A', table: [] }, { code: 'B', name: 'Pool B', table: [] }] };
+    const state = data({ stages: [pools, cup], slots: [] });
+    answer(state);
+    show();
+    await screen.findByRole('button', { name: 'Add slot' });
+    edit('Add slot');
+    const sheet = within(screen.getByRole('dialog', { name: 'Add bracket slot' }));
+    change(sheet, 'Slot code', 'qf1');
+    change(sheet, 'Round name', 'Quarter-final');
+    choose(sheet, 'Home source', 'Best placed across pools');
+    choose(sheet, 'Home pools stage', 'Pools');
+    change(sheet, 'Home rank within each pool', '3');
+    change(sheet, 'Home place across pools', '1');
+    answer(state);
+    submit(sheet, 'Save slot');
+    await screen.findByText('Slot saved.');
+    const [, request] = fetchApi.mock.lastCall;
+    expect(JSON.parse(request.body).slots[0].home_source).toEqual({ kind: 'best', stage: pools.id, rank: 3, place: 1 });
+  });
+
   it('remaps a slot and assigns an unlinked fixture to a stage', async () => {
     const mapped = { ...semifinal, match_id: 'm1' };
     answer(data({ slots: [mapped] }));

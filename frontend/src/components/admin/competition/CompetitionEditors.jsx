@@ -123,7 +123,10 @@ export function SourceFields({ side, source, leagues, pools = [], previous, team
             onChange={(event) => patch('rank', event.target.value)} />
         </label>
       </>}
-      {(kind === 'group' || kind === 'best') && <Pick label={side + ' pools stage'} value={source.stage} onChange={(value) => onChange({ ...source, stage: value, group: '' })} placeholder="Choose a pools stage"
+      {(kind === 'group' || kind === 'best') && <Pick label={side + ' pools stage'} value={source.stage} onChange={(value) => {
+        if (kind === 'group') onChange({ ...source, stage: value, group: '' });
+        else patch('stage', value);
+      }} placeholder="Choose a pools stage"
         options={pools.map((stage) => ({ value: stage.id, label: stage.name }))} />}
       {kind === 'group' && <>
         <Pick label={side + ' pool'} value={source.group} onChange={(value) => patch('group', value)} placeholder="Choose a pool"
@@ -133,11 +136,11 @@ export function SourceFields({ side, source, leagues, pools = [], previous, team
         </label>
       </>}
       {kind === 'best' && <div className="grid min-w-0 grid-cols-2 gap-3">
-        <label className={labelClass}>Placed
-          <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={16} value={source.rank} onChange={(event) => patch('rank', event.target.value)} />
+        <label className={labelClass}>{side} rank within each pool
+          <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={64} value={source.rank} onChange={(event) => patch('rank', event.target.value)} />
         </label>
-        <label className={labelClass}>Best of them
-          <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={32} value={source.place} onChange={(event) => patch('place', event.target.value)} />
+        <label className={labelClass}>{side} place across pools
+          <input className={fieldClass} type="number" inputMode="numeric" required min={1} max={Math.max(1, pool?.groups?.length ?? 0)} value={source.place} onChange={(event) => patch('place', event.target.value)} />
         </label>
       </div>}
       {(kind === 'winner' || kind === 'loser') && <Pick label={side + ' earlier slot'} value={source.slot} onChange={(value) => patch('slot', value)}
@@ -147,9 +150,17 @@ export function SourceFields({ side, source, leagues, pools = [], previous, team
 }
 
 export const sourcePayload = (source) => {
-  if (source?.kind === 'seed' || source?.kind === 'group') return { ...source, rank: Number(source.rank) };
-  if (source?.kind === 'best') return { ...source, rank: Number(source.rank), place: Number(source.place) };
-  return source;
+  if (!source) return source;
+  const { kind, stage, group, rank, place, slot, team_id } = source;
+  switch (kind) {
+    case 'seed': return { kind, stage, rank: Number(rank) };
+    case 'group': return { kind, stage, group, rank: Number(rank) };
+    case 'best': return { kind, stage, rank: Number(rank), place: Number(place) };
+    case 'winner':
+    case 'loser': return { kind, slot };
+    case 'team': return { kind, team_id };
+    default: return source;
+  }
 };
 const slotPayload = ({ code, round_label, round_order, position, home_source, away_source, manual }) => ({
   code: code.trim(), round_label: round_label.trim(), round_order: Number(round_order), position: Number(position),

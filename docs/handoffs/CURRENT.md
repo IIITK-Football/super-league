@@ -4,6 +4,11 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Portrait wizard and follow-up fixes
+
+- Portrait wizard committed at `32eb0cec`. Local portrait API and schema inventory passed all 21 checks with migration `20261231003009` on the guarded development database. Prior desktop and 390 px browser walkthroughs exercised raster preview, saving, and reopening a prior decision. Staging still needs the wizard revision deployed and verified.
+- Active next step is the QF1 editor regression, then the Restricted list and season section access controls.
+
 ## Phase 12 · Team portrait review
 
 - SL-133 in progress, started at `ef1025a3` after Claude’s completed SL-132 work at `8e3e9738`. Implementation at `b3e59f8f` adds the Teams and People review flows, immutable portrait uploads, version-bound decisions, and stale-preview protection.
