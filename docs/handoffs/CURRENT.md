@@ -12,7 +12,8 @@ handoff steps.
 - Staging Pages and Worker both served `840e3e2e`. The [Database deployment](https://github.com/IIITK-Football/super-league/actions/runs/49761147866) passed its clean migration and seed rehearsal, applied `20261231003008` and verified the staging seed.
 - Staging R10 walkthrough, Chromium at 390 px: signed in as a dictator, selected two teams, confirmed three original backgrounds, excluded one player, reviewed two cutout previews with a deterministic mask, and saved both. Verified the new 500 × 500 PNGs and their originals in staging R2, the excluded photo and a protected self-cutout remained unchanged, and reopening the page offered only unfinished work. A normal player was refused the review API. The staging test accounts and roster rows were cleaned up.
 - Draft release PR [#224](https://github.com/IIITK-Football/super-league/pull/224) contains the review flow and the staging illustration fix at `4bd72084`. Staging’s 192 seeded player portraits are transparent SVG illustrations. The queue now reports those as skipped rather than unavailable. All 12 focused tests, frontend build, API typecheck and strict coverage passed.
-- Exact next step: verify the illustration count on the deployed staging dashboard. The owner then attests SL-133 C3 before running the Phase 12 gate. No implementation files are in flight.
+- Verified in staging Chromium at 390 px with Pages and Worker at `a5286ee8`: Harbor League showed 64 skipped illustrations. Follow-up `4b070787` adds dashboard compatibility while Pages and the Worker are on different revisions. The five dashboard tests, frontend build and strict coverage passed.
+- Exact next step: the owner attests SL-133 C3 before running the Phase 12 gate. No implementation files are in flight.
 
 ## Phase 12 · Portrait editor and registration discovery
 
