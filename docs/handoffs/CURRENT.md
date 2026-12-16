@@ -9,7 +9,7 @@ handoff steps.
 - Portrait wizard committed at `f1e7ad75`. Local portrait API and schema inventory passed all 21 checks with migration `20261231003009` on the guarded development database. Prior desktop and 390 px browser walkthroughs exercised raster preview, saving, and reopening a prior decision. Staging still needs the wizard revision deployed and verified.
 - QF1 fix `4ed97916` passed through the competition editor. Restrictions are at `4b18b5ea`. Season access is at `a6d383b6`. The local Restricted list and season access migrations `20261231003010` through `20261231003012` are applied. The earlier restriction integration and schema inventory passed 24 checks. The expanded test exercises a college domain with multiple accounts. Fresh token issuance and refresh on staging require the owner-managed Auth hook, documented in the release guide.
 - Season access passed the 390 px Dictator and visitor walkthrough in Chromium and WebKit, 49 API integration and schema checks, focused frontend suites, API typecheck and frontend build. The focused fantasy pgTAP run passed its new access assertions and failed its seed-only roster count because this local database contains 13 existing unrostered players.
-- Next: publish the four slices through `develop`, confirm staged revisions, and verify the hosted sign-in hook after activation.
+- Pages and Worker served initial staging commit `ab0f0cd1`. The database rehearsal rejected an unconfirmed Dictator test fixture and a disabled Fantasy preview. Both corrected database suites now pass all 96 assertions locally. Next: verify staging after the corrected clean rehearsal and have the owner activate the hosted token hook.
 
 
 ## Phase 12 · Team portrait review

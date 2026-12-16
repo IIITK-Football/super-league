@@ -311,7 +311,7 @@ $$;
 -- Keep the existing share renderer. Only the gate wrapper and its neutral result are public.
 ALTER FUNCTION public.share_meta(text, jsonb) RENAME TO share_meta_unchecked;
 REVOKE ALL ON FUNCTION public.share_meta_unchecked(text, jsonb) FROM PUBLIC, anon, authenticated, service_role;
-CREATE FUNCTION public.share_meta(p_scope text, p_params jsonb DEFAULT '{}'::jsonb)
+CREATE OR REPLACE FUNCTION public.share_meta(p_scope text, p_params jsonb DEFAULT '{}'::jsonb)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE
   target_season uuid;
@@ -331,7 +331,8 @@ BEGIN
     WHERE s.slug = p_params->>'season' AND d.slug = p_params->>'division'
       AND s.archived_at IS NULL AND d.archived_at IS NULL
       AND (s.visibility = 'public' OR (p_scope = 'registration' AND s.visibility = 'registration'))
-      AND (d.visibility = 'public' OR (p_scope = 'registration' AND d.visibility = 'registration'));
+      AND (d.visibility = 'public' OR (p_scope = 'registration' AND d.visibility = 'registration'))
+      AND (p_scope = 'registration' OR coalesce((public.section_flags(s) ->> (p_params->>'section'))::boolean, false));
     target_section := CASE WHEN p_scope = 'registration' THEN 'registration' ELSE p_params->>'section' END;
     target_path := '/' || (p_params->>'division') || '/' || (p_params->>'season') || '/' || target_section;
   ELSIF p_scope IN ('match', 'article') AND coalesce(p_params->>'id', '') ~ '^[a-f0-9-]{36}$' THEN

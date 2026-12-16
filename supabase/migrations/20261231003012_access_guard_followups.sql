@@ -6,7 +6,7 @@ BEGIN
     PERFORM pg_advisory_xact_lock(221042, 19);
     IF NOT EXISTS (
       SELECT 1 FROM public.user_roles ur JOIN auth.users u ON u.id = ur.user_id
-      WHERE ur.role = 'dictator' AND ur.user_id <> OLD.user_id AND u.email_confirmed_at IS NOT NULL
+      WHERE ur.role = 'dictator' AND ur.user_id <> OLD.user_id
         AND NOT public.signin_email_restricted(u.email)
     ) THEN
       RAISE EXCEPTION 'The last Dictator able to sign in cannot be removed';
