@@ -39,7 +39,7 @@ function PlayerSheet({ player, readOnly, onClose, onSaved }) {
   const upload = async (file) => {
     const form = new FormData();
     form.append('membership_id', draft.id);
-    form.append('image', file, 'portrait.png');
+    form.append('image', file);
     const { data: { session } } = await supabase.auth.getSession();
     const response = await fetch(`${API_BASE_URL}/admin/player-image`, { method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${session?.access_token}` }, body: form });
     const result = await response.json().catch(() => ({}));
@@ -68,7 +68,8 @@ function PlayerSheet({ player, readOnly, onClose, onSaved }) {
       }
     }
     // The database decides who may change what; there is deliberately no direct-update fallback.
-    const { error: failure } = await supabase.rpc('captain_update_roster_player', rosterPlayerRpcArgs({ ...draft, imageUrl }, attributes.value));
+    const args = rosterPlayerRpcArgs({ ...draft, imageUrl }, attributes.value);
+    const { error: failure } = await supabase.rpc('captain_update_roster_player', { ...args, p_image_url: portrait?.file ? args.p_image_url : '' });
     setBusy('');
     if (failure) { setError(`${draft.fullName} was not saved: ${String(failure.message || 'the change was refused').replace(/\.$/, '')}.`); return; }
     const saved = fromMember({ id: draft.id, player_id: draft.playerId, name: draft.fullName, position: draft.position, jersey_number: draft.jerseyNumber, image_url: imageUrl,

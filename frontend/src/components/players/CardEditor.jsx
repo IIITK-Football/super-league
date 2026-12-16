@@ -15,7 +15,7 @@ const whole = (text) => /^[0-9]{1,2}$/.test(text) && Number(text) >= 1 && Number
 
 async function uploadOwnPortrait(file) {
   const form = new FormData();
-  form.append('image', file, 'portrait.png');
+  form.append('image', file);
   const { data: { session } } = await supabase.auth.getSession();
   const response = await fetch(`${API_BASE_URL}/profile/player-portrait`, {
     method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${session?.access_token}` }, body: form,
@@ -106,7 +106,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     }
     const stats = Object.fromEntries(CARD_STATS.map(({ key }) => [key, draft.card.stats[key].trim() ? Number(draft.card.stats[key].trim()) : null]));
     const { error: err } = await supabase.rpc('update_my_player', {
-      p_image_url: imageUrl, p_display_name: draft.displayName.trim() || null,
+      p_image_url: portrait?.file ? imageUrl : '', p_display_name: draft.displayName.trim() || null,
       p_overall_rating: draft.rating.trim() ? Number(draft.rating.trim()) : null, p_stats: stats,
       p_preferred_foot: draft.card.preferredFoot || null, p_play_style: draft.card.playStyle || null,
     });

@@ -66,7 +66,7 @@ export async function sendPortrait(file, membershipId, playerId, imageUrl) {
     if (!imageUrl) {
       const form = new FormData();
       form.append('membership_id', membershipId);
-      form.append('image', file, 'portrait.png');
+      form.append('image', file);
       const { data: { session } } = await supabase.auth.getSession();
       const response = await fetch(`${API_BASE_URL}/admin/player-image`, {
         method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${session?.access_token}` }, body: form,

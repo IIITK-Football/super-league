@@ -94,6 +94,7 @@ export async function rasterizePortraitSource(blob) {
 }
 
 export function removePortraitBackground(photo, signal) {
+  if (signal.aborted) return Promise.reject(new DOMException('Cancelled', 'AbortError'));
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./portraitSegmenter.worker.js', import.meta.url), { type: 'module' });
     const finish = (error, result) => {
@@ -101,7 +102,7 @@ export function removePortraitBackground(photo, signal) {
       signal.removeEventListener('abort', abort);
       worker.terminate();
       if (error) reject(error);
-      else resolve(new File([result], 'portrait.png', { type: 'image/png' }));
+      else resolve(new File([result], 'portrait-cutout.png', { type: 'image/png' }));
     };
     const abort = () => finish(new DOMException('Cancelled', 'AbortError'));
     const timer = setTimeout(() => finish(new Error('Background removal timed out.')), 25000);

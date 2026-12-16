@@ -18,7 +18,7 @@ const BASE: Record<MediaPurpose, string> = { news: 'MEDIA_BASE_NEWS', players: '
 export interface Bucket {
   put(key: string, value: ArrayBuffer | ArrayBufferView | ReadableStream | string, options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }): Promise<unknown>;
   delete(key: string): Promise<void>;
-  get?(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null>;
+  get?(key: string): Promise<{ body: ReadableStream; size?: number; version?: string; httpMetadata?: { contentType?: string } } | null>;
 }
 
 // The production public media hosts that existed before the bucket reorganisation.
@@ -86,7 +86,7 @@ export function bindBuckets(env: Record<string, unknown>): void {
 // The subset of a bucket the media port uses. Wrangler's R2 binding provides all of it.
 export interface PortBucket {
   list(options?: { cursor?: string; limit?: number; include?: ('httpMetadata')[] }): Promise<{ objects: { key: string; size: number; httpMetadata?: { contentType?: string } }[]; truncated: boolean; cursor?: string }>;
-  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer>; size: number; httpMetadata?: { contentType?: string; cacheControl?: string } } | null>;
+  get(key: string): Promise<{ body?: ReadableStream; arrayBuffer(): Promise<ArrayBuffer>; size: number; version?: string; httpMetadata?: { contentType?: string; cacheControl?: string } } | null>;
   put(key: string, value: ArrayBuffer, options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }): Promise<unknown>;
 }
 const isPortBucket = (value: unknown): value is PortBucket => !!value && typeof (value as PortBucket).list === 'function' && typeof (value as PortBucket).get === 'function' && typeof (value as PortBucket).put === 'function';

@@ -535,7 +535,7 @@ function RegistrationFor() {
       try {
         const png = file;
         const form = new FormData();
-        form.append('image', png, 'portrait.png');
+        form.append('image', png);
         const result = await fetchApi(q('/registration/portrait'), { method: 'POST', body: form });
         if (fill.portraitPreview) URL.revokeObjectURL(fill.portraitPreview);
         setFill((f) => ({ ...f, portrait: result.data.imageUrl, portraitPreview: URL.createObjectURL(png) }));

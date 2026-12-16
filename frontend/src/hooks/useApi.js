@@ -15,7 +15,7 @@ import { forgetPages, keep, recall } from './pageCache';
 // A request carrying the session's token. A 401 means the API no longer accepts the session: its token expired, or the
 // session was ended (by a sign-out on another device before sign-out became per-device, or by Auth). Refresh once and
 // retry; if the session is gone, sign this browser out, so the page asks to sign in instead of failing quietly.
-async function sendSigned(url, init = {}) {
+export async function sendSigned(url, init = {}) {
   const send = (token) => fetch(url, { ...init, headers: { ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   const { data: { session } } = await supabase.auth.getSession();
   const response = await send(session?.access_token);

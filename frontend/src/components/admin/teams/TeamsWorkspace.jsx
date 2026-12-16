@@ -18,6 +18,7 @@ import { useDashboardScope } from '../kit/scope';
 import { AddPlayerPanel } from './AddPlayerPanel';
 import { CaptainPanel } from './CaptainPanel';
 import { PlayerPanel } from './PlayerPanel';
+import PortraitReview from './PortraitReview';
 import { describeError, loadRoster, playerName } from './players';
 import { loadOtherTeams, loadSeasonTeams } from './teamsData';
 
@@ -98,7 +99,10 @@ function TeamList({ load }) {
   return (
     <div className="grid grid-cols-1 gap-8">
       <PageHeader title="Teams" meta={data ? `${data.entries.length} ${data.entries.length === 1 ? 'team' : 'teams'}${data.squad ? ` · squads of ${data.squad.squad_min} to ${data.squad.squad_max}` : ''}` : scope.division.name}
-        action={<button type="button" onClick={() => setAdding(true)} className={primaryClass}><Plus aria-hidden="true" className="size-4" /> Add team</button>} />
+        action={<>
+          <Link to={scope.seasonPath('teams', 'portraits')} className={secondaryClass}>Review portraits</Link>
+          <button type="button" onClick={() => setAdding(true)} className={primaryClass}><Plus aria-hidden="true" className="size-4" /> Add team</button>
+        </>} />
       {load.error && !data ? <Notice tone="bad">{load.error}</Notice>
         : !data ? <Skeleton shape="row" count={6} label="Loading teams" />
           : (
@@ -244,6 +248,7 @@ export default function TeamsWorkspace() {
   const scope = useDashboardScope();
   const load = useStaleWhileLoading(() => loadSeasonTeams(scope.season.id), [scope.season.id]);
   const entryId = scope.where.sub;
+  if (entryId === 'portraits') return <PortraitReview key={scope.season.id} seasonId={scope.season.id} backHref={scope.seasonPath('teams')} />;
   return entryId ? <TeamPage key={entryId} entryId={entryId} load={load} /> : <TeamList load={load} />;
 }
 

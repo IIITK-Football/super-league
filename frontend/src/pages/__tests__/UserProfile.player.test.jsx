@@ -133,7 +133,7 @@ describe('your player card', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Left' }));
     fireEvent.click(screen.getByRole('button', { name: /save my card/i }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not saved: No player is linked/));
-    expect(rpc).toHaveBeenCalledWith('update_my_player', expect.objectContaining({ p_image_url: me.image_url, p_preferred_foot: 'Left' }));
+    expect(rpc).toHaveBeenCalledWith('update_my_player', expect.objectContaining({ p_image_url: '', p_preferred_foot: 'Left' }));
     expect(fetch).not.toHaveBeenCalled();
   });
 });

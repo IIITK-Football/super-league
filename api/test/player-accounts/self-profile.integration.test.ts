@@ -36,10 +36,10 @@ const must = <T extends { error: unknown }>(r: T): T => {
   return r;
 };
 
-async function portrait(who: string | null, image?: Buffer) {
+async function portrait(who: string | null, image?: Buffer, filename = 'p.png') {
   const { POST } = await import('../../src/handlers/profile-player-portrait');
   const form = new FormData();
-  if (image) form.set('image', new File([new Uint8Array(image)], 'p.png', { type: 'image/png' }));
+  if (image) form.set('image', new File([new Uint8Array(image)], filename, { type: 'image/png' }));
   const headers: Record<string, string> = who ? { Authorization: `Bearer ${as[who].token}` } : {};
   const res = await POST(new Request('http://localhost/api/profile/player-portrait', { method: 'POST', headers, body: form }));
   return { status: res.status, body: await res.json() };
@@ -109,8 +109,14 @@ describe('a linked player edits their own card', () => {
     expect((await portrait('player', Buffer.alloc(5 * 1024 * 1024 + 1))).status).toBe(413);
     const ok = await portrait('player', image);
     expect(ok.status).toBe(200);
-    expect(ok.body.imageUrl).toBe(`https://media.example/players/${made.player}.png`);
-    expect(uploaded).toEqual([`players/${made.player}.png`]);
+    const cutout = await portrait('player', image, 'portrait-cutout.png');
+    expect(cutout.status).toBe(200);
+    expect(uploaded).toEqual([
+      expect.stringMatching(new RegExp(`^players/${made.player}/[0-9a-f-]{36}[.]png$`)),
+      expect.stringMatching(new RegExp(`^players/${made.player}/[0-9a-f-]{36}-cutout[.]png$`)),
+    ]);
+    expect(ok.body.imageUrl).toBe(`https://media.example/${uploaded[0]}`);
+    expect(cutout.body.imageUrl).toBe(`https://media.example/${uploaded[1]}`);
   });
 
   it('requires authentication and a player ID to reopen a saved image', async () => {

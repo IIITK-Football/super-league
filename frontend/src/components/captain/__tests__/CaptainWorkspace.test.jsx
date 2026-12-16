@@ -100,7 +100,7 @@ describe('Your team: Squad', () => {
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
     const [name, args] = rpc.mock.calls[0];
     expect(name).toBe('captain_update_roster_player');
-    expect(args).toMatchObject({ p_membership_id: 'm1', p_position: 'ST', p_jersey_number: 10, p_overall_rating: 81, p_image_url: null, p_attributes: {} });
+    expect(args).toMatchObject({ p_membership_id: 'm1', p_position: 'ST', p_jersey_number: 10, p_overall_rating: 81, p_image_url: '', p_attributes: {} });
     expect(Object.keys(args).sort()).toEqual(['p_attributes', 'p_image_url', 'p_jersey_number', 'p_membership_id', 'p_overall_rating', 'p_position']);
     expect(await within(sheet).findByText('Ada Striker is saved.')).toBeTruthy();
   });
