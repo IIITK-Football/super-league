@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/api', () => ({ API_BASE_URL: '/api' }));
 vi.mock('../../hooks/useSectionPath', () => ({ useSectionPath: () => () => '/harbor-league/2026/news' }));
-vi.mock('../../hooks/useApi', () => ({ fetchApi: vi.fn() }));
+vi.mock('../../hooks/useApi', () => ({ fetchApi: vi.fn(), sendSigned: (...args) => fetch(...args) }));
 
 import { ArticleView } from '../ArticleView';
 import { fetchApi } from '../../hooks/useApi';
