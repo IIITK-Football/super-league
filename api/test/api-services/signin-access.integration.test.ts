@@ -30,7 +30,7 @@ async function call(name: 'signinAccess' | 'signinAccessRule', method: string, t
 
 beforeAll(async () => {
   f = startFixture();
-  Object.assign(process.env, { SUPABASE_URL: f.keys.url, SUPABASE_PUBLISHABLE_KEY: f.keys.publishable, SUPABASE_SECRET_KEY: f.keys.secret });
+  Object.assign(process.env, { SUPABASE_URL: f.keys.url, SUPABASE_PUBLISHABLE_KEY: f.keys.publishable, SUPABASE_SECRET_KEY: f.keys.secret, SL_ENVIRONMENT: 'local' });
   tokens.dictator = (await account(f, 'sa-dictator', ['dictator'])).token;
   tokens.captain = (await account(f, 'sa-captain', ['captain'])).token;
   tokens.scorer = (await account(f, 'sa-scorer', ['scorer'])).token;
@@ -150,4 +150,34 @@ describe('Google\'s account hint follows the rules', () => {
     expect(JSON.stringify(shown.body)).not.toContain(tag);
     expect((await call('signinAccessRule', 'DELETE', tokens.dictator, { id: added.body.data.id })).status).toBe(200);
   });
+});
+
+it('restricts an already-issued token and restores access after removal', async () => {
+  const address = uniqueEmail('restricted-session');
+  const client = f.anon();
+  const password = 'a-long-password-1';
+  const created = await f.admin.auth.admin.createUser({ email: address, password, email_confirm: true });
+  expect(created.error).toBeNull();
+  made.push(created.data.user!.id);
+  expect((await client.auth.signInWithPassword({ email: address, password })).error).toBeNull();
+
+  const body = { kind: 'email', value: address, restricted: true };
+  const impact = await call('signinAccess', 'POST', tokens.dictator, { body: { ...body, preview: true } });
+  expect(impact.body.data).toBe(1);
+  const added = await call('signinAccess', 'POST', tokens.dictator, { body });
+  expect(added.status).toBe(201);
+  ruleIds.push(added.body.data.id);
+
+  const { createApp } = await import('../../src/app');
+  const { data: { session } } = await client.auth.getSession();
+  const response = await createApp().request('http://localhost/api/league?division=harbor-league', {
+    headers: { Authorization: `Bearer ${session!.access_token}` },
+  });
+  expect(response.status).toBe(403);
+  expect(await response.json()).toMatchObject({ code: 'signin_restricted' });
+  const denied = await client.from('seasons').select('id').limit(1);
+  expect(denied.error?.message).toBe('Sign-in restricted for this account.');
+  expect((await call('signinAccessRule', 'DELETE', tokens.dictator, { id: added.body.data.id })).status).toBe(200);
+  ruleIds.splice(ruleIds.indexOf(added.body.data.id), 1);
+  expect((await client.from('seasons').select('id').limit(1)).error).toBeNull();
 });

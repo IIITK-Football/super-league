@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     const teamOf = new Map<string, string>();
     const placeOf = new Map<string, { jersey_number: number | null; position: string | null }>();
     const cardOf = new Map<string, Record<string, unknown>>();
-    if (ids.length) {
+    if (ids.length && scope.sectionAccess?.teams !== false) {
       const [places, cards] = await Promise.all([
         supabase.from('roster_memberships')
           .select('player_id, jersey_number, position, entry:team_entries!inner(team_id)')

@@ -5,12 +5,15 @@
 // stack (127.0.0.1:54321).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { clients, localKeys } from '../auth/local-supabase';
+import { localKeys } from '../auth/local-supabase';
 import { insertLocal } from '../local-fixtures';
 import { handler } from '../handler';
+import { account, cleanup, startFixture } from '../roles/fixture';
 
 const tag = `stats${Date.now().toString(36)}`;
 let admin: SupabaseClient;
+const fixture = startFixture();
+let token: string;
 const made = { seasons: [] as string[], teams: [] as string[], entries: [] as string[], player: '', rival: '', matches: [] as string[] };
 const must = <T extends { error: unknown }>(r: T): T => {
   if (r.error) throw new Error(`setup failed: ${JSON.stringify(r.error)}`);
@@ -19,12 +22,12 @@ const must = <T extends { error: unknown }>(r: T): T => {
 const route = async (name: string) => handler(name);
 const get = async (name: string, query = '') => {
   const { GET } = await route(name);
-  const res: Response = await GET(new Request(`http://localhost/api/${name}?${query}`));
+  const res: Response = await GET(new Request(`http://localhost/api/${name}?${query}`, { headers: { Authorization: `Bearer ${token}` } }));
   return { status: res.status, body: await res.json() };
 };
 const playerPage = async (query = '') => {
   const { GET } = await route('players/[player_id]');
-  const res: Response = await GET(new Request(`http://localhost/api/players/${made.player}?${query}`), { params: Promise.resolve({ player_id: made.player }) });
+  const res: Response = await GET(new Request(`http://localhost/api/players/${made.player}?${query}`, { headers: { Authorization: `Bearer ${token}` } }), { params: Promise.resolve({ player_id: made.player }) });
   return { status: res.status, body: await res.json() };
 };
 
@@ -33,7 +36,8 @@ beforeAll(async () => {
   process.env.SUPABASE_URL = keys.url;
   process.env.SUPABASE_PUBLISHABLE_KEY = keys.publishable;
   process.env.SUPABASE_SECRET_KEY = keys.secret;
-  admin = clients(keys).admin;
+  admin = fixture.admin;
+  token = (await account(fixture, 'season-statistics-reader')).token;
 
   // Season A (WSL) and season B (Freshers): two divisions, one player identity.
   const wsl = must(await admin.from('divisions').select('id').eq('slug', 'ridge-cup').single()).data!;
@@ -79,6 +83,7 @@ afterAll(async () => {
   await admin.from('team_entries').delete().in('season_id', made.seasons);
   await admin.from('teams').delete().in('id', made.teams);
   await admin.from('seasons').delete().in('id', made.seasons);
+  await cleanup(fixture);
 }, 60000);
 
 describe('season-specific statistics', () => {

@@ -1,3 +1,5 @@
+import { handleError } from '../lib/errorHandler';
+import { scopeFromUrl } from '../lib/scope';
 import { requestClient } from '../lib/supabase/clients';
 
 export async function GET(request: Request) {
@@ -21,8 +23,10 @@ export async function GET(request: Request) {
 
     // 3. Filter by category ONLY if it's provided and not "Latest News" (assuming Latest News = All)
     if (id) query = query.eq('id', id);
-    else if (category && category !== 'Latest News' && category !== 'All') {
-      query = query.eq('category', category);
+    else {
+      const scope = await scopeFromUrl(supabase, request, { section: 'news' });
+      query = query.or(`season_id.is.null,season_id.eq.${scope.season.id}`);
+      if (category && category !== 'Latest News' && category !== 'All') query = query.eq('category', category);
     }
 
     // 4. Execute the query
@@ -46,10 +50,6 @@ export async function GET(request: Request) {
     });
 
   } catch (error) {
-    console.error("News fetch error:", error);
-    return Response.json(
-      { success: false, message: "Failed to fetch news" },
-      { status: 500 }
-    );
+    return handleError(error, 'News fetch');
   }
 }

@@ -56,6 +56,16 @@ export const portrait = {
       const id = query.get('player');
       const expected = query.get('image');
       if (!id || !UUID.test(id) || !expected) return unavailable();
+      if (query.get('wizard') === '1') {
+        const { data: source, error } = await caller.supabase.rpc('portrait_review_source', { p_player: id, p_current: expected });
+        if (error) throw error;
+        if (!source) return changed();
+        const preview = await readPortraitSource(query.get('currentOnly') === '1' ? expected : source, true);
+        if (!preview) return unavailable();
+        preview.headers.set('X-Portrait-Recoverable', source !== expected ? 'true' : 'false');
+        preview.headers.set('X-Portrait-Protected', isPortraitCutout(source) ? 'true' : 'false');
+        return preview;
+      }
       if (!await currentPortrait(caller, id, expected)) return changed();
       return await readPortraitSource(expected, true) ?? unavailable();
     } catch (error) {
@@ -73,6 +83,27 @@ export const portrait = {
       const action = form.get('action');
       if (typeof id !== 'string' || !UUID.test(id) || typeof image !== 'string'
         || typeof version !== 'string' || !version || version.length > 128) return jsonError('Choose a saved portrait.', 400);
+      if (form.get('wizard') === '1') {
+        const { data: source, error: findError } = await caller.supabase.rpc('portrait_review_source', { p_player: id, p_current: image });
+        if (findError) throw findError;
+        if (!source || !await sameSource(source, version)) return changed();
+        if (action !== 'save' && action !== 'restore' && action !== 'edited' && action !== 'keep' && action !== 'reopen') {
+          return jsonError('Choose a portrait review action.', 400);
+        }
+        let output = null;
+        if (action === 'save') {
+          if (isPortraitCutout(source)) return changed();
+          const cutout = await readPortrait(form);
+          if (!cutout) return jsonError('Choose a 500 × 500 PNG cutout.', 400);
+          output = await uploadPortrait(portraitKey(id, true), cutout);
+          if (!await sameSource(source, version)) return changed();
+        }
+        const { data, error } = await caller.supabase.rpc('commit_portrait_review', {
+          p_player: id, p_current: image, p_source: source, p_version: version, p_action: action, p_output: output,
+        });
+        if (error) throw error;
+        return data ? Response.json({ data: { imageUrl: output ?? (action === 'restore' ? source : image) } }) : changed();
+      }
       if (!await currentPortrait(caller, id, image) || !await sameSource(image, version)) return changed();
       const args = { p_player: id, p_image: image, p_version: version };
       if (action === 'original' || action === 'edited' || action === 'keep') {

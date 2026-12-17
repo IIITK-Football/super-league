@@ -129,13 +129,13 @@ describe('season fantasy', () => {
     expect(pred!.status).toBe('graded');
     expect(pred!.points_awarded).toBeGreaterThan(0);
 
-    const next = await get('predictions/leaderboard', `division=ridge-cup&season=${tag}-2027`);
+    const next = await get('predictions/leaderboard', `division=ridge-cup&season=${tag}-2027`, fan.token);
     expect(next.body.data.overall).toEqual([expect.objectContaining({ user_id: fan.id, total_points: pred!.points_awarded })]);
-    const current = await get('predictions/leaderboard', 'division=ridge-cup');
+    const current = await get('predictions/leaderboard', 'division=ridge-cup', fan.token);
     expect(current.body.data.overall.map((e: any) => e.user_id)).not.toContain(fan.id);
     expect(current.body.data.scope.season.slug).toBe('2026');
 
-    const home = await get('home/dashboard', `division=ridge-cup&season=${tag}-2027`);
+    const home = await get('home/dashboard', `division=ridge-cup&season=${tag}-2027`, fan.token);
     expect(home.body.data.fantasyTop).toEqual([expect.objectContaining({ id: fan.id, points: pred!.points_awarded })]);
   });
 

@@ -185,7 +185,7 @@ test('reviews two teams and updates only approved player portraits', async ({ as
     for (const [entry, label] of [[first, 'One'], [second, 'Two'], [second, 'Exclude']]) {
       const name = `${label} ${tag}`;
       const { account, playerId } = await linkedPlayer(target, { teamEntryId: entry.id, name });
-      const player = { id: playerId, name: `Portrait ${name}` };
+      const player = { id: playerId, name: `Portrait ${name}`, team: entry.teams.name };
       players.push(player);
       const response = await page.request.post('/api/profile/player-portrait', {
         headers: { Authorization: `Bearer ${account.session.access_token}` },
@@ -214,16 +214,18 @@ test('reviews two teams and updates only approved player portraits', async ({ as
     await page.getByRole('link', { name: 'Review portraits' }).click();
     await page.getByRole('checkbox', { name: first.teams.name, exact: true }).check();
     await page.getByRole('checkbox', { name: second.teams.name, exact: true }).check();
-    for (const player of players) {
-      const row = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: `Include ${player.name}`, exact: true }) });
-      await row.getByRole('button', { name: 'Review photo' }).click();
-      await row.getByRole('button', { name: 'Original background' }).click();
+    await page.getByRole('button', { name: 'Start review' }).click();
+    const ordered = [...players].sort((a, b) => a.team.localeCompare(b.team) || a.name.localeCompare(b.name));
+    for (const player of ordered) {
+      await expect(page.getByRole('heading', { name: player.name })).toBeVisible();
+      if (player === players[2]) {
+        await page.getByRole('button', { name: 'Skip for now' }).click();
+      } else {
+        await page.getByRole('button', { name: 'Remove background' }).click();
+        await page.getByRole('button', { name: 'Save & next' }).click();
+      }
     }
-    await page.getByRole('checkbox', { name: `Include ${players[2].name}` }).uncheck();
-    await page.getByRole('button', { name: 'Preview background removal (2)' }).click();
-    for (const player of players.slice(0, 2)) await page.getByRole('checkbox', { name: `Approve ${player.name}` }).check();
-    await page.getByRole('button', { name: 'Save approved portraits (2)' }).click();
-    await expect(page.getByRole('status').filter({ hasText: '2 portraits saved.' })).toBeVisible();
+    await expect(page.getByText('You’ve reached the end of this review.')).toBeVisible();
 
     for (const player of players.slice(0, 2)) {
       const [stored] = await target.db.select('players', `id=eq.${player.id}&select=image_url`);
@@ -237,10 +239,13 @@ test('reviews two teams and updates only approved player portraits', async ({ as
     await page.reload();
     await page.getByRole('checkbox', { name: first.teams.name, exact: true }).check();
     await page.getByRole('checkbox', { name: second.teams.name, exact: true }).check();
-    await expect(page.getByRole('checkbox', { name: `Include ${players[2].name}` })).toBeChecked();
-    for (const player of players.slice(0, 2)) {
-      await expect(page.getByRole('checkbox', { name: `Include ${player.name}` })).toHaveCount(0);
-    }
+    await page.getByRole('button', { name: 'Reviewed (2)' }).click();
+    await page.getByRole('button', { name: 'Review again · ' + players[0].name }).click();
+    await expect(page.getByRole('button', { name: 'Restore original & next' })).toBeVisible();
+    await page.getByRole('button', { name: 'Restore original & next' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Portrait returned to review.' })).toBeVisible();
+    const [restored] = await target.db.select('players', `id=eq.${players[0].id}&select=image_url`);
+    expect(restored.image_url).toBe(players[0].original);
   } finally {
     for (const player of players) await removePlayer(target, player.id);
     await target.cleanup();

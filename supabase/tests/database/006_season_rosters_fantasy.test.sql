@@ -1,7 +1,7 @@
 -- Group: database. Rosters and fantasy points belong to a season: every player is on a team's season roster (a roster membership), and a
 -- user's fantasy points in a season are the sum of their predictions on that season's matches. Rolled back.
 BEGIN;
-SELECT plan(14);
+SELECT plan(15);
 
 CREATE FUNCTION pg_temp.rows_as(p_role text, p_uid uuid, p_sql text)
 RETURNS integer LANGUAGE plpgsql AS $$
@@ -55,7 +55,12 @@ SELECT set_eq($$SELECT user_id, season_id, points FROM public.season_fantasy_poi
                 WHERE user_id = '60000000-0000-4000-8000-000000000001' AND season_id <> 'f6000000-0000-4000-8000-000000000001'$$,
   $$SELECT user_id, season_id, points FROM before_2026$$, 'the 2026 seasons are unchanged');
 
--- The public leaderboard function: season totals only, public seasons only.
+-- Fantasy requires sign-in by default. A public section exposes only its season totals.
+SELECT is(pg_temp.rows_as('anon', NULL, $$SELECT count(*)::int FROM public.season_fantasy_leaderboard('f6000000-0000-4000-8000-000000000001')$$), 0,
+  'Fantasy defaults to requiring sign-in');
+INSERT INTO public.season_sections (season_id, section_key, enabled, nav_visible, sort_order, requires_login)
+VALUES ('f6000000-0000-4000-8000-000000000001', 'fantasy', true, true, 100, false)
+ON CONFLICT (season_id, section_key) DO UPDATE SET requires_login = false;
 SELECT is((SELECT points FROM public.season_fantasy_leaderboard('f6000000-0000-4000-8000-000000000001') WHERE user_id = '60000000-0000-4000-8000-000000000001'), 9,
   'the leaderboard function ranks a season');
 SELECT is(pg_temp.rows_as('anon', NULL, $$SELECT count(*)::int FROM public.season_fantasy_leaderboard('f6000000-0000-4000-8000-000000000001')$$), 1,

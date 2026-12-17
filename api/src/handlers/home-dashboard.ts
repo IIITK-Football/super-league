@@ -1,10 +1,10 @@
-import { publicClient } from '../lib/supabase/clients';
+import { requestClient } from '../lib/supabase/clients';
 import { scopeFromUrl } from '../lib/scope';
 import { handleError } from '../lib/errorHandler';
 import { leagueTable } from '../lib/standings';
 
 export async function GET(request: Request) {
-    const supabase = publicClient();
+    const supabase = requestClient(request);
     try {
         // ?division=<slug>&season=<slug or id>; without a season, the division's current season.
         const scope = await scopeFromUrl(supabase, request, { section: 'overview' });
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
         // depends only on the season; round 3 reads the fantasy leaders' names and flairs.
         const [newsRes, scorersRes, assistsRes, entriesRes, matchesRes, rankedRes] = await Promise.all([
             // Latest news
-            supabase.from('newsletter').select('*').order('date', { ascending: false }).limit(5),
+            supabase.from('newsletter').select('*').or(`season_id.is.null,season_id.eq.${seasonId}`).order('date', { ascending: false }).limit(5),
             // Top scorer and top assist of this season
             supabase.from('season_player_stats').select('player_id, name, club, goals')
                 .eq('season_id', seasonId).gt('goals', 0)
@@ -33,14 +33,15 @@ export async function GET(request: Request) {
         ]);
         // A failed read is an error, never a table of zeros.
         for (const result of [entriesRes, matchesRes]) if (result.error) throw result.error;
-        const news = newsRes.data;
-        const scorers = scorersRes.data;
-        const assists = assistsRes.data;
+        const access = scope.sectionAccess;
+        const news = access?.news === false ? [] : newsRes.data;
+        const scorers = access?.stats === false ? [] : scorersRes.data;
+        const assists = access?.stats === false ? [] : assistsRes.data;
         const teams = (entriesRes.data ?? [])
             .map((e: any) => (Array.isArray(e.team) ? e.team[0] : e.team))
             .filter(Boolean) as { id: string; name: string; logo_url: string | null }[];
         const allMatches = matchesRes.data;
-        const ranked = rankedRes.data;
+        const ranked = access?.fantasy === false ? [] : rankedRes.data;
 
         // FIX: Intelligently pick the Hero Match!
         // Priority 1: Find ANY Live Match. Priority 2: Fallback to the next Scheduled Match.
@@ -86,8 +87,8 @@ export async function GET(request: Request) {
                 date: targetMatch.date,
                 minute: targetMatch.minute || "1'",
                 clock: Object.fromEntries(['period', 'half_minutes', 'extra_half_minutes', 'added_minutes', 'period_started_at', 'period_elapsed_seconds', 'live_deadline_at'].map((k) => [k, targetMatch[k]])),
-                homeForm: homeStanding?.form || [],
-                awayForm: awayStanding?.form || [],
+                homeForm: access?.standings === false ? [] : homeStanding?.form || [],
+                awayForm: access?.standings === false ? [] : awayStanding?.form || [],
                 homeScorers: homeGoals,
                 awayScorers: awayGoals
             };
@@ -114,7 +115,7 @@ export async function GET(request: Request) {
         return Response.json({
             success: true,
             data: {
-                standings: top4,
+                standings: access?.standings === false ? [] : top4,
                 news: news || [],
                 scope: { division: scope.division, season: scope.season },
                 topScorer: scorers?.[0] ? { playerId: scorers[0].player_id, name: scorers[0].name, club: scorers[0].club, stat: scorers[0].goals } : null,

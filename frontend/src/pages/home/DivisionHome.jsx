@@ -4,6 +4,7 @@
 // season enables it. A new section is a new file and one line here.
 import { useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useLeague } from '../../context/LeagueContext';
 import { useApi, useLiveApi } from '../../hooks/useApi';
 import { useSiteHeader } from '../../components/site/useSiteHeader';
@@ -27,11 +28,14 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
   useEffect(() => { if (wanted) setSeasonSlug(wantedSeason ?? null, wanted); }, [wanted, wantedSeason, setSeasonSlug]);
 
   const { division, season, seasons, sections, divisionRecord } = seasonScope;
+  const user = useAuth()?.user;
+  const on = (key) => sections.some((section) => section.key === key && section.enabled && (!section.requiresLogin || user));
   // Choosing a season puts it in the address, so the page can be shared; the site's own home (/) just selects it.
   const chooseSeason = (slug) => (wanted ? navigate(seasonPath(division, slug)) : setSeasonSlug(slug, division));
   const dashboard = useApi('/home/dashboard');
   const standings = useLiveApi('/standings');
-  const teams = useApi('/teams');
+  const teamsLocked = !user && sections.some((section) => section.key === 'teams' && section.requiresLogin);
+  const teams = useApi(teamsLocked ? null : '/teams');
   const { header, sheets, links } = useSiteHeader({
     currentDivision,
     divisionHref: (slug, next) => (next?.landing_season ? seasonPath(slug, next.landing_season) : `/${slug}`),
@@ -40,7 +44,6 @@ export function DivisionHome({ footage = FOOTAGE, stories, currentDivision, star
   const clubs = teamIndex(teams.data?.data, standings.data?.data?.standings);
   const matches = shapeMatches(standings.data?.data?.bracketMatches, clubs);
   const now = nowMatches(matches);
-  const on = (key) => sections.some((s) => s.key === key && s.enabled);
   const labelOf = (key) => sections.find((s) => s.key === key)?.label;
   const href = (key) => links.find((l) => l.key === key)?.href ?? '#';
   // The opening stays mounted while a division loads, so switching divisions never replays it.

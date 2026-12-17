@@ -8,10 +8,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { googleClientId } from '../lib/googleSignIn';
 import { TurnstileWidget, turnstileSiteKey } from '../components/TurnstileWidget';
-import { SIGNIN_REFUSED_MESSAGE } from '../lib/authRules';
+import { SIGNIN_REFUSED_MESSAGE, SIGNIN_RESTRICTED_MESSAGE } from '../lib/authRules';
 
 export function Login() {
-  const { signInWithGoogle, signInWithGoogleToken, signInWithPassword, signUpWithPassword, requestPasswordReset, roles, loading, user } = useAuth();
+  const { signInWithGoogle, signInWithGoogleToken, signInWithPassword, signUpWithPassword, requestPasswordReset, roles, loading, user, restriction } = useAuth();
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'reset'
   const [step, setStep] = useState('email'); // 'email' first, then the one thing that mode still needs
   const [email, setEmail] = useState('');
@@ -30,11 +30,17 @@ export function Login() {
   useEffect(() => {
     const returned = new URLSearchParams(`${location.search}&${location.hash.replace(/^#/, '')}`);
     const reason = returned.get('error_description') || '';
-    if (/database error saving new user|access denied/i.test(reason)) setError(SIGNIN_REFUSED_MESSAGE);
+    if (/sign-in restricted/i.test(reason)) setError(SIGNIN_RESTRICTED_MESSAGE);
+    else if (/database error saving new user|access denied/i.test(reason)) setError(SIGNIN_REFUSED_MESSAGE);
   }, [location.search, location.hash]);
 
+  useEffect(() => {
+    if (restriction) setError(restriction);
+  }, [restriction]);
+
   // The page the user was sent from, if any. Without one we keep the role-based default below.
-  const from = location.state?.from?.pathname;
+  const origin = location.state?.from;
+  const from = origin?.pathname ? origin.pathname + (origin.search ?? '') + (origin.hash ?? '') : null;
 
   // Save the destination before authentication.
   useEffect(() => {
@@ -53,8 +59,9 @@ export function Login() {
         : roles.includes('scorer') ? '/workspaces/scorer/live'
         : roles.includes('referee') ? '/workspaces/referee'
         : '/';
-      sessionStorage.removeItem('authRedirect'); 
-      navigate(destination, { replace: true });
+      const target = sessionStorage.getItem('authRedirect');
+      sessionStorage.removeItem('authRedirect');
+      navigate(target && /^\/(?![/\\])/.test(target) ? target : destination, { replace: true });
     }
   }, [user, roles, navigate]);
 

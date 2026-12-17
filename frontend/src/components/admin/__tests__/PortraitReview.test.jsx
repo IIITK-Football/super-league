@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import PortraitReview from '../teams/PortraitReview';
 import { frameReviewPortrait, loadPortraitQueue, reviewPortraitSource, writePortraitReview } from '../teams/portraitReviewApi';
@@ -20,7 +20,6 @@ const card = (name, teamId, decision = 'original') => ({
 });
 const jersey = new File(['opaque'], 'portrait.png', { type: 'image/png' });
 const cutout = new File(['cutout'], 'portrait-cutout.png', { type: 'image/png' });
-const inspect = (name) => within(screen.getByRole('checkbox', { name: 'Include ' + name }).closest('li'));
 const button = (name) => screen.getByRole('button', { name });
 
 beforeEach(() => {
@@ -39,65 +38,56 @@ it('shows skipped illustrations separately from unavailable photos even with an 
     card('Missing', 'a', 'unavailable'),
   ] });
   render(<PortraitReview seasonId="2026" />);
-  expect(await screen.findByText('1 illustrated portrait was skipped.')).toBeTruthy();
-  expect(screen.getByText('1 photo is unavailable for review.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Continue review' })).toBeNull();
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Ash' }));
+  expect(screen.queryByRole('button', { name: 'Start review' })).toBeNull();
 });
 
-it('selects two teams, leaves a player out, and saves only the approved previews', async () => {
-  loadPortraitQueue.mockResolvedValue({ teams, players: [
-    card('Ada', 'a'), card('Billy', 'b'), card('Excluded', 'a'), card('Protected', 'b', 'edited'), card('Unselected', 'c'),
-  ] });
+async function startReview(players, mode = 'pending') {
+  loadPortraitQueue.mockResolvedValueOnce({ teams, players });
   render(<PortraitReview seasonId="2026" />);
-  fireEvent.click(await screen.findByRole('checkbox', { name: /Ash/ }));
-  fireEvent.click(screen.getByRole('checkbox', { name: /Birch/ }));
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Include Excluded' }));
-  fireEvent.click(button('Preview background removal (2)'));
-  await screen.findByRole('checkbox', { name: 'Approve Billy' });
-  expect(reviewPortraitSource.mock.calls.map(([player]) => player.name)).toEqual(['Ada', 'Billy']);
-  expect(removePortraitBackground).toHaveBeenCalledTimes(2);
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Ash' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Birch' }));
+  if (mode === 'reviewed') fireEvent.click(screen.getByRole('button', { name: /^Reviewed/ }));
+  fireEvent.click(button(mode === 'pending' ? 'Start review' : 'Review again'));
+}
+
+it('opens transparent photos without committing a decision or advancing', async () => {
+  reviewPortraitSource.mockResolvedValue({ blob: jersey, version: 'v1', transparent: true });
+  await startReview([card('Ada', 'a', null), card('Billy', 'a', null)]);
+  await screen.findByText('Transparency detected in this photo.');
+  expect(screen.getByText(/Photo 1 of 2/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Remove background' })).toBeNull();
   expect(writePortraitReview).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Approve Ada' }));
-  fireEvent.click(button('Save approved portraits (1)'));
-  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Include Ada' })).toBeNull());
+  fireEvent.click(button('Already cut out & next'));
+  await screen.findByRole('heading', { name: 'Billy' });
+});
+
+it('previews locally and publishes one portrait before advancing', async () => {
+  await startReview([card('Ada', 'a'), card('Billy', 'a')]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove background' }));
+  const save = await screen.findByRole('button', { name: 'Save & next' });
+  expect(writePortraitReview).not.toHaveBeenCalled();
+  fireEvent.click(save);
+  await screen.findByRole('heading', { name: 'Billy' });
   expect(writePortraitReview).toHaveBeenCalledExactlyOnceWith(card('Ada', 'a'), 'v1', 'save', expect.any(AbortSignal), cutout);
 });
 
-it('requires individual confirmation of an older opaque portrait and records transparent ones without inference', async () => {
-  loadPortraitQueue.mockResolvedValue({ teams, players: [card('Legacy', 'a', null), card('Transparent', 'a', null)] });
-  reviewPortraitSource.mockImplementation(async (player) => ({ blob: jersey, version: 'v1', transparent: player.id === 'Transparent' }));
-  render(<PortraitReview seasonId="2026" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Continue review' }));
-  expect(screen.queryByRole('button', { name: /Preview background removal/ })).toBeNull();
-  fireEvent.click(inspect('Transparent').getByRole('button', { name: 'Review photo' }));
-  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Include Transparent' })).toBeNull());
-  expect(writePortraitReview).toHaveBeenCalledWith(card('Transparent', 'a', null), 'v1', 'edited', expect.any(AbortSignal));
-  expect(removePortraitBackground).not.toHaveBeenCalled();
-  fireEvent.click(inspect('Legacy').getByRole('button', { name: 'Review photo' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Original background' }));
-  expect((await screen.findByRole('button', { name: 'Preview background removal (1)' })).getAttribute('aria-disabled')).toBeNull();
-});
-
-it('leaves a changed photo pending for review without reusing the previous decision', async () => {
-  loadPortraitQueue.mockResolvedValue({ teams, players: [card('Ada', 'a')] });
-  reviewPortraitSource.mockResolvedValue({ blob: jersey, version: 'v2', transparent: false });
-  render(<PortraitReview seasonId="2026" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Continue review' }));
-  fireEvent.click(button('Preview background removal (1)'));
-  expect((await screen.findByRole('button', { name: 'Original background' })).getAttribute('aria-disabled')).toBeNull();
-  expect(removePortraitBackground).not.toHaveBeenCalled();
+it('allows recovering an already saved portrait after showing its original', async () => {
+  reviewPortraitSource.mockResolvedValue({ blob: jersey, version: 'v1', transparent: false, recoverable: true });
+  await startReview([card('Ada', 'a', 'edited')], 'reviewed');
+  const restore = await screen.findByRole('button', { name: 'Restore original & next' });
   expect(writePortraitReview).not.toHaveBeenCalled();
+  fireEvent.click(restore);
+  await screen.findByText('You’ve reached the end of this review.');
+  expect(writePortraitReview).toHaveBeenCalledExactlyOnceWith(card('Ada', 'a', 'edited'), 'v1', 'restore', expect.any(AbortSignal), undefined);
 });
 
-it('refreshes the queue after a stale preview and does not offer the old result again', async () => {
-  loadPortraitQueue.mockResolvedValueOnce({ teams, players: [card('Ada', 'a')] })
-    .mockResolvedValueOnce({ teams, players: [card('Ada', 'a', 'edited')] });
+it('refreshes the queue after a stale save', async () => {
   writePortraitReview.mockRejectedValueOnce(Object.assign(new Error('Stale'), { status: 409 }));
-  render(<PortraitReview seasonId="2026" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Continue review' }));
-  fireEvent.click(button('Preview background removal (1)'));
-  fireEvent.click(await screen.findByRole('checkbox', { name: 'Approve Ada' }));
-  fireEvent.click(button('Save approved portraits (1)'));
-  expect(await screen.findByText('1 changed or already reviewed.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /Save approved portraits/ })).toBeNull();
+  await startReview([card('Ada', 'a')]);
+  loadPortraitQueue.mockResolvedValueOnce({ teams, players: [card('Ada', 'a', 'edited')] });
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove background' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save & next' }));
+  await waitFor(() => expect(screen.getByText('This portrait changed. Review the latest photo in the queue.')).toBeTruthy());
+  expect(screen.queryByRole('button', { name: 'Save & next' })).toBeNull();
 });

@@ -4,7 +4,7 @@
 // the database (registration_form_valid and the table checks), the one place that decides.
 import { handleError } from './lib/errorHandler';
 import { registrationScopeFromUrl } from './lib/scope';
-import { publicClient, requestClient } from './lib/supabase/clients';
+import { requestClient } from './lib/supabase/clients';
 
 type RouteContext = { params: Promise<{ id: string }> };
 type Client = ReturnType<typeof requestClient>;
@@ -14,7 +14,7 @@ const SETTINGS_FIELDS = 'opens_at, closes_at, teaming_opens_at, teaming_closes_a
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 async function publicRegistration(request: Request) {
-  const supabase = publicClient();
+  const supabase = requestClient(request);
   try {
     const scope = await registrationScopeFromUrl(supabase, request, 'registration');
     const [window, form, hostels, headcount] = await Promise.all([

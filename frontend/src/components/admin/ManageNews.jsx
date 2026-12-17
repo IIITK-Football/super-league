@@ -18,6 +18,8 @@ export default function ManageNews() {
   const confirm = useConfirm();
   const [outcome, setOutcome] = useState(null); // { tone, text }: what happened to the last publish or delete
   const { data: newsResp, refetch: refetchNews } = useApi('/news'); 
+  const { data: newsScope } = useApi('/league');
+  const publicationSeasons = newsScope?.data?.seasons ?? [];
   const newsList = newsResp?.data || [];
 
   const [loading, setLoading] = useState(false);
@@ -44,7 +46,7 @@ export default function ManageNews() {
       input.value = '';
     }
   };
-  const [form, setForm] = useState({ title: '', summary: '', category: 'Official Editorial' });
+  const [form, setForm] = useState({ title: '', summary: '', category: 'Official Editorial', seasonId: '' });
   
   // The Lego Blocks!
   const [contentBlocks, setContentBlocks] = useState([{ id: Date.now(), type: 'paragraph', value: '' }]);
@@ -112,6 +114,7 @@ export default function ManageNews() {
           title: form.title, 
           summary: form.summary, 
           category: form.category,
+          season_id: form.seasonId || null,
           image_url: finalHeroUrl, 
           content: processedBlocks
         })
@@ -120,7 +123,7 @@ export default function ManageNews() {
       if (res.ok) {
         setOutcome({ tone: 'good', text: 'Article published.' });
         refetchNews();
-        setForm({ title: '', summary: '', category: 'Official Editorial' });
+        setForm({ title: '', summary: '', category: 'Official Editorial', seasonId: '' });
         setHeroImageFile(null);
         setCoverError('');
         setContentBlocks([{ id: Date.now(), type: 'paragraph', value: '' }]);
@@ -165,6 +168,9 @@ export default function ManageNews() {
             <input type="text" placeholder="Headline / Title" required value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={`${fieldClass} w-full`} />
             <textarea placeholder="Short Summary (Subtitle)" required value={form.summary} onChange={e => setForm({...form, summary: e.target.value})} className={`${fieldClass} w-full h-20 resize-none`} />
             <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex flex-wrap items-center gap-3">
+              {publicationSeasons.length > 0 && <Menu label="Publish to" value={form.seasonId}
+                onChange={(seasonId) => setForm({ ...form, seasonId })} className="min-w-[220px] flex-1"
+                options={[{ value: '', label: 'Whole league' }, ...publicationSeasons.map((season) => ({ value: season.id, label: season.name }))]} />}
               <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Category</span>
               <Menu label="Category" value={form.category} onChange={(category) => setForm({ ...form, category })} className="min-w-[220px] flex-1"
                 options={['Official Editorial', 'Match Report', 'Transfer News', 'Satire', 'News', 'Announcement'].map((c) => ({ value: c, label: c }))} />

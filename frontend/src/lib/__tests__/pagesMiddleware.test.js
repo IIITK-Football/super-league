@@ -1,6 +1,5 @@
 // Group: config. The Pages Function's link previews: one share_meta call per page with only the publishable key (as
-// `apikey`, never a Bearer token), the full tag set in place of the defaults, the edge cache (a hit makes no call, an
-// invite is never cached and is sent with no referrer), and the neutral defaults when the call fails or is not set up.
+// `apikey`, never a Bearer token), the full tag set in place of the defaults, current access checks and no-referrer invites, and the neutral defaults when the call fails or is not set up.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onRequest } from '../../../functions/_middleware.js';
 import { renderShareTags, shareTags } from '../../../functions/share/tags.js';
@@ -119,12 +118,16 @@ describe('one call per page', () => {
   });
 });
 
-describe('the edge cache', () => {
-  it('answers a second load of the same address without a call', async () => {
-    await call('/harbor-league/2026');
-    await call('/harbor-league/2026/');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+describe('fresh share metadata', () => {
+  it('checks current access for each load of an address', async () => {
+    await call('/harbor-league/2026/teams');
     expect(rewrite.title).toBe('North vs South');
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ title: 'Sign in', description: 'Sign in to view this page.' }) });
+    const gated = await call('/harbor-league/2026/teams/');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(rewrite.title).toBe('Sign in');
+    expect(gated.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(store.size).toBe(0);
   });
 
   it('never caches an invite and sends it with no referrer', async () => {
@@ -156,12 +159,13 @@ describe('the fallback', () => {
     expect(store.size).toBe(0);
   });
 
-  it('keeps them for a page that is not public (a null answer), and caches that answer', async () => {
+  it('keeps defaults for a hidden page and looks it up again on the next request', async () => {
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => null });
     await call('/hidden-cup/one');
-    await call('/hidden-cup/one');
     expect(rewrite).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await call('/hidden-cup/one');
+    expect(rewrite.title).toBe('North vs South');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('makes no call without the project address and the publishable key (the old anon key is not read)', async () => {

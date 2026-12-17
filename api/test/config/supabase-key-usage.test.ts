@@ -29,6 +29,7 @@ const ELEVATED_USE = /jobClient\b|secretKey\(\)|SUPABASE_SECRET_KEY/;
 // Files that genuinely use the secret key, with why. Reasons are summarised in docs/supabase-key-usage.md.
 const ELEVATED: Record<string, string> = {
   'src/index.ts': 'scheduled deadline sweep with no HTTP entry point',
+  'src/handlers/standings.ts': 'compute a public season table from gated fixtures without returning any fixture details',
   'src/handlers/dev-session.ts': 'verify and sign in fixed synthetic accounts on local and staging only',
   // World Cup archive reads (frozen, D-02) of tables with no public read policy: owner-approved exceptions to the D-04
   // allowlist (2026-11-26). Read-only; their submissions are closed and no longer write.

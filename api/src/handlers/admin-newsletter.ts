@@ -37,6 +37,7 @@ export async function POST(request: Request) {
       .from('newsletter')
       .insert([{
         title: body.title,
+        season_id: body.season_id || null,
         summary: body.summary,
         author,
         image_url: body.image_url.trim(),

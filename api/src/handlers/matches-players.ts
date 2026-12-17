@@ -1,4 +1,4 @@
-import { publicClient } from '../lib/supabase/clients';
+import { requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,8 +14,8 @@ type Place = {
 // with the card's public fields (name, portrait, rating, attributes and play style), the number and position this
 // season, and the season's goals and assists. Read through the public client; a match in a hidden division or season
 // is not found. Private details (the account link, contact details) are never selected.
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const supabase = publicClient();
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const supabase = requestClient(request);
   try {
     const { id: match_id } = await params;
     if (!UUID.test(match_id ?? '')) return Response.json({ success: false, error: 'Match not found' }, { status: 404 });

@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(19);
+SELECT plan(24);
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 VALUES ('c1090000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'review.boss@iiitkottayam.ac.in', '', now(), now(), now()),
@@ -69,6 +69,18 @@ SELECT ok(NOT pg_temp.save('.png', 'v1'), 'repeating a completed save cannot rep
 UPDATE public.players SET image_url = pg_temp.photo('.png') WHERE id = 'c109e000-0000-4000-8000-000000000001';
 SELECT ok(pg_temp.review('keep'), 'the dictator can leave the original in place');
 SELECT ok(NOT pg_temp.review('original') AND NOT pg_temp.save('.png', 'v1'), 'a saved keep decision cannot be reopened by a stale review');
+
+-- A wizard save publishes the selected version and records its source in one database operation.
+CREATE FUNCTION pg_temp.wizard(p_current text, p_source text, p_action text) RETURNS boolean LANGUAGE sql AS $$
+  SELECT public.commit_portrait_review('c109e000-0000-4000-8000-000000000001', pg_temp.photo(p_current),
+    pg_temp.photo(p_source), 'v1', p_action, pg_temp.photo('/00000000-0000-4000-8000-000000000013-cutout.png'));
+$$;
+SELECT ok(pg_temp.wizard('.png', '.png', 'reopen'), 'the explicit wizard can reopen a mistaken decision');
+SELECT ok(pg_temp.wizard('.png', '.png', 'save'), 'the wizard saves a preview with its provenance');
+SELECT is(public.portrait_review_source('c109e000-0000-4000-8000-000000000001', pg_temp.ada()),
+  pg_temp.photo('.png'), 'reviewing a saved cutout resolves the recorded original');
+SELECT ok(NOT pg_temp.wizard('.png', '.png', 'save'), 'a stale preview cannot overwrite the current cutout');
+SELECT ok(pg_temp.wizard('/00000000-0000-4000-8000-000000000013-cutout.png', '.png', 'restore'), 'the dictator can restore the saved original');
 
 SELECT * FROM finish();
 ROLLBACK;
