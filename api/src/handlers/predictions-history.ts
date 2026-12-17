@@ -1,4 +1,4 @@
-import { requestClient } from '../lib/supabase/clients';
+import { bearerToken, requestClient } from '../lib/supabase/clients';
 import { handleError } from '../lib/errorHandler';
 import { resolveScope } from '../lib/scope';
 import { actualPlayers, breakdown, effectiveSettings } from '../lib/grading';
@@ -9,14 +9,22 @@ async function getSupabaseClient(request: Request) {
 
 export async function GET(request: Request) {
   try {
+    const token = bearerToken(request.headers.get('authorization'));
+    if (!token) throw { status: 401, message: 'Unauthorized' };
     const supabase = await getSupabaseClient(request);
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) throw { status: 401, message: "Unauthorized" };
-
-    // This user's predictions in the selected season (?division=<slug>&season=<slug or id>; default current)
     const { searchParams } = new URL(request.url);
-    const scope = await resolveScope(supabase, { division: searchParams.get('division'), season: searchParams.get('season') }, { section: 'fantasy', allowOff: true });
+    const params = { division: searchParams.get('division'), season: searchParams.get('season') };
+    const [auth, selected] = await Promise.allSettled([
+      supabase.auth.getUser(),
+      resolveScope(supabase, params, { section: 'fantasy', allowOff: true }),
+    ]);
+    if (auth.status === 'rejected' || auth.value.error || !auth.value.data.user) {
+      throw { status: 401, message: 'Unauthorized' };
+    }
+    if (selected.status === 'rejected') throw selected.reason;
+    const { user } = auth.value.data;
+    const scope = selected.value;
 
     // Fetch all predictions for this user, joined with match data + team names via FK join
     const predictionsQuery = supabase

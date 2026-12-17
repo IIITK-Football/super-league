@@ -141,13 +141,15 @@ describe('fantasy settings', { timeout: 30000 }, () => {
     expect((await read.json()).fantasy.enabled).toBe(false);
 
     const leaderboard = await import('../../src/handlers/predictions-leaderboard');
-    const board = await leaderboard.GET(new Request(`http://localhost/api/predictions/leaderboard?${scoped}`, json(null)));
+    const boardUrl = `http://localhost/api/predictions/leaderboard?${scoped}`;
+    expect((await leaderboard.GET(new Request(boardUrl))).status).toBe(401);
+    const board = await leaderboard.GET(new Request(boardUrl, json(fan.token)));
     expect(board.status).toBe(200); // the page learns the game is off from the answer, even with no points yet
     const empty = await board.json();
     expect([empty.data.fantasy.enabled, empty.data.overall]).toEqual([false, []]);
 
     await admin.from('predictions').update({ points_awarded: 40, status: 'graded' }).eq('match_id', matchId);
-    const withPoints = await leaderboard.GET(new Request(`http://localhost/api/predictions/leaderboard?${scoped}`, json(null)));
+    const withPoints = await leaderboard.GET(new Request(boardUrl, json(fan.token)));
     expect(withPoints.status).toBe(200);
     expect((await withPoints.json()).data.overall).toHaveLength(1);
   });

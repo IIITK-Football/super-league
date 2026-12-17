@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ results: {} as Record<string, { data: unknown; error: unknown }>, calls: [] as string[] }));
 
 vi.mock('../../src/lib/supabase/clients', () => ({
-  publicClient: () => ({
+  requestClient: () => ({
     from: (table: string) => {
       let name = table;
       const note = (call: string) => { state.calls.push(`${name} ${call}`); return q; };
@@ -44,7 +44,6 @@ describe('GET /api/matches/:id/page', () => {
     const { status, body } = await get();
     expect(status).toBe(200);
     expect(body.data).toEqual({ match, events, players: [{ id: 'p1' }], places: [{ player_id: 'p1' }], meetings: [{ id: 'old' }] });
-    // The shape the edge cache's live guard looks for.
     expect(JSON.stringify(body)).toContain('"status":"live"');
     expect(state.calls).toEqual(expect.arrayContaining([
       'matches season.visibility=public', 'matches season.archived_at is null',

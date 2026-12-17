@@ -168,13 +168,9 @@ export default function ManageNews() {
             <input type="text" placeholder="Headline / Title" required value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={`${fieldClass} w-full`} />
             <textarea placeholder="Short Summary (Subtitle)" required value={form.summary} onChange={e => setForm({...form, summary: e.target.value})} className={`${fieldClass} w-full h-20 resize-none`} />
             <div className="bg-surface-card border border-rule rounded-card px-4 py-3 flex flex-wrap items-center gap-3">
-              {publicationSeasons.length > 0 && <label className="grid gap-2">
-                Publish to
-                <select className={fieldClass} value={form.seasonId} onChange={(event) => setForm({ ...form, seasonId: event.target.value })}>
-                  <option value="">Whole league</option>
-                  {publicationSeasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}
-                </select>
-              </label>}
+              {publicationSeasons.length > 0 && <Menu label="Publish to" value={form.seasonId}
+                onChange={(seasonId) => setForm({ ...form, seasonId })} className="min-w-[220px] flex-1"
+                options={[{ value: '', label: 'Whole league' }, ...publicationSeasons.map((season) => ({ value: season.id, label: season.name }))]} />}
               <span className="text-note font-bold text-fg-secondary uppercase tracking-normal min-w-[100px]">Category</span>
               <Menu label="Category" value={form.category} onChange={(category) => setForm({ ...form, category })} className="min-w-[220px] flex-1"
                 options={['Official Editorial', 'Match Report', 'Transfer News', 'Satire', 'News', 'Announcement'].map((c) => ({ value: c, label: c }))} />

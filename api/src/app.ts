@@ -17,6 +17,15 @@ const MUTATIONS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const fail = (status: number, message: string) =>
   Response.json({ success: false, message }, { status, headers: { 'Cache-Control': 'no-store' } });
 
+async function restrictedSession(request: Request) {
+  const { error } = await requestClient(request).rpc('check_signin_restriction');
+  if (error?.message === 'Sign-in restricted for this account.') {
+    return Response.json({ success: false, code: 'signin_restricted', message: error.message },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+  return error ? fail(503, 'Could not check sign-in access.') : null;
+}
+
 async function sessionUserId(authorization: string | undefined): Promise<string | null> {
   const token = bearerToken(authorization);
   if (!token) return null;
@@ -104,14 +113,12 @@ export function createApp() {
     const method = c.req.method;
     const authorization = c.req.header('authorization');
     const userId = authorization ? await sessionUserId(authorization) : null;
-    if (userId) {
-      const { error } = await requestClient(c.req.raw).rpc('check_signin_restriction');
-      if (error?.message === 'Sign-in restricted for this account.') {
-        return Response.json({ success: false, code: 'signin_restricted', message: error.message },
-          { status: 403, headers: { 'Cache-Control': 'no-store' } });
-      }
-      if (error) return fail(503, 'Could not check sign-in access.');
-    }
+    const read = async () => {
+      if (!userId) return next();
+      // Signed reads use the same live restriction in PostgREST. Check in parallel and withhold the response.
+      const [refusal] = await Promise.all([restrictedSession(c.req.raw), next()]);
+      if (refusal) c.res = refusal;
+    };
 
     if (c.req.path === '/api/partner/v1/feed') {
       if (method !== 'GET' && method !== 'HEAD') {
@@ -127,14 +134,18 @@ export function createApp() {
       const media = c.req.path.startsWith('/api/media/');
       if (media) {
         if (!checkRateLimit(`media_${device}`, 600, 60_000).success) return fail(429, 'Too Many Requests');
-        return next();
+        return read();
       }
       // A signed-in reader is counted by account: on a campus many phones share one address and the same browser, and
       // a registration rush must not exhaust one shared allowance. Visitors are still counted by address and browser.
       const reader = userId;
       const allowed = reader ? checkRateLimit(`reader_${reader}`, 120, 60_000) : checkRateLimit(device, 60, 60_000);
       if (!allowed.success) return fail(429, 'Too Many Requests');
-      return next();
+      return read();
+    }
+    if (userId) {
+      const refusal = await restrictedSession(c.req.raw);
+      if (refusal) return refusal;
     }
     // A short link may be asked for by any visitor (its page is public already): counted per device, not signed in.
     if (c.req.path === '/api/share/link' && method === 'POST') {

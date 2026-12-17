@@ -2,16 +2,19 @@
 // page reads the same people and the same numbers. For each division, the season roster lists each player once
 // (one per roster place), the statistics leaderboard and the home dashboard agree with season_player_stats (the
 // single source), and the live-scoring player list is the season roster. Local Supabase stack only.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { clients, localKeys } from '../auth/local-supabase';
+import { localKeys } from '../auth/local-supabase';
 import { handler } from '../handler';
+import { account, cleanup, startFixture } from '../roles/fixture';
 
 
 let admin: SupabaseClient;
+const fixture = startFixture();
+let token: string;
 const get = async (name: string, query = '') => {
   const { GET } = await handler(name);
-  const res: Response = await GET(new Request(`http://localhost/api/${name}?${query}`));
+  const res: Response = await GET(new Request(`http://localhost/api/${name}?${query}`, { headers: { Authorization: `Bearer ${token}` } }));
   return { status: res.status, body: await res.json() };
 };
 const currentSeason = async (division: string) => {
@@ -19,13 +22,16 @@ const currentSeason = async (division: string) => {
   return (await admin.from('seasons').select('id').eq('division_id', d.id).eq('is_current', true).single()).data!.id as string;
 };
 
-beforeAll(() => {
+beforeAll(async () => {
   const keys = localKeys();
   process.env.SUPABASE_URL = keys.url;
   process.env.SUPABASE_PUBLISHABLE_KEY = keys.publishable;
   process.env.SUPABASE_SECRET_KEY = keys.secret;
-  admin = clients(keys).admin;
+  admin = fixture.admin;
+  token = (await account(fixture, 'season-statistics-reader')).token;
 });
+
+afterAll(() => cleanup(fixture));
 
 describe.each(['harbor-league', 'ridge-cup', 'summit-trophy'])('the 2026 %s season', (division) => {
   it('the season roster lists every roster place once, with no duplicate people', async () => {
