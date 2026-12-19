@@ -19,7 +19,7 @@ export function EntityLink({ to, children, className, label }) {
   if (!to || inside) return <span className={className}>{children}</span>;
   return (
     <InsideLink.Provider value>
-      <Link to={to} aria-label={label} className={cn('text-inherit underline-offset-4 hover:underline focus-visible:underline', className)}>{children}</Link>
+      <Link to={to} aria-label={label} className={cn('text-inherit no-underline hover:text-accent', className)}>{children}</Link>
     </InsideLink.Provider>
   );
 }

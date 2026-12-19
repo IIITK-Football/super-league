@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import PortraitEditor from './PortraitEditor';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
-import { CARD_STATS, FEET, applyCardDraft, cardDraft } from '../../lib/playerCard';
+import { cardStats, FEET, applyCardDraft, cardDraft } from '../../lib/playerCard';
 import { PLAY_STYLES } from '../../data/playStyles';
 import { Button, Choices, Field } from '../ui';
 import CardShowcase from './CardShowcase';
@@ -28,7 +28,7 @@ async function uploadOwnPortrait(file) {
 const start = (player) => ({
   displayName: player.display_name || [player.first_name, player.last_name].filter(Boolean).join(' '),
   rating: player.overall_rating == null ? '' : String(player.overall_rating),
-  card: cardDraft(player.attributes),
+  card: cardDraft(player.attributes, { allStats: true }),
 });
 
 // The player's own card, edited live: what they may set (display name, rating, the six stats, foot, play style, portrait)
@@ -49,7 +49,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
     const name = draft.displayName.trim();
     if (name.length < 2 || name.length > 40) found.displayName = 'Enter the name for your card, 2 to 40 characters.';
     if (!whole(draft.rating.trim())) found.rating = 'Enter your overall rating, 1 to 99.';
-    for (const { key } of CARD_STATS) {
+    for (const { key } of cardStats(position)) {
       const text = draft.card.stats[key].trim();
       if (!whole(text)) found[key] = 'Enter 1 to 99.';
     }
@@ -104,7 +104,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
         return;
       }
     }
-    const stats = Object.fromEntries(CARD_STATS.map(({ key }) => [key, draft.card.stats[key].trim() ? Number(draft.card.stats[key].trim()) : null]));
+    const stats = Object.fromEntries(cardStats(position).map(({ key }) => [key, draft.card.stats[key].trim() ? Number(draft.card.stats[key].trim()) : null]));
     const { error: err } = await supabase.rpc('update_my_player', {
       p_image_url: portrait?.file ? imageUrl : '', p_display_name: draft.displayName.trim() || null,
       p_overall_rating: draft.rating.trim() ? Number(draft.rating.trim()) : null, p_stats: stats,
@@ -143,7 +143,7 @@ export function CardEditor({ player, position, onSaved, saveLabel = 'Save my car
           <legend className={`${caption} mb-3 p-0`}>Ratings</legend>
           <StatField label="Overall" onBlur={leave('rating')} value={draft.rating} onChange={(rating) => change({ rating })} error={shown('rating')} className="max-w-[120px]" />
           <div className="grid grid-cols-2 gap-3 min-[360px]:grid-cols-3">
-            {CARD_STATS.map(({ key, short }) => (
+            {cardStats(position).map(({ key, short }) => (
               <StatField key={key} label={short} aria-label={key} onBlur={leave(key)} value={draft.card.stats[key]}
                 onChange={(v) => setCard({ stats: { ...draft.card.stats, [key]: v } })} error={shown(key)} />
             ))}

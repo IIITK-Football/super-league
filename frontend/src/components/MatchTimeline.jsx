@@ -147,7 +147,7 @@ function useMatchSquads(matchId, status) {
         setSquads((s) => ({
           lineups: lineups.status === 'fulfilled' ? lineups.value?.data ?? null : s.lineups,
           players: players.status === 'fulfilled' ? players.value?.data?.players ?? [] : s.players,
-          failed: lineups.status === 'rejected',
+          failed: lineups.status === 'rejected' && ![401, 403, 404].includes(lineups.reason?.status),
         }));
       });
     return () => controller.abort();

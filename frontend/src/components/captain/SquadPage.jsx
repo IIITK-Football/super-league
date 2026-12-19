@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
-import { CARD_STATS, FEET } from '../../lib/playerCard';
+import { cardStats, FEET } from '../../lib/playerCard';
 import { PLAY_STYLES } from '../../data/playStyles';
 import { POSITIONS, attributesForSave, fromMember, isChanged, loadRoster } from '../../lib/captainRoster';
 import { rosterPlayerRpcArgs } from '../../lib/rosterPlayerUpdate';
@@ -101,7 +101,7 @@ function PlayerSheet({ player, readOnly, onClose, onSaved }) {
             <StatField label="Overall" placeholder="—" value={draft.overallRating} onChange={(v) => set({ overallRating: v })} />
           </div>
           <div className="grid grid-cols-2 gap-3 min-[360px]:grid-cols-3">
-            {CARD_STATS.map(({ key, short }) => (
+            {cardStats(draft.position).map(({ key, short }) => (
               <StatField key={key} label={short} aria-label={key} placeholder="—" value={draft.stats[key]} onChange={(v) => set({ stats: { ...draft.stats, [key]: v } })} />
             ))}
           </div>

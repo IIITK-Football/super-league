@@ -7,7 +7,7 @@
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 const PART = '[^/]+';
-export const SECTIONS = ['fixtures', 'standings', 'teams', 'stats', 'news', 'rules', 'fantasy'];
+export const SECTIONS = ['fixtures', 'standings', 'bracket', 'teams', 'stats', 'news', 'rules', 'fantasy'];
 
 // Pages of the app itself (sign-in, legal, workspaces) and old flat addresses the app redirects: the site's preview.
 const SITE = [
