@@ -313,7 +313,7 @@ function sessionStart(root) {
     lines.push('- Backlog (`pnpm work status`):');
     for (const l of status.stdout.split('\n').filter(Boolean)) lines.push(`  ${l}`);
   }
-  lines.push('- An item must pass `pnpm work ready SL-xxx` (Definition of Ready) before work starts and `pnpm work done SL-xxx` (Definition of Done) before it is finished. Status is never edited by hand.');
+  lines.push('- Read docs/process/workflow.md and docs/handoffs/CURRENT.md. Use `pnpm work start SL-xxx` to check dependency and phase order. `work ready` is optional. Use `work done` or `work phase` to verify completion. Status is never edited by hand.');
   lines.push('- `pnpm work approve` and `pnpm work attest` are the owner\'s; work happens directly on develop; only main is reached by pull request.');
   return { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } };
 }

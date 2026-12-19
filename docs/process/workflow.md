@@ -2,6 +2,8 @@
 
 The rules below are **enforced by scripts, hooks and CI**, not by instructions. Nobody, human or agent, decides case by case that a check can be skipped: there is no flag, variable or switch for it, and CI applies the same checks to every pull request.
 
+The [reusable workflow template](workflow-template.md) gives contributors and other repositories a copyable format for phases, items, attestations and handoffs.
+
 ## The principle
 
 **Everyday work is fast. Validation is rigid, once, when a phase is completed.** You work directly on `develop`: a commit or push takes seconds, with no branch or pull request. The two real hurdles are `main` (protected, reached only by pull request) and the phase-completion gate.
