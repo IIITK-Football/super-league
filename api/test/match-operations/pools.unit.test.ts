@@ -1,6 +1,7 @@
 // Group: match-operations. Pool (group) tables with an ordered tie-break list, head-to-head, manual order, the best Nth-placed
 // teams across pools, and pools feeding a knockout bracket.
 import { describe, expect, it } from 'vitest';
+import { leagueTable } from '../../src/lib/standings';
 import { bestPlaced, DEFAULT_POOL_RULES, poolTable, type PoolRules } from '../../src/lib/pools';
 import { resolveCompetition, type CompetitionMatch, type SlotRow, type StageRow } from '../../src/lib/competition';
 
@@ -11,6 +12,17 @@ const ids = (rows: { teamId: string }[]) => rows.map((r) => r.teamId);
 
 describe('a pool table', () => {
   const teams = ['A', 'B', 'C', 'D'].map(team);
+
+  it.each([[5, 4, 'A'], [4, 5, 'B']] as const)('counts a %i–%i shootout as a win for %s', (home, away, winner) => {
+    const match = done('1', 'A', 'B', 1, 1, { home_penalties: home, away_penalties: away });
+    const clubs = teams.slice(0, 2);
+    const rows = leagueTable(clubs, [match, { ...match, status: 'live' }]);
+    expect(rows.map(({ teamId, form, stats }) => [teamId, form, stats.points, stats.goalsFor, stats.goalsAgainst]))
+      .toEqual([[winner, ['W'], 3, 1, 1], [winner === 'A' ? 'B' : 'A', ['L'], 0, 1, 1]]);
+    const rules = { ...DEFAULT_POOL_RULES, points: { win: 4, draw: 2, loss: 1 } };
+    expect(poolTable(clubs, [match], rules).map((club) => club.stats.points)).toEqual([4, 1]);
+    expect(leagueTable(clubs, [done('2', 'A', 'B', 1, 1)]).map((club) => club.stats.points)).toEqual([1, 1]);
+  });
 
   it('orders by points, then goal difference, then goals scored', () => {
     const matches = [done('1', 'A', 'B', 2, 0), done('2', 'C', 'D', 3, 0), done('3', 'A', 'C', 0, 0), done('4', 'B', 'D', 1, 0)];

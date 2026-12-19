@@ -5,7 +5,7 @@
 //   What nothing separates is settled by lots: the dictator's order, or else it is flagged (needsLots) and ordered by name.
 // * The best Nth-placed teams (say the two best runners-up) are compared across pools. Pools of different sizes are compared
 //   either without the results against the teams the smallest pool does not have (the default) or by per-game averages.
-import { leagueTable, type TableMatch, type TableRow, type TableTeam } from './standings';
+import { leagueTable, resultMargin, type TableMatch, type TableRow, type TableTeam } from './standings';
 
 export type Tiebreaker = 'points' | 'goal_diff' | 'goals_for' | 'wins' | 'h2h_points' | 'h2h_goal_diff' | 'h2h_goals_for' | 'lots';
 export const TIEBREAKERS: Tiebreaker[] = ['points', 'goal_diff', 'goals_for', 'wins', 'h2h_points', 'h2h_goal_diff', 'h2h_goals_for', 'lots'];
@@ -62,8 +62,9 @@ function miniStats(ids: string[], matches: TableMatch[], rules: PoolRules) {
     const h = out.get(m.home_team_id)!;
     const a = out.get(m.away_team_id)!;
     h.gf += home; a.gf += away; h.gd += home - away; a.gd += away - home;
-    if (home > away) { h.points += rules.points.win; a.points += rules.points.loss; }
-    else if (home < away) { a.points += rules.points.win; h.points += rules.points.loss; }
+    const margin = resultMargin(m);
+    if (margin > 0) { h.points += rules.points.win; a.points += rules.points.loss; }
+    else if (margin < 0) { a.points += rules.points.win; h.points += rules.points.loss; }
     else { h.points += rules.points.draw; a.points += rules.points.draw; }
   }
   return out;

@@ -7,7 +7,7 @@
 //   (no source) whoever the mapped fixture names. A tie is decided by the score, then by penalties; a level score
 //   without penalties, an unplayed match or a missing one is pending.
 // * Slots are read by their round and place, never by dates or insertion order, so reordering fixtures changes nothing.
-import { leagueTable, type TableMatch, type TableRow, type TableTeam } from './standings';
+import { leagueTable, resultMargin, type TableMatch, type TableRow, type TableTeam } from './standings';
 import { bestPlaced, normalizeRules, poolTable, type BestConfig, type BestRow, type PoolRow, type PoolRules } from './pools';
 
 export type Source =
@@ -30,7 +30,7 @@ export type SlotRow = {
 };
 export type CompetitionMatch = TableMatch & {
   id: string; stage_id?: string | null; date?: string | null;
-  home_penalties?: number | null; away_penalties?: number | null; result_kind?: string; has_events?: boolean; minute?: string | null;
+  result_kind?: string; has_events?: boolean; minute?: string | null;
 };
 
 export type Side = { teamId: string | null; expected: string | null; source: Source; label: string };
@@ -64,10 +64,7 @@ export const hasPlay = (m: CompetitionMatch) => m.status !== 'scheduled' || (m.r
 // The winner of a finished match: by score, then by penalties. A level score without penalties has none.
 export function matchWinner(m: CompetitionMatch): { winner: string; loser: string } | 'level' | null {
   if (!finished(m) || !m.home_team_id || !m.away_team_id) return null;
-  const home = m.home_score ?? 0;
-  const away = m.away_score ?? 0;
-  let by = home - away;
-  if (by === 0 && m.home_penalties != null && m.away_penalties != null) by = m.home_penalties - m.away_penalties;
+  const by = resultMargin(m);
   if (by === 0) return 'level';
   return by > 0 ? { winner: m.home_team_id, loser: m.away_team_id } : { winner: m.away_team_id, loser: m.home_team_id };
 }
