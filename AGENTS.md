@@ -11,10 +11,13 @@ handoff, so each sync is a fast-forward.
    `docs/process/workflow.md`. CLAUDE.md is the project brief for both agents.
 2. Sync: `git merge --ff-only develop`. If it refuses, stop and report; never
    create a merge commit.
-3. Run `pnpm install` in any package whose lockfile changed, and apply or
+3. Before implementation, confirm the active item, phase, pending checks and next action with `pnpm work status` and the checkpoint. If they disagree, record the discrepancy and use the CLI for backlog status.
+4. Run `pnpm install` in any package whose lockfile changed, and apply or
    reset the local database as CURRENT.md says.
-4. Continue from the exact next step in CURRENT.md, in backlog order
+5. Continue from the exact next step in CURRENT.md, in backlog order
    (`backlog/phases.md`, `pnpm work status`).
+
+Read-only questions and investigations do not require a new item. See the [reusable workflow template](docs/process/workflow-template.md) for the handoff format.
 
 ## While working
 

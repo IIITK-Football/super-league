@@ -11,16 +11,17 @@ The ordered product backlog, one file per item, so tooling can check it. Prose i
 | `decisions.json` | Open implementation choices (D-xx). An item cannot become ready while a decision it depends on is open. |
 | `approvals/`, `attestations/`, `evidence/` | The owner's plan approvals, the owner's attestations of manual checks, and machine-captured test evidence. Written by `pnpm work` commands. |
 
-Status flows `not-started` → `ready` → `in-progress` → `done` (or `blocked`). `legacy-done` marks items closed before the workflow existed. Change status only with the commands below; CI rejects any other change.
+Status flows `not-started` → `in-progress` → `done` (or `blocked`). `ready` is optional. `legacy-done` marks items closed before the workflow existed. Change status only with the commands below; CI rejects any other change.
 
 ```
 pnpm work status [SL-xxx]          what is open / what an item still needs
 pnpm work approve SL-xxx           OWNER: approve the plan (docs/plans/SL-xxx.md)
 pnpm work ready SL-xxx             Definition of Ready, then ready
-pnpm work start SL-xxx             ready -> in-progress
+pnpm work start SL-xxx             start after dependency and phase order checks
 pnpm work attest SL-xxx C2 [note]  OWNER: attest a manual check
 pnpm work done SL-xxx [--base <ref>]  Definition of Done: runs the item's groups and checks, records
                                    evidence, writes docs/walkthroughs/SL-xxx.md, marks it done when complete
+pnpm work phase N --base <ref>     run the phase completion gate
 pnpm work rerecord SL-xxx          re-record a done item's evidence on a fully clean tree (re-runs its groups;
                                    status, checks and attestations are unchanged)
 pnpm work check [--base <ref>]     what CI runs
