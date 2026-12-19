@@ -4,6 +4,7 @@
 // is shown first and uploaded only when confirmed.
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../ui';
+import { Menu } from '../ui/Menu';
 import { drawMatchPoster, readPosterMatches, readPosterPlayers, uploadMatchPoster } from '../../lib/poster/posterFlow';
 
 const ready = (match) => Boolean(match?.home_team_id && match?.away_team_id);
@@ -83,16 +84,21 @@ export function PosterPanel({ matchId, onChanged }) {
         <fieldset disabled={Boolean(busy)} className="grid gap-3">
           <legend>Choose one player per team</legend>
           {['home', 'away'].map((side) => {
-            const chosen = roster[side].find((player) => player.id === selection[side]);
+            const team = match[side]?.name || (side === 'home' ? 'Home team' : 'Away team');
             return (
-              <label key={side} className="flex flex-wrap items-center gap-2">
-                {match[side]?.name || side}
-                <select value={chosen?.id ?? ''} onChange={(event) => setSelection({ ...selection, [side]: event.target.value })}>
-                  <option value="">Choose a player</option>
-                  {roster[side].map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
-                </select>
-                {chosen && <img src={chosen.image} alt="" width="40" height="40" className="size-10 object-contain" />}
-              </label>
+              <div key={side} className="grid min-w-0 gap-1">
+                <span className="text-cell font-semibold">{team}</span>
+                {roster[side].length ? (
+                  <Menu label={`Player for ${team}`} placeholder="Choose a player" value={selection[side]}
+                    disabled={Boolean(busy)}
+                    options={roster[side].map((player) => ({
+                      value: player.id,
+                      label: player.name,
+                      icon: <img src={player.image} alt="" width="32" height="32" className="size-8 shrink-0 object-contain" />,
+                    }))}
+                    onChange={(id) => setSelection((current) => ({ ...current, [side]: id }))} />
+                ) : <p className="m-0 text-note text-fg-secondary">This team has no players with portraits.</p>}
+              </div>
             );
           })}
           <div className="flex flex-wrap gap-2">
