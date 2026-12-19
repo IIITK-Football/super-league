@@ -23,7 +23,7 @@ export function StatsCentre({ division, season, seasons, on, labelOf, href, club
   // Its own season: another one is fetched here for this section only.
   const own = useSectionSeason(division, season, seasons);
   const scoped = (path) => (own.query ? `${path}${path.includes('?') ? '&' : '?'}${own.query}` : path);
-  const leaders = useApi(scoped('/leaderboard'));
+  const leaders = useApi(on('stats') ? scoped('/leaderboard') : null);
   const otherStandings = useLiveApi(own.query ? scoped('/standings') : null);
   const otherTeams = useApi(own.query ? scoped('/teams') : null);
   const standings = own.query ? otherStandings : pageStandings;

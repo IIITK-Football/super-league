@@ -10,6 +10,10 @@ vi.mock('../../context/LeagueContext', () => ({
   useLeague: () => ({ setView: vi.fn(), division: 'wsl', seasonScope: { season: { id: 's-2027' } } }),
 }));
 
+vi.mock('../../lib/supabase', () => ({
+  supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'test-session' } } }) } },
+}));
+
 import PlayerProfile, { SeasonHistory } from '../PlayerProfile';
 import PlayerStage from '../players/PlayerStage';
 
@@ -24,14 +28,14 @@ const player = {
 };
 
 beforeEach(() => {
-  globalThis.fetch = vi.fn(async () => ({ json: async () => ({ success: true, data: player }) }));
+  globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ success: true, data: player }) }));
 });
 afterEach(cleanup);
 const show = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('the opened player', () => {
   const one = { ...player, attributes: { stats: { Pace: { total: 81 } }, bio: { preferredFoot: 'Left' } }, seasons: [player.seasons[0]], career: { seasons: 1, goals: 1, assists: 0 } };
-  const answer = (data) => { globalThis.fetch = vi.fn(async () => ({ json: async () => ({ success: true, data }) })); };
+  const answer = (data) => { globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ success: true, data }) })); };
 
   it('shows the preferred foot, all six attributes and the career, even after one season', async () => {
     answer(one);
@@ -78,6 +82,7 @@ describe('player season history', () => {
     show(<PlayerProfile playerId="p1" />);
     await screen.findByRole('region', { name: 'Season history' });
     expect(globalThis.fetch.mock.calls[0][0]).toMatch(/\/players\/p1\?season_id=s-2027$/);
+    expect(globalThis.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer test-session');
   });
 
   it('shows one line per season and a career line that adds them up', () => {

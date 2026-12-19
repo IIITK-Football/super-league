@@ -120,5 +120,9 @@ describe('the standings page', () => {
     expect(openingStage([{ complete: true }, { complete: false }])).toBe(1);
     expect(openingStage([{ complete: false }, { complete: false }])).toBe(0);
     expect(openingStage([{ complete: true }, { complete: true }])).toBe(1);
+    const pools = { kind: 'groups', complete: false };
+    const knockout = { kind: 'knockout', complete: false, slots: [{ match: { status: 'scheduled' } }] };
+    expect(openingStage([pools, knockout])).toBe(0);
+    expect(openingStage([pools, { ...knockout, slots: [{ match: { status: 'live' } }] }])).toBe(1);
   });
 });

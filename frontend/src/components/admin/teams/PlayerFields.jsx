@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // The fields of a player on a roster: this season's place (jersey, position) and the FUT card the player keeps across
 // seasons (name, rating, the six stats, foot, play style). Empty means not set; nothing is filled in.
-import { CARD_STATS, FEET, blankCardDraft } from '../../../lib/playerCard';
+import { cardStats, FEET, blankCardDraft } from '../../../lib/playerCard';
 import { PLAY_STYLES } from '../../../data/playStyles';
 import { fieldClass, fieldLabelClass } from '../../ui/controls';
 import { Field } from '../../ui/Field';
@@ -12,7 +12,7 @@ const label = `grid gap-2 ${fieldLabelClass}`;
 
 export function PlayerFields({ value, onChange, idPrefix }) {
   const set = (key) => (event) => onChange({ ...value, [key]: event.target.value });
-  const card = value.card || blankCardDraft();
+  const card = value.card || blankCardDraft({ allStats: true });
   const setCard = (next) => onChange({ ...value, card: { ...card, ...next } });
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -30,7 +30,7 @@ export function PlayerFields({ value, onChange, idPrefix }) {
         <Field label="Foot" value={card.preferredFoot} onChange={(e) => setCard({ preferredFoot: e.target.value })}
           options={[{ value: '', label: 'Not set' }, ...FEET.map((f) => ({ value: f, label: f }))]} />
         <div className="col-span-2 grid grid-cols-2 gap-3 min-[360px]:grid-cols-3">
-          {CARD_STATS.map(({ key, short }) => (
+          {cardStats(value.position).map(({ key, short }) => (
             <StatField key={key} label={short} aria-label={`${idPrefix} ${key}`} placeholder="—" value={card.stats[key]}
               onChange={(v) => setCard({ stats: { ...card.stats, [key]: v } })} />
           ))}

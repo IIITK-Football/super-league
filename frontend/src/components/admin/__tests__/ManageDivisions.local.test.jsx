@@ -163,8 +163,9 @@ describe.skipIf(!TARGET)('ManageDivisions through the local Worker and Data API'
     const saved = await admin.from('season_sections').select('enabled, settings').eq('season_id', season.data.id).eq('section_key', 'fantasy').single();
     expect(saved.data).toEqual({ enabled: false, settings: { note: 'off for this season' } });
 
-    const divisionRow = (await screen.findByDisplayValue('SL Check Inter', {}, { timeout: 15000 })).closest('li');
-    fireEvent.click(within(divisionRow).getByRole('button', { name: /archive/i }));
+    const archive = () => within(screen.getByDisplayValue('SL Check Inter').closest('li')).getByRole('button', { name: /^archive$/i });
+    await waitFor(() => expect(archive().disabled).toBe(false), { timeout: 15000 });
+    fireEvent.click(archive());
     await statusText(/archived/);
     expect((await admin.from('divisions').select('archived_at').eq('id', division.data.id).single()).data.archived_at).toBeTruthy();
 

@@ -22,13 +22,14 @@ function NowMatch({ match, href, className }) {
   const goal = useMatchGoal(match);
   const side = (key) => {
     const team = match[key];
+    const shortName = match.home.shortName === match.away.shortName ? team.name : team.shortName || team.name;
     return (
       // On a phone the crest sits above the name, so the name has the side's whole width (side by side it was cut to a
       // letter or two at 320px).
       <span className={cn('flex min-w-0 flex-col items-center gap-1 sm:flex-row sm:gap-2', key === 'home' && 'sm:flex-row-reverse')}>
         <Crest {...team} size={28} />
         <span className={cn('grid min-w-0 max-w-full justify-items-center', key === 'home' ? 'sm:justify-items-end' : 'sm:justify-items-start')}>
-          <b className={cn('display max-w-full truncate text-label sm:text-cell', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>{team.shortName || team.name}</b>
+          <b className={cn('display max-w-full break-words text-label sm:text-cell', winner === key && 'font-black', winner && winner !== key && 'font-medium text-fg-secondary')}>{shortName}</b>
           {goal?.[key] && <GoalLabel />}
         </span>
       </span>

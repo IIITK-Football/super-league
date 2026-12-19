@@ -6,6 +6,7 @@
 export const SECTION_PAGES = {
   fixtures: 'fixtures',
   standings: 'standings',
+  bracket: 'bracket',
   teams: 'teams',
   stats: 'stats',
   fantasy: 'fantasy',

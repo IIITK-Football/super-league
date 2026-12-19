@@ -10,12 +10,12 @@ export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CA
 
 // card: the FUT card fields being edited; baseAttributes: the stored attributes, kept for every field the form does not
 // show.
-export const blankPlayer = () => ({ first_name: '', last_name: '', jersey_number: '', position: '', overall_rating: '', card: blankCardDraft(), baseAttributes: {} });
+export const blankPlayer = () => ({ first_name: '', last_name: '', jersey_number: '', position: '', overall_rating: '', card: blankCardDraft({ allStats: true }), baseAttributes: {} });
 
 // The form for one roster place, from what the database holds.
 export const placeDraft = (place) => ({
   first_name: place.player?.first_name || '', last_name: place.player?.last_name || '', jersey_number: place.jersey_number ?? '', position: place.position || '',
-  overall_rating: place.player?.overall_rating == null ? '' : String(place.player.overall_rating), card: cardDraft(place.player?.attributes), baseAttributes: place.player?.attributes || {},
+  overall_rating: place.player?.overall_rating == null ? '' : String(place.player.overall_rating), card: cardDraft(place.player?.attributes, { allStats: true }), baseAttributes: place.player?.attributes || {},
 });
 
 // Returns an error message, or the cleaned values to write.
@@ -30,7 +30,7 @@ export function validatePlayer(p) {
   const ratingText = String(p.overall_rating ?? '').trim();
   const rating = ratingText === '' ? null : Number(ratingText);
   if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 99)) return { error: 'Overall rating must be between 1 and 99, or left empty.' };
-  const attributes = applyCardDraft(p.baseAttributes, p.card || blankCardDraft());
+  const attributes = applyCardDraft(p.baseAttributes, p.card || blankCardDraft({ allStats: true }));
   if (attributes.error) return { error: attributes.error };
   return { value: { first_name: first, last_name: last, jersey_number: jersey, position: p.position || null, overall_rating: rating, attributes: attributes.value } };
 }
@@ -53,7 +53,7 @@ export function describeError(error) {
 
 // What the card preview shows for a form: the draft values over the stored card, and the picture to show.
 export function previewPlayer(value, imageUrl) {
-  const attributes = applyCardDraft(value.baseAttributes, value.card || blankCardDraft());
+  const attributes = applyCardDraft(value.baseAttributes, value.card || blankCardDraft({ allStats: true }));
   return { first_name: value.first_name, last_name: value.last_name, overall_rating: value.overall_rating, image_url: imageUrl,
     attributes: attributes.value ?? value.baseAttributes };
 }

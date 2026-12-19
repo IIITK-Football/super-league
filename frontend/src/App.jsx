@@ -140,6 +140,7 @@ function App() {
             <Route path="/:division" element={<DivisionRedirect />} />
             <Route path="/:division/:season" element={<HomePage />} />
             <Route path="/:division/:season/fixtures" element={<PublicRoute><SectionGate section="fixtures"><Matches /></SectionGate></PublicRoute>} />
+            <Route path="/:division/:season/bracket" element={<PublicRoute><SectionGate section="bracket"><Standings bracketOnly /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/standings" element={<PublicRoute><SectionGate section="standings"><Standings /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/teams" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
             <Route path="/:division/:season/teams/:team" element={<PublicRoute><SectionGate section="teams"><Teams /></SectionGate></PublicRoute>} />
