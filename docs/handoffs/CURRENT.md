@@ -10,6 +10,13 @@ handoff steps.
 - **Session workflow** at `322499a0` links the same guidance from Codex and Claude startup and adds a reusable template. The validator passed all 84 items, 210 focused tests passed, and the template worked in a scratch repository. The Claude startup hook returned the correct backlog status. A fresh Claude CLI run requires sign-in.
 - No tracked implementation files are in flight. The local database was untouched. Inter release verification remains pending as recorded below.
 
+## Retrospective checks for the post-phase release
+
+- The public Pages build and GitHub main both report `c53461ba`, which merged PR #226 at candidate `dae10fc7`. Compared with #224, the shipped changes are the portrait review wizard, best-placed bracket sides, email/domain sign-in restrictions, and season section access. Review evidence from #224 still applies to the multi-team review it introduced.
+- Production smoke at 390 px passed Inter standings and the Knockout tab, fixtures, the registration sign-in entry, the Teams sign-in gate, and the public Super League Teams control. These checks were signed out and read-only. No browser runtime errors or horizontal overflow were observed.
+- Current worktree regression checks passed 39 frontend assertions across portrait editing and review, registrations, season access, brackets, and share URLs. The clean local migration rehearsal passed 56 database assertions for attribute and preview compatibility and all 12 schema inventory checks. Earlier candidate CI and staging role walkthroughs are linked below.
+- The latest wizard’s signed-in save against the deployed build and the restricted sign-in and refresh flows on production remain unverified here. The staging restriction test covered fresh sign-in, existing sessions and refresh. Inter’s unreleased signed-in squad and goalkeeper workflows still need their own real-app checks.
+
 ## Inter production follow-up
 
 - Implementation at `a14ca46a` sends signed squad detail requests, adds Bracket navigation while keeping Knockout under Standings, and defaults Standings to Knockout after its first match starts. It adds goalkeeper ratings, removes the entity link underline, distinguishes fixture names on phones, skips the gated home leaderboard, and suppresses expected line-up access errors.
