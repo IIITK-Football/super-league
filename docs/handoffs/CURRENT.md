@@ -8,7 +8,8 @@ handoff steps.
 
 - **Phase 12 · SL-133** is closed at `1143d244`. The clean phase gate passed all 14 groups. The Inter release PR #228 merged and the production database workflow passed.
 - **Shootout standings** at `61a78184` uses the same result calculation for standings, group tie-breakers and the bracket. Home form now reads shootout totals. API typecheck and both focused suites passed, 15 tests total, with the guarded local database available on 54322. The cached native pnpm binary is available through `/private/tmp/sl-native-tools/pnpm`.
-- Next: register the follow-up phase and verify the shootout fix through staging and the release gate. Then build the poster editor and wrong-kickoff recovery. No tracked files are in flight. No production write or local database change was made in this session.
+- **Matchday posters** at `b867f6e6` use the reference composition and let the editor preview auto-picks, choose a pair, or use crests only. Saved picks and the crests layout reuse the existing match poster record. All 36 focused tests passed. The production JPEG exporter passed at 390 px Chromium and 320 px WebKit, producing 59,178 and 96,430 bytes respectively. Vite is serving the local design preview on 5199.
+- Next: register the follow-up phases and verify the standings fix through staging and the release gate. For posters, walk the authenticated editor and WhatsApp share on staging and verify missing-portrait recovery. The existing record stores the rendered layout and pair, so it does not distinguish a manually selected pair from a saved automatic pair or remember a manual pick lost after fallback. Wrong-kickoff recovery remains open. No tracked work is in flight. No hosted or local database write was made this session.
 
 ## Retrospective checks for the post-phase release
 
