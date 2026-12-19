@@ -3,6 +3,7 @@ import { istParts, pickPlayer, pictured, posterSlots, randomIndex } from '../pos
 import { boxOf, fitText, layoutSlots, placeImage } from '../layout';
 import { fitJpeg } from '../fitJpeg';
 import { plateFile } from '../drawPoster';
+import floodlight from '../../../../public/share-templates/floodlight/template.json';
 
 const roster = (side, n) => Array.from({ length: n }, (_, i) => ({ id: `${side}${i}`, image: `/api/media/p/${side}${i}.png` }));
 const match = {
@@ -96,6 +97,20 @@ describe('template layout', () => {
     expect(boxOf({ x: 2300, y: 100, w: 200, h: 100, anchor: 'top-right' })).toEqual({ left: 2100, top: 100, w: 200, h: 100 });
     // A 500 px portrait in a 900 px box is enlarged only to the cap, resting on the bottom.
     expect(placeImage({ left: 0, top: 0, w: 900, h: 900 }, 500, 500, { maxScale: 1.3 })).toEqual({ x: 125, y: 250, w: 650, h: 650 });
+  });
+
+  it('gives tall and wide matchday portraits headroom and an individual bottom fade', () => {
+    for (const slot of floodlight.layouts.players.filter(({ kind }) => kind === 'player')) {
+      const box = boxOf(slot);
+      for (const [w, h] of [[400, 800], [800, 400]]) {
+        const position = placeImage(box, w, h, { anchor: slot.align, fit: slot.fit });
+        expect(position.y).toBe(slot.y);
+        expect(position.h).toBeLessThanOrEqual(box.h);
+        expect(position.w).toBeLessThanOrEqual(box.w);
+      }
+      expect(slot.effects.bottomFade.start).toBeGreaterThan(0.5);
+      expect(slot.effects.bottomFade.start).toBeLessThan(1);
+    }
   });
 });
 

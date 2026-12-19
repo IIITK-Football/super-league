@@ -1,21 +1,23 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
 // /design?view=share: the fixture share poster (Floodlight, picked by the owner), every variant drawn live by the same
-// code the dashboards use (drawPoster), with synthetic seed clubs and portraits.
+// code the dashboards use (drawPoster), with fictional clubs and generated portrait examples.
 import { useEffect, useRef, useState } from 'react';
 import { SectionHead } from '../../components/ui';
 import { loadPack, paintPoster } from '../../lib/poster/drawPoster';
 import { posterSlots } from '../../lib/poster/posterSlots';
-import { SAMPLE_PORTRAITS, SAMPLE_TEAMS } from '../../lib/poster/samples';
 
 const DIRECTIONS = ['floodlight'];
-const [HOME, AWAY] = [SAMPLE_TEAMS[2], SAMPLE_TEAMS[1]];
+const SAMPLE_ASSETS = '/share-templates/samples';
 const SAMPLE = {
-  id: 'sample', date: '2026-12-20T11:00:00Z', venue: 'Main turf',
-  home: { name: HOME.name, short_name: HOME.shortName, logo_url: HOME.logo, team_color: HOME.color },
-  away: { name: AWAY.name, short_name: AWAY.shortName, logo_url: AWAY.logo, team_color: AWAY.color },
-  stage: { name: 'Group A' }, division: { name: 'Ridge Cup' }, season: { name: '2026' },
+  id: 'sample', date: '2026-12-22T09:30:00Z', venue: 'Main turf',
+  home: { name: 'Summit FC', logo_url: `${SAMPLE_ASSETS}/matchday-home-crest.webp` },
+  away: { name: 'Harbor Athletic', logo_url: `${SAMPLE_ASSETS}/matchday-away-crest.webp` },
+  division: { name: 'Inter Division' }, season: { name: '2026' },
 };
-const ROSTERS = { home: [{ id: 'h', image: SAMPLE_PORTRAITS[0] }], away: [{ id: 'a', image: SAMPLE_PORTRAITS[3] }] };
+const ROSTERS = {
+  home: [{ id: 'h', image: `${SAMPLE_ASSETS}/matchday-home.webp` }],
+  away: [{ id: 'a', image: `${SAMPLE_ASSETS}/matchday-away.webp` }],
+};
 
 const RESULT = { ...SAMPLE, status: 'completed', home_score: 3, away_score: 1 };
 const PAGE = { layout: 'page', kicker: 'Ridge Cup', title: 'Fixtures and results', footer: '2026' };

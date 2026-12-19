@@ -16,6 +16,7 @@ describe('the result poster', () => {
     expect(slots.variant).toBe('result');
     expect(slots.time).toBe('2 – 2');
     expect(slots.dateline).toBe('FULL TIME · 4–3 PENS · SUN 20 DEC');
+    expect(slots).toMatchObject({ posterDay: 'Full time', posterTime: '2 – 2', posterDetail: '4–3 PENS' });
   });
 
   it('uses the chosen roster players and carries the saved pair or crest layout to full time', () => {
@@ -37,6 +38,7 @@ describe('the result poster', () => {
     expect(slots.variant).toBe('fixture');
     expect(slots.time).toBe('4:30 PM');
     expect(slots.dateline).toBe('SUN 20 DEC · IST');
+    expect(slots).toMatchObject({ posterDay: 'Sunday', posterTime: '4:30 PM IST', posterDetail: '20 Dec' });
   });
 });
 

@@ -161,11 +161,14 @@ function gradeInPlace(ctx, w, h, stops, mix) {
   ctx.putImageData(data, 0, 0);
 }
 
-// Roster portraits include transparent card margins. Fit the subject to the poster slot.
+// Rasterize the whole source before measuring transparency. SVG crop coordinates otherwise vary by browser.
 function trimPortrait(image) {
+  const scale = Math.min(1, 1000 / Math.max(image.naturalWidth, image.naturalHeight));
+  const source = canvasOf(Math.max(1, Math.round(image.naturalWidth * scale)), Math.max(1, Math.round(image.naturalHeight * scale)));
+  source.getContext('2d').drawImage(image, 0, 0, source.width, source.height);
   const size = 128;
   const sample = canvasOf(size, size).getContext('2d', { willReadFrequently: true });
-  sample.drawImage(image, 0, 0, size, size);
+  sample.drawImage(source, 0, 0, size, size);
   const data = sample.getImageData(0, 0, size, size).data;
   let left = size;
   let top = size;
@@ -180,15 +183,34 @@ function trimPortrait(image) {
       bottom = Math.max(bottom, y + 1);
     }
   }
-  if (left >= right || top >= bottom) return image;
-  const w = image.naturalWidth / size;
-  const h = image.naturalHeight / size;
-  const width = (right - left) * w;
-  const height = (bottom - top) * h;
-  const scale = Math.min(1, 1000 / Math.max(width, height));
-  const cropped = canvasOf(Math.ceil(width * scale), Math.ceil(height * scale));
-  cropped.getContext('2d').drawImage(image, left * w, top * h, width, height, 0, 0, cropped.width, cropped.height);
+  if (left >= right || top >= bottom) return source;
+  // Keep a margin around the measured shape for fine hair and antialiased edges.
+  const inset = 3;
+  const x = Math.floor(Math.max(0, left - inset) * source.width / size);
+  const y = Math.floor(Math.max(0, top - inset) * source.height / size);
+  const width = Math.ceil(Math.min(size, right + inset) * source.width / size) - x;
+  const height = Math.ceil(Math.min(size, bottom + inset) * source.height / size) - y;
+  const cropped = canvasOf(width, height);
+  cropped.getContext('2d').drawImage(source, -x, -y);
   return cropped;
+}
+
+function fadePortrait(ctx, w, h, { start, color }) {
+  const tint = ctx.createLinearGradient(0, h * start, 0, h);
+  tint.addColorStop(0, rgba(color, 0));
+  tint.addColorStop(1, rgba(color, 0.85));
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, w, h);
+
+  const opacity = ctx.createLinearGradient(0, h * start, 0, h);
+  opacity.addColorStop(0, 'rgba(0,0,0,0)');
+  opacity.addColorStop(0.6, 'rgba(0,0,0,0.28)');
+  opacity.addColorStop(1, '#000');
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = opacity;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 async function drawImageSlot(ctx, slot, src, slots) {
@@ -269,6 +291,7 @@ async function drawImageSlot(ctx, slot, src, slots) {
   const p = work(w, h);
   p.drawImage(image, 0, 0, w, h);
   if (fx.grade) gradeInPlace(p, w, h, fx.grade.stops.map((c) => lifted(colourOf(c, slots), 0)), fx.grade.mix ?? 0.5);
+  if (fx.bottomFade) fadePortrait(p, w, h, fx.bottomFade);
   if (slot.alpha != null) ctx.globalAlpha = slot.alpha;
   ctx.drawImage(scratch, 0, 0, w, h, at.x, at.y, w, h);
   ctx.globalAlpha = 1;
