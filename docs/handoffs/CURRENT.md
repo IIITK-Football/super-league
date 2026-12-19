@@ -4,6 +4,12 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Active backlog and next action
+
+- **Phase 12 · SL-133** is in progress. The next release action is the owner's attestation of C3 for the real local and staging portrait-review walkthrough. After C3 is recorded, run the Phase 12 gate. See the Phase 12 evidence below.
+- **Session workflow** at `322499a0` links the same guidance from Codex and Claude startup and adds a reusable template. The validator passed all 84 items, 210 focused tests passed, and the template worked in a scratch repository. The Claude startup hook returned the correct backlog status. A fresh Claude CLI run requires sign-in.
+- No tracked implementation files are in flight. The local database was untouched. Inter release verification remains pending as recorded below.
+
 ## Inter production follow-up
 
 - Implementation at `a14ca46a` sends signed squad detail requests, adds Bracket navigation while keeping Knockout under Standings, and defaults Standings to Knockout after its first match starts. It adds goalkeeper ratings, removes the entity link underline, distinguishes fixture names on phones, skips the gated home leaderboard, and suppresses expected line-up access errors.
