@@ -2,7 +2,7 @@
 // shows while the person types and the form only offers what the form version asks. A value that gets through anyway is
 // refused by the server with a message.
 import { patternMatches } from '../components/admin/registrationForm';
-import { CARD_STATS, statValue } from './playerCard';
+import { cardStats, statValue } from './playerCard';
 
 export const FIELD_KEYS = ['phone', 'residence', 'hostel', 'positions', 'foot', 'jersey'];
 export const CONTACT_KEYS = ['phone', 'residence', 'hostel'];
@@ -125,11 +125,11 @@ export function countdown(to, now = Date.now()) {
 
 // What the player's card does not hold yet: only those fields are asked, so a card that is complete asks nothing here.
 // Every part is required (owner, 2026-12-13): someone without a player yet is asked the whole card (the form asks the foot).
-export const missingCard = (player) => {
-  if (!player) return { foot: false, rating: true, style: true, portrait: true, stats: CARD_STATS, any: true };
+export const missingCard = (player, position) => {
+  if (!player) return { foot: false, rating: true, style: true, portrait: true, stats: cardStats(position), any: true };
   const foot = !player.attributes?.bio?.preferredFoot;
   const rating = player.overall_rating == null;
-  const stats = CARD_STATS.filter(({ key }) => statValue(player.attributes, key) == null);
+  const stats = cardStats(position).filter(({ key }) => statValue(player.attributes, key) == null);
   const style = !player.attributes?.playStyle;
   const portrait = !player.image_url;
   return { foot, rating, style, portrait, stats, any: foot || rating || style || portrait || stats.length > 0 };

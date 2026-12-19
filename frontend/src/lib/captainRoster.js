@@ -13,7 +13,7 @@ const getPlayStyleId = (name) => PLAY_STYLES.find((style) => style.name.toLowerC
 // (no default foot, no generated stats or rating). `saved` records what was loaded, so only changed players are saved.
 const editable = (p) => JSON.stringify([p.position, p.jerseyNumber, p.imageUrl, p.overallRating, p.preferredFoot, p.playStyleId, p.stats]);
 export const fromMember = (member) => {
-    const card = cardDraft(member.attributes);
+    const card = cardDraft(member.attributes, { allStats: true });
     const player = {
         id: member.id,
         playerId: member.player_id ?? null,

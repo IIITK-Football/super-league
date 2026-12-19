@@ -66,13 +66,13 @@ describe('converting older attributes to the canonical shape', () => {
 
   it('keeps under legacy whatever cannot take its canonical place, dropping nothing', () => {
     expect(canonicalAttributes({
-      pace: 59, stats: { Pace: { total: 60 }, Speed: { total: 1 }, Passing: { total: 120 } }, shooting: 'high',
+      pace: 59, stats: { Pace: { total: 60 }, Agility: { total: 1 }, Passing: { total: 120 } }, shooting: 'high',
       bio: { preferredFoot: 'left', height: 170 }, other: [1],
     })).toEqual({
       stats: { Pace: { total: 60 } },
       bio: { preferredFoot: 'Left', height: 170 },
       other: [1],
-      legacy: { pace: 59, shooting: 'high', stats_Speed: { total: 1 }, stats_Passing: { total: 120 } },
+      legacy: { pace: 59, shooting: 'high', stats_Agility: { total: 1 }, stats_Passing: { total: 120 } },
     });
     expect(canonicalAttributes({ bio: { preferredFoot: 'sideways' } })).toEqual({ bio: {}, legacy: { preferredFoot: 'sideways' } });
     expect(canonicalAttributes([1, 2])).toEqual({ legacy: { attributes: [1, 2] } });

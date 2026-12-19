@@ -1,5 +1,5 @@
 import { Shield } from 'lucide-react';
-import { CARD_STATS, canonicalAttributes, catalogStyle, shortPosition, statValue } from '../../lib/playerCard';
+import { cardStats, canonicalAttributes, catalogStyle, shortPosition, statValue } from '../../lib/playerCard';
 import { Crest } from '../ui/Crest';
 import { Odometer } from '../ui/motion/Odometer';
 import { TypeOn } from '../ui/motion/TypeOn';
@@ -78,7 +78,7 @@ export default function FutCard({ player, position, portrait, details = false, s
           </div>
           <div className={`absolute left-0 w-full px-8 ${text}`} style={{ top: DIVIDER + 25 }}>
             <dl className="m-0 grid grid-cols-6 text-center">
-              {CARD_STATS.map(({ key, short }) => (
+              {cardStats(position).map(({ key, short }) => (
                 <div key={key} className="grid grid-rows-2 justify-items-center">
                   <dt className="text-[9px] font-bold opacity-80">{short}</dt>
                   <dd className="m-0 text-[15px] font-black leading-none">{figure(statValue(attributes, key))}</dd>

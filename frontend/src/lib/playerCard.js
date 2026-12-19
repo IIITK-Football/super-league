@@ -17,6 +17,15 @@ export const CARD_STATS = [
   { key: 'Defending', short: 'DEF' },
   { key: 'Physicality', short: 'PHY' },
 ];
+export const GOALKEEPER_STATS = [
+  { key: 'Diving', short: 'DIV' },
+  { key: 'Handling', short: 'HAN' },
+  { key: 'Kicking', short: 'KIC' },
+  { key: 'Reflexes', short: 'REF' },
+  { key: 'Speed', short: 'SPD' },
+  { key: 'Positioning', short: 'POS' },
+];
+export const cardStats = (position) => shortPosition(position) === 'GK' ? GOALKEEPER_STATS : CARD_STATS;
 export const FEET = ['Right', 'Left', 'Both'];
 
 // The card shows a position's short form only: a written position ("Goalkeeper") becomes its code, a code stays.
@@ -26,7 +35,7 @@ export function shortPosition(position) {
   if (!text || text === 'UNASSIGNED') return '';
   return LINE_CODES[text.replace(/S$/, '')] ?? text.slice(0, 3);
 }
-const STAT_KEYS = CARD_STATS.map((s) => s.key);
+const STAT_KEYS = [...CARD_STATS, ...GOALKEEPER_STATS].map((s) => s.key);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isStat = (value) => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 99;
@@ -46,7 +55,7 @@ export function canonicalAttributes(stored) {
       delete stats[key];
     }
   }
-  for (const key of STAT_KEYS) {
+  for (const { key } of CARD_STATS) {
     const flat = key.toLowerCase();
     if (!(flat in result)) continue;
     const value = result[flat];
@@ -79,16 +88,16 @@ export const statValue = (attributes, key) => {
 };
 
 // The editable card fields of stored attributes, as form values (strings for inputs; empty means not set).
-export function cardDraft(stored) {
+export function cardDraft(stored, { allStats = false } = {}) {
   const a = canonicalAttributes(stored);
   return {
-    stats: Object.fromEntries(STAT_KEYS.map((key) => [key, isStat(a.stats?.[key]?.total) ? String(a.stats[key].total) : ''])),
+    stats: Object.fromEntries((allStats ? STAT_KEYS : CARD_STATS.map(({ key }) => key)).map((key) => [key, isStat(a.stats?.[key]?.total) ? String(a.stats[key].total) : ''])),
     preferredFoot: a.bio?.preferredFoot || '',
     playStyle: catalogStyle(a.playStyle)?.name || '',
   };
 }
 
-export const blankCardDraft = () => cardDraft({});
+export const blankCardDraft = (options) => cardDraft({}, options);
 
 // The catalog entry for a stored play-style name (a player has one play style, or none).
 export const catalogStyle = (name) => (typeof name === 'string' ? PLAY_STYLES.find((s) => s.name === name) : null) || null;
@@ -99,6 +108,7 @@ export function applyCardDraft(stored, draft) {
   const a = canonicalAttributes(stored);
   const stats = { ...(a.stats || {}) };
   for (const key of STAT_KEYS) {
+    if (!Object.hasOwn(draft.stats, key)) continue;
     const text = String(draft.stats[key] ?? '').trim();
     if (text === '') {
       if (stats[key]) {

@@ -1,8 +1,8 @@
 /* eslint-disable react/prop-types -- this codebase does not use prop-types */
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLeague } from '../context/LeagueContext';
-import { API_BASE_URL } from '../lib/api';
-import { CARD_STATS, canonicalAttributes, catalogStyle, shortPosition, statValue } from '../lib/playerCard';
+import { fetchApi } from '../hooks/useApi';
+import { cardStats, canonicalAttributes, catalogStyle, shortPosition, statValue } from '../lib/playerCard';
 import { ErrorState, TeamLink } from './ui';
 
 const Figure = ({ label, value }) => (
@@ -37,19 +37,27 @@ export default function PlayerProfile({ playerId, summary }) {
   const [state, setState] = useState({ key: null, player: null });
   const key = `${playerId}/${seasonId}`;
 
-  const load = useCallback(async () => {
-    const player = await fetch(`${API_BASE_URL}/players/${playerId}${seasonId ? `?season_id=${seasonId}` : ''}`)
-      .then((response) => response.json())
-      .then((result) => (result.success ? result.data : null))
-      .catch(() => null);
-    setState({ key: `${playerId}/${seasonId}`, player });
-  }, [playerId, seasonId]);
-  useEffect(() => { load(); }, [load]);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchApi(`/players/${playerId}${seasonId ? `?season_id=${seasonId}` : ''}`, { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) setState({ key, player: result.success ? result.data : null });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setState({ key, player: null, status: error.status });
+      });
+    return () => controller.abort();
+  }, [key, playerId, seasonId, attempt]);
 
   const loading = state.key !== key;
-  if (!loading && !state.player) return <ErrorState thing="the player" onRetry={load} className="bg-transparent p-0" />;
-  const player = loading ? summary : state.player;
-  if (!player) return null;
+  const denied = state.status === 401 || state.status === 403;
+  const failure = !loading && !state.player && (
+    <ErrorState thing="the player" problem={denied ? 'Sign in with an eligible account to view player details.' : undefined}
+      onRetry={denied ? undefined : () => { setState({ key: null, player: null }); setAttempt((n) => n + 1); }} className="bg-transparent p-0" />
+  );
+  const player = (!loading && state.player) || summary;
+  if (!player) return failure || null;
 
   const attributes = canonicalAttributes(player.attributes);
   const style = catalogStyle(attributes.playStyle);
@@ -74,7 +82,7 @@ export default function PlayerProfile({ playerId, summary }) {
       <div className="col-span-full grid min-w-0 gap-4 laptop:col-span-1 laptop:col-start-2">
         <Part title="Core attributes">
           <ul aria-label="Attributes" className="m-0 grid list-none grid-cols-2 gap-2 p-0 min-[360px]:grid-cols-3">
-            {CARD_STATS.map(({ key: stat }) => {
+            {cardStats(player.position).map(({ key: stat }) => {
               const total = statValue(attributes, stat);
               return (
                 <li key={stat} className="flex min-w-0 flex-col rounded-card bg-surface-page/60 px-2 pb-2 pt-1.5">
@@ -97,6 +105,7 @@ export default function PlayerProfile({ playerId, summary }) {
             </p>
           ) : <p className="m-0 text-cell text-fg-muted">Not set</p>}
         </Part>
+        {failure}
         {player.seasons && <Part title="Season history"><SeasonHistory player={player} /></Part>}
       </div>
     </>

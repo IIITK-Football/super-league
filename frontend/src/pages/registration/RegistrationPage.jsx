@@ -140,7 +140,7 @@ function RegistrationFor() {
     // this account (legacy) or a locked identity already has one.
     const askName = !state.player && !state.legacyPlayerFound && !saved?.legal_name;
     const needIdentity = askName || !saved?.roll_number;
-    const needDetails = missingCard(state.player).any || askable.length > 0 || askedQuestions.length > 0 || Object.keys(issues).length > 0;
+    const needDetails = missingCard(state.player, answers.positions?.[0]).any || askable.length > 0 || askedQuestions.length > 0 || Object.keys(issues).length > 0;
     // Fields the account already holds are not asked again; they are edited later under Your details.
     const hidden = FIELD_KEYS.filter((k) => !blank(start[k]) && !issues[k]);
     const answered = info.form.questions.filter((question) => !blank(start.custom[question.id]) && !issues[question.id]).map((question) => question.id);
@@ -240,7 +240,7 @@ function RegistrationFor() {
     } else if (from === 'details') {
       const found = problems(form, answers, roll, hostels);
       setErrors(found);
-      const fillFound = fillProblems(fill, missingCard(state?.player));
+      const fillFound = fillProblems(fill, missingCard(state?.player, answers.positions?.[0]));
       setFillErrors(fillFound);
       if (Object.keys(found).length || Object.keys(fillFound).length) {
         // An error on a field that is not on screen must never leave the button silent.
@@ -277,7 +277,7 @@ function RegistrationFor() {
     if ((!saved && !opts.identitySaved) || Object.keys(foundIdentity).length) { setIdentityErrors(foundIdentity); jumpTo('identity', Object.keys(foundIdentity), -1); focusFirstError(); return; }
     if (Object.keys(found).length) { setErrors(found); jumpTo('details', Object.keys(found), -1); setFailure(Object.values(found)[0]); focusFirstError(); return; }
     // Every part of the card is required (owner, 2026-12-13); it goes with the submission.
-    const missing = missingCard(state?.player);
+    const missing = missingCard(state?.player, answers.positions?.[0]);
     const foundCard = fillProblems(fill, missing);
     if (Object.keys(foundCard).length) { setFillErrors(foundCard); jumpTo('details', Object.keys(foundCard), -1); setFailure(Object.values(foundCard)[0]); return; }
     if (state?.rules && !accepted) { setFailure('Agree to the rules to register.'); return; }
@@ -357,7 +357,7 @@ function RegistrationFor() {
   }
   if (plan?.details && form) {
     // The card, for everyone: only what it lacks (a first-time applicant's foot is asked by the form below).
-    const m = missingCard(state?.player);
+    const m = missingCard(state?.player, answers.positions?.[0]);
     if (m.foot) questions.push({ id: 'card-foot', step: 'details', card: 'foot', keys: ['foot'], prompt: 'Stronger foot' });
     if (m.style) questions.push({ id: 'card-style', step: 'details', card: 'style', keys: ['style'], prompt: 'Play style' });
     if (m.rating) questions.push({ id: 'card-rating', step: 'details', card: 'rating', keys: ['rating'], prompt: 'Overall rating' });
@@ -564,7 +564,7 @@ function RegistrationFor() {
       if (!lastOfStep) {
         const found = question.step === 'identity'
           ? identityProblems()
-          : question.card ? fillProblems(fill, missingCard(state.player)) : problems(form, answers, roll, hostels);
+          : question.card ? fillProblems(fill, missingCard(state.player, answers.positions?.[0])) : problems(form, answers, roll, hostels);
         const mine = Object.fromEntries(Object.entries(found).filter(([k]) => question.keys.includes(k)));
         if (Object.keys(mine).length) {
           if (question.step === 'identity') setIdentityErrors(mine); else if (question.card) setFillErrors(mine); else setErrors(mine);

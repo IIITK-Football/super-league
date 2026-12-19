@@ -9,7 +9,11 @@ export async function GET(request: Request) {
   const supabase = requestClient(request);
   try {
     // ?division=<slug>&season=<slug or id>; without a season, the division's current season.
-    const scope = await scopeFromUrl(supabase, request, { section: 'standings', allowLocked: true });
+    const bracketOnly = new URL(request.url).searchParams.get('view') === 'bracket';
+    const scope = await scopeFromUrl(supabase, request, { section: bracketOnly ? 'bracket' : 'standings', allowLocked: !bracketOnly });
+    if (bracketOnly && (scope.sectionAccess?.standings === false || scope.sectionAccess?.fixtures === false)) {
+      return Response.json({ success: false, message: 'Sign in to view this section' }, { status: 401 });
+    }
 
     // The season's teams, stages, slots and matches, read together (D-04: at most three sequential rounds). The matches
     // carry the team names: other pages read them as the season's schedule (bracketMatches).
@@ -32,7 +36,8 @@ export async function GET(request: Request) {
       data: {
         scope: { division: scope.division, season: scope.season },
         standings,
-        competition: canSeeTable && canSeeFixtures ? { ...visible, teams } : null,
+        competition: canSeeTable && canSeeFixtures ? { ...visible, stages: visible.stages.filter((stage) =>
+          bracketOnly ? stage.kind === "knockout" : stage.kind !== "knockout" || scope.sectionAccess?.bracket !== false), teams } : null,
         bracketMatches: canSeeFixtures ? matches : [], // the season's whole schedule, in date order
       },
     });

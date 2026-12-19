@@ -137,13 +137,16 @@ export function PoolStage({ stage, division, season, refreshing }) {
 
 // The stage a visitor sees first: the one being played (the first that is not complete), else the last.
 export const openingStage = (stages) => {
+    const knockout = stages.findIndex((stage) => stage.kind === "knockout" && stage.slots?.some(({ match }) =>
+        match?.status === "live" || match?.status === "awaiting_result" || finished(match)));
+    if (knockout >= 0) return knockout;
     const open = stages.findIndex((stage) => !stage.complete);
     return open >= 0 ? open : stages.length - 1;
 };
 const stageKey = (stage, at) => stage.id ?? `stage-${at}`;
 const titleOf = (stages) => (stages.length > 1 ? 'Standings' : stages[0]?.kind === 'knockout' ? 'Road to Final' : 'League Standings');
 
-export function Standings() {
+export function Standings({ bracketOnly = false }) {
     const { division: divisionParam } = useParams();
     const { setDivision, seasonScope, division: siteDivision } = useLeague();
     const division = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(divisionParam || '') ? divisionParam : siteDivision;
@@ -155,18 +158,19 @@ export function Standings() {
     useEffect(() => { setPicked(null); }, [seasonScope.season?.id]);
 
     // The selected season of this division (its current season unless another was chosen).
-    const endpoint = seasonScope.ready && seasonScope.division === division ? `/standings?${scopeQuery(seasonScope)}` : null;
+    const endpoint = seasonScope.ready && seasonScope.division === division ? `/standings?${scopeQuery(seasonScope)}${bracketOnly ? "&view=bracket" : ""}` : null;
     const read = useLiveApi(endpoint);
     const competition = read.data?.data?.competition;
     if (!competition) {
         return <>
-            <PageHead title="Standings" season />
+            <PageHead title={bracketOnly ? "Bracket" : "Standings"} season />
             {read.failure ? <ErrorState thing="the standings" onRetry={read.refetch} /> : <Skeleton shape="table" label="Loading the standings" />}
         </>;
     }
 
-    const stages = competition.stages ?? [];
+    const stages = (competition.stages ?? []).filter((stage) => !bracketOnly || stage.kind === "knockout");
     const teams = new Map((competition.teams ?? []).map((team) => [team.id, team]));
+    if (bracketOnly && !stages.length) return <><PageHead title="Bracket" season /><EmptyState body="The bracket has not been drawn yet." /></>;
     const at = Math.min(picked ?? openingStage(stages), stages.length - 1);
     const stage = stages[at];
     // The winner: a knockout's final, or a league season's leader once the season is completed.
@@ -176,7 +180,7 @@ export function Standings() {
 
     return (
         <>
-            <PageHead title={titleOf(stages)} season />
+            <PageHead title={bracketOnly ? seasonScope.sections?.find((s) => s.key === "bracket")?.label || "Bracket" : titleOf(stages)} season />
             {read.staleSince && <StaleNote since={read.staleSince} className="mb-4" />}
             {champion && <Champion key={`${seasonScope.season?.id}:${champion.id}`} id={`${seasonScope.season?.id}:${champion.id}`} name={champion.name} logoUrl={champion.logo_url} />}
             {stages.length > 1 && (

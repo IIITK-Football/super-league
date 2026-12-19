@@ -41,7 +41,7 @@ export default function MyPlayerCard({ reveal }) {
     <h2 className="display m-0 text-card-title">Your player card</h2>
     <p className="m-0 text-xs text-fg-secondary">You can change your display name, rating, stats, preferred foot, play style and portrait. Your team, position and jersey are set by your captain or a dictator.</p>
     {player.email && <p className="m-0 text-sm text-fg-muted">Email: <span className="font-bold text-fg">{player.email}</span> <span className="text-xs text-fg-secondary">(your sign-in email; it cannot be changed here)</span></p>}
-    <CardEditor player={player} onSaved={load} />
+    <CardEditor player={player} position={player.seasons?.find((s) => s.is_current && s.position)?.position || player.seasons?.find((s) => s.position)?.position} onSaved={load} />
     {player.seasons?.length > 0 && <div>
       <p className="text-note display tracking-normal text-fg-secondary">Seasons</p>
       <ul aria-label="Your seasons" className="mt-1 space-y-1 text-sm text-fg-muted">
