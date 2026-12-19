@@ -4,7 +4,7 @@
 -- public targets only, idempotent per target and version, and readable only through share_meta; team invites are
 -- 16 base62 characters, stored as a hash, and the old 64-hex links still work. Rolled back.
 BEGIN;
-SELECT plan(45);
+SELECT plan(46);
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 SELECT ('d1290000-0000-4000-8000-00000000000' || n)::uuid, 'authenticated', 'authenticated', 'sl129.' || n || '@iiitkottayam.ac.in', '', now(), now(), now()
@@ -17,7 +17,8 @@ INSERT INTO public.divisions (id, slug, name, visibility) VALUES
 INSERT INTO public.seasons (id, division_id, slug, name, status, is_current, visibility) VALUES
   ('d129b000-0000-4000-8000-000000000001', 'd129a000-0000-4000-8000-000000000001', 'one', 'One', 'active', true, 'public'),
   ('d129b000-0000-4000-8000-000000000002', 'd129a000-0000-4000-8000-000000000002', 'one', 'One', 'active', false, 'hidden');
-INSERT INTO public.season_sections (season_id, section_key, enabled) VALUES ('d129b000-0000-4000-8000-000000000001', 'fantasy', false);
+INSERT INTO public.season_sections (season_id, section_key, enabled) VALUES ('d129b000-0000-4000-8000-000000000001', 'fantasy', false),
+  ('d129b000-0000-4000-8000-000000000001', 'bracket', true);
 INSERT INTO public.season_registration_settings (season_id, opens_at, closes_at, teaming_closes_at, squad_min, squad_max)
 VALUES ('d129b000-0000-4000-8000-000000000001', now() - interval '3 days', now() - interval '1 day', now() + interval '1 day', 2, 5);
 INSERT INTO public.teams (id, name, short_name) VALUES
@@ -97,6 +98,8 @@ SELECT is((SELECT title FROM public.share_content WHERE kind = 'page' AND scope 
 SELECT is(pg_temp.meta('division', '{"division": "sl129-cup"}') ->> 'title', 'Link Cup One', 'a division address previews its current season');
 SELECT is(pg_temp.meta('division', '{"division": "sl129-cup"}') ->> 'url', '/sl129-cup', 'with its own address');
 SELECT is(pg_temp.meta('section', '{"division": "sl129-cup", "season": "one", "section": "standings"}') ->> 'title', 'Standings · Link Cup One', 'a section, automated');
+SELECT is(pg_temp.meta('section', '{"division": "sl129-cup", "season": "one", "section": "bracket"}') ->> 'path',
+  '/sl129-cup/one/bracket', 'bracket shares its own section path');
 SELECT is(pg_temp.meta('section', '{"division": "sl129-cup", "season": "one", "section": "fantasy"}'), NULL, 'a disabled section answers nothing');
 SELECT is(pg_temp.meta('season', '{"division": "sl129-hidden", "season": "one"}'), NULL, 'a hidden season answers nothing');
 SELECT lives_ok($$SELECT pg_temp.page('standings', '{"custom": true, "title": "The table", "description": "Who is top?"}', 'd129b000-0000-4000-8000-000000000001')$$,
