@@ -6,9 +6,9 @@ handoff steps.
 
 ## Active backlog and next action
 
-- **Phase 12 · SL-133** is in progress. The owner attested C3 at `ef399fd9`. The guarded local stack on 54322 rebuilt and seeded successfully and all 1,759 database assertions passed. Fixed the bracket preview regression at `4baa3d56` and corrected stale or timing-sensitive frontend checks for signed player details, division settings, and goalkeeper creation. Their focused reruns passed. Next: run the full Phase 12 gate on the corrected tree and fill in the generated walkthrough. No staging deployment was made.
-- **Session workflow** at `322499a0` links the same guidance from Codex and Claude startup and adds a reusable template. The validator passed all 84 items, 210 focused tests passed, and the template worked in a scratch repository. The Claude startup hook returned the correct backlog status. A fresh Claude CLI run requires sign-in.
-- No tracked implementation files are in flight. The guarded local database has been reseeded for the phase checks. Inter release verification remains pending as recorded below.
+- **Phase 12 · SL-133** is closed at `1143d244`. The clean phase gate passed all 14 groups. The Inter release PR #228 merged and the production database workflow passed.
+- **Shootout standings** at `61a78184` uses the same result calculation for standings, group tie-breakers and the bracket. Home form now reads shootout totals. API typecheck and all 13 pool tests passed. The route round suite could not initialize the guarded local database from the current shell.
+- Next: restore the local toolchain and verify the shootout fix through the full table and release gates. Then build the poster editor and wrong-kickoff recovery. No tracked files are in flight. No production write or local database change was made in this session.
 
 ## Retrospective checks for the post-phase release
 
