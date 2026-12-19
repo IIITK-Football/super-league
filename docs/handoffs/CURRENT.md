@@ -6,7 +6,7 @@ handoff steps.
 
 ## Active backlog and next action
 
-- **Phase 12 · SL-133** is in progress. The owner attested C3 at `ef399fd9`. The phase gate passed prerequisites and reached the test groups. After Colima came up, the guarded local database on port 54322 passed its check and migration `20261231003013` applied. A stale bracket share-route test failed in the first run and passed all five assertions after correction. Next: run `pnpm work phase 12 --base 2e798230` and complete the walkthrough. Inter real-app and staging verification remain pending.
+- **Phase 12 · SL-133** is in progress. The owner attested C3 at `ef399fd9`. The guarded local stack on 54322 rebuilt and seeded successfully and all 1,759 database assertions passed. Fixed the bracket preview regression at `4baa3d56` and corrected stale or timing-sensitive frontend checks for signed player details, division settings, and goalkeeper creation. Their focused reruns passed. Next: run the full Phase 12 gate on the corrected tree and fill in the generated walkthrough. No staging deployment was made.
 - **Session workflow** at `322499a0` links the same guidance from Codex and Claude startup and adds a reusable template. The validator passed all 84 items, 210 focused tests passed, and the template worked in a scratch repository. The Claude startup hook returned the correct backlog status. A fresh Claude CLI run requires sign-in.
 - No tracked implementation files are in flight. The guarded local database has been reseeded for the phase checks. Inter release verification remains pending as recorded below.
 
