@@ -2,16 +2,16 @@
 -- stats, whatever cannot take its canonical place is kept under legacy (nothing dropped), conversion is idempotent,
 -- every stored row is canonical, and a write in any other shape is refused. Rolled back.
 BEGIN;
-SELECT plan(9);
+SELECT plan(10);
 
 SELECT is(public.canonical_player_attributes('{"pace": 59, "passing": 57, "shooting": 63}'),
   '{"stats": {"Pace": {"total": 59}, "Passing": {"total": 57}, "Shooting": {"total": 63}}}'::jsonb,
   'flat numbers move into stats');
 SELECT is(public.canonical_player_attributes(
-  '{"pace": 59, "stats": {"Pace": {"total": 60}, "Speed": {"total": 1}, "Passing": {"total": 120}}, "shooting": "high",
+  '{"pace": 59, "stats": {"Pace": {"total": 60}, "Agility": {"total": 1}, "Passing": {"total": 120}}, "shooting": "high",
     "bio": {"preferredFoot": "left", "height": 170}, "other": [1]}'),
   '{"stats": {"Pace": {"total": 60}}, "bio": {"preferredFoot": "Left", "height": 170}, "other": [1],
-    "legacy": {"pace": 59, "shooting": "high", "stats_Speed": {"total": 1}, "stats_Passing": {"total": 120}}}'::jsonb,
+    "legacy": {"pace": 59, "shooting": "high", "stats_Agility": {"total": 1}, "stats_Passing": {"total": 120}}}'::jsonb,
   'what cannot take its canonical place is kept under legacy, nothing is dropped');
 SELECT is(public.canonical_player_attributes('{"bio": {"preferredFoot": "sideways"}}'), '{"bio": {}, "legacy": {"preferredFoot": "sideways"}}'::jsonb,
   'an unknown foot is kept under legacy');
@@ -28,5 +28,8 @@ SELECT throws_ok($$UPDATE public.players SET attributes = '{"stats": {"Pace": {"
 SELECT lives_ok($$UPDATE public.players SET attributes = '{"stats": {"Pace": {"total": 80}}, "bio": {"preferredFoot": "Both"}, "playStyle": "Power Shot"}'
   WHERE id = 'b0000000-0000-4000-8000-0000000000a1'$$, 'the canonical shape is accepted');
 
+SELECT is(public.canonical_player_attributes('{"stats": {"Speed": {"total": 65}, "Diving": {"total": 80}, "Pace": {"total": 48}}}'),
+  '{"stats": {"Speed": {"total": 65}, "Diving": {"total": 80}, "Pace": {"total": 48}}}'::jsonb,
+  'goalkeeper and outfield ratings can coexist');
 SELECT * FROM finish();
 ROLLBACK;
