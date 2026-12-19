@@ -6,7 +6,7 @@ handoff steps.
 
 ## Active backlog and next action
 
-- **Phase 12 · SL-133** is in progress. The next release action is the owner's attestation of C3 for the real local and staging portrait-review walkthrough. After C3 is recorded, run the Phase 12 gate. See the Phase 12 evidence below.
+- **Phase 12 · SL-133** is in progress. The owner attested C3 at `ef399fd9`. The phase gate passed prerequisites and reached the test groups. After Colima came up, the guarded local database on port 54322 passed its check and migration `20261231003013` applied. A stale bracket share-route test failed in the first run and passed all five assertions after correction. Next: run `pnpm work phase 12 --base 2e798230` and complete the walkthrough. Inter real-app and staging verification remain pending.
 - **Session workflow** at `322499a0` links the same guidance from Codex and Claude startup and adds a reusable template. The validator passed all 84 items, 210 focused tests passed, and the template worked in a scratch repository. The Claude startup hook returned the correct backlog status. A fresh Claude CLI run requires sign-in.
 - No tracked implementation files are in flight. The local database was untouched. Inter release verification remains pending as recorded below.
 
@@ -14,7 +14,7 @@ handoff steps.
 
 - Implementation at `a14ca46a` sends signed squad detail requests, adds Bracket navigation while keeping Knockout under Standings, and defaults Standings to Knockout after its first match starts. It adds goalkeeper ratings, removes the entity link underline, distinguishes fixture names on phones, skips the gated home leaderboard, and suppresses expected line-up access errors.
 - Checks passed: 27 focused frontend tests, including the knockout default regression, API typecheck, and the frontend build. No tracked implementation files are in flight. Local Supabase was not changed this session.
-- Exact next step: apply migration `20261231003013` on guarded local Supabase port 54322 and walk signed-in squad, bracket access, and goalkeeper save and registration flows before staging. The public match still issues its optional line-ups request and handles the expected denial in the UI. No owner question is pending.
+- Exact next step: migration `20261231003013` is applied locally. Walk signed-in squad, bracket access, and goalkeeper save and registration flows before staging. The public match still issues its optional line-ups request and handles the expected denial in the UI. No owner question is pending.
 
 ## Portrait wizard and follow-up fixes
 
