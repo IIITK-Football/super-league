@@ -51,7 +51,7 @@ function Variants({ pack }) {
 function Direction({ name }) {
   const [pack, setPack] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => { loadPack(`/share-templates/${name}/`).then(setPack, (e) => setError(e.message)); }, [name]);
+  useEffect(() => { loadPack(`/share-templates/${name}/`, { plate: 'matchday' }).then(setPack, (e) => setError(e.message)); }, [name]);
   if (error) return <p role="alert" className="m-0 text-danger">{error}</p>;
   if (!pack) return null;
   return (
@@ -75,8 +75,7 @@ export function ShareTemplates() {
       <div className="grid gap-3">
         <SectionHead title="Share template" />
         <p className="m-0 max-w-[65ch] text-fg-secondary">
-          The poster a shared fixture link shows in WhatsApp, drawn once per fixture and again at full time, over a graded
-          night-football photograph. A season can pick either background. Sample clubs and players.
+          The poster a shared fixture link shows in WhatsApp, drawn once per fixture and again at full time, with oversized club crests behind player portraits. Sample clubs and players.
         </p>
       </div>
       {DIRECTIONS.map((name) => <Direction key={name} name={name} />)}
