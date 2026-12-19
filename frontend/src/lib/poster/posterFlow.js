@@ -12,7 +12,7 @@ export const POSTER_PACK = '/share-templates/floodlight/';
 export const POSTER_COLUMNS = 'share_image_url, poster_stale, poster_needed, poster_home_player, poster_away_player, poster_layout, poster_version';
 const MATCH = `id, date, venue, status, home_score, away_score, home_penalties, away_penalties, season_id, home_team_id, away_team_id, ${POSTER_COLUMNS},
   home:teams!home_team_id(id, name, short_name, logo_url, team_color), away:teams!away_team_id(id, name, short_name, logo_url, team_color),
-  stage:competition_stages(name), season:seasons(name, poster_plate, division:divisions(name))`;
+  stage:competition_stages(name), season:seasons(name, poster_plate, division:divisions(name, logo_url))`;
 
 const one = (value) => (Array.isArray(value) ? value[0] ?? null : value);
 const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
@@ -52,7 +52,7 @@ async function seasonRosters(seasonId, fresh) {
   if (fresh || !rosters.has(seasonId)) {
     rosters.set(seasonId, (async () => {
       const rows = must(await supabase.from('roster_memberships')
-        .select('player_id, team_entry:team_entries!inner(team_id), player:players!inner(id, image_url)')
+        .select('player_id, team_entry:team_entries!inner(team_id), player:players!inner(id, first_name, last_name, image_url)')
         .eq('season_id', seasonId));
       const byTeam = new Map();
       for (const row of rows) {
@@ -60,7 +60,7 @@ async function seasonRosters(seasonId, fresh) {
         const player = one(row.player);
         if (!team || !player?.image_url) continue;
         if (!byTeam.has(team)) byTeam.set(team, []);
-        byTeam.get(team).push({ id: player.id, image: player.image_url });
+        byTeam.get(team).push({ id: player.id, image: player.image_url, name: [player.first_name, player.last_name].filter(Boolean).join(' ') });
       }
       return byTeam;
     })().catch((error) => { rosters.delete(seasonId); throw error; }));
@@ -72,10 +72,16 @@ async function seasonRosters(seasonId, fresh) {
  * Draw one fixture's poster. mode 'new' picks other players, 'keep' keeps the pictured ones (Refresh).
  * Returns { slots, png, jpeg, previewUrl }; revoke previewUrl when it is no longer shown.
  */
-export async function drawMatchPoster(match, { mode = 'new', freshRosters = false } = {}) {
+export async function readPosterPlayers(match) {
+  const roster = await seasonRosters(match.season_id, true);
+  return { home: roster.get(match.home_team_id) ?? [], away: roster.get(match.away_team_id) ?? [] };
+}
+
+export async function drawMatchPoster(match, { mode = 'new', freshRosters = false, selection } = {}) {
   const byTeam = await seasonRosters(match.season_id, freshRosters);
-  const slots = posterSlots(match, { home: byTeam.get(match.home_team_id), away: byTeam.get(match.away_team_id) }, { mode });
-  const { png, jpeg } = await drawPoster(await thePack(match.plate), { ...slots, home: local(slots.home), away: local(slots.away) });
+  const slots = posterSlots(match, { home: byTeam.get(match.home_team_id), away: byTeam.get(match.away_team_id) }, { mode, selection });
+  if (selection?.mode === 'manual' && slots.layout !== 'players') throw new Error('Choose a current player from each team.');
+  const { png, jpeg } = await drawPoster(await thePack('matchday'), { ...slots, competitionLogo: sameOrigin(slots.competitionLogo), home: local(slots.home), away: local(slots.away) });
   return { slots, png, jpeg, previewUrl: URL.createObjectURL(jpeg) };
 }
 

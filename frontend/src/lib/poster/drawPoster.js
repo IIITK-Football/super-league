@@ -161,11 +161,42 @@ function gradeInPlace(ctx, w, h, stops, mix) {
   ctx.putImageData(data, 0, 0);
 }
 
+// Roster portraits include transparent card margins. Fit the subject to the poster slot.
+function trimPortrait(image) {
+  const size = 128;
+  const sample = canvasOf(size, size).getContext('2d', { willReadFrequently: true });
+  sample.drawImage(image, 0, 0, size, size);
+  const data = sample.getImageData(0, 0, size, size).data;
+  let left = size;
+  let top = size;
+  let right = 0;
+  let bottom = 0;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (data[(y * size + x) * 4 + 3] < 24) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + 1);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  if (left >= right || top >= bottom) return image;
+  const w = image.naturalWidth / size;
+  const h = image.naturalHeight / size;
+  const width = (right - left) * w;
+  const height = (bottom - top) * h;
+  const scale = Math.min(1, 1000 / Math.max(width, height));
+  const cropped = canvasOf(Math.ceil(width * scale), Math.ceil(height * scale));
+  cropped.getContext('2d').drawImage(image, left * w, top * h, width, height, 0, 0, cropped.width, cropped.height);
+  return cropped;
+}
+
 async function drawImageSlot(ctx, slot, src, slots) {
   if (!src) return;
-  const image = await loadImage(src);
-  const nw = image.naturalWidth || slot.w;
-  const nh = image.naturalHeight || slot.h;
+  const loaded = await loadImage(src);
+  const image = slot.trim ? trimPortrait(loaded) : loaded;
+  const nw = image.naturalWidth || image.width || slot.w;
+  const nh = image.naturalHeight || image.height || slot.h;
   const box = boxOf(slot);
   const at = placeImage(box, nw, nh, { fit: slot.fit ?? 'contain', anchor: slot.align ?? 'bottom-center', maxScale: isVector(src) ? Infinity : slot.maxScale ?? Infinity });
   const fx = slot.effects ?? {};

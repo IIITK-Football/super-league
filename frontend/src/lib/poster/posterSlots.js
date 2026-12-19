@@ -60,12 +60,13 @@ const teamOf = (team) => ({ id: team?.id ?? null, name: team?.name ?? 'To be dec
  * rosters: { home: [{ id, image }], away: [{ id, image }] } (players of each team's roster in the match's season)
  * options: { mode: 'new' | 'keep', variant: 'fixture', random }
  */
-export function posterSlots(match, rosters = {}, { mode = 'new', variant = 'fixture', random } = {}) {
+export function posterSlots(match, rosters = {}, { mode = 'new', variant = 'fixture', random, selection } = {}) {
   const home = teamOf(match.home);
   const away = teamOf(match.away);
-  const homePlayer = pickPlayer(rosters.home, { current: match.poster_home_player ?? null, mode, random });
-  const awayPlayer = pickPlayer(rosters.away, { current: match.poster_away_player ?? null, mode, random });
-  const layout = homePlayer && awayPlayer ? 'players' : 'logos';
+  const homePlayer = selection?.mode === 'manual' ? withPortrait(rosters.home).find((player) => player.id === selection.home) : pickPlayer(rosters.home, { current: match.poster_home_player ?? null, mode, random });
+  const awayPlayer = selection?.mode === 'manual' ? withPortrait(rosters.away).find((player) => player.id === selection.away) : pickPlayer(rosters.away, { current: match.poster_away_player ?? null, mode, random });
+  const useCrests = selection?.mode === 'crests' || (!selection && mode === 'keep' && match.poster_layout === 'logos');
+  const layout = !useCrests && homePlayer && awayPlayer ? 'players' : 'logos';
   const when = istParts(match.date);
   const footer = [match.division?.name, match.season?.name].filter(Boolean).join(' · ');
   // At full time the same layout carries the score where the kick-off time stood.
@@ -76,6 +77,13 @@ export function posterSlots(match, rosters = {}, { mode = 'new', variant = 'fixt
     layout,
     home: { ...home, player: layout === 'players' ? { id: homePlayer.id, image: homePlayer.image } : null },
     away: { ...away, player: layout === 'players' ? { id: awayPlayer.id, image: awayPlayer.image } : null },
+    competition: match.division?.name || 'Super League',
+    competitionLogo: match.division?.logo_url ?? null,
+    stageName: match.stage?.name || '',
+    posterDay: result ? 'Full time' : when.date,
+    posterDetail: result ? pens : when.zone,
+    posterVenue: match.venue || '',
+    versus: 'VS',
     title: `${home.name} v ${away.name}`,
     kicker: match.stage?.name || (result ? 'Result' : 'Fixture'),
     date: when.date,
