@@ -60,26 +60,41 @@ const teamOf = (team) => ({ id: team?.id ?? null, name: team?.name ?? 'To be dec
  * rosters: { home: [{ id, image }], away: [{ id, image }] } (players of each team's roster in the match's season)
  * options: { mode: 'new' | 'keep', variant: 'fixture', random }
  */
-export function posterSlots(match, rosters = {}, { mode = 'new', variant = 'fixture', random } = {}) {
+export function posterSlots(match, rosters = {}, { mode = 'new', variant = 'fixture', random, selection } = {}) {
   const home = teamOf(match.home);
   const away = teamOf(match.away);
-  const homePlayer = pickPlayer(rosters.home, { current: match.poster_home_player ?? null, mode, random });
-  const awayPlayer = pickPlayer(rosters.away, { current: match.poster_away_player ?? null, mode, random });
-  const layout = homePlayer && awayPlayer ? 'players' : 'logos';
+  const homePlayer = selection?.mode === 'manual' ? withPortrait(rosters.home).find((player) => player.id === selection.home) : pickPlayer(rosters.home, { current: match.poster_home_player ?? null, mode, random });
+  const awayPlayer = selection?.mode === 'manual' ? withPortrait(rosters.away).find((player) => player.id === selection.away) : pickPlayer(rosters.away, { current: match.poster_away_player ?? null, mode, random });
+  const useCrests = selection?.mode === 'crests' || (!selection && mode === 'keep' && match.poster_layout === 'logos');
+  const layout = !useCrests && homePlayer && awayPlayer ? 'players' : 'logos';
   const when = istParts(match.date);
   const footer = [match.division?.name, match.season?.name].filter(Boolean).join(' · ');
   // At full time the same layout carries the score where the kick-off time stood.
   const result = variant === 'result' || match.status === 'completed';
+  const time = result ? `${match.home_score ?? 0} – ${match.away_score ?? 0}` : when.time;
+  const kickoff = match.date ? new Date(match.date) : null;
   const pens = match.home_penalties != null && match.away_penalties != null ? `${match.home_penalties}–${match.away_penalties} PENS` : '';
   return {
     variant: result ? 'result' : variant,
     layout,
     home: { ...home, player: layout === 'players' ? { id: homePlayer.id, image: homePlayer.image } : null },
     away: { ...away, player: layout === 'players' ? { id: awayPlayer.id, image: awayPlayer.image } : null },
+    competition: match.division?.name || '',
+    competitionLogo: match.division?.logo_url || '/slklogo3.png',
+    stageName: match.stage?.name || '',
+    posterDay: result ? 'Full time' : kickoff
+      ? new Intl.DateTimeFormat('en-IN', { timeZone: TIME_ZONE, weekday: 'long' }).format(kickoff)
+      : when.date,
+    posterTime: result ? time : `${time} ${when.zone}`.trim(),
+    posterDetail: result ? pens : kickoff
+      ? new Intl.DateTimeFormat('en-IN', { timeZone: TIME_ZONE, day: 'numeric', month: 'short' }).format(kickoff)
+      : '',
+    posterVenue: match.venue || '',
+    versus: 'VS',
     title: `${home.name} v ${away.name}`,
     kicker: match.stage?.name || (result ? 'Result' : 'Fixture'),
     date: when.date,
-    time: result ? `${match.home_score ?? 0} – ${match.away_score ?? 0}` : when.time,
+    time,
     zone: when.zone,
     when: [when.date, `${when.time} ${when.zone}`.trim()].join(' · '),
     dateline: result ? ['FULL TIME', pens, when.date].filter(Boolean).join(' · ') : [when.date, when.zone].filter(Boolean).join(' · '),

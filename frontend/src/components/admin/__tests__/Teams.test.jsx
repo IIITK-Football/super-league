@@ -271,6 +271,7 @@ describe('the season\'s teams', () => {
     fireEvent.click(within(list).getByRole('link', { name: /Alpha/ }));
     await screen.findByRole('heading', { level: 1, name: 'Alpha' });
     expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('/dictator/wsl/2026/teams/e1');
+    expect(screen.getByRole('link', { name: 'Open captain workspace' }).getAttribute('href')).toBe('/captain/e1/squad');
   });
 
   it('adds a team from another season of the division, and creates a new one (refusing a too-short name)', async () => {

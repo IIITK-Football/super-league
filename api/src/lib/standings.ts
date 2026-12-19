@@ -1,6 +1,12 @@
 // The league table of a season, computed in one place so that every page that shows it agrees.
 export type TableTeam = { id: string; name: string; short_name?: string | null; logo_url: string | null };
-export type TableMatch = { home_team_id: string | null; away_team_id: string | null; home_score: number | null; away_score: number | null; status: string };
+export type TableMatch = { home_team_id: string | null; away_team_id: string | null; home_score: number | null; away_score: number | null; home_penalties?: number | null; away_penalties?: number | null; status: string };
+
+export function resultMargin(match: TableMatch): number {
+  const goals = (match.home_score ?? 0) - (match.away_score ?? 0);
+  if (goals !== 0 || match.home_penalties == null || match.away_penalties == null) return goals;
+  return match.home_penalties - match.away_penalties;
+}
 
 export type TableRow = {
   rank: number;
@@ -25,14 +31,18 @@ export function leagueTable(teams: TableTeam[], matches: TableMatch[]): TableRow
     const home = rows.get(match.home_team_id ?? '');
     const away = rows.get(match.away_team_id ?? '');
     if (!home || !away) continue;
-    const sides = [[home, match.home_score || 0, match.away_score || 0], [away, match.away_score || 0, match.home_score || 0]] as const;
-    for (const [row, scored, conceded] of sides) {
+    const margin = resultMargin(match);
+    const sides = [
+      [home, match.home_score ?? 0, match.away_score ?? 0, margin],
+      [away, match.away_score ?? 0, match.home_score ?? 0, -margin],
+    ] as const;
+    for (const [row, scored, conceded, outcome] of sides) {
       const s = row.stats;
       s.matchesPlayed += 1;
       s.goalsFor += scored;
       s.goalsAgainst += conceded;
       s.goalDifference = s.goalsFor - s.goalsAgainst;
-      const result = scored > conceded ? 'W' : scored < conceded ? 'L' : 'D';
+      const result = outcome > 0 ? 'W' : outcome < 0 ? 'L' : 'D';
       if (result === 'W') { s.won += 1; s.points += 3; } else if (result === 'D') { s.drawn += 1; s.points += 1; } else s.lost += 1;
       row.form.push(result);
     }

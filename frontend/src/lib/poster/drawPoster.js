@@ -161,11 +161,64 @@ function gradeInPlace(ctx, w, h, stops, mix) {
   ctx.putImageData(data, 0, 0);
 }
 
+// Rasterize the whole source before measuring transparency. SVG crop coordinates otherwise vary by browser.
+function trimPortrait(image) {
+  const scale = Math.min(1, 1000 / Math.max(image.naturalWidth, image.naturalHeight));
+  const source = canvasOf(Math.max(1, Math.round(image.naturalWidth * scale)), Math.max(1, Math.round(image.naturalHeight * scale)));
+  source.getContext('2d').drawImage(image, 0, 0, source.width, source.height);
+  const size = 128;
+  const sample = canvasOf(size, size).getContext('2d', { willReadFrequently: true });
+  sample.drawImage(source, 0, 0, size, size);
+  const data = sample.getImageData(0, 0, size, size).data;
+  let left = size;
+  let top = size;
+  let right = 0;
+  let bottom = 0;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (data[(y * size + x) * 4 + 3] < 24) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + 1);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  if (left >= right || top >= bottom) return source;
+  // Keep a margin around the measured shape for fine hair and antialiased edges.
+  const inset = 3;
+  const x = Math.floor(Math.max(0, left - inset) * source.width / size);
+  const y = Math.floor(Math.max(0, top - inset) * source.height / size);
+  const width = Math.ceil(Math.min(size, right + inset) * source.width / size) - x;
+  const height = Math.ceil(Math.min(size, bottom + inset) * source.height / size) - y;
+  const cropped = canvasOf(width, height);
+  cropped.getContext('2d').drawImage(source, -x, -y);
+  return cropped;
+}
+
+function fadePortrait(ctx, w, h, { start, color }) {
+  const tint = ctx.createLinearGradient(0, h * start, 0, h);
+  tint.addColorStop(0, rgba(color, 0));
+  tint.addColorStop(1, rgba(color, 0.85));
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, w, h);
+
+  const opacity = ctx.createLinearGradient(0, h * start, 0, h);
+  opacity.addColorStop(0, 'rgba(0,0,0,0)');
+  opacity.addColorStop(0.6, 'rgba(0,0,0,0.28)');
+  opacity.addColorStop(1, '#000');
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = opacity;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 async function drawImageSlot(ctx, slot, src, slots) {
   if (!src) return;
-  const image = await loadImage(src);
-  const nw = image.naturalWidth || slot.w;
-  const nh = image.naturalHeight || slot.h;
+  const loaded = await loadImage(src);
+  const image = slot.trim ? trimPortrait(loaded) : loaded;
+  const nw = image.naturalWidth || image.width || slot.w;
+  const nh = image.naturalHeight || image.height || slot.h;
   const box = boxOf(slot);
   const at = placeImage(box, nw, nh, { fit: slot.fit ?? 'contain', anchor: slot.align ?? 'bottom-center', maxScale: isVector(src) ? Infinity : slot.maxScale ?? Infinity });
   const fx = slot.effects ?? {};
@@ -238,6 +291,7 @@ async function drawImageSlot(ctx, slot, src, slots) {
   const p = work(w, h);
   p.drawImage(image, 0, 0, w, h);
   if (fx.grade) gradeInPlace(p, w, h, fx.grade.stops.map((c) => lifted(colourOf(c, slots), 0)), fx.grade.mix ?? 0.5);
+  if (fx.bottomFade) fadePortrait(p, w, h, fx.bottomFade);
   if (slot.alpha != null) ctx.globalAlpha = slot.alpha;
   ctx.drawImage(scratch, 0, 0, w, h, at.x, at.y, w, h);
   ctx.globalAlpha = 1;

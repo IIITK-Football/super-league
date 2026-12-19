@@ -132,7 +132,7 @@ try {
         console.error('scorer list:', (await referee.page.locator('main').innerText()).slice(0, 600), referee.seen);
         throw error;
       });
-      await mine.getByRole('button', { name: 'New players' }).click();
+      await mine.getByRole('button', { name: 'Auto-pick players' }).click();
       await mine.getByRole('button', { name: 'Use this poster' }).click();
       await until(async () => (await row(match.id)).poster_version === 2, 'the scorer’s redraw');
       await fits(referee.page, `${at} scorer list`);

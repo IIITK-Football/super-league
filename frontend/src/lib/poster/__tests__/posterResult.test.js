@@ -16,6 +16,21 @@ describe('the result poster', () => {
     expect(slots.variant).toBe('result');
     expect(slots.time).toBe('2 – 2');
     expect(slots.dateline).toBe('FULL TIME · 4–3 PENS · SUN 20 DEC');
+    expect(slots).toMatchObject({ posterDay: 'Full time', posterTime: '2 – 2', posterDetail: '4–3 PENS' });
+  });
+
+  it('uses the chosen roster players and carries the saved pair or crest layout to full time', () => {
+    const rosters = {
+      home: [{ id: 'h1', image: '/one.png' }, { id: 'h2', image: '/two.png' }],
+      away: [{ id: 'a1', image: '/three.png' }],
+    };
+    const chosen = posterSlots(match, rosters, { selection: { mode: 'manual', home: 'h2', away: 'a1' } });
+    expect(chosen.home.player?.id).toBe('h2');
+    expect(chosen.away.player?.id).toBe('a1');
+    const result = { ...match, status: 'completed', poster_home_player: 'h2', poster_away_player: 'a1' };
+    expect(posterSlots(result, rosters, { mode: 'keep' }).home.player?.id).toBe('h2');
+    expect(posterSlots({ ...result, poster_layout: 'logos' }, rosters, { mode: 'keep' }).layout).toBe('logos');
+    expect(posterSlots(match, rosters, { selection: { mode: 'crests' } }).layout).toBe('logos');
   });
 
   it('keeps the kick-off time before the match is played', () => {
@@ -23,6 +38,7 @@ describe('the result poster', () => {
     expect(slots.variant).toBe('fixture');
     expect(slots.time).toBe('4:30 PM');
     expect(slots.dateline).toBe('SUN 20 DEC · IST');
+    expect(slots).toMatchObject({ posterDay: 'Sunday', posterTime: '4:30 PM IST', posterDetail: '20 Dec' });
   });
 });
 
