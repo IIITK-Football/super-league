@@ -34,9 +34,9 @@
         "kind": "logo",
         "source": "home.logo",
         "x": 1135,
-        "y": 455,
+        "y": 378,
         "w": 555,
-        "h": 560,
+        "h": 700,
         "anchor": "center",
         "align": "center"
       },
@@ -44,22 +44,28 @@
         "name": "homePlayer",
         "kind": "player",
         "source": "home.player.image",
-        "x": 1185,
-        "y": 797,
-        "w": 895,
-        "h": 965,
-        "anchor": "center",
-        "align": "bottom-center",
-        "trim": true
+        "x": 1145,
+        "y": 327,
+        "w": 750,
+        "h": 985,
+        "anchor": "top-center",
+        "align": "top-center",
+        "trim": true,
+        "effects": {
+          "bottomFade": {
+            "start": 0.58,
+            "color": "#101a78"
+          }
+        }
       },
       {
         "name": "awayLogo",
         "kind": "logo",
         "source": "away.logo",
-        "x": 1935,
-        "y": 455,
+        "x": 1945,
+        "y": 484,
         "w": 555,
-        "h": 560,
+        "h": 555,
         "anchor": "center",
         "align": "center"
       },
@@ -67,36 +73,31 @@
         "name": "awayPlayer",
         "kind": "player",
         "source": "away.player.image",
-        "x": 1985,
-        "y": 797,
-        "w": 895,
-        "h": 965,
-        "anchor": "center",
-        "align": "bottom-center",
-        "trim": true
-      },
-      {
-        "name": "fade",
-        "kind": "overlay",
-        "source": null,
-        "x": 1200,
-        "y": 630,
-        "w": 2400,
-        "h": 1260,
-        "anchor": "center",
-        "src": "matchday-fade.png"
+        "x": 1915,
+        "y": 315,
+        "w": 1030,
+        "h": 990,
+        "anchor": "top-center",
+        "align": "top-center",
+        "trim": true,
+        "effects": {
+          "bottomFade": {
+            "start": 0.58,
+            "color": "#101a78"
+          }
+        }
       },
       {
         "name": "versus",
         "kind": "text",
         "source": "versus",
-        "x": 1535,
-        "y": 475,
+        "x": 1525,
+        "y": 470,
         "w": 165,
         "h": 110,
         "anchor": "center",
         "case": "upper",
-        "color": "#ffffff",
+        "color": "#080e42",
         "font": {
           "size": 74,
           "minSize": 36,
@@ -110,9 +111,9 @@
         "kind": "text",
         "source": "competition",
         "x": 445,
-        "y": 355,
+        "y": 534,
         "w": 560,
-        "h": 190,
+        "h": 152,
         "anchor": "center",
         "case": "upper",
         "color": "#ffffff",
@@ -121,7 +122,8 @@
           "minSize": 38,
           "weight": 820,
           "stretch": "condensed",
-          "lineHeight": 1.03
+          "lineHeight": 0.94,
+          "maxLines": 2
         }
       },
       {
@@ -129,7 +131,7 @@
         "kind": "text",
         "source": "stageName",
         "x": 445,
-        "y": 485,
+        "y": 639,
         "w": 550,
         "h": 70,
         "anchor": "center",
@@ -148,14 +150,14 @@
         "kind": "text",
         "source": "posterDay",
         "x": 445,
-        "y": 656,
+        "y": 748,
         "w": 565,
-        "h": 75,
+        "h": 104,
         "anchor": "center",
         "case": "upper",
         "color": "#ffffff",
         "font": {
-          "size": 60,
+          "size": 92,
           "minSize": 29,
           "weight": 820,
           "stretch": "condensed",
@@ -165,18 +167,18 @@
       {
         "name": "kickoff",
         "kind": "text",
-        "source": "time",
+        "source": "posterTime",
         "x": 445,
-        "y": 768,
+        "y": 849,
         "w": 620,
-        "h": 120,
+        "h": 105,
         "anchor": "center",
         "case": "upper",
         "color": "#ffffff",
         "font": {
-          "size": 104,
+          "size": 87,
           "minSize": 51,
-          "weight": 820,
+          "weight": 600,
           "stretch": "condensed",
           "lineHeight": 1.03
         }
@@ -186,7 +188,7 @@
         "kind": "text",
         "source": "posterDetail",
         "x": 445,
-        "y": 866,
+        "y": 939,
         "w": 560,
         "h": 75,
         "anchor": "center",
@@ -205,7 +207,7 @@
         "kind": "text",
         "source": "posterVenue",
         "x": 445,
-        "y": 1010,
+        "y": 1040,
         "w": 550,
         "h": 90,
         "anchor": "center",
@@ -224,11 +226,12 @@
         "kind": "logo",
         "source": "competitionLogo",
         "x": 445,
-        "y": 182,
-        "w": 215,
-        "h": 184,
+        "y": 329,
+        "w": 320,
+        "h": 310,
         "anchor": "center",
-        "align": "center"
+        "align": "center",
+        "trim": true
       }
     ],
     "logos": [
@@ -293,17 +296,6 @@
         }
       },
       {
-        "name": "fade",
-        "kind": "overlay",
-        "source": null,
-        "x": 1200,
-        "y": 630,
-        "w": 2400,
-        "h": 1260,
-        "anchor": "center",
-        "src": "matchday-fade.png"
-      },
-      {
         "name": "versus",
         "kind": "text",
         "source": "versus",
@@ -327,9 +319,9 @@
         "kind": "text",
         "source": "competition",
         "x": 445,
-        "y": 355,
+        "y": 534,
         "w": 560,
-        "h": 190,
+        "h": 152,
         "anchor": "center",
         "case": "upper",
         "color": "#ffffff",
@@ -338,7 +330,8 @@
           "minSize": 38,
           "weight": 820,
           "stretch": "condensed",
-          "lineHeight": 1.03
+          "lineHeight": 0.94,
+          "maxLines": 2
         }
       },
       {
@@ -346,7 +339,7 @@
         "kind": "text",
         "source": "stageName",
         "x": 445,
-        "y": 485,
+        "y": 639,
         "w": 550,
         "h": 70,
         "anchor": "center",
@@ -365,14 +358,14 @@
         "kind": "text",
         "source": "posterDay",
         "x": 445,
-        "y": 656,
+        "y": 748,
         "w": 565,
-        "h": 75,
+        "h": 104,
         "anchor": "center",
         "case": "upper",
         "color": "#ffffff",
         "font": {
-          "size": 60,
+          "size": 92,
           "minSize": 29,
           "weight": 820,
           "stretch": "condensed",
@@ -382,18 +375,18 @@
       {
         "name": "kickoff",
         "kind": "text",
-        "source": "time",
+        "source": "posterTime",
         "x": 445,
-        "y": 768,
+        "y": 849,
         "w": 620,
-        "h": 120,
+        "h": 105,
         "anchor": "center",
         "case": "upper",
         "color": "#ffffff",
         "font": {
-          "size": 104,
+          "size": 87,
           "minSize": 51,
-          "weight": 820,
+          "weight": 600,
           "stretch": "condensed",
           "lineHeight": 1.03
         }
@@ -403,7 +396,7 @@
         "kind": "text",
         "source": "posterDetail",
         "x": 445,
-        "y": 866,
+        "y": 939,
         "w": 560,
         "h": 75,
         "anchor": "center",
@@ -422,7 +415,7 @@
         "kind": "text",
         "source": "posterVenue",
         "x": 445,
-        "y": 1010,
+        "y": 1040,
         "w": 550,
         "h": 90,
         "anchor": "center",
@@ -441,11 +434,12 @@
         "kind": "logo",
         "source": "competitionLogo",
         "x": 445,
-        "y": 182,
-        "w": 215,
-        "h": 184,
+        "y": 329,
+        "w": 320,
+        "h": 310,
         "anchor": "center",
-        "align": "center"
+        "align": "center",
+        "trim": true
       }
     ],
     "page": [
