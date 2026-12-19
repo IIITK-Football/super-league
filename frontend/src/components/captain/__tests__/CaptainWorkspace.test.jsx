@@ -15,8 +15,8 @@ const rpc = vi.fn(async () => ({ data: null, error: db.rpcError }));
 
 function seed({ roster = true, pastSeason = false } = {}) {
   db.tables = {
-    divisions: [{ id: 'd1', name: 'Freshers', sort_order: 1 }, { id: 'd2', name: 'Empty Division', sort_order: 2 }],
-    seasons: [{ id: 's1', division_id: 'd1', name: '2026', is_current: true, sort_order: 2 }, { id: 's0', division_id: 'd1', name: '2025', is_current: false, sort_order: 1 }],
+    divisions: [{ id: 'd1', name: 'Freshers', slug: 'freshers', sort_order: 1 }, { id: 'd2', name: 'Empty Division', sort_order: 2 }],
+    seasons: [{ id: 's1', division_id: 'd1', name: '2026', slug: '2026', is_current: true, sort_order: 2 }, { id: 's0', division_id: 'd1', name: '2025', slug: '2025', status: 'completed', is_current: false, sort_order: 1 }],
     // A captain's assignments, each with its team entry and season (the team record is what is shown).
     captain_assignments: [
       { id: 'r1', user_id: 'c1', team_entry: { id: 'e1', team_id: 't1', season_id: 's1', season: { id: 's1', name: '2026', is_current: true, status: 'active', archived_at: null, division: { id: 'd1', name: 'Freshers' } } } },
@@ -46,18 +46,28 @@ function from(table) {
   const filters = [];
   const ins = [];
   let single = false;
+  let range = null;
   const rows = () => db.tables[table].filter((r) => filters.every(([c, v]) => r[c] === v) && ins.every(([c, vs]) => vs.includes(r[c])));
+  const withTeam = (entry) => {
+    const season = db.tables.seasons.find((row) => row.id === entry.season_id);
+    return { ...entry, season: { ...season, division: db.tables.divisions.find((row) => row.id === season.division_id) },
+      team: db.tables.teams.find((row) => row.id === entry.team_id) };
+  };
   const b = {
     select: () => b, order: () => b,
     eq: (c, v) => { filters.push([c, v]); return b; },
     in: (c, vs) => { ins.push([c, vs]); return b; },
     maybeSingle: () => { single = true; return b; },
+    range: (start, end) => { range = [start, end + 1]; return b; },
     then: (resolve, reject) => {
       const slow = table === 'roster_memberships' && db.slowEntry && filters.some(([c, v]) => c === 'team_entry_id' && v === db.slowEntry);
       return (slow ? new Promise((r) => setTimeout(r, 60)) : Promise.resolve()).then(() => {
         if (table === 'roster_memberships' && db.rosterError) return { data: null, error: db.rosterError };
         // The captain's own assignments only, as row level security returns them.
-        const visible = table === 'captain_assignments' && !auth.roles.includes('dictator') ? rows().filter((r) => r.user_id === 'c1') : rows();
+        let visible = rows();
+        if (table === 'captain_assignments') visible = visible.map((assignment) => ({ ...assignment, team_entry: withTeam(assignment.team_entry) }));
+        if (table === 'team_entries') visible = visible.map(withTeam);
+        if (range) visible = visible.slice(...range);
         return { data: single ? visible[0] ?? null : visible, error: null };
       }).then(resolve, reject);
     },
@@ -208,5 +218,32 @@ describe('Your team: the other pages', () => {
     auth.roles = ['dictator'];
     open();
     expect((await screen.findByRole('link', { name: /dictator dashboard/i })).getAttribute('href')).toBe('/dictator');
+  });
+
+  it('lets a Dictator switch to teams without a captain assignment and keeps the team in the URL', async () => {
+    auth.roles = ['dictator'];
+    db.tables.captain_assignments = [];
+    open('/captain/e2/squad');
+    expect(await screen.findByText('Managing Beta as Dictator')).toBeTruthy();
+    expect(await card('Wrong Team')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /back to dictator dashboard/i }).getAttribute('href')).toBe('/dictator/freshers/2026/teams/e2');
+    pick('Choose a team', /^Alpha.*2026/);
+    expect(await card('Ada Striker')).toBeTruthy();
+    expect(screen.getByTestId('at').textContent).toBe('/captain/e1/squad');
+  });
+
+  it('does not open a different team when a Dictator link names a missing entry', async () => {
+    auth.roles = ['dictator'];
+    open('/captain/missing/squad');
+    expect(await screen.findByText('This team entry is unavailable.')).toBeTruthy();
+    expect(screen.getByTestId('at').textContent).toBe('/captain/missing/squad');
+    expect(screen.queryByRole('button', { name: /^Ada Striker/ })).toBeNull();
+  });
+
+  it('keeps unassigned teams outside the captain workspace for a regular captain', async () => {
+    open('/captain/e2/squad');
+    expect(await card('Ada Striker')).toBeTruthy();
+    expect(screen.getByTestId('at').textContent).toBe('/captain/e1/squad');
+    expect(screen.queryByRole('button', { name: /^Wrong Team/ })).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 // What each account sees: the menu lists only the workspaces its grants open, and a workspace address refuses an
 // account without the grant. The server and the database check the same grants; this is the screen that shows them.
-import { expect, test, seasonPages } from './support/world.mjs';
+import { expect, test, seasonPages, world } from './support/world.mjs';
 
 const WORKSPACES = {
   visitor: [],
@@ -49,6 +49,28 @@ for (const [path, allowed] of OPENS) {
     }
   });
 }
+
+test('a Dictator opens a team’s captain workspace from the team dashboard', async ({ as }) => {
+  const page = await as('dictator', { width: 390, height: 850 });
+  const { division, season } = world();
+  await page.goto(`/dictator/${division}/${season}/teams`);
+  await page.getByRole('list', { name: 'Teams', exact: true }).getByRole('link').first().click();
+  const teamDashboard = page.url();
+  await page.getByRole('link', { name: 'Open captain workspace' }).click();
+  await expect(page).toHaveURL(/\/captain\/[^/]+\/squad$/);
+  await expect(page.getByText(/^Managing .+ as Dictator$/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Squad', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to Dictator dashboard' }))
+    .toHaveAttribute('href', new URL(teamDashboard).pathname);
+
+  for (const label of ['Signings', 'Lineups', 'Team']) {
+    await page.getByRole('button', { name: 'Sections menu' }).click();
+    await page.getByRole('dialog', { name: 'Sections' }).getByRole('link', { name: label, exact: true }).click();
+    await expect(page.getByRole('heading', { name: label, exact: true, level: 1 })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Edit team details' }).click();
+  await expect(page.getByLabel('Team name')).toBeVisible();
+});
 
 test('a normal user opens their profile and sees no dictator or scorer controls there', async ({ as }) => {
   const page = await as('normal');

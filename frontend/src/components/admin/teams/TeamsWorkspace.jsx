@@ -200,6 +200,9 @@ function TeamPage({ entryId, load }) {
           <Row title={entry.captain ? entry.captain.label : 'No captain'} aside={entry.captain ? null : <Badge tone="plain">Needed</Badge>}
             label={entry.captain ? `Captain: ${entry.captain.label}` : 'No captain: assign one'} onOpen={() => setCaptaining(true)} />
         </ul>
+        <Link to={`/captain/${entry.id}/squad`} className={cn(secondaryClass, 'justify-self-start')}>
+          Open captain workspace
+        </Link>
       </Section>
 
       <Section title="Roster" className={staleClass(roster.refreshing)}>
