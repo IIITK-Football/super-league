@@ -7,8 +7,8 @@ handoff steps.
 ## Active backlog and next action
 
 - **Phase 12 · SL-133** is closed at `1143d244`. The clean phase gate passed all 14 groups. The Inter release PR #228 merged and the production database workflow passed.
-- **Shootout standings** at `61a78184` uses the same result calculation for standings, group tie-breakers and the bracket. Home form now reads shootout totals. API typecheck and all 13 pool tests passed. The route round suite could not initialize the guarded local database from the current shell.
-- Next: restore the local toolchain and verify the shootout fix through the full table and release gates. Then build the poster editor and wrong-kickoff recovery. No tracked files are in flight. No production write or local database change was made in this session.
+- **Shootout standings** at `61a78184` uses the same result calculation for standings, group tie-breakers and the bracket. Home form now reads shootout totals. API typecheck and both focused suites passed, 15 tests total, with the guarded local database available on 54322. The cached native pnpm binary is available through `/private/tmp/sl-native-tools/pnpm`.
+- Next: register the follow-up phase and verify the shootout fix through staging and the release gate. Then build the poster editor and wrong-kickoff recovery. No tracked files are in flight. No production write or local database change was made in this session.
 
 ## Retrospective checks for the post-phase release
 
