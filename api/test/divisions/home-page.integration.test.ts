@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { bindBuckets } from '../../src/lib/storage';
+import { leagueTable } from '../../src/lib/standings';
 import { clients, localKeys, uniqueEmail } from '../auth/local-supabase';
 
 const files: Record<string, string> = {
@@ -144,6 +145,7 @@ describe('home standings snapshot', () => {
     const standings = (await import('../../src/handlers/standings')).GET;
     const { data: seasons } = await anon().from('seasons').select('id, is_current, division:divisions(slug)').eq('is_current', true);
     let counted = 0;
+    let shootouts = 0;
     for (const season of seasons as any[]) {
       const query = `?division=${season.division.slug}&season=${season.id}`;
       const full = (await (await standings(new Request(`http://localhost/api/standings${query}`))).json()).data;
@@ -151,7 +153,20 @@ describe('home standings snapshot', () => {
       const pick = (row: any) => [row.teamId, row.rank, row.stats.points, row.stats.goalDifference];
       expect(home.standings.map(pick)).toEqual(full.standings.slice(0, 4).map(pick));
       counted += full.bracketMatches.filter((m: any) => ['completed', 'forfeited'].includes(m.status)).length;
+      if (season.division.slug === 'ridge-cup') {
+        const shootout = full.bracketMatches.find((match: any) => match.status === 'completed'
+          && match.home_score === match.away_score && match.home_penalties != null
+          && match.away_penalties != null && match.home_penalties !== match.away_penalties);
+        expect(shootout).toBeDefined();
+        const winner = shootout.home_penalties > shootout.away_penalties ? shootout.home_team_id : shootout.away_team_id;
+        const teams = full.standings.map((row: any) => ({ id: row.teamId, name: row.teamName, logo_url: row.logoUrl }));
+        const before = leagueTable(teams, full.bracketMatches.filter((match: any) => match.id !== shootout.id));
+        expect(full.standings.find((row: any) => row.teamId === winner).stats.points)
+          .toBe(before.find((row) => row.teamId === winner)!.stats.points + 3);
+        shootouts += 1;
+      }
     }
     expect(counted).toBeGreaterThan(0);
+    expect(shootouts).toBeGreaterThan(0);
   });
 });

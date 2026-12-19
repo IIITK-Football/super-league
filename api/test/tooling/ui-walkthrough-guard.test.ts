@@ -222,3 +222,12 @@ it('runs the partner walkthrough through the guarded target and never captures a
   expect(refused.stderr).toContain('local|staging');
   expect(source).toMatch(/walkTarget\(root, name\)[\s\S]*await shown.waitFor[\s\S]*page.screenshot[\s\S]*await target.cleanup\(\)/);
 });
+
+it('guards the poster redraw walkthrough and cleans up its synthetic fixtures', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/posters.mjs');
+  const refused = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+  expect(refused.status).not.toBe(0);
+  expect(refused.stderr).toContain('posters.mjs local|staging');
+  const source = readFileSync(runner, 'utf8');
+  expect(source).toMatch(/walkTarget\(root, targetName\)[\s\S]*Auto-pick players[\s\S]*finally \{[\s\S]*target\.cleanup\(\)/);
+});
