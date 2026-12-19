@@ -443,13 +443,14 @@ describe('adding a player', () => {
     pick('New last name', 'Keeper');
     pick('New jersey', '1');
     choose('Position', 'GK');
-    pick('New Pace', '71');
+    expect(screen.queryByLabelText('New Pace')).toBeNull();
+    pick('New Diving', '71');
     choose('Foot', 'Left');
     fireEvent.click(createButton());
     await status(/Bea Keeper added to Alpha, linked to bea@iiitkottayam.ac.in/);
     expect(rpc).toHaveBeenCalledWith('create_player_for_account', {
       p_user: 'u-bea', p_team_entry_id: 'e1', p_first_name: 'Bea', p_last_name: 'Keeper', p_jersey_number: 1, p_position: 'GK',
-      p_overall_rating: null, p_attributes: { stats: { Pace: { total: 71 } }, bio: { preferredFoot: 'Left' } }, p_image_url: null,
+      p_overall_rating: null, p_attributes: { stats: { Diving: { total: 71 } }, bio: { preferredFoot: 'Left' } }, p_image_url: null,
     });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Open Bea Keeper' })).toBeTruthy());
   });
