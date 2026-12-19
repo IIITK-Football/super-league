@@ -4,6 +4,12 @@ The live relay checkpoint shared by Claude (main checkout, `develop`) and Codex 
 `codex/work`). Claude's last session also worked in the Codex worktree; the main checkout is on `main`. The agent that stops rewrites this file last, after committing its work. See `AGENTS.md` for the
 handoff steps.
 
+## Inter production follow-up
+
+- Implementation at `a14ca46a` sends signed squad detail requests, adds Bracket navigation while keeping Knockout under Standings, and defaults Standings to Knockout after its first match starts. It adds goalkeeper ratings, removes the entity link underline, distinguishes fixture names on phones, skips the gated home leaderboard, and suppresses expected line-up access errors.
+- Checks passed: 27 focused frontend tests, including the knockout default regression, API typecheck, and the frontend build. No tracked implementation files are in flight. Local Supabase was not changed this session.
+- Exact next step: apply migration `20261231003013` on guarded local Supabase port 54322 and walk signed-in squad, bracket access, and goalkeeper save and registration flows before staging. The public match still issues its optional line-ups request and handles the expected denial in the UI. No owner question is pending.
+
 ## Portrait wizard and follow-up fixes
 
 - Portrait wizard committed at `f1e7ad75`. Local portrait API and schema inventory passed all 21 checks with migration `20261231003009` on the guarded development database. Prior desktop and 390 px browser walkthroughs exercised raster preview, saving, and reopening a prior decision. Staging still needs the wizard revision deployed and verified.
