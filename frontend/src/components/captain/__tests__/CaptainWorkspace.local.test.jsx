@@ -25,7 +25,7 @@ const TARGET = process.env.SL_UI_TARGET === 'staging' ? 'staging' : process.env.
 const DOMAIN = 'iiitkottayam.ac.in';
 const tag = `sl-check-${randomBytes(4).toString('hex')}`;
 
-const open = () => render(<MemoryRouter initialEntries={['/captain']}><Routes><Route path="/captain/*" element={<CaptainWorkspace />} /></Routes></MemoryRouter>);
+const open = (path = '/captain') => render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/captain/*" element={<CaptainWorkspace />} /></Routes></MemoryRouter>);
 const holder = vi.hoisted(() => ({ client: null, user: null }));
 vi.mock('../../../lib/supabase', () => ({
   supabase: {
@@ -170,15 +170,30 @@ describe.skipIf(!TARGET)(`Your team through the real Data API (${TARGET ?? 'skip
     expect(after).toEqual({ jersey_number: 9, position: 'CM', player: { overall_rating: 83 } });
   }, 60000);
 
-  it('a dictator who also captains a team works on that team here, and saves', async () => {
+  it('a dictator who also has an assignment starts on that team', async () => {
     const boss = await signedInAs('dictator');
     made.regs.push(must(await admin.from('captain_assignments').insert({ team_entry_id: made.entries[1], user_id: boss.id }).select('id').single()).id);
     holder.client = boss.client;
     holder.user = { id: boss.id, roles: ['dictator'] };
     open();
-    await screen.findByRole('button', { name: new RegExp(`${tag}Zed`) }, { timeout: 15000 }); // their own team; other teams are in the dictator dashboard
+    await screen.findByRole('button', { name: new RegExp(`${tag}Zed`) }, { timeout: 15000 });
     // Ada also plays for this team (places[2]), so she is listed; the other team's own roster place is not this page's.
     expect(screen.getByRole('button', { name: new RegExp(`${tag}Ada`) })).toBeTruthy();
+  }, 60000);
+
+  it('a Dictator edits a team without an assignment and the audit records the Dictator', async () => {
+    const boss = await signedInAs('dictator', 'unassigned');
+    holder.client = boss.client;
+    holder.user = { id: boss.id, roles: ['dictator'] };
+    open(`/captain/${made.entries[1]}/squad`);
+    const sheet = await editAda('13');
+    await within(sheet).findByText(/is saved/, {}, { timeout: 15000 });
+    expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', made.places[2]).single()).jersey_number).toBe(13);
+    expect(must(await admin.from('roster_memberships').select('jersey_number').eq('id', made.places[0]).single()).jersey_number).toBe(11);
+    const audited = must(await admin.from('audit_log').select('actor_id').eq('table_name', 'roster_memberships')
+      .eq('record_id', made.places[2]).eq('actor_id', boss.id));
+    expect(audited.length).toBeGreaterThan(0);
+    expect(must(await admin.from('captain_assignments').select('id').eq('user_id', boss.id))).toEqual([]);
   }, 60000);
 
   it('a user assigned to the team without the captain role is refused and nothing is written', async () => {

@@ -19,48 +19,63 @@ export function parseCaptainPath(pathname) {
 }
 
 const SEASON_FIELDS = 'id, name, slug, is_current, status, archived_at, division:divisions(id, name, slug)';
+const ENTRY_FIELDS = `id, team_id, season_id, season:seasons(${SEASON_FIELDS}), team:teams(id, name, short_name, logo_url, team_color)`;
+
+async function readEntries(userId, managing) {
+  if (!managing) {
+    const { data, error } = await supabase.from('captain_assignments')
+      .select(`team_entry:team_entries!inner(${ENTRY_FIELDS})`).eq('user_id', userId);
+    if (error) throw error;
+    return (data ?? []).map((assignment) => assignment.team_entry).filter(Boolean);
+  }
+
+  const pageSize = 500;
+  const entries = [];
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await supabase.from('team_entries').select(ENTRY_FIELDS)
+      .order('id').range(start, start + pageSize - 1);
+    if (error) throw error;
+    entries.push(...data);
+    if (data.length < pageSize) return entries;
+  }
+}
+
 // A captain writes only while the season is current or upcoming and not completed or archived; the database says the
 // same. A completed or archived season opens read-only.
 export const seasonReadOnly = (season) => Boolean(season) && (season.status === 'completed' || season.archived_at != null);
 
-export function CaptainScopeProvider({ children }) {
+export function CaptainScopeProvider({ children, managing = false }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const where = parseCaptainPath(pathname);
-  const [state, setState] = useState({ status: 'loading', teams: [], error: '' });
+  const [state, setState] = useState({ status: 'loading', teams: [], assigned: [], error: '' });
 
   const load = useCallback(async () => {
     if (!user?.id) return;
     setState((s) => ({ ...s, status: 'loading', error: '' }));
-    const { data, error } = await supabase.from('captain_assignments')
-      .select(`id, team_entry:team_entries!inner(id, team_id, season_id, season:seasons(${SEASON_FIELDS}))`).eq('user_id', user.id);
-    if (error) { setState({ status: 'error', teams: [], error: error.message }); return; }
-    const own = (data || []).filter((a) => a.team_entry).map((a) => ({
-      id: a.id, entry: a.team_entry.id, team_id: a.team_entry.team_id, season_id: a.team_entry.season_id, season: a.team_entry.season,
-    }));
-    const ids = [...new Set(own.map((t) => t.team_id).filter(Boolean))];
-    let byId = {};
-    if (ids.length) {
-      const { data: rows, error: teamsError } = await supabase.from('teams').select('id, name, short_name, logo_url, team_color').in('id', ids);
-      if (teamsError) { setState({ status: 'error', teams: [], error: teamsError.message }); return; }
-      byId = Object.fromEntries((rows || []).map((t) => [t.id, t]));
+    try {
+      const [assigned, entries] = await Promise.all([readEntries(user.id, false), managing ? readEntries(user.id, true) : null]);
+      const teams = (entries ?? assigned).map(({ id, ...entry }) => ({ ...entry, entry: id }))
+        .sort((a, b) => Number(b.season?.is_current === true) - Number(a.season?.is_current === true) || (a.team?.name ?? '').localeCompare(b.team?.name ?? ''));
+      setState({ status: 'ready', teams, assigned: assigned.map(({ id }) => id), error: '' });
+    } catch (error) {
+      setState({ status: 'error', teams: [], assigned: [], error: error.message });
     }
-    const teams = own.map((t) => ({ ...t, team: byId[t.team_id] || null }))
-      .sort((a, b) => Number(b.season?.is_current === true) - Number(a.season?.is_current === true) || (a.team?.name ?? '').localeCompare(b.team?.name ?? ''));
-    setState({ status: 'ready', teams, error: '' });
-  }, [user?.id]);
+  }, [user?.id, managing]);
   useEffect(() => { load(); }, [load]);
 
-  const current = state.teams.find((t) => t.entry === where.entry) ?? state.teams[0] ?? null;
+  const defaultTeam = managing ? state.teams.find((team) => state.assigned.includes(team.entry)) : state.teams[0];
+  const current = state.teams.find((team) => team.entry === where.entry)
+    ?? (managing && where.entry ? null : defaultTeam ?? null);
   const path = useCallback((page, sub, entry = current?.entry) => `/captain/${entry}/${page}${sub ? `/${sub}` : ''}`, [current?.entry]);
   const choose = useCallback((entry) => navigate(`/captain/${entry}/${where.page && PAGES.includes(where.page) ? where.page : 'squad'}`), [navigate, where.page]);
   // The team's details changed (name, colours, crest): every page shows the new ones.
   const updateTeam = useCallback((team) => setState((s) => ({ ...s, teams: s.teams.map((t) => (t.team_id === team.id ? { ...t, team: { ...t.team, ...team } } : t)) })), []);
 
   const value = useMemo(() => ({
-    where, status: state.status, error: state.error, teams: state.teams, current, readOnly: seasonReadOnly(current?.season), path, choose, reload: load, updateTeam,
-  }), [where, state, current, path, choose, load, updateTeam]);
+    where, status: state.status, error: state.error, teams: state.teams, current, managing, readOnly: seasonReadOnly(current?.season), path, choose, reload: load, updateTeam,
+  }), [where, state, current, managing, path, choose, load, updateTeam]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -74,10 +89,10 @@ const teamNote = (t) => [t.season?.division?.name, t.season?.name].filter(Boolea
 
 // The team menu for the bar, each team shown by its crest. With one team it is plain text.
 export function TeamMenu({ className }) {
-  const { teams, current, choose } = useCaptainScope();
+  const { teams, current, choose, managing } = useCaptainScope();
   if (!current) return null;
   return (
-    <Menu label="Your team" tone="chrome" className={className} value={current.entry}
+    <Menu label={managing ? 'Choose a team' : 'Your team'} tone="chrome" className={className} value={current.entry}
       options={teams.map((t) => ({ value: t.entry, label: t.team?.name ?? 'Your team', note: teamNote(t),
         icon: <Crest name={t.team?.name ?? 'Team'} logoUrl={t.team?.logo_url} color={t.team?.team_color} size={28} /> }))}
       onChange={choose} />

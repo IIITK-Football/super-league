@@ -18,18 +18,25 @@ const LABELS = { squad: 'Squad', signings: 'Signings', lineups: 'Lineups', team:
 const BODY = { squad: SquadPage, signings: Signings, lineups: LineupsPage, team: TeamPage };
 
 function Workspace() {
-  const { signOut, hasRole } = useAuth();
+  const { signOut } = useAuth();
   const scope = useCaptainScope();
-  const { where, current, status } = scope;
+  const { where, current, status, managing } = scope;
   const page = PAGES.includes(where.page) ? where.page : 'squad';
   const nav = current ? PAGES.map((id) => ({ id, label: LABELS[id], to: scope.path(id) })) : [];
+  const division = current?.season?.division?.slug;
+  const season = current?.season?.slug;
+  const dashboard = division && season
+    ? `/dictator/${encodeURIComponent(division)}/${encodeURIComponent(season)}/teams/${current.entry}`
+    : '/dictator';
+  const back = <Button href={dashboard}>Back to Dictator dashboard</Button>;
 
   let body;
-  if (status === 'loading') body = <PageSkeleton label="Loading your team" />;
-  else if (status === 'error') body = <ErrorState thing="your team" problem={scope.error} onRetry={scope.reload} />;
+  if (status === 'loading') body = <PageSkeleton label="Loading team workspace" />;
+  else if (status === 'error') body = <ErrorState thing="the team workspace" problem={scope.error} onRetry={scope.reload} />;
   else if (!current) {
-    body = <EmptyState body="You are not the captain of a team yet. A dictator gives you a team."
-      action={hasRole('dictator') ? <Button variant="primary" href="/dictator">Open the dictator dashboard</Button> : undefined} />;
+    body = managing
+      ? <EmptyState body={where.entry ? 'This team entry is unavailable.' : 'Choose a team in the Dictator dashboard.'} action={back} />
+      : <EmptyState body="You are not the captain of a team yet. A dictator gives you a team." />;
   } else if (where.entry !== current.entry || !PAGES.includes(where.page)) {
     body = <Navigate to={scope.path(page)} replace />;
   } else {
@@ -37,12 +44,21 @@ function Workspace() {
     body = <Page key={`${current.entry}:${page}`} />;
   }
   return (
-    <WorkspaceShell title="Your team" nav={nav} value={page} onSignOut={signOut} homeLink bar={current ? <TeamMenu className="flex-1" /> : undefined}>
-      <ToastProvider>{body}</ToastProvider>
+    <WorkspaceShell title={managing ? 'Team workspace' : 'Your team'} nav={nav} value={page} onSignOut={signOut} homeLink bar={current ? <TeamMenu className="flex-1" /> : undefined}>
+      <ToastProvider>
+        {managing && current && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="m-0 text-cell text-fg-secondary">Managing {current.team?.name ?? 'this team'} as Dictator</p>
+            {back}
+          </div>
+        )}
+        {body}
+      </ToastProvider>
     </WorkspaceShell>
   );
 }
 
 export function CaptainWorkspace() {
-  return <ConfirmProvider><CaptainScopeProvider><Workspace /></CaptainScopeProvider></ConfirmProvider>;
+  const managing = useAuth().hasRole('dictator');
+  return <ConfirmProvider><CaptainScopeProvider key={String(managing)} managing={managing}><Workspace /></CaptainScopeProvider></ConfirmProvider>;
 }
