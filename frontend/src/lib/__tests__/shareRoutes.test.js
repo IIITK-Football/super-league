@@ -48,7 +48,9 @@ describe('the route table', () => {
       expect(matchShareRoute(path), path).toMatchObject({ scope, params });
     }
     expect(matchShareRoute('/j/Ab3dE5fGh7Jk9Lm1').private).toBe(true);
-    expect(matchShareRoute('/harbor-league/2026/bracket')).toBeNull();
+    expect(matchShareRoute('/harbor-league/2026/bracket')).toMatchObject({
+      scope: 'section', params: { division: 'harbor-league', season: '2026', section: 'bracket' },
+    });
     expect(matchShareRoute('/s/ABCDEFGHIJ')).toBeNull();
   });
 
