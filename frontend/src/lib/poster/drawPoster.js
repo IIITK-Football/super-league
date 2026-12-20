@@ -61,7 +61,8 @@ export function loadImage(src) {
  */
 export async function loadPack(base, { plate } = {}) {
   const root = base.endsWith('/') ? base : `${base}/`;
-  const response = await fetch(`${root}template.json`);
+  const revision = typeof __POSTER_BUILD_COMMIT__ === 'string' ? `?v=${__POSTER_BUILD_COMMIT__}` : '';
+  const response = await fetch(`${root}template.json${revision}`);
   if (!response.ok) throw new Error(`The share template could not be loaded (HTTP ${response.status}).`);
   const template = await response.json();
   return { base: root, template, plate: plateFile(template, plate) };
