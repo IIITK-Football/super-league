@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app';
 import { bindBuckets } from '../../src/lib/storage';
-import { memoryVideoBucket } from './memory-bucket';
+import { memoryBucket, memoryVideoBucket } from './memory-bucket';
 
 beforeAll(() => {
   Object.assign(process.env, { SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_PUBLISHABLE_KEY: 'test', SL_ENVIRONMENT: 'local' });
@@ -22,6 +22,24 @@ const held = {
 const bound = () => bindBuckets({ R2_OLD_VIDEO: memoryVideoBucket(held) });
 const get = (path: string, init: RequestInit = {}, device = 'viewer') =>
   createApp().request(`http://localhost/api/media/${path}`, { ...init, headers: { 'user-agent': device, ...(init.headers as Record<string, string>) } });
+
+it('serves raster portraits with missing or generic storage metadata', async () => {
+  const store = memoryBucket();
+  const base = 'https://portraits.example.test';
+  process.env.MEDIA_BASE_PLAYERS = base;
+  bindBuckets({ R2_PLAYERS: store.bucket });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jKioAAAAASUVORK5CYII=', 'base64');
+  store.objects.set('players/untyped.png', { body: png });
+  store.objects.set('players/generic.png', { body: png, contentType: 'application/octet-stream' });
+  store.objects.set('players/bad.png', { body: new TextEncoder().encode('<html>'), contentType: 'application/octet-stream' });
+  const asset = (key: string) => get(`poster-asset?src=${encodeURIComponent(`${base}/players/${key}`)}`);
+  for (const key of ['untyped.png', 'generic.png']) {
+    const response = await asset(key);
+    expect([response.status, response.headers.get('content-type')]).toEqual([200, 'image/png']);
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(png);
+  }
+  for (const key of ['bad.png', 'missing.png', 'pending/untyped.png']) expect((await asset(key)).status).toBe(404);
+});
 
 describe('home video from the bound bucket', () => {
   it('serves a held object whole, with its content type and caching', async () => {

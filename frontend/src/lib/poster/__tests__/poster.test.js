@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { istParts, pickPlayer, pictured, posterSlots, randomIndex } from '../posterSlots';
 import { boxOf, fitText, layoutSlots, placeImage } from '../layout';
 import { fitJpeg } from '../fitJpeg';
-import { plateFile } from '../drawPoster';
+import { loadPack, plateFile } from '../drawPoster';
 import floodlight from '../../../../public/share-templates/floodlight/template.json';
 
 const roster = (side, n) => Array.from({ length: n }, (_, i) => ({ id: `${side}${i}`, image: `/api/media/p/${side}${i}.png` }));
@@ -76,6 +76,17 @@ describe('posterSlots', () => {
 });
 
 describe('template layout', () => {
+  it('requests the template under the frontend build revision', async () => {
+    const fetchTemplate = vi.fn(async () => ({ ok: true, json: async () => floodlight }));
+    vi.stubGlobal('fetch', fetchTemplate);
+    try {
+      const pack = await loadPack('/share-templates/floodlight/', { plate: 'matchday' });
+      expect(fetchTemplate).toHaveBeenCalledWith(expect.stringMatching(/template\.json\?v=[0-9a-f]{7,40}$/));
+      expect(pack.plate).toBe('plate-matchday.webp');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   const template = { layouts: { players: [
     { name: 'when', kind: 'text', z: 1 },
     { name: 'beams', kind: 'light', z: 0 },
