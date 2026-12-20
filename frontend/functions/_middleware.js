@@ -89,7 +89,15 @@ export async function onRequest(context) {
         response.headers.set('Cache-Control', 'private, no-store');
     }
     const contentType = response.headers.get('content-type') || '';
-    if (!route || !contentType.includes('text/html')) return response;
+    if (!contentType.includes('text/html')) return response;
+    if (!route) {
+        // Pages serves the app shell for unknown URLs. Keep its body so the router can show the missing page.
+        const { pathname } = url;
+        if (response.status !== 200 || (request.method !== 'GET' && request.method !== 'HEAD') ||
+            pathname === '/index.html' || pathname === '/api' || pathname.startsWith('/api/') ||
+            matchShareRoute(pathname.toLowerCase())) return response;
+        return new Response(request.method === 'HEAD' ? null : response.body, { headers: response.headers, status: 404 });
+    }
 
     const meta = await resolve(context, route);
     if (!meta) return response;

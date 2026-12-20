@@ -12,8 +12,10 @@ export const SECTIONS = ['fixtures', 'standings', 'bracket', 'teams', 'stats', '
 // Pages of the app itself (sign-in, legal, workspaces) and old flat addresses the app redirects: the site's preview.
 const SITE = [
   '/login', '/reset-password', '/design', '/privacy', '/terms', '/hq-login', '/editor', '/profile',
-  '/captain', '/captain/*', '/dictator', '/dictator/*', '/workspaces/*', '/admin', '/team-builder', '/team-builder/*',
-  '/matches', '/standings', '/standings/*', '/teams', '/leaderboard', '/vault', '/rules', '/fantasy', '/clubs', '/statistics', '/legends',
+  '/captain', '/captain/*', '/dictator', '/dictator/*', '/workspaces/scorer', '/workspaces/scorer/:matchId',
+  '/workspaces/referee', '/workspaces/referee/:matchId', '/admin', '/team-builder', '/team-builder/squad/:entry',
+  '/team-builder/lineup/:matchId/:entry', '/matches', '/standings', '/standings/:division', '/teams', '/leaderboard',
+  '/vault', '/rules', '/fantasy', '/clubs', '/statistics', '/legends',
 ];
 
 export const SHARE_ROUTES = [
