@@ -159,12 +159,12 @@ export default function CompetitionWorkspace({ season }) {
                   {live.groups.map((group) => (
                     <Row key={group.id} title={group.name} label={'Order ' + group.name}
                       meta={group.table.map((row) => row.teamName).join(', ') || 'No teams yet'}
-                      aside={group.table.some((row) => row.needsLots) ? <Badge tone="bad">Needs lots</Badge> : group.complete ? <Badge tone="good">Complete</Badge> : stage.overrides?.[group.code] ? <Badge>Ordered by hand</Badge> : undefined}
+                      aside={group.table.some((row) => row.needsLots) ? <Badge tone="bad">Needs lots</Badge> : stage.overrides?.[group.code] ? <Badge>Ordered by hand</Badge> : group.complete ? <Badge tone="good">Complete</Badge> : undefined}
                       disabled={saving || group.table.length < 2}
                       onOpen={() => open({ type: 'order', stage, scope: group.code, title: 'Order of ' + group.name, rows: group.table })} />
                   ))}
                   {live.best && <Row title={'Best ' + live.best.rank + (live.best.rank === 2 ? 'nd' : live.best.rank === 1 ? 'st' : live.best.rank === 3 ? 'rd' : 'th') + '-placed teams'}
-                    label="Order the best-placed teams" meta={live.best.rows.map((row) => row.teamName + (row.qualifies ? '' : ' (out)')).join(', ')}
+                    label="Order the best-placed teams" meta={live.best.rows.map((row) => row.teamName + (row.needsLots ? ' (pending)' : live.best.complete && !row.qualifies ? ' (out)' : '')).join(', ')}
                     aside={live.best.needsLots ? <Badge tone="bad">Needs lots</Badge> : stage.overrides?.best ? <Badge>Ordered by hand</Badge> : undefined} disabled={saving}
                     onOpen={() => open({ type: 'order', stage, scope: 'best', title: 'Order of the best-placed teams', rows: live.best.rows })} />}
                 </RowList> : <EmptyState body="This stage has no pools yet. Choose Pools and teams." />}

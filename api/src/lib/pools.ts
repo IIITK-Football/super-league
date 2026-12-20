@@ -23,10 +23,10 @@ export const DEFAULT_POOL_RULES: PoolRules = {
   uneven: 'discard_vs_last',
 };
 
-export type PoolRow = TableRow & { needsLots: boolean; manual: boolean };
+export type PoolRow = TableRow & { needsLots: boolean; manual: boolean; lotGroup?: string };
 export type PoolInput = { code: string; teams: TableTeam[]; matches: TableMatch[]; override?: string[] };
 export type BestConfig = { rank: number; count: number };
-export type BestRow = PoolRow & { group: string; place: number; qualifies: boolean };
+export type BestRow = PoolRow & { group: string; place: number; qualifies: boolean; seedPending: boolean };
 
 const finished = (m: TableMatch) => m.status === 'completed' || m.status === 'forfeited';
 const isH2h = (c: Tiebreaker) => c.startsWith('h2h_');
@@ -73,7 +73,7 @@ function miniStats(ids: string[], matches: TableMatch[], rules: PoolRules) {
 export function poolTable(teams: TableTeam[], matches: TableMatch[], rules: PoolRules, override?: string[]): PoolRow[] {
   const base = withPoints(leagueTable(teams, matches), rules);
   const rowById = new Map(base.map((row) => [row.teamId, row]));
-  const unresolved = new Set<string>();
+  const unresolved = new Map<string, string>();
 
   const value = (criterion: Tiebreaker, id: string, mini: Map<string, { points: number; gd: number; gf: number }>) => {
     const s = rowById.get(id)!.stats;
@@ -101,7 +101,7 @@ export function poolTable(teams: TableTeam[], matches: TableMatch[], rules: Pool
       if (levels.length === 1) continue;
       return levels.flatMap((level) => resolve(group.filter((id) => scores.get(id) === level), isH2h(criterion) ? firstH2h : i + 1));
     }
-    group.forEach((id) => unresolved.add(id));
+    group.forEach((id) => unresolved.set(id, group[0]));
     return [...group].sort((a, b) => rowById.get(a)!.teamName.localeCompare(rowById.get(b)!.teamName));
   };
 
@@ -115,6 +115,7 @@ export function poolTable(teams: TableTeam[], matches: TableMatch[], rules: Pool
     ...rowById.get(id)!, rank: i + 1,
     needsLots: unresolved.has(id) && !overridden.has(id),
     manual: overridden.size > 0,
+    lotGroup: overridden.has(id) ? undefined : unresolved.get(id),
   }));
 }
 
@@ -123,50 +124,66 @@ const perGame = (value: number, played: number) => (played ? value / played : 0)
 // The team placed `config.rank` in every pool, ranked against each other. The first `config.count` qualify.
 export function bestPlaced(pools: PoolInput[], rules: PoolRules, config: BestConfig, override?: string[]): { rows: BestRow[]; needsLots: boolean } {
   const tables = pools.map((pool) => ({ pool, rows: poolTable(pool.teams, pool.matches, rules, pool.override) }));
-  const smallest = Math.min(...pools.map((p) => p.teams.length));
-  const candidates = tables.filter((t) => t.rows.length >= config.rank).map(({ pool, rows }) => {
+  const eligible = tables.filter((t) => t.rows.length >= config.rank);
+  const smallest = Math.min(...eligible.map(({ rows }) => rows.length));
+  const candidates = eligible.map(({ pool, rows }) => {
     const row = rows[config.rank - 1];
     let adjusted = row;
+    let poolPending = row.needsLots;
     if (rules.uneven === 'discard_vs_last' && pool.teams.length > smallest) {
+      const cutoffTie = rows[smallest - 1].lotGroup;
+      poolPending ||= cutoffTie !== undefined && cutoffTie === rows[smallest].lotGroup;
       const dropped = new Set(rows.slice(smallest).map((r) => r.teamId));
       const kept = pool.matches.filter((m) => !dropped.has(m.home_team_id ?? '') && !dropped.has(m.away_team_id ?? ''));
       const own = withPoints(leagueTable(pool.teams, kept), rules).find((r) => r.teamId === row.teamId);
       if (own) adjusted = { ...row, stats: own.stats, form: own.form };
     }
-    return { code: pool.code, row: adjusted };
+    return { code: pool.code, row: adjusted, poolPending };
   });
 
+  const criteria = rules.tiebreakers.filter((criterion) => !isH2h(criterion) && criterion !== 'lots');
   const key = (c: { row: PoolRow }) => {
     const s = c.row.stats;
-    if (rules.uneven === 'per_game') return [perGame(s.points, s.matchesPlayed), perGame(s.goalDifference, s.matchesPlayed), perGame(s.goalsFor, s.matchesPlayed), s.won];
-    return [s.points, s.goalDifference, s.goalsFor, s.won];
+    const stats = { points: s.points, goal_diff: s.goalDifference, goals_for: s.goalsFor, wins: s.won };
+    return criteria.map((criterion) => {
+      const value = stats[criterion as keyof typeof stats];
+      return rules.uneven === 'per_game' ? perGame(value, s.matchesPlayed) : value;
+    });
   };
   const compare = (a: { row: PoolRow }, b: { row: PoolRow }) => {
+    const played = Number(b.row.stats.matchesPlayed > 0) - Number(a.row.stats.matchesPlayed > 0);
+    if (played) return played;
     const ka = key(a); const kb = key(b);
     for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
     return 0;
   };
   const sorted = [...candidates].sort((a, b) => compare(a, b) || a.row.teamName.localeCompare(b.row.teamName));
 
-  // Runs of candidates that nothing separates. A run that straddles the cut must be settled by hand.
   const listed = (override ?? []).filter((id, i, all) => sorted.some((c) => c.row.teamId === id) && all.indexOf(id) === i);
+  const unlisted = sorted.filter((c) => !listed.includes(c.row.teamId));
   const unresolved = new Set<string>();
-  for (let start = 0; start < sorted.length;) {
+  const seeds = new Set<string>();
+  for (let start = 0; start < unlisted.length;) {
     let end = start + 1;
-    while (end < sorted.length && compare(sorted[start], sorted[end]) === 0) end++;
-    const members = sorted.slice(start, end).map((c) => c.row.teamId);
-    if (members.length > 1 && start < config.count && end > config.count) {
-      const spots = config.count - start;
-      if (members.filter((id) => listed.includes(id)).length < spots) members.forEach((id) => unresolved.add(id));
+    while (end < unlisted.length && compare(unlisted[start], unlisted[end]) === 0) end++;
+    if (end - start > 1) {
+      for (const { row } of unlisted.slice(start, end)) {
+        seeds.add(row.teamId);
+        if (listed.length + start < config.count && listed.length + end > config.count) unresolved.add(row.teamId);
+      }
     }
     start = end;
   }
   const ordered = listed.length
-    ? [...listed.map((id) => sorted.find((c) => c.row.teamId === id)!), ...sorted.filter((c) => !listed.includes(c.row.teamId))]
+    ? [...listed.map((id) => sorted.find((c) => c.row.teamId === id)!), ...unlisted]
     : sorted;
+  const poolPending = candidates.some((c) => c.poolPending);
   const rows = ordered.map((c, i): BestRow => ({
-    ...c.row, group: c.code, rank: i + 1, place: i + 1, qualifies: i < config.count,
-    needsLots: unresolved.has(c.row.teamId), manual: listed.length > 0,
+    ...c.row, group: c.code, rank: i + 1, place: i + 1,
+    qualifies: i < config.count && !poolPending && !unresolved.has(c.row.teamId),
+    needsLots: poolPending || unresolved.has(c.row.teamId),
+    seedPending: poolPending || seeds.has(c.row.teamId) || c.row.stats.matchesPlayed === 0,
+    manual: listed.length > 0,
   }));
-  return { rows, needsLots: unresolved.size > 0 };
+  return { rows, needsLots: poolPending || unresolved.size > 0 };
 }

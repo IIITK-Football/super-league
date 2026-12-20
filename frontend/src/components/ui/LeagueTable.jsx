@@ -26,7 +26,7 @@ const cell = 'px-1.5 py-0 text-center sm:px-3';
 
 // rows: the standings endpoint's rows. `cut` is the last qualifying rank, drawn only when the season says how many
 // qualify (no guessed line); `mine` is the viewer's club id, or several ids (the two teams of a match).
-export function LeagueTable({ rows, cut = null, mine, compact = false, goals = false, sticky = false, href, empty = 'No completed matches yet.', caption = 'League table', className }) {
+export function LeagueTable({ rows, cut = null, mine, compact = false, goals = false, sticky = false, href, empty = 'No completed matches yet.', caption = 'League table', className, pointsPerGame = false }) {
   if (!rows?.length) return <EmptyState body={empty} />;
   // `goals` adds goals for and against (the standings page), from tablet width.
   const columns = compact ? [] : [played, ...results, ...(goals ? GOALS : []), difference];
@@ -40,7 +40,7 @@ export function LeagueTable({ rows, cut = null, mine, compact = false, goals = f
             <th scope="col" className={cell}>#</th>
             <th scope="col" className="px-1.5 text-left">Club</th>
             {columns.map(([short, long, , extra]) => <th key={short} scope="col" className={cn(cell, extra)}><abbr title={long} className="no-underline">{short}</abbr></th>)}
-            <th scope="col" className={cell}><abbr title="Points" className="no-underline">PTS</abbr></th>
+            <th scope="col" className={cell}><abbr title={pointsPerGame ? 'Points per game' : 'Points'} className="no-underline">{pointsPerGame ? 'PPG' : 'PTS'}</abbr></th>
             {withForm && <th scope="col" className={cn(cell, 'hidden sm:table-cell')}>Form</th>}
           </tr>
         </thead>
@@ -60,7 +60,9 @@ export function LeagueTable({ rows, cut = null, mine, compact = false, goals = f
                   </EntityLink>
                 </td>
                 {columns.map(([short, , read, extra]) => <td key={short} className={cn(cell, extra)}>{read(row.stats)}</td>)}
-                <td className={cn(cell, 'font-bold')}>{row.stats.points}</td>
+                <td className={cn(cell, 'font-bold')}>{pointsPerGame
+                  ? row.stats.matchesPlayed ? (row.stats.points / row.stats.matchesPlayed).toFixed(2) : '–'
+                  : row.stats.points}</td>
                 {withForm && <td className={cn(cell, 'hidden sm:table-cell')}><Form results={row.form ?? []} /></td>}
               </tr>
             );

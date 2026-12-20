@@ -123,6 +123,7 @@ try {
 
   await page.getByRole('button', { name: 'Order the best-placed teams' }).click();
   const order = page.getByRole('dialog', { name: 'Order of the best-placed teams' });
+  await order.getByRole('radio', { name: 'Hand order' }).click();
   await order.getByRole('button', { name: `Move Darrow ${run} up` }).click();
   await order.getByLabel('Reason (optional)').fill('Drawn by lots');
   await order.getByRole('button', { name: 'Save order' }).click();
@@ -130,6 +131,20 @@ try {
   const [hand] = await db.select('stage_rank_overrides', `stage_id=eq.${pools.id}&scope=eq.best&select=team_ids,reason`);
   assert.equal(hand.team_ids[0], t4, 'the hand order puts Darrow first');
   step('the dictator settled the tie by hand (Darrow first); the order and reason were stored');
+  const savedOrder = () => db.select('stage_rank_overrides', `stage_id=eq.${pools.id}&scope=eq.best&select=team_ids,reason,enabled`);
+  await page.getByRole('button', { name: 'Order the best-placed teams' }).click();
+  await order.getByRole('radio', { name: 'Automatic' }).click();
+  await order.getByRole('button', { name: 'Save order' }).click();
+  await order.waitFor({ state: 'hidden' });
+  await page.getByText('Needs lots').first().waitFor();
+  assert.deepEqual((await savedOrder())[0], { ...hand, enabled: false });
+  await page.getByRole('button', { name: 'Order the best-placed teams' }).click();
+  await order.getByRole('radio', { name: 'Hand order' }).click();
+  assert.equal(await order.getByLabel('Reason (optional)').inputValue(), 'Drawn by lots');
+  await order.getByRole('button', { name: 'Save order' }).click();
+  await order.waitFor({ state: 'hidden' });
+  assert.deepEqual((await savedOrder())[0], { ...hand, enabled: true });
+  step('automatic restored the computed tie, then hand order restored the saved team order and reason');
 
   await page.getByRole('button', { name: 'Build bracket' }).click();
   const build = page.getByRole('dialog', { name: 'Build the Knockout bracket' });
