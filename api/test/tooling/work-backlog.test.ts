@@ -71,11 +71,11 @@ describe('validateBacklog', () => {
     expect(backlog.validateBacklog(backlog.loadBacklog(root))).toEqual([]);
   });
 
-  it('accepts Phase 12 and rejects undeclared phases above it', () => {
-    item('SL-132', { phase: 12 });
+  it('accepts Phase 13 and rejects undeclared phases above it', () => {
+    item('SL-134', { phase: 13 });
     expect(backlog.validateBacklog(backlog.loadBacklog(root))).toEqual([]);
-    item('SL-133', { phase: 13 });
-    expect(backlog.validateBacklog(backlog.loadBacklog(root))).toEqual(['SL-133: phase must be a whole number from 0 to 12']);
+    item('SL-135', { phase: 14 });
+    expect(backlog.validateBacklog(backlog.loadBacklog(root))).toEqual(['SL-135: phase must be a whole number from 0 to 13']);
   });
 
   it('keeps Phase 12 blocked while an earlier phase is open', () => {
