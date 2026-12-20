@@ -97,6 +97,16 @@ describe('the best placed teams across pools', () => {
     expect(result.needsLots).toBe(false);
   });
 
+  it('uses the configured comparable criteria and leaves unseparated bracket seeds pending', () => {
+    const result = bestPlaced(groups, { ...DEFAULT_POOL_RULES,
+      points: { win: 5, draw: 2, loss: 1 }, tiebreakers: ['points', 'h2h_points', 'lots'],
+    }, { rank: 2, count: 2 });
+    expect(result.rows.every((row) => row.stats.points === 11 && row.seedPending && !row.qualifies)).toBe(true);
+    const ordered = bestPlaced(groups, { ...DEFAULT_POOL_RULES, tiebreakers: ['points', 'h2h_points', 'lots'] },
+      { rank: 2, count: 2 }, ['F2', 'D2']);
+    expect(ordered.rows.slice(0, 2).map((row) => [row.teamId, row.seedPending])).toEqual([['F2', false], ['D2', false]]);
+  });
+
   it('flags lots when runners-up are level on everything and a hand order settles it', () => {
     const level = codes.map((code) => ({ code, teams: poolTeams(code), matches: pool(code, 1) }));
     const plain = bestPlaced(level, DEFAULT_POOL_RULES, { rank: 2, count: 2 });

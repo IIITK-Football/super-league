@@ -34,7 +34,7 @@ export async function loadCompetition(
     supabase.from('matches').select(fields).eq('season_id', season.id).order('date', { ascending: true }).order('id'),
     supabase.from('competition_groups').select('id, stage_id, code, name, sort_order, entries:group_entries(team_id), stage:competition_stages!inner(season_id)')
       .eq('stage.season_id', season.id).order('sort_order'),
-    supabase.from('stage_rank_overrides').select('stage_id, scope, team_ids, stage:competition_stages!inner(season_id)').eq('stage.season_id', season.id),
+    supabase.from('stage_rank_overrides').select('*, stage:competition_stages!inner(season_id)').eq('stage.season_id', season.id),
   ]);
   for (const res of [entries, stages, slots, matches, groups, overrides]) if (res.error) throw res.error;
   const teams = ((entries.data ?? []) as { team: TableTeam | TableTeam[] }[]).map((e) => one(e.team)).filter(Boolean);
@@ -44,11 +44,13 @@ export async function loadCompetition(
   });
   const slotRows = ((slots.data ?? []) as (SlotRow & { stage?: unknown })[]).map(({ stage: _stage, ...slot }) => slot as SlotRow);
   const groupRows = (groups.data ?? []) as unknown as { id: string; stage_id: string; code: string; name: string; sort_order: number; entries: { team_id: string }[] }[];
-  const overrideRows = (overrides.data ?? []) as unknown as { stage_id: string; scope: string; team_ids: string[] }[];
+  const overrideRows = (overrides.data ?? []) as unknown as { stage_id: string; scope: string; team_ids: string[]; enabled?: boolean; reason: string | null }[];
   const stageRows = ((stages.data ?? []) as StageRow[]).map((stage) => stage.kind !== 'groups' ? { ...stage, rules: undefined, best_placed: undefined } : {
     ...stage,
     groups: groupRows.filter((g) => g.stage_id === stage.id).map((g) => ({ id: g.id, code: g.code, name: g.name, sort_order: g.sort_order, team_ids: g.entries.map((e) => e.team_id) })),
-    overrides: Object.fromEntries(overrideRows.filter((o) => o.stage_id === stage.id).map((o) => [o.scope, o.team_ids])),
+    overrides: Object.fromEntries(overrideRows.filter((o) => o.stage_id === stage.id && o.enabled !== false).map((o) => [o.scope, o.team_ids])),
+    overrideSettings: Object.fromEntries(overrideRows.filter((o) => o.stage_id === stage.id).map((o) =>
+      [o.scope, { enabled: o.enabled !== false, teamIds: o.team_ids, reason: o.reason }])),
   });
   const competition = resolveCompetition({ format: season.format, stages: stageRows, slots: slotRows, matches: matchRows, teams });
   return { competition, teams, stages: stageRows, slots: slotRows, matches: matchRows };

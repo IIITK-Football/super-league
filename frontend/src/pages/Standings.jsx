@@ -128,7 +128,12 @@ export function PoolStage({ stage, division, season, refreshing }) {
             {stage.best && (
                 <section aria-labelledby="pool-best" className="min-w-0">
                     <h2 id="pool-best" className="display m-0 pb-3 text-card-title text-fg">Best {ordinal(stage.best.rank)}-placed teams</h2>
-                    <LeagueTable goals sticky rows={stage.best.rows} cut={stage.best.count} href={(row) => clubPath(division, season, row.teamId)} />
+                    <p className="m-0 pb-3 text-note text-fg-secondary">
+                        {stage.rules?.uneven === 'per_game' ? 'Ranked using averages per match.' : 'Results against extra bottom teams are excluded from larger pools.'}
+                        {stage.best.needsLots && ' Qualification is pending a tie decision.'}
+                    </p>
+                    <LeagueTable goals sticky rows={stage.best.rows} pointsPerGame={stage.rules?.uneven === 'per_game'}
+                        cut={stage.best.needsLots ? null : stage.best.count} href={(row) => clubPath(division, season, row.teamId)} />
                 </section>
             )}
         </div>

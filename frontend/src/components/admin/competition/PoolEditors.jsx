@@ -118,7 +118,7 @@ export function PoolRulesEditor({ stage, stages, commit, ...panel }) {
         </label>
       </div>
       <Pick label="Pools of different sizes" value={draft.uneven} onChange={(uneven) => setDraft((all) => ({ ...all, uneven }))}
-        options={[{ value: 'discard_vs_last', label: 'Ignore results against the last-placed team' }, { value: 'per_game', label: 'Compare averages per game' }]} />
+        options={[{ value: 'discard_vs_last', label: 'Ignore results against extra bottom teams' }, { value: 'per_game', label: 'Compare averages per game' }]} />
       <fieldset className="m-0 grid min-w-0 gap-2 rounded-card border border-rule p-3">
         <legend className={fieldLabelClass}>Tie-break order</legend>
         {order.map((key, at) => (
@@ -142,31 +142,47 @@ export function PoolRulesEditor({ stage, stages, commit, ...panel }) {
 
 // A hand order for one pool, or for the best-placed table: start from the computed order and move teams.
 export function OrderEditor({ stage, scope, title, rows, teamName, commit, ...panel }) {
-  const [initial] = useState(() => rows.map((row) => row.teamId));
+  const [initial] = useState(() => {
+    const saved = stage.overrideSettings?.[scope];
+    const current = rows.map((row) => row.teamId);
+    const order = (saved?.teamIds ?? []).filter((id) => current.includes(id));
+    return {
+      mode: (saved?.enabled ?? Boolean(stage.overrides?.[scope])) ? 'manual' : 'automatic',
+      order: [...order, ...current.filter((id) => !order.includes(id))],
+      reason: saved?.reason ?? '',
+    };
+  });
   const [draft, setDraft] = useState(initial);
-  const [reason, setReason] = useState('');
   const move = (at, offset) => setDraft((all) => {
-    const next = [...all];
+    const next = [...all.order];
     [next[at], next[at + offset]] = [next[at + offset], next[at]];
-    return next;
+    return { ...all, order: next };
   });
   const path = '/stages/' + stage.id + '/overrides';
   return (
-    <SavePanel {...panel} title={title} initial={{ order: initial, reason: '' }} draft={{ order: draft, reason }} saveLabel="Save order"
-      save={() => commit(path, 'PUT', { scope, team_ids: draft, reason: reason.trim() || null }, 'Order saved.')}
-      footer={stage.overrides?.[scope] && <Button disabled={panel.saving} onClick={() => commit(path, 'PUT', { scope, team_ids: [] }, 'The computed order is back.')}>Use the computed order</Button>}>
-      {draft.map((id, at) => (
+    <SavePanel {...panel} title={title} initial={initial} draft={draft} saveLabel="Save order"
+      disabled={draft.mode === 'manual' && !draft.order.length}
+      save={() => commit(path, 'PUT', draft.mode === 'automatic' ? { scope, mode: draft.mode } : {
+        scope, mode: draft.mode, team_ids: draft.order, reason: draft.reason.trim() || null,
+      }, 'Order saved.')}>
+      <Choices label="Ranking mode" required value={draft.mode}
+        choices={[{ value: 'automatic', label: 'Automatic' }, { value: 'manual', label: 'Hand order' }]}
+        onChange={(mode) => setDraft((all) => ({ ...all, mode }))} />
+      {draft.mode === 'automatic' ? <p className="m-0 text-cell text-fg-secondary">Rankings follow match results and pool rules. Any saved hand order is kept for later.</p> : <>
+      {draft.order.map((id, at) => (
         <div key={id} className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <span className="text-cell">{at + 1}. {teamName(id)}</span>
           <span className="flex gap-2">
             <Button disabled={at === 0} onClick={() => move(at, -1)} aria-label={'Move ' + teamName(id) + ' up'}>Up</Button>
-            <Button disabled={at === draft.length - 1} onClick={() => move(at, 1)} aria-label={'Move ' + teamName(id) + ' down'}>Down</Button>
+            <Button disabled={at === draft.order.length - 1} onClick={() => move(at, 1)} aria-label={'Move ' + teamName(id) + ' down'}>Down</Button>
           </span>
         </div>
       ))}
       <label className={labelClass}>Reason (optional)
-        <input className={fieldClass} maxLength={200} value={reason} placeholder="Drawn by lots" onChange={(event) => setReason(event.target.value)} />
+        <input className={fieldClass} maxLength={200} value={draft.reason} placeholder="Drawn by lots"
+          onChange={(event) => setDraft((all) => ({ ...all, reason: event.target.value }))} />
       </label>
+      </>}
     </SavePanel>
   );
 }

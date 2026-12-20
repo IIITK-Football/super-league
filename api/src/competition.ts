@@ -150,11 +150,16 @@ const saveGroups = dictatorRoute('save_stage_groups', async ({ supabase, season,
 const saveOverrides = dictatorRoute('save_stage_overrides', async ({ supabase, season, body, params }) => {
   const scope = body.scope;
   if (typeof scope !== 'string') throw invalid('Name a pool, or best.');
+  if (body.mode !== undefined && body.mode !== 'automatic' && body.mode !== 'manual') throw invalid('Choose Automatic or Hand order.');
   const teams = body.team_ids ?? [];
   if (!Array.isArray(teams) || teams.some((id) => typeof id !== 'string' || !UUID.test(id))) throw invalid('Send the teams in order.');
   if (body.reason !== undefined && body.reason !== null && typeof body.reason !== 'string') throw invalid('The reason is text.');
   await poolsStage(supabase, season, params.stage!);
-  const { error } = await supabase.rpc('save_stage_overrides', { p_stage: params.stage, p_scope: scope, p_team_ids: teams, p_reason: body.reason ?? null });
+  if (body.mode === 'manual' && teams.length === 0) throw invalid('Send the teams in order.');
+  const args = { p_stage: params.stage, p_scope: scope };
+  const { error } = body.mode === 'automatic'
+    ? await supabase.rpc('pause_stage_override', args)
+    : await supabase.rpc('save_stage_overrides', { ...args, p_team_ids: teams, p_reason: body.reason ?? null });
   if (error) throw error;
   return view(await load(supabase, season));
 });
