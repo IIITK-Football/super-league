@@ -35,6 +35,7 @@ import { tabTitle } from './lib/share';
 import { RecordSectionGate, SectionGate } from './pages/SectionGate';
 import MatchTimeline from './components/MatchTimeline';
 import { PageSkeleton } from './components/ui/states';
+import { Button } from './components/ui';
 
 // Pages most visitors never open load only when they are opened, so a phone downloads less for the league's pages:
 // the World Cup archive, the workspaces, registration, fantasy and the design review.
@@ -67,6 +68,26 @@ function ProtectedRoute({ children }) {
 // A wrapper for public routes (the site header and footer)
 function PublicRoute({ children, width }) {
   return <SiteShell width={width}>{children}</SiteShell>;
+}
+
+function NotFound() {
+  useEffect(() => { document.title = 'Page not found · Super League'; }, []);
+  return (
+    <PublicRoute>
+      <section aria-labelledby="missing-page-title" className="mx-auto grid min-h-[56svh] max-w-3xl content-center py-12">
+        <div className="grid items-center gap-6 border-y border-rule py-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8 sm:py-8">
+          <span aria-hidden="true" className="display-italic text-[clamp(3.75rem,16vw,6rem)] leading-none text-accent tabular-nums">404</span>
+          <div className="border-t border-rule pt-5 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0">
+            <h1 id="missing-page-title" className="display-italic m-0 text-prompt leading-tight text-fg">Page not found</h1>
+            <p className="mb-0 mt-2 text-base text-fg-secondary">Check the address or return to the homepage.</p>
+          </div>
+        </div>
+        <div className="mt-5">
+          <Button variant="primary" href="/" arrow>Go to Home</Button>
+        </div>
+      </section>
+    </PublicRoute>
+  );
 }
 
 // The finished World Cup archive keeps its own look and navigation.
@@ -178,7 +199,7 @@ function App() {
             <Route path="/profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             
             {/* Catch-all for bad URLs */}
-            <Route path="*" element={<Navigate to="/" />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
           </TestMode>
