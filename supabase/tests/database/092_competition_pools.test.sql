@@ -1,7 +1,7 @@
 -- Group: database. Pools: a pools stage with rules, pools of teams, generated fixtures, matches kept inside a pool, the pool and
 -- best-placed sources of a bracket, the dictator's hand orders, and who is refused.
 BEGIN;
-SELECT plan(22);
+SELECT plan(26);
 
 INSERT INTO auth.users (id, aud, role, email) VALUES
   ('c9200000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'pools-dictator@iiitkottayam.ac.in'),
@@ -77,6 +77,15 @@ SELECT lives_ok($$SELECT public.save_stage_overrides((SELECT id FROM competition
   'a pool can be ordered by hand');
 SELECT throws_ok($$SELECT public.save_stage_overrides((SELECT id FROM competition_stages WHERE kind = 'groups' AND season_id = 'c9200000-0000-4000-8000-0000000000a1'), 'A',
   ARRAY['c9200000-0000-4000-8000-0000000000f4']::uuid[])$$, '22023', NULL, 'only teams of the pool can be ordered in it');
+SELECT lives_ok($$SELECT public.pause_stage_override((SELECT id FROM competition_stages WHERE kind = 'groups' AND season_id = 'c9200000-0000-4000-8000-0000000000a1'), 'A')$$, 'the dictator can switch to automatic');
+SELECT is((SELECT reason FROM stage_rank_overrides WHERE scope = 'A' AND NOT enabled AND stage_id IN (SELECT id FROM competition_stages WHERE season_id = 'c9200000-0000-4000-8000-0000000000a1')), 'drawn by lots', 'the paused reason is retained');
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT is((SELECT count(*)::int FROM stage_rank_overrides WHERE scope = 'A' AND stage_id IN (SELECT id FROM competition_stages WHERE season_id = 'c9200000-0000-4000-8000-0000000000a1')), 0, 'visitors cannot read the paused order');
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$SELECT public.save_stage_overrides(stage_id, scope, team_ids, reason) FROM stage_rank_overrides WHERE scope = 'A' AND NOT enabled
+  AND stage_id IN (SELECT id FROM competition_stages WHERE season_id = 'c9200000-0000-4000-8000-0000000000a1')$$, 'saving the paused order reactivates it');
 SELECT lives_ok($$SELECT public.save_stage_overrides((SELECT id FROM competition_stages WHERE kind = 'groups' AND season_id = 'c9200000-0000-4000-8000-0000000000a1'), 'A', ARRAY[]::uuid[])$$, 'an empty list clears it');
 RESET ROLE;
 
