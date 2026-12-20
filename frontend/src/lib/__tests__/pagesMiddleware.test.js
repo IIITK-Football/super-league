@@ -70,6 +70,25 @@ describe('Google site verification', () => {
   });
 });
 
+describe('missing page status', () => {
+  it.each(['GET', 'HEAD'])('serves the app shell with 404 for an unmatched %s', async (method) => {
+    const response = await onRequest({
+      request: new Request('https://example.test/harbor-league/2026/unknown-section', { method }),
+      env: ENV,
+      next: async () => new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }),
+    });
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Content-Type')).toBe('text/html');
+    expect(await response.text()).toBe(method === 'GET' ? '<html></html>' : '');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(['/harbor-league/2026/fixtures', '/harbor-league/2026/Fixtures', '/team-builder/squad/entry', '/workspaces/scorer'])
+    ('keeps the app shell status for %s', async (path) => {
+      expect((await call(path)).status).toBe(200);
+    });
+});
+
 describe('one call per page', () => {
   it('gets the crawler tags through the API binding without any database settings on Pages', async () => {
     const api = vi.fn().mockResolvedValue(Response.json({ success: true, data: META }));
