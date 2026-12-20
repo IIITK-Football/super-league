@@ -1,5 +1,6 @@
 
 import { VIDEO_FOLDER } from '../lib/homeVideo';
+import { imageSize } from '../lib/posterImage';
 import { boundBucket, isAssetBucket, readAsset, readVideo, StorageError, storageFor, type MediaPurpose } from '../lib/storage';
 
 type RouteContext = { params: Promise<{ path: string[] }> };
@@ -83,9 +84,18 @@ async function servePosterAsset(request: Request) {
       if (parts.some((part) => !part || part === '.' || part === '..') || key.startsWith('players/pending/')) return missing();
       const object = await boundBucket(purpose)?.get?.(key);
       if (!object) return missing();
-      const type = object.httpMetadata?.contentType ?? '';
+      let type = object.httpMetadata?.contentType ?? '';
+      let body: BodyInit = object.body;
+      if (purpose === 'players' && key.startsWith('players/') && (!type || type === 'application/octet-stream')) {
+        const bytes = new Uint8Array(await new Response(body).arrayBuffer());
+        const gif = /^(GIF87a|GIF89a)$/.test(new TextDecoder().decode(bytes.subarray(0, 6))) && bytes.length >= 13;
+        type = gif ? 'image/gif' : imageSize(bytes)
+          ? ({ 0x89: 'image/png', 0xff: 'image/jpeg', 0x52: 'image/webp' } as Record<number, string>)[bytes[0]]
+          : '';
+        body = bytes;
+      }
       if (!/^image\//.test(type)) return missing();
-      return new Response(object.body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+      return new Response(request.method === 'HEAD' ? null : body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
     }
     if (!configured) throw unconfigured;
     return missing();

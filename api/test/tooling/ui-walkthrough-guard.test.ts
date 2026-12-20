@@ -70,6 +70,13 @@ describe('offline scoring walkthrough', () => {
   });
 });
 
+it('refuses a production target for the pool ordering walkthrough', () => {
+  const runner = join(__dirname, '../../../scripts/ui-walkthrough/pools.mjs');
+  const result = spawnSync(process.execPath, [runner, 'production'], { encoding: 'utf8' });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('local|staging');
+});
+
 describe('match details walkthrough', () => {
   const runner = join(__dirname, '../../../scripts/ui-walkthrough/match-details.mjs');
 

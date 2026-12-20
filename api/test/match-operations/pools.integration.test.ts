@@ -110,7 +110,12 @@ describe('two pools of three feeding a four-team knockout', () => {
     expect(pools.groups.map((g: { table: { teamId: string }[] }) => g.table[0].teamId)).toEqual([made.teams[0], made.teams[3]]);
     expect(pools.best.rows).toHaveLength(2);
     expect(pools.best.needsLots).toBe(false);
-    expect(after.body.data.competition.proposals.map((p: { code: string }) => p.code).sort()).toEqual(['SF1', 'SF2']);
+    expect(after.body.data.competition.proposals).toEqual([]);
+    expect(pools.best.rows.every((row: { seedPending: boolean }) => row.seedPending)).toBe(true);
+    const [, runner, third] = made.teams;
+    const corrected = matches.find((m) => [m.home_team_id, m.away_team_id].includes(runner)
+      && [m.home_team_id, m.away_team_id].includes(third))!;
+    must(await f.admin.from('match_events').insert({ match_id: corrected.id, team_id: runner, kind: 'goal', source: 'migration' }));
 
     const filled = await call('competitionFill', 'POST', `${base()}/fill`, dictator, season(), {});
     expect(filled.status).toBe(200);

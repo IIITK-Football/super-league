@@ -2,8 +2,8 @@
 // browser and upload it. The server allows a dictator, or the scorer assigned to the match, and refuses everyone else.
 import { supabase } from '../supabase';
 import { API_BASE_URL } from '../api';
-import { drawPoster, loadPack } from './drawPoster';
-import { pictured, posterSlots } from './posterSlots';
+import { drawPoster, loadImage, loadPack } from './drawPoster';
+import { pictured, pickPlayer, posterSlots } from './posterSlots';
 
 // The template every poster uses. The owner picks one of the directions on /design (SL-128, C1); until then the
 // first direction stands in so the flows can be used and tested end to end.
@@ -79,10 +79,36 @@ export async function readPosterPlayers(match) {
 
 export async function drawMatchPoster(match, { mode = 'new', freshRosters = false, selection } = {}) {
   const byTeam = await seasonRosters(match.season_id, freshRosters);
-  const slots = posterSlots(match, { home: byTeam.get(match.home_team_id), away: byTeam.get(match.away_team_id) }, { mode, selection });
+  const rosters = { home: byTeam.get(match.home_team_id) ?? [], away: byTeam.get(match.away_team_id) ?? [] };
+  let slots = posterSlots(match, rosters, { mode, selection });
   if (selection?.mode === 'manual' && slots.layout !== 'players') throw new Error('Choose a current player from each team.');
+  let portraitFallback = false;
+  if (slots.layout === 'players') {
+    const sides = ['home', 'away'];
+    const players = await Promise.all(sides.map(async (side) => {
+      let player = slots[side].player;
+      let remaining = rosters[side];
+      while (player) {
+        try {
+          await loadImage(sameOrigin(player.image));
+          return player;
+        } catch {
+          if (selection?.mode === 'manual') {
+            const name = remaining.find(({ id }) => id === player.id)?.name ?? slots[side].name;
+            throw new Error(`${name}’s portrait could not be loaded. Choose another player or use crests only.`);
+          }
+          remaining = remaining.filter(({ image }) => image !== player.image);
+          player = pickPlayer(remaining, { current: match[`poster_${side}_player`], mode });
+        }
+      }
+      return null;
+    }));
+    portraitFallback = players.some((player) => !player);
+    if (portraitFallback) slots = posterSlots(match, {}, { selection: { mode: 'crests' } });
+    else sides.forEach((side, index) => { slots[side].player = players[index]; });
+  }
   const { png, jpeg } = await drawPoster(await thePack('matchday'), { ...slots, competitionLogo: sameOrigin(slots.competitionLogo), home: local(slots.home), away: local(slots.away) });
-  return { slots, png, jpeg, previewUrl: URL.createObjectURL(jpeg) };
+  return { slots, png, jpeg, portraitFallback, previewUrl: URL.createObjectURL(jpeg) };
 }
 
 /** Upload a drawn poster; the answer is the recorded version. */

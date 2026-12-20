@@ -69,11 +69,32 @@ describe('pools in the competition workspace', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Order Pool A' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Order of Pool A' }));
+    fireEvent.click(sheet.getByRole('radio', { name: 'Hand order' }));
     fireEvent.click(sheet.getByRole('button', { name: 'Move Owls up' }));
     answer(state());
     fireEvent.click(sheet.getByRole('button', { name: 'Save order', exact: true }));
     await waitFor(() => expect(lastCall()[0]).toBe(endpoint + '/stages/pools-1/overrides'));
-    expect(JSON.parse(lastCall()[1].body)).toEqual({ scope: 'A', team_ids: ['owl', 'kite'], reason: null });
+    expect(JSON.parse(lastCall()[1].body)).toEqual({ scope: 'A', mode: 'manual', team_ids: ['owl', 'kite'], reason: null });
+  });
+
+  it('pauses a hand order and restores it from the saved order', async () => {
+    const before = state();
+    before.stages[0].overrideSettings = { A: { enabled: true, teamIds: ['owl', 'kite'], reason: 'Drawn by lots' } };
+    const paused = state();
+    paused.stages[0].overrideSettings = { A: { ...before.stages[0].overrideSettings.A, enabled: false } };
+    answer(before);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Order Pool A' }));
+    const editor = () => within(screen.getByRole('dialog', { name: 'Order of Pool A' }));
+    fireEvent.click(editor().getByRole('radio', { name: 'Automatic' }));
+    answer(paused);
+    fireEvent.click(editor().getByRole('button', { name: 'Save order' }));
+    await waitFor(() => expect(JSON.parse(lastCall()[1].body)).toEqual({ scope: 'A', mode: 'automatic' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Order Pool A' }));
+    fireEvent.click(editor().getByRole('radio', { name: 'Hand order' }));
+    expect(editor().getByText('1. Owls')).toBeTruthy();
+    expect(editor().getByDisplayValue('Drawn by lots')).toBeTruthy();
   });
 
   it('creates the fixtures once the dictator confirms, and not when the stage already has matches', async () => {

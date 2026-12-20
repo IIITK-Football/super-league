@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { privateViteVars } from './src/lib/env.js'
-import { versionFile } from './scripts/build-version.js'
+import { buildVersion, versionFile } from './scripts/build-version.js'
 
 // https://vite.dev/config/
 const portraitPolicy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"
@@ -53,6 +53,7 @@ export default defineConfig(({ mode }) => {
   const phone = process.env.SL_PHONE === '1'
 
   return {
+    define: { __POSTER_BUILD_COMMIT__: JSON.stringify(buildVersion().commit) },
     worker: { format: 'es' },
     test: {
       // The browser flows in e2e/ run under Playwright, not Vitest.

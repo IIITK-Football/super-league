@@ -23,6 +23,7 @@ export type GroupRow = { id: string; code: string; name: string; sort_order: num
 export type StageRow = {
   id: string; kind: 'league' | 'knockout' | 'groups'; name: string; sort_order: number; advance_top_n: number | null;
   rules?: unknown; groups?: GroupRow[]; best_placed?: BestConfig | null; overrides?: Record<string, string[]>;
+  overrideSettings?: Record<string, { enabled: boolean; teamIds: string[]; reason: string | null }>;
 };
 export type SlotRow = {
   id: string; stage_id: string; code: string; round_label: string; round_order: number; position: number;
@@ -133,7 +134,9 @@ export function resolveCompetition(input: {
           const count = stage.best_placed?.rank === rank ? stage.best_placed.count : asked.get(rank) ?? 0;
           const result = count > 0 ? bestPlaced(inputs.map(({ group, teams, matches }) => ({ code: group.code, teams, matches, override: stage.overrides?.[group.code] })),
             rules, { rank, count }, stage.overrides?.best) : null;
-          bestCache.set(rank, result ? { rank, count, complete: allComplete, needsLots: result.needsLots, rows: result.rows } : null);
+          const eligible = resolvedGroups.filter((group) => group.table.length >= rank);
+          const complete = eligible.length > 0 && eligible.every((group) => group.complete);
+          bestCache.set(rank, result ? { rank, count, complete, needsLots: result.needsLots, rows: result.rows } : null);
         }
         return bestCache.get(rank) ?? null;
       };
@@ -166,8 +169,9 @@ export function resolveCompetition(input: {
       } else if (source?.kind === 'best') {
         const info = pools.get(source.stage);
         label = `${source.place === 1 ? 'Best' : `${ordinal(source.place)} best`} ${ordinal(source.rank)}-placed team`;
-        const best = info?.complete ? info.best(source.rank) : null;
-        if (best && !best.needsLots) expected = best.rows[source.place - 1]?.teamId ?? null;
+        const best = info?.best(source.rank);
+        const row = best?.complete ? best.rows[source.place - 1] : null;
+        if (row && !row.seedPending) expected = row.teamId;
       } else if (source?.kind === 'winner' || source?.kind === 'loser') {
         const from = done.get(source.slot);
         label = `${source.kind === 'winner' ? 'Winner' : 'Loser'} of ${source.slot}`;

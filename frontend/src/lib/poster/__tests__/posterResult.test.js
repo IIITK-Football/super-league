@@ -3,10 +3,18 @@
 // when there was one), and pictures on a bucket's own host are read through this origin so the poster can be exported.
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../supabase', () => ({ supabase: {} }));
+const fixtures = vi.hoisted(() => ({ roster: [], loadImage: vi.fn(), drawPoster: vi.fn() }));
+vi.mock('../../supabase', () => ({
+  supabase: { from: () => ({ select: () => ({ eq: async () => ({ data: fixtures.roster }) }) }) },
+}));
+vi.mock('../drawPoster', () => ({
+  loadImage: fixtures.loadImage,
+  loadPack: async () => ({}),
+  drawPoster: fixtures.drawPoster,
+}));
 
 import { posterSlots } from '../posterSlots';
-import { sameOrigin } from '../posterFlow';
+import { drawMatchPoster, sameOrigin } from '../posterFlow';
 
 const match = { date: '2026-12-20T11:00:00Z', home: { name: 'A' }, away: { name: 'B' } };
 
@@ -48,6 +56,25 @@ describe('pictures for the canvas', () => {
       .toMatch(/\/media\/poster-asset\?src=https%3A%2F%2Fmedia\.example\.test%2Fteams%2Fa%2Flogo\.png$/);
     for (const src of ['https://site.example.test/a.png', '/api/local-media/logos/a.png', 'data:image/png;base64,AA==', null]) {
       expect(sameOrigin(src, 'https://site.example.test')).toBe(src);
+    }
+  });
+
+  it('tries a replacement for a broken saved portrait and falls back to crests when none loads', async () => {
+    const entry = (team_id, id, image_url) => ({ team_entry: { team_id }, player: { id, first_name: id, image_url } });
+    const fixture = { ...match, season_id: 's', home_team_id: 'h', away_team_id: 'a', poster_home_player: 'Jamie', poster_away_player: 'Alex' };
+    fixtures.roster = [entry('h', 'Jamie', '/broken.png'), entry('h', 'Taylor', '/works.png'), entry('a', 'Alex', '/away.png')];
+    fixtures.loadImage.mockImplementation(async (src) => { if (src === '/broken.png') throw new Error('missing'); });
+    fixtures.drawPoster.mockResolvedValue({ png: new Blob(), jpeg: new Blob() });
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: () => 'blob:preview' }));
+    try {
+      const draw = (selection) => drawMatchPoster(fixture, { mode: 'keep', freshRosters: true, selection });
+      const recovered = await draw();
+      expect([recovered.slots.home.player.id, recovered.slots.away.player.id]).toEqual(['Taylor', 'Alex']);
+      await expect(draw({ mode: 'manual', home: 'Jamie', away: 'Alex' })).rejects.toThrow('Jamie’s portrait');
+      fixtures.roster.splice(1, 1);
+      expect(await draw()).toMatchObject({ slots: { layout: 'logos' }, portraitFallback: true });
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });
