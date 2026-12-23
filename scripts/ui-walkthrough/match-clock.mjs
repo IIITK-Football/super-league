@@ -99,9 +99,23 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     const undone = await row();
     assert.equal(undone.period, 'not_started');
     assert.equal(undone.period_started_at, null);
+    await visit();
+    assert.equal(await visitorClock.count(), 0, 'the public page no longer shows a live clock');
+    step('The scorer undid an eventless kickoff and the public page returned to its scheduled state.');
+
+    await db.insert('user_roles', { user_id: who.normal.id, role: 'referee' });
+    await db.insert('referee_assignments', { user_id: who.normal.id, match_id: match.id });
+    const { page: referee } = await openPage(who.normal);
+    await referee.goto(`${site}/workspaces/referee/${match.id}`);
+    await referee.getByRole('button', { name: 'Kick off' }).tap();
+    await referee.getByRole('button', { name: 'Undo kickoff' }).tap();
+    await referee.getByRole('dialog', { name: 'Undo kickoff' }).getByRole('button', { name: 'Confirm undo' }).tap();
+    await until(async () => (await row()).status === 'scheduled', 'the assigned referee also undoes kickoff');
+    await page.reload();
     await tap('Kick off');
     await until(async () => (await row()).period === 'first_half', 'a fresh kickoff');
-    step('The scorer undid an eventless kickoff and started a fresh clock on the same fixture.');
+    assert.equal((await row()).half_minutes, 2, 'the new kickoff keeps the selected half length');
+    step('The assigned referee also undid kickoff. The scorer then started a fresh clock on the same fixture.');
 
     await visit();
     const first = await visitorClock.textContent();
