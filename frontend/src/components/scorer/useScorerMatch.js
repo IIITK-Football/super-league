@@ -104,9 +104,14 @@ export function useScorerMatch(matchId, { readPath = `/scorer/matches/${matchId}
   // longer assigned records nothing.
   const blocked = (area) => (readOnly ? { disabled: true, 'aria-describedby': 'scorer-readonly' } : { loading: busy === area, disabled: Boolean(busy) && busy !== area });
 
+  const identifyKickoff = (body) => {
+    const undoneAt = storeRef.current.snapshot?.match?.kickoff_undone_at;
+    return undoneAt ? { ...body, kickoff_undone_at: undoneAt } : body;
+  };
+
   // Queue a change on the phone (no connection, or earlier changes still waiting, so the order holds).
   const enqueue = (body, area) => {
-    const item = queued(body, describeRef.current(body));
+    const item = queued(identifyKickoff(body), describeRef.current(body));
     setStore({ ...storeRef.current, actions: [...storeRef.current.actions, item] });
     if (area) setNotice({ area, ok: true, text: PARKED });
     return item;
@@ -115,18 +120,25 @@ export function useScorerMatch(matchId, { readPath = `/scorer/matches/${matchId}
 
   // One request to the live route. A request that never reached the server (status 0) is queued with the same action
   // id, so a delivery that did arrive is not applied twice.
-  const send = async (body) => {
-    const item = queued(body, describeRef.current(body));
+  const send = async (body, { onlineOnly = false } = {}) => {
+    const item = queued(identifyKickoff(body), describeRef.current(body));
     const answer = await postLive(matchId, { ...item.body, action_id: item.id });
-    if (answer.status === 0) setStore({ ...storeRef.current, actions: [...storeRef.current.actions, item] });
+    if (answer.status === 0 && !onlineOnly) setStore({ ...storeRef.current, actions: [...storeRef.current.actions, item] });
     return answer;
   };
   // A change from a control: queued when it must be, sent otherwise; the answer is said beside the control (`area`).
-  const run = async (area, body, { okText } = {}) => {
+  const run = async (area, body, { okText, onlineOnly = false } = {}) => {
+    if (mustQueue() && onlineOnly) return { ok: false };
     if (mustQueue()) { enqueue(body, area); return { ok: true, queued: true }; }
     setBusy(area);
     setNotice(null);
-    const answer = await send(body);
+    const answer = await send(body, { onlineOnly });
+    if (answer.status === 0 && onlineOnly) {
+      setNotice({ area, ok: false, text: "Could not confirm the undo. Check your connection and reload the match." });
+      await load(true);
+      setBusy(null);
+      return answer;
+    }
     if (answer.status === 0) { setNotice({ area, ok: true, text: PARKED }); setBusy(null); return { ok: true, queued: true }; }
     if (answer.ok) setNotice({ area, ok: true, text: okText?.(answer) ?? answer.message });
     else if (!(answer.status === 409 && answer.candidates)) setNotice({ area, ok: false, text: failureText(answer) });

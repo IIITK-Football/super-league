@@ -9,11 +9,12 @@ import { nextStep } from './scorerModel';
 // `compact`: the time itself is shown elsewhere (the scorer's sticky score bar), so only the period and its state are.
 // `canFinish`: false for the referee (SL-125), who never ends the match: at full time the screen says the scorer confirms
 // the result (or, at a level score, chooses extra time or penalties).
-export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFinish, compact = false, canFinish = true, children }) {
+export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFinish, compact = false, canFinish = true, canUndoKickoff = false, children }) {
   const clock = useMatchClock(match);
   const next = nextStep(clock, { level, afterLevel: match.after_level });
   const [half, setHalf] = useState(String(match.period === 'not_started' ? suggestedHalf ?? match.half_minutes ?? 45 : match.half_minutes ?? 45));
   const [choosing, setChoosing] = useState(false);
+  const [undoing, setUndoing] = useState(null);
   // The referee stops at full time: the scorer ends the match or chooses extra time or penalties (then the referee runs
   // those periods too).
   const waitsForScorer = !canFinish && Boolean(next?.finish || next?.choose);
@@ -73,6 +74,22 @@ export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFi
             onClick={() => onStep('added', { minutes: Math.min(30, (match.added_minutes ?? 0) + 1) }, 'Added time shown.')}>Board +1</Button>
         </div>
       )}
+      {clock.period === 'first_half' && match.live_deadline_at && canUndoKickoff && (
+        <Button onClick={() => setUndoing(match.live_deadline_at)}>Undo kickoff</Button>
+      )}
+      <Sheet label="Undo kickoff" open={Boolean(undoing)} onClose={() => setUndoing(null)} rise>
+        <div className="grid gap-4">
+          <h2 data-sheet-grab className="display-italic m-0 text-h1">Undo kickoff?</h2>
+          <p className="m-0 text-fg-secondary">The match will return to its scheduled state. Fantasy picks and team lineups stay locked.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="danger" disabled={!canUndoKickoff} onClick={() => {
+              setUndoing(null);
+              onStep('undo_kickoff', { expected_deadline: undoing }, 'Kick-off undone.');
+            }}>Confirm undo</Button>
+            <Button onClick={() => setUndoing(null)}>Cancel</Button>
+          </div>
+        </div>
+      </Sheet>
       {children}
       <AfterLevelSheet open={choosing} extraPlayed={Boolean(next?.extraPlayed)} onClose={() => setChoosing(false)}
         onChoose={(choice, extra) => {

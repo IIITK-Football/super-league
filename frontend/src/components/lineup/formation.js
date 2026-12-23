@@ -34,7 +34,7 @@ export function windowState(view, { override = false } = {}) {
   const kickoff = view.kickoff ? new Date(view.kickoff).getTime() : null;
   const opens = view.opens_at ? new Date(view.opens_at).getTime() : null;
   if (override) return { key: 'override', canSubmit: true };
-  if (view.status !== 'scheduled' || (kickoff !== null && now >= kickoff)) return { key: 'locked', canSubmit: false, canDraft: false };
+  if (view.kickoff_undone_at || view.status !== 'scheduled' || (kickoff !== null && now >= kickoff)) return { key: 'locked', canSubmit: false, canDraft: false };
   if (kickoff === null) return { key: 'no-time', canSubmit: false, canDraft: true };
   if (now < opens) return { key: 'before', canSubmit: false, canDraft: true, opens: new Date(opens) };
   return { key: 'open', canSubmit: true, canDraft: true, kickoff: new Date(kickoff) };

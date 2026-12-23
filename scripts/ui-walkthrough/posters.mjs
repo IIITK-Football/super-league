@@ -68,6 +68,21 @@ const blank = async (page) => page.evaluate(() => new Promise((resolve) => {
 async function device(browser, width, account, label) {
   const context = await browser.newContext({ viewport: { width, height: 800 } });
   await target.prepare(context);
+  await context.addInitScript(() => {
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const response = await fetchOriginal(input, init);
+      const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, location.href);
+      if (!window.posterWalkthroughBroken || !url.pathname.endsWith('/rest/v1/roster_memberships')
+          || !url.searchParams.get('select')?.includes('image_url') || !response.ok) return response;
+      const roster = await response.json();
+      for (const row of roster) {
+        const player = Array.isArray(row.player) ? row.player[0] : row.player;
+        if (player?.image_url) player.image_url = 'data:image/png;base64,AA==';
+      }
+      return new Response(JSON.stringify(roster), { status: response.status, headers: { 'Content-Type': 'application/json' } });
+    };
+  });
   await context.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [target.storageKey, account.session]);
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
@@ -137,6 +152,31 @@ try {
       await until(async () => (await row(match.id)).poster_version === 2, 'the scorer’s redraw');
       await fits(referee.page, `${at} scorer list`);
       step(`${at}: the assigned scorer redrew the poster`);
+      // Make the chosen portraits temporarily unavailable on this phone only.
+      const panel = referee.page.getByRole('region', { name: 'Share poster' });
+      await panel.getByRole('button', { name: 'Choose players' }).click();
+      for (const team of [home, away]) {
+        await panel.getByRole('button', { name: `Player for ${team.name}` }).click();
+        await referee.page.getByRole('menuitemradio').first().click();
+      }
+      await referee.page.evaluate(() => { window.posterWalkthroughBroken = true; });
+      await panel.getByRole('button', { name: 'Preview chosen players' }).click();
+      await panel.getByText(/Unavailable portrait/).waitFor({ timeout: 15000 }).catch(async (error) => {
+        throw new Error(`${at} missing portrait: ${(await panel.innerText()).slice(0, 400)}`, { cause: error });
+      });
+      await panel.getByRole('button', { name: 'Use this poster' }).click();
+      await until(async () => (await row(match.id)).poster_version === 3, 'the crests-only fallback');
+      assert.equal((await row(match.id)).poster_layout, 'logos');
+      const [preference] = await db.select('match_poster_preferences', `match_id=eq.${match.id}&select=mode,home_player_id,away_player_id`);
+      assert.ok(preference.home_player_id && preference.away_player_id);
+      assert.equal(preference.mode, 'manual');
+      await referee.page.evaluate(() => { window.posterWalkthroughBroken = false; });
+      await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+      await panel.getByRole('button', { name: 'Use this poster' }).click();
+      await until(async () => (await row(match.id)).poster_version === 4, 'the chosen portraits return after recovery');
+      assert.equal((await row(match.id)).poster_layout, 'players');
+      step(`${at}: the saved crests fallback recovered the chosen roster pair on refresh`);
+
 
       for (const [who, account] of [['an unassigned scorer', stranger], ['a normal account', normal]]) {
         const refused = await fetch(`${site}/api/admin/matches/${match.id}/poster`, { method: 'POST', headers: { ...headers, Authorization: `Bearer ${account.token}` }, body: new FormData() });
