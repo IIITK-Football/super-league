@@ -175,7 +175,8 @@ export function RefereeMatch({ matchId }) {
         <>
           {!done && (
             <ScorerClock match={match} level={level} suggestedHalf={state.data.suggested_half_minutes} blocked={blocked} canFinish={false}
-              onStep={(step, args, okText) => run('clock', clockRequest(step, args), { okText: say(okText) })} onFinish={() => {}}>
+              canUndoKickoff={events.length === 0 && (match.events_version ?? 0) === 0 && !mustQueue() && !syncing && !busy && !readOnly}
+              onStep={(step, args, okText) => run('clock', clockRequest(step, args), { okText: say(okText), onlineOnly: step === 'undo_kickoff' })} onFinish={() => {}}>
               {/* At full time the clock already says so, and that the scorer confirms the result. */}
               {match.period !== 'full_time_pending' && <Notice notice={notice} area="clock" />}
             </ScorerClock>

@@ -12,6 +12,7 @@ export const POSTER_PACK = '/share-templates/floodlight/';
 export const POSTER_COLUMNS = 'share_image_url, poster_stale, poster_needed, poster_home_player, poster_away_player, poster_layout, poster_version';
 const MATCH = `id, date, venue, status, home_score, away_score, home_penalties, away_penalties, season_id, home_team_id, away_team_id, ${POSTER_COLUMNS},
   home:teams!home_team_id(id, name, short_name, logo_url, team_color), away:teams!away_team_id(id, name, short_name, logo_url, team_color),
+  preference:match_poster_preferences(mode,home_player_id,away_player_id),
   stage:competition_stages(name), season:seasons(name, poster_plate, division:divisions(name, logo_url))`;
 
 const one = (value) => (Array.isArray(value) ? value[0] ?? null : value);
@@ -36,7 +37,7 @@ export async function readPosterMatches(ids) {
   const rows = must(await supabase.from('matches').select(MATCH).in('id', ids));
   return rows.map((m) => {
     const season = one(m.season);
-    return { ...m, home: one(m.home), away: one(m.away), stage: one(m.stage), season: season && { name: season.name }, plate: season?.poster_plate, division: one(season?.division) };
+    return { ...m, preference: one(m.preference), home: one(m.home), away: one(m.away), stage: one(m.stage), season: season && { name: season.name }, plate: season?.poster_plate, division: one(season?.division) };
   });
 }
 
@@ -80,9 +81,15 @@ export async function readPosterPlayers(match) {
 export async function drawMatchPoster(match, { mode = 'new', freshRosters = false, selection } = {}) {
   const byTeam = await seasonRosters(match.season_id, freshRosters);
   const rosters = { home: byTeam.get(match.home_team_id) ?? [], away: byTeam.get(match.away_team_id) ?? [] };
-  let slots = posterSlots(match, rosters, { mode, selection });
-  if (selection?.mode === 'manual' && slots.layout !== 'players') throw new Error('Choose a current player from each team.');
-  let portraitFallback = false;
+  const saved = match.preference;
+  const choice = selection ?? (mode === 'keep' && saved?.mode === 'manual'
+    ? { mode: 'manual', home: saved.home_player_id, away: saved.away_player_id }
+    : mode === 'keep' && saved?.mode === 'crests' ? { mode: 'crests' } : undefined);
+  const preference = selection ?? (mode === 'new' ? { mode: 'auto' } : null);
+  let slots = posterSlots(match, rosters, { mode, selection: choice });
+  const unavailable = choice?.mode === 'manual' ? ['home', 'away'].filter((side) =>
+    !rosters[side].some((player) => player.id === choice[side])) : [];
+  let portraitFallback = unavailable.length > 0;
   if (slots.layout === 'players') {
     const sides = ['home', 'away'];
     const players = await Promise.all(sides.map(async (side) => {
@@ -93,22 +100,23 @@ export async function drawMatchPoster(match, { mode = 'new', freshRosters = fals
           await loadImage(sameOrigin(player.image));
           return player;
         } catch {
-          if (selection?.mode === 'manual') {
-            const name = remaining.find(({ id }) => id === player.id)?.name ?? slots[side].name;
-            throw new Error(`${name}’s portrait could not be loaded. Choose another player or use crests only.`);
-          }
+          if (choice?.mode === 'manual') return null;
           remaining = remaining.filter(({ image }) => image !== player.image);
           player = pickPlayer(remaining, { current: match[`poster_${side}_player`], mode });
         }
       }
       return null;
     }));
-    portraitFallback = players.some((player) => !player);
+    players.forEach((player, index) => { if (!player) unavailable.push(sides[index]); });
+    portraitFallback = unavailable.length > 0;
     if (portraitFallback) slots = posterSlots(match, {}, { selection: { mode: 'crests' } });
     else sides.forEach((side, index) => { slots[side].player = players[index]; });
   }
   const { png, jpeg } = await drawPoster(await thePack('matchday'), { ...slots, competitionLogo: sameOrigin(slots.competitionLogo), home: local(slots.home), away: local(slots.away) });
-  return { slots, png, jpeg, portraitFallback, previewUrl: URL.createObjectURL(jpeg) };
+  const unavailablePicks = choice?.mode === 'manual' ? unavailable.map((side) =>
+    rosters[side].find((player) => player.id === choice[side])?.name ?? slots[side].name) : [];
+  return { slots, png, jpeg, portraitFallback, unavailablePicks, preference,
+    expectedVersion: match.poster_version, previewUrl: URL.createObjectURL(jpeg) };
 }
 
 /** Upload a drawn poster; the answer is the recorded version. */
@@ -118,6 +126,14 @@ export async function uploadMatchPoster(matchId, drawn) {
   form.set('jpeg', new File([drawn.jpeg], 'poster.jpg', { type: 'image/jpeg' }));
   form.set('png', new File([drawn.png], 'poster.png', { type: 'image/png' }));
   form.set('layout', drawn.slots.layout);
+  if (drawn.expectedVersion != null) form.set('expected_version', String(drawn.expectedVersion));
+  if (drawn.preference) {
+    form.set('preference', drawn.preference.mode);
+    if (drawn.preference.mode === 'manual') {
+      form.set('chosen_home_player', drawn.preference.home);
+      form.set('chosen_away_player', drawn.preference.away);
+    }
+  }
   const players = pictured(drawn.slots);
   if (players.home) form.set('home_player', players.home);
   if (players.away) form.set('away_player', players.away);

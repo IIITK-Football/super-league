@@ -3,7 +3,7 @@
 -- only the match's own poster files, keeps the current and previous versions and releases the rest; every change is
 -- audited. The database marks a stored poster stale when what it shows changes. Rolled back.
 BEGIN;
-SELECT plan(45);
+SELECT plan(47);
 
 -- Fixture: one match of the current Ridge Cup season, a pictured player per side, and one account per role --------
 CREATE TEMP TABLE _w AS
@@ -183,5 +183,14 @@ SELECT ok(has_function_privilege('authenticated', 'public.record_match_poster(uu
 SELECT ok((SELECT count(*) FROM public.audit_log WHERE table_name = 'matches' AND record_id = 'f1000000-0000-4000-8000-000000000001' AND changes ? 'poster_version') >= 4,
   'every recording is audited');
 
+SELECT lives_ok($$ SELECT pg_temp.as_user('f1000000-0000-4000-8000-000000000a02', format(
+  'SELECT public.record_match_poster_with_preference(%L,%L,%L,%L,NULL,NULL,%s,%L,%L,%L)::text',
+  (pg_temp.m()).id, 'http://h/posters/f1000000-0000-4000-8000-000000000001/dddddddddddddddd.jpg',
+  'http://h/posters/f1000000-0000-4000-8000-000000000001/dddddddddddddddd.png',
+  'logos', (pg_temp.m()).poster_version, 'manual', (SELECT pa FROM _w), (SELECT player_id FROM public.roster_memberships WHERE team_entry_id = (SELECT eb FROM _w) ORDER BY player_id LIMIT 1))) $$,
+  'the assigned scorer records a fallback with a manual pair');
+SELECT ok(EXISTS (SELECT 1 FROM public.match_poster_preferences WHERE match_id = (pg_temp.m()).id
+  AND mode = 'manual' AND home_player_id = (SELECT pa FROM _w) AND away_player_id = (SELECT player_id FROM public.roster_memberships WHERE team_entry_id = (SELECT eb FROM _w) ORDER BY player_id LIMIT 1))
+  AND (pg_temp.m()).poster_home_player IS NULL, 'the selected players are separate from the published crests');
 SELECT * FROM finish();
 ROLLBACK;

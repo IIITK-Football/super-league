@@ -1,0 +1,11 @@
+{
+  "id": "SL-135",
+  "attestations": [
+    {
+      "checkId": "C2",
+      "by": "oreoruuser",
+      "at": "2026-12-23T06:52:34.449Z",
+      "note": "Owner confirmed the recorded local and staging Chromium and WebKit walkthrough for saving the crests fallback, refreshing the same chosen pair, and verifying the result poster and short-link preview on staging b6b65039."
+    }
+  ]
+}

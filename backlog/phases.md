@@ -15,8 +15,9 @@
 | 10 | Sharing, team delete and news covers (added 2026-12-13, ahead of the close-out) | [SL-129](items/SL-129.md) one link-preview system with short links and automated or custom previews, then [SL-128](items/SL-128.md) fixture share posters drawn once from one template; [SL-130](items/SL-130.md) delete a registered team with no fixtures; [SL-131](items/SL-131.md) news cover required at 1024×512. Research: [fixture share posters](../docs/design/research/2026-12-13-fixture-share-posters.md). |
 | 11 | Credential and legacy closeout after the match release | [SL-074](items/SL-074.md) credential rotation, then [SL-102](items/SL-102.md) the final legacy sweep. |
 | 12 | Portrait upload follow-up | [SL-132](items/SL-132.md) in-app portrait editor and optional cutout, [SL-133](items/SL-133.md) team portrait background review. |
+| 13 | Match operations recovery | [SL-134](items/SL-134.md) accidental kickoff undo and [SL-135](items/SL-135.md) poster player preferences. |
 
-The validator accepts phases 0–12. On 2026-11-30 the owner moved the redesign of existing pages ahead of the new features, which are then built in that design. Milestones in phases 8 and 11 use explicit item dependencies within the phase. A phase closes when its items are done. Work out of sequence can be prepared in separate PRs, but the status commands and protected release checks still govern integration.
+The validator accepts phases 0–13. On 2026-11-30 the owner moved the redesign of existing pages ahead of the new features, which are then built in that design. Milestones in phases 8 and 11 use explicit item dependencies within the phase. A phase closes when its items are done. Work out of sequence can be prepared in separate PRs, but the status commands and protected release checks still govern integration.
 
 An item's approved screens and numbered scenarios are the walkthrough contract. Use the real local and staging app under R10 for people-facing changes. Record the served commit, actor, action, and observed result. A production release that changes media uses a verified production serving path, with owner approval for any hosted cutover.
 

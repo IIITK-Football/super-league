@@ -33,7 +33,7 @@ function png(width: number, height: number): Uint8Array {
   return b;
 }
 
-type Parts = { jpeg?: Uint8Array | null; png?: Uint8Array | null; layout?: string; home?: string; away?: string; jpegType?: string };
+type Parts = { jpeg?: Uint8Array | null; png?: Uint8Array | null; layout?: string; home?: string; away?: string; jpegType?: string; preference?: Record<string, string> };
 async function upload(token: string | null, match: string, parts: Parts = {}) {
   const form = new FormData();
   const j = parts.jpeg === undefined ? jpeg(1200, 630) : parts.jpeg;
@@ -41,6 +41,7 @@ async function upload(token: string | null, match: string, parts: Parts = {}) {
   if (j) form.set('jpeg', new File([j.slice()], 'poster.jpg', { type: parts.jpegType ?? 'image/jpeg' }));
   if (p) form.set('png', new File([p.slice()], 'poster.png', { type: 'image/png' }));
   form.set('layout', parts.layout ?? 'logos');
+  for (const [key, value] of Object.entries(parts.preference ?? {})) form.set(key, value);
   if (parts.home) form.set('home_player', parts.home);
   if (parts.away) form.set('away_player', parts.away);
   const res = await app.request(`http://localhost/api/admin/matches/${match}/poster`, {
@@ -166,3 +167,18 @@ describe('pictures for the poster canvas', () => {
     }
   });
 });
+
+it('remembers a manual pair when saving crests and refuses an older poster version', async () => {
+  const match = w.matches[0];
+  const version = String((await stored(match)).poster_version);
+  const preference = {
+    expected_version: version, preference: 'manual',
+    chosen_home_player: ps.home[0], chosen_away_player: ps.away[0],
+  };
+  const saved = await upload(who.scorer.token, match, { preference, jpeg: jpeg(1200, 630, 98) });
+  expect(saved.status).toBe(200);
+  expect(await stored(match)).toMatchObject({ poster_layout: 'logos', poster_home_player: null });
+  const read = await f.admin.from('match_poster_preferences').select('mode,home_player_id,away_player_id').eq('match_id', match).single();
+  expect(read.data).toEqual({ mode: 'manual', home_player_id: ps.home[0], away_player_id: ps.away[0] });
+  expect((await upload(who.scorer.token, match, { preference: { expected_version: version, preference: 'crests' } })).status).toBe(409);
+}, 30_000);

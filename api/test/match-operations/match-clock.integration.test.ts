@@ -129,3 +129,51 @@ describe('the match clock', () => {
     expect(Math.abs((await res.json()).now - Date.now())).toBeLessThan(5000);
   });
 });
+
+it('undoes an eventless kickoff once and rejects actions queued before the undo', async () => {
+  const match = w.matches[1];
+  await f.admin.from('scorer_assignments').insert({ user_id: who.scorer.id, match_id: match });
+  await f.admin.from('matches').update({ status: 'scheduled', date: new Date(Date.now() + 3_600_000).toISOString() }).eq('id', match);
+  const start = await live(who.scorer.token, clock('start', { args: { half_minutes: 30 } }), match);
+  expect(start.status).toBe(200);
+  expect((await live(who.scorer.token, clock('pause'), match)).status).toBe(200);
+  const undo = clock('undo_kickoff', { action_id: uuid(), args: { expected_deadline: start.body.match.live_deadline_at } });
+  const result = await live(who.scorer.token, undo, match);
+  expect(result.status).toBe(200);
+  expect(result.body.match).toMatchObject({
+    status: 'scheduled', period: 'not_started', minute: null, live_deadline_at: null, period_started_at: null, half_minutes: 30,
+  });
+  expect((await live(who.scorer.token, undo, match)).body.replayed).toBe(true);
+  expect((await live(who.scorer.token, clock('start'), match)).status).toBe(409);
+  const revision = { kickoff_undone_at: result.body.match.kickoff_undone_at };
+  const restarted = await live(who.scorer.token, clock('start', revision), match);
+  expect(restarted.status).toBe(200);
+  expect((await live(who.scorer.token, clock('end', revision), match)).status).toBe(200);
+  const afterEvent = clock('undo_kickoff', { ...revision, args: { expected_deadline: restarted.body.match.live_deadline_at } });
+  expect((await live(who.scorer.token, afterEvent, match)).status).toBe(409);
+});
+
+it('serializes an undo racing a goal and preserves whichever change wins', async () => {
+  const { data: fixture, error } = await f.admin.from('matches')
+    .select('season_id,home_team_id,away_team_id').eq('id', M()).single();
+  if (error) throw error;
+  const { data: created, error: insertError } = await f.admin.from('matches').insert({
+    ...fixture, status: 'scheduled', date: new Date(Date.now() + 3_600_000).toISOString(),
+  }).select('id').single();
+  if (insertError) throw insertError;
+  const match = created.id;
+  f.made.matches.push(match);
+  const assigned = await f.admin.from('scorer_assignments').insert({ user_id: who.scorer.id, match_id: match });
+  if (assigned.error) throw assigned.error;
+  const start = await live(who.scorer.token, clock('start'), match);
+  expect(start.status).toBe(200);
+
+  const [undo, goal] = await Promise.all([
+    live(who.scorer.token, clock('undo_kickoff', { args: { expected_deadline: start.body.match.live_deadline_at } }), match),
+    live(who.scorer.token, { action: 'score_step', side: 'home', delta: 1 }, match),
+  ]);
+  expect([undo.status, goal.status].sort()).toEqual([200, 409]);
+  const { data: events } = await f.admin.from('match_events').select('kind').eq('match_id', match);
+  expect((await state(match)).status).toBe(undo.status === 200 ? 'scheduled' : 'live');
+  expect(events).toEqual(undo.status === 200 ? [] : [{ kind: 'goal' }]);
+});

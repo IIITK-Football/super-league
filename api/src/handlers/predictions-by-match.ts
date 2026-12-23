@@ -13,12 +13,12 @@ async function getSupabaseClient(request: Request) {
 // season stays readable here so a person can still open the picks they saved.
 async function matchFantasy(matchId: string) {
   const { data, error } = await publicClient().from('matches')
-    .select('status, date, season_id, season:seasons!inner(section_flags,is_current)').eq('id', matchId).maybeSingle();
+    .select('status, date, kickoff_undone_at, season_id, season:seasons!inner(section_flags,is_current)').eq('id', matchId).maybeSingle();
   if (error) throw error;
   const season = data?.season as unknown as { section_flags?: Record<string, boolean>; is_current: boolean } | undefined;
   if (!data || !season) throw new ScopeError(404, 'This match is not available');
   const on = season.section_flags?.fantasy === true;
-  const locked = data.status !== 'scheduled' || new Date(data.date).getTime() <= Date.now();
+  const locked = Boolean(data.kickoff_undone_at) || data.status !== 'scheduled' || new Date(data.date).getTime() <= Date.now();
   return { seasonId: data.season_id as string, on, current: season.is_current, locked };
 }
 

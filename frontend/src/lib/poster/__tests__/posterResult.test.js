@@ -70,7 +70,19 @@ describe('pictures for the canvas', () => {
       const draw = (selection) => drawMatchPoster(fixture, { mode: 'keep', freshRosters: true, selection });
       const recovered = await draw();
       expect([recovered.slots.home.player.id, recovered.slots.away.player.id]).toEqual(['Taylor', 'Alex']);
-      await expect(draw({ mode: 'manual', home: 'Jamie', away: 'Alex' })).rejects.toThrow('Jamie’s portrait');
+      const preferred = { mode: 'manual', home: 'Jamie', away: 'Alex' };
+      expect(await draw(preferred)).toMatchObject({
+        slots: { layout: 'logos' }, portraitFallback: true, preference: preferred,
+      });
+      const saved = { ...fixture, status: 'completed', poster_layout: 'logos', poster_version: 2,
+        preference: { mode: 'manual', home_player_id: 'Jamie', away_player_id: 'Alex' } };
+      const redraw = () => drawMatchPoster(saved, { mode: 'keep', freshRosters: true });
+      expect(await redraw()).toMatchObject({ slots: { layout: 'logos' }, preference: null, expectedVersion: 2 });
+      fixtures.loadImage.mockResolvedValue(undefined);
+      expect(await redraw()).toMatchObject({ slots: {
+        layout: 'players', variant: 'result', home: { player: { id: 'Jamie' } }, away: { player: { id: 'Alex' } },
+      } });
+      fixtures.loadImage.mockImplementation(async (src) => { if (src === '/broken.png') throw new Error('missing'); });
       fixtures.roster.splice(1, 1);
       expect(await draw()).toMatchObject({ slots: { layout: 'logos' }, portraitFallback: true });
     } finally {

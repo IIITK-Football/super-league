@@ -37,7 +37,10 @@ export function PosterPanel({ matchId, onChanged }) {
     setBusy('choose'); setError('');
     try {
       setRoster(await readPosterPlayers(match));
-      setSelection({ home: match.poster_home_player ?? '', away: match.poster_away_player ?? '' });
+      const saved = match.preference;
+      setSelection(saved?.mode === 'manual'
+        ? { home: saved.home_player_id ?? '', away: saved.away_player_id ?? '' }
+        : { home: match.poster_home_player ?? '', away: match.poster_away_player ?? '' });
     } catch (failure) {
       setError(failure.message);
     } finally { setBusy(''); }
@@ -79,8 +82,13 @@ export function PosterPanel({ matchId, onChanged }) {
         ? <img src={shown} alt={draft ? 'The new poster, not saved yet' : 'The fixture\'s current poster'} width="1200" height="630" className="aspect-[1200/630] h-auto w-full rounded-card bg-surface-card" />
         : <p className="m-0 text-cell text-fg-secondary">This fixture has no poster yet, so a shared link shows the season&rsquo;s cover.</p>}
       {draft && players === 'logos' && <p className="m-0 text-note text-fg-secondary">{draft.portraitFallback
-        ? 'Crests-only preview. One team has no portrait that could be loaded.'
+        ? draft.unavailablePicks?.length
+          ? `Unavailable portrait: ${draft.unavailablePicks.join(', ')}. Save this crests-only poster to keep your picks for the next redraw.`
+          : 'Crests-only preview. One team has no portrait that could be loaded.'
         : 'Crests-only preview'}</p>}
+      {match.preference?.mode === 'manual' && match.poster_layout === 'logos' && !draft && (
+        <p className="m-0 text-note text-fg-secondary">Your chosen players are saved. Refresh to try their portraits again.</p>
+      )}
       {match.poster_stale && !draft && <p className="m-0 text-note text-fg-secondary">Something on the poster has changed since it was drawn. Refresh keeps the same players.</p>}
       {roster && !draft && (
         <fieldset disabled={Boolean(busy)} className="grid gap-3">

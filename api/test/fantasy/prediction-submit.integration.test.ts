@@ -61,6 +61,19 @@ describe('prediction submission', () => {
     expect(data).toEqual([{ user_id: fan.id, predicted_home_score: 1, predicted_away_score: 0 }]);
   });
 
+  it('keeps picks locked after an early kickoff is undone', async () => {
+    const change = await admin.from('matches').update({ kickoff_undone_at: new Date().toISOString() }).eq('id', matchId);
+    if (change.error) throw change.error;
+    const updated = { ...prediction(), predicted_home_score: 2 };
+    try {
+      expect((await submit(fan.token, updated)).status).toBe(409);
+      const direct = await caller.from('predictions').update({ predicted_home_score: 2 }).eq('match_id', matchId);
+      expect(direct.error?.code).toBe('22023');
+    } finally {
+      await admin.from('matches').update({ kickoff_undone_at: null }).eq('id', matchId);
+    }
+  });
+
   it('refuses a visitor and stores nothing for them', async () => {
     const before = (await admin.from('predictions').select('id', { count: 'exact', head: true }).eq('match_id', matchId)).count;
     expect((await submit(null, prediction())).status).toBe(401);
