@@ -4,7 +4,7 @@
 -- the minute cache follows the clock; a completed match is finished; a captain and a normal user are refused and
 -- nobody writes the clock columns directly. Rolled back.
 BEGIN;
-SELECT plan(39);
+SELECT plan(41);
 
 -- The minute a period's seconds stand for ---------------------------------------------------------------------
 SELECT is(public.clock_minute('first_half', 45, NULL, 0), ARRAY[1, NULL]::integer[], 'kick-off is the first minute');
@@ -153,5 +153,19 @@ SELECT throws_ok($$ SELECT pg_temp.clock('resume', '{}', '0',
   'e0980000-0000-4000-8000-000000000c01', 'e0980000-0000-4000-8000-000000000002') $$,
   '22023', NULL, 'a delayed action cannot resume an expired match');
 SELECT is(public.expire_match_clocks(), 0, 'a repeat expiry is a no-op');
+INSERT INTO public.matches (id, home_team_id, away_team_id, season_id, status, date) VALUES
+  ('e0980000-0000-4000-8000-000000000003', (SELECT ta FROM _w), (SELECT tb FROM _w), (SELECT season_id FROM _w), 'scheduled', now() + interval '1 hour');
+INSERT INTO public.scorer_assignments (user_id, match_id) VALUES
+  ('e0980000-0000-4000-8000-000000000c01', 'e0980000-0000-4000-8000-000000000003');
+SELECT pg_temp.clock('start', '{"half_minutes":20}', '0', 'e0980000-0000-4000-8000-000000000c01', 'e0980000-0000-4000-8000-000000000003');
+SELECT pg_temp.clock('undo_kickoff',
+  jsonb_build_object('expected_deadline', (pg_temp.m('e0980000-0000-4000-8000-000000000003')).live_deadline_at),
+  '0', 'e0980000-0000-4000-8000-000000000c01', 'e0980000-0000-4000-8000-000000000003');
+SELECT ok((SELECT status = 'scheduled' AND period = 'not_started' AND live_deadline_at IS NULL AND kickoff_undone_at IS NOT NULL
+  FROM public.matches WHERE id = 'e0980000-0000-4000-8000-000000000003'), 'undo clears the live clock but retains the cutoff');
+SELECT throws_ok($$ SELECT pg_temp.as_user('e0980000-0000-4000-8000-000000000c02', format(
+  'SELECT public.save_match_lineup(%L, %L, %L, %L::jsonb)::text',
+  'e0980000-0000-4000-8000-000000000003', (SELECT ea FROM _w), '1-4-3-3', '[null,null,null,null,null,null,null,null,null,null,null]')) $$,
+  '42501', 'The lineup is locked: the match has started', 'the original kickoff still locks captain lineups');
 SELECT * FROM finish();
 ROLLBACK;
