@@ -93,6 +93,16 @@ for (const [engine, width] of [['chromium', 390], ['webkit', 320]]) {
     await tap('Kick off');
     await until(async () => (await row()).period === 'first_half', 'the first half in the database');
     assert.equal((await row()).half_minutes, 2);
+    await tap('Undo kickoff');
+    await page.getByRole('dialog', { name: 'Undo kickoff' }).getByRole('button', { name: 'Confirm undo' }).tap();
+    await until(async () => (await row()).status === 'scheduled', 'undo returns the fixture to Scheduled');
+    const undone = await row();
+    assert.equal(undone.period, 'not_started');
+    assert.equal(undone.period_started_at, null);
+    await tap('Kick off');
+    await until(async () => (await row()).period === 'first_half', 'a fresh kickoff');
+    step('The scorer undid an eventless kickoff and started a fresh clock on the same fixture.');
+
     await visit();
     const first = await visitorClock.textContent();
     await visitor.waitForTimeout(2200);

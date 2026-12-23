@@ -34,6 +34,7 @@ const fail = (status: number, message: string, extra: Record<string, unknown> = 
 
 function mapDbError(error: { code?: string; message?: string }) {
   if (error.code === '42501') return fail(403, 'Forbidden: you are not assigned to score this match.');
+  if (error.code === '22023') return fail(409, error.message ?? 'The match changed.');
   if (error.code === '23505') {
     return fail(409, /one_kick_per_turn/.test(error.message ?? '') ? 'That turn already has a kick. Correct the kick shown instead.' : 'That event id is already used.');
   }
@@ -54,15 +55,15 @@ function parsePenalties(body: { home_penalties?: unknown; away_penalties?: unkno
   return { ok: true, value: { home_penalties: h as number, away_penalties: a as number } };
 }
 
-const CLOCK_STEPS = ['start', 'pause', 'resume', 'set_clock', 'end', 'choose', 'added', 'half_minutes'];
+const CLOCK_STEPS = ['start', 'pause', 'resume', 'set_clock', 'end', 'choose', 'added', 'half_minutes', 'undo_kickoff'];
 const CLOCK_MESSAGES: Record<string, string> = {
-  start: 'Kick-off.', pause: 'Clock paused.', resume: 'Clock running.', set_clock: 'Clock corrected.', end: 'Whistle.',
+  start: 'Kick-off.', undo_kickoff: 'Kick-off undone. The match is ready to start again.', pause: 'Clock paused.', resume: 'Clock running.', set_clock: 'Clock corrected.', end: 'Whistle.',
   choose: 'Next period chosen.', added: 'Added time shown.', half_minutes: 'Half length saved.',
 };
 const EVENT_COLUMNS = 'id, match_id, team_id, kind, player_id, assist_player_id, detail, kick_order, kick_scored, minute, added_minute, version, source, created_at, updated_at, voided_at, void_reason';
 
 async function currentMatch(supabase: any, matchId: string) {
-  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, period, half_minutes, extra_half_minutes, after_level, added_minutes, period_started_at, period_elapsed_seconds, live_deadline_at, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
+  const { data } = await supabase.from('matches').select('id, home_team_id, away_team_id, home_score, away_score, home_penalties, away_penalties, status, minute, period, half_minutes, extra_half_minutes, after_level, added_minutes, period_started_at, period_elapsed_seconds, live_deadline_at, kickoff_undone_at, events_version, result_kind, result_reason').eq('id', matchId).maybeSingle();
   return data;
 }
 
@@ -149,23 +150,27 @@ export async function POST(request: Request) {
     // An action sent with an action_id (the scorer's phone does, so a queued action can be delivered again after a lost
     // connection) is claimed first: a replay returns the answer stored the first time and applies nothing; the same id
     // with other content is refused. The claim checks the caller's scoring access again, on every delivery.
-    const actionId = body.action_id;
-    if (actionId !== undefined) {
-      if (typeof actionId !== 'string' || !UUID.test(actionId)) throw { status: 400, message: 'action_id must be a UUID.' };
-      const { action_id: _id, ...content } = body;
-      const { data: claim, error: claimErr } = await supabase.rpc('claim_match_action', {
-        p_action_id: actionId, p_match: match_id, p_action: action, p_hash: await requestHash(content),
-      });
-      if (claimErr) {
-        if (claimErr.code === '42501') throw { status: 403, message: 'Forbidden: you are not assigned to score this match.' };
-        if (claimErr.code === '22023') throw { status: 400, message: claimErr.message };
-        throw claimErr;
-      }
-      if (claim?.state === 'replay') return Response.json({ ...claim.response, replayed: true });
-      if (claim?.state === 'mismatch') return fail(409, 'That action id already holds a different action.', { mismatch: true });
-      if (claim?.state === 'busy') return fail(409, 'This action is being saved by another request. Try again in a moment.', { busy: true });
-      claimed = { supabase, id: actionId };
+    const actionId = body.action_id === undefined ? crypto.randomUUID() : body.action_id;
+    const undoneAt = body.kickoff_undone_at ?? null;
+    if (undoneAt !== null && (typeof undoneAt !== 'string' || !Number.isFinite(Date.parse(undoneAt)))) {
+      return fail(400, 'kickoff_undone_at must be an ISO timestamp.');
     }
+    if (typeof actionId !== 'string' || !UUID.test(actionId)) throw { status: 400, message: 'action_id must be a UUID.' };
+    const { action_id: _id, ...content } = body;
+    const { data: claim, error: claimErr } = await supabase.rpc('claim_current_match_action', {
+      p_action_id: actionId, p_match: match_id, p_action: action, p_hash: await requestHash(content),
+      p_kickoff_undone_at: undoneAt,
+    });
+    if (claimErr) {
+      if (claimErr.code === '42501') throw { status: 403, message: 'Forbidden: you are not assigned to score this match.' };
+      if (claimErr.code === '22023') throw { status: 400, message: claimErr.message };
+      throw claimErr;
+    }
+    if (claim?.state === 'replay') return Response.json({ ...claim.response, replayed: true });
+    if (claim?.state === 'mismatch') return fail(409, 'That action id already holds a different action.', { mismatch: true });
+    if (claim?.state === 'kickoff_changed') return fail(409, 'Kick-off changed. Reload the match before recording this change.');
+    if (claim?.state === 'busy') return fail(409, 'This action is being saved by another request. Try again in a moment.', { busy: true });
+    claimed = { supabase, id: actionId };
 
     const apply = async (): Promise<Response> => {
     switch (action) {
@@ -262,7 +267,7 @@ export async function POST(request: Request) {
         if (typeof args !== 'object' || Array.isArray(args)) return fail(400, 'args must be an object.');
         const at = body.at === undefined || body.at === null ? null : new Date(body.at);
         if (at && Number.isNaN(at.getTime())) return fail(400, 'at must be a time (ISO 8601).');
-        const { error } = await supabase.rpc('match_clock', { p_match: match_id, p_action: step, p_args: args, p_at: at?.toISOString() ?? null });
+        const { error } = await supabase.rpc('match_clock', { p_match: match_id, p_action: step, p_args: step === 'undo_kickoff' ? { ...args, action_id: actionId } : args, p_at: at?.toISOString() ?? null });
         if (error) {
           if (error.code === '42501') return fail(403, 'Forbidden: you are not assigned to score this match.');
           // A step that does not fit the match's period now (sent twice, or after another scorer moved it on).

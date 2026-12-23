@@ -34,12 +34,22 @@ export async function POST(request: Request, context: RouteContext) {
     const layout = String(form.get('layout') ?? '');
     const player = (name: string) => {
       const value = String(form.get(name) ?? '');
-      if (value && !UUID.test(value)) throw new PosterError('A pictured player is not valid.');
+      if (value && !UUID.test(value)) throw new PosterError('A poster player is not valid.');
       return value || null;
     };
     const homePlayer = player('home_player');
     const awayPlayer = player('away_player');
     if (layout !== 'players' && layout !== 'logos') throw new PosterError('The poster layout is players or logos.');
+    const expected = form.get('expected_version');
+    const preference = form.get('preference');
+    if (expected !== null && (typeof expected !== 'string' || !/^\d+$/.test(expected) || Number(expected) > 2147483647)) {
+      throw new PosterError('Choose a valid poster version.');
+    }
+    if (preference !== null && (expected === null || typeof preference !== 'string' || !['auto', 'manual', 'crests'].includes(preference))) {
+      throw new PosterError('Choose a valid poster preference.');
+    }
+    const chosenHome = player('chosen_home_player');
+    const chosenAway = player('chosen_away_player');
     const jpeg = await fileBytes(form.get('jpeg'));
     const png = await fileBytes(form.get('png'));
     checkPoster(jpeg, png);
@@ -56,15 +66,22 @@ export async function POST(request: Request, context: RouteContext) {
     await storage.put(`${base}.jpg`, jpeg!, 'image/jpeg');
     await storage.put(`${base}.png`, png!, 'image/png');
 
-    const { data, error } = await supabase.rpc('record_match_poster', {
+    const record = {
       p_match: id, p_url: storage.publicUrl(`${base}.jpg`), p_master_url: storage.publicUrl(`${base}.png`),
       p_layout: layout, p_home_player: homePlayer, p_away_player: awayPlayer,
-    });
+    };
+    const { data, error } = expected === null
+      ? await supabase.rpc('record_match_poster', record)
+      : await supabase.rpc('record_match_poster_with_preference', {
+        ...record, p_expected_version: Number(expected), p_mode: preference,
+        p_chosen_home: chosenHome, p_chosen_away: chosenAway,
+      });
     if (error) {
       // Nothing points at the new files: remove them, unless they are an earlier recording of the same poster.
       const { data: match } = await supabase.from('matches').select('share_image_url, poster_previous_url').eq('id', id).maybeSingle();
       const kept = [match?.share_image_url, match?.poster_previous_url].includes(storage.publicUrl(`${base}.jpg`));
       if (!kept) await Promise.all([storage.delete(`${base}.jpg`), storage.delete(`${base}.png`)]).catch(() => undefined);
+      if (error.code === 'PT409') return jsonError(error.message || 'The current poster changed.', 409);
       throw error;
     }
 

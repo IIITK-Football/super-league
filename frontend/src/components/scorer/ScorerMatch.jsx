@@ -298,7 +298,8 @@ export function ScorerMatch({ matchId, back }) {
         <div role="tabpanel" id="scorer-panel-live" aria-labelledby="scorer-tab-live" className="grid gap-3">
           {!done && !awarded && (
             <ScorerClock match={match} level={fromEvents.home === fromEvents.away} suggestedHalf={state.data.suggested_half_minutes} blocked={blocked} compact
-              onStep={(step, args, okText) => run('clock', clockRequest(step, args), { okText: () => okText })}
+              canUndoKickoff={events.length === 0 && (match.events_version ?? 0) === 0 && !mustQueue() && !syncing && !busy && !readOnly}
+              onStep={(step, args, okText) => run('clock', clockRequest(step, args), { okText: () => okText, onlineOnly: step === 'undo_kickoff' })}
               onFinish={openResult}>
               <Notice notice={notice} area="clock" />
             </ScorerClock>
