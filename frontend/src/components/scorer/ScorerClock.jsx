@@ -12,7 +12,8 @@ import { nextStep } from './scorerModel';
 export function ScorerClock({ match, level, suggestedHalf, blocked, onStep, onFinish, compact = false, canFinish = true, canUndoKickoff = false, children }) {
   const clock = useMatchClock(match);
   const next = nextStep(clock, { level, afterLevel: match.after_level });
-  const [half, setHalf] = useState(String(match.period === 'not_started' ? suggestedHalf ?? match.half_minutes ?? 45 : match.half_minutes ?? 45));
+  const initialHalf = match.period === 'not_started' && !match.kickoff_undone_at ? suggestedHalf ?? match.half_minutes : match.half_minutes;
+  const [half, setHalf] = useState(String(initialHalf ?? 45));
   const [choosing, setChoosing] = useState(false);
   const [undoing, setUndoing] = useState(null);
   // The referee stops at full time: the scorer ends the match or chooses extra time or penalties (then the referee runs
